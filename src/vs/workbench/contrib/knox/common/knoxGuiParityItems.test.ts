@@ -190,6 +190,7 @@ suite('Knox native parity items', () => {
 			assert.strictEqual(shouldShowThinkingIndicator({ ...base, isGatheringContext: true, showForModel: true }), false);
 			assert.strictEqual(shouldShowThinkingIndicator({ ...base, isGatheringContext: false, showForModel: false }), false);
 			assert.strictEqual(shouldShowThinkingIndicator({ ...base, isGatheringContext: false, showForModel: true }), true);
+			assert.strictEqual(shouldShowThinkingIndicator({ ...base, isGatheringContext: false, showForModel: true, hasPendingGeneratedTool: true }), false);
 			const thinking = (patch: Partial<IKnoxGuiHistoryItem>): IKnoxGuiHistoryItem => ({ id: 'a', role: 'assistant', content: '', ...patch });
 			assert.strictEqual(isThinkingCollapsed(thinking({ thinking: 'plan', thinkingActive: true })), false);
 			assert.strictEqual(isThinkingCollapsed(thinking({ thinking: 'plan', thinkingActive: true, toolCalls: [{ id: 't', name: 'builtin_read_file', arguments: '{}', status: 'calling' }] })), true);

@@ -6,11 +6,11 @@
 /**
  * Packaging + gulp bundle for the in-tree Knox extension.
  *
- * KN-200–202: host / core / knoxdev-package live under extensions/knox/src.
+ * KN-200-202: host / core / knoxdev-package live under extensions/knox/src.
  * Dev compile (`gulp compile-extension:knox --copy-to-out`) also writes
  * `out/extension.js`, which `scripts/code.sh` loads through package.json `main`.
  *
- * KN-384: `fromLocal()` rewrites `main` `/out/` → `/dist/` when this file exists,
+ * KN-384: `fromLocal()` rewrites `main` `/out/` to `/dist/` when this file exists,
  * so the packaged outfile must be `dist/extension.js`. Product packaging is
  * gulp `compile-extension:knox` + `compile-extension-knox-native` only (this
  * script also copies natives). Knox is a `nativeExtensions` member, not a
@@ -66,8 +66,12 @@ await run({
 		external: ['vscode', 'sqlite3', 'node-pty', './xhr-sync-worker.js'],
 		loader: { '.node': 'file', '.json': 'json' },
 		inject: fs.existsSync(importMetaUrlShim) ? [importMetaUrlShim] : undefined,
+		// String, not a URL object: web-tree-sitter does `_scriptName.startsWith("file:")`.
 		define: { 'import.meta.url': 'importMetaUrl' },
-		supported: { 'dynamic-import': false },
+		// Keep dynamic import(). web-tree-sitter's WASM glue does
+		// `const { createRequire } = await import("module"); var require = createRequire(...)`.
+		// Rewriting import() to require() plus that `var require` hoist makes
+		// Parser.init throw TypeError: require is not a function.
 		minify: !isDev,
 		sourcemap: true,
 		plugins: knoxBundlePlugins({ knoxCoreDir, knoxPkgDir, coreShim }),

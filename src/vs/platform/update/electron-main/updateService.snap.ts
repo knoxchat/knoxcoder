@@ -149,6 +149,10 @@ abstract class AbstractUpdateService implements IUpdateService {
 		// noop - not applicable for snap
 	}
 
+	async setEarlyStagingDefault(_enabled: boolean): Promise<void> {
+		// noop - not applicable for snap
+	}
+
 	abstract isLatestVersion(): Promise<boolean | undefined>;
 
 	async _applySpecificUpdate(packagePath: string): Promise<void> {
@@ -199,7 +203,7 @@ export class SnapUpdateService extends AbstractUpdateService {
 	protected override doQuitAndInstall(): void {
 		this.logService.trace('update#quitAndInstall(): running raw#quitAndInstall()');
 
-		// Allow 3 seconds for KnoxCoder to close
+		// Allow 3 seconds for VS Code to close
 		spawn('sleep 3 && ' + path.basename(process.argv[0]), {
 			shell: true,
 			detached: true,

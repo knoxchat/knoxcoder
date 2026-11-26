@@ -2254,7 +2254,8 @@ export abstract class AbstractTaskService extends Disposable implements ITaskSer
 					}
 				}
 				return undefined;
-			}
+			},
+			this._workspaceTrustManagementService
 		);
 	}
 

@@ -8,10 +8,11 @@ import path from 'path';
 import * as util from './lib/util.ts';
 import { getVersion } from './lib/getVersion.ts';
 import * as task from './lib/gulp/task.ts';
-import es from 'event-stream';
+import { through } from './lib/streams.ts';
 import File from 'vinyl';
 import * as i18n from './lib/i18n.ts';
 import * as standalone from './lib/standalone.ts';
+import { applyMonacoConditionals } from './lib/monacoConditionals.ts';
 import * as cp from 'child_process';
 import * as compilation from './lib/compilation.ts';
 import * as monacoapi from './lib/monaco-api.ts';
@@ -19,6 +20,7 @@ import * as fs from 'fs';
 import { nativeTscPath } from './lib/nativeTsc.ts';
 import { createReporter } from './lib/reporter.ts';
 import monacoPackage from './monaco/package.json' with { type: 'json' };
+import rootPackage from '../package.json' with { type: 'json' };
 
 const root = path.dirname(import.meta.dirname);
 const standaloneEnumsPath = path.join(root, 'src/vs/editor/common/standalone/standaloneEnums.ts');
@@ -65,6 +67,7 @@ const extractEditorSrcTask = task.define('extract-editor-src', () => {
 		],
 		shakeLevel: 2, // 0-Files, 1-InnerFile, 2-ClassMembers
 		importIgnorePattern: /\.css$/,
+		transformSource: (fileName, contents) => applyMonacoConditionals(contents, fileName),
 		destRoot: path.join(root, 'out-editor-src'),
 		tsOutDir: '../out-monaco-editor-core/esm/vs',
 	});
@@ -141,7 +144,7 @@ const finalEditorResourcesTask = task.define('final-editor-resources', () => {
 
 		// place the .d.ts in the esm folder
 		gulp.src('src/vs/monaco.d.ts')
-			.pipe(es.through(function (data) {
+			.pipe(through(function (data: File.BufferFile) {
 				this.emit('data', new File({
 					path: data.path.replace(/monaco\.d\.ts/, 'editor.api.d.ts'),
 					base: data.base,
@@ -152,7 +155,7 @@ const finalEditorResourcesTask = task.define('final-editor-resources', () => {
 
 		// package.json
 		gulp.src('build/monaco/package.json')
-			.pipe(es.through(function (data) {
+			.pipe(through(function (data: File.BufferFile) {
 				const json = JSON.parse(data.contents.toString());
 				json.private = false;
 
@@ -177,7 +180,9 @@ const finalEditorResourcesTask = task.define('final-editor-resources', () => {
 
 				setUnsetField(json, 'dependencies', {
 					'marked': markedVersion,
-					'dompurify': dompurifyVersion
+					'dompurify': dompurifyVersion,
+					// Imported by Monaco-only code (see // #if MONACO in build/lib/monacoConditionals.ts).
+					'@vscode/diff': rootPackage.dependencies['@vscode/diff'],
 				});
 
 				data.contents = Buffer.from(JSON.stringify(json, null, '  '));
@@ -187,7 +192,7 @@ const finalEditorResourcesTask = task.define('final-editor-resources', () => {
 
 		// version.txt
 		gulp.src('build/monaco/version.txt')
-			.pipe(es.through(function (data) {
+			.pipe(through(function (data) {
 				data.contents = Buffer.from(`monaco-editor-core: https://github.com/microsoft/vscode/tree/${sha1}`);
 				this.emit('data', data);
 			}))
@@ -195,7 +200,7 @@ const finalEditorResourcesTask = task.define('final-editor-resources', () => {
 
 		// README.md
 		gulp.src('build/monaco/README-npm.md')
-			.pipe(es.through(function (data) {
+			.pipe(through(function (data) {
 				this.emit('data', new File({
 					path: data.path.replace(/README-npm\.md/, 'README.md'),
 					base: data.base,
@@ -238,7 +243,7 @@ task.task('monacodts-check', task.define('monacodts-check', () => {
 	const normalizedCurrentEnums = currentEnums.replace(/\r\n/g, '\n');
 	const normalizedGeneratedEnums = result.enums.replace(/\r\n/g, '\n');
 	if (!result.isTheSame || normalizedCurrentEnums !== normalizedGeneratedEnums) {
-		throw new Error('Monaco declarations are no longer up to date. Run `npm run gulp monacodts` and commit the generated files.');
+		throw new Error('Monaco declarations are no longer up to date. Run `pnpm run gulp monacodts` and commit the generated files.');
 	}
 	return Promise.resolve(true);
 }));

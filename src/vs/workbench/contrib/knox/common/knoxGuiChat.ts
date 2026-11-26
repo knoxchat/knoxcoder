@@ -200,7 +200,8 @@ export function knoxGuiToolProgressOnlyChange(prev: IKnoxGuiState, next: IKnoxGu
 				continue;
 			}
 			if (x.id !== y.id || x.name !== y.name || x.status !== y.status || x.collapsed !== y.collapsed
-				|| x.parsedArgs !== y.parsedArgs || x.questions !== y.questions || x.answers !== y.answers) {
+				|| x.parsedArgs !== y.parsedArgs || x.questions !== y.questions || x.answers !== y.answers
+				|| x.awaitingApproval !== y.awaitingApproval) {
 				return undefined;
 			}
 			changed.push(y.id);
@@ -213,6 +214,10 @@ function lastAssistantToolStreamStable(prev: IKnoxGuiHistoryItem, next: IKnoxGui
 	const a = prev.toolCalls ?? [];
 	const b = next.toolCalls ?? [];
 	if (b.length < a.length) {
+		return false;
+	}
+	// Permission cards live in the composer. A live token patch cannot paint Deny/Approve.
+	if (b.some((call, i) => call.awaitingApproval && !a[i]?.awaitingApproval)) {
 		return false;
 	}
 	return a.every((call, i) => call.id === b[i].id && call.name === b[i].name);

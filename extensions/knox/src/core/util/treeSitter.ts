@@ -30,7 +30,6 @@ export enum LanguageName {
   LUA = "lua",
   OCAML = "ocaml",
   QL = "ql",
-  RESCRIPT = "rescript",
   RUBY = "ruby",
   RUST = "rust",
   SYSTEMRDL = "systemrdl",
@@ -104,8 +103,6 @@ export const supportedLanguages: { [key: string]: LanguageName } = {
   ml: LanguageName.OCAML,
   mli: LanguageName.OCAML,
   ql: LanguageName.QL,
-  res: LanguageName.RESCRIPT,
-  resi: LanguageName.RESCRIPT,
   rb: LanguageName.RUBY,
   erb: LanguageName.RUBY,
   rs: LanguageName.RUST,
@@ -124,12 +121,78 @@ export const IGNORE_PATH_PATTERNS: Partial<Record<LanguageName, RegExp[]>> = {
   [LanguageName.JAVASCRIPT]: [/.*node_modules/],
 };
 
+function findKnoxExtensionDir(): string {
+  let dir = __dirname;
+  for (let i = 0; i < 8; i++) {
+    const pkgPath = path.join(dir, "package.json");
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as {
+          name?: string;
+        };
+        if (pkg.name === "knox") {
+          return dir;
+        }
+      } catch {
+        // keep walking
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      break;
+    }
+    dir = parent;
+  }
+  return path.resolve(__dirname, "..", "..", "..");
+}
+
+function firstExisting(candidates: string[]): string | undefined {
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
+function locateParserWasm(scriptName: string): string {
+  const extDir = findKnoxExtensionDir();
+  return (
+    firstExisting([
+      path.join(__dirname, scriptName),
+      path.join(extDir, "out", scriptName),
+      path.join(extDir, "dist", scriptName),
+      path.join(extDir, "node_modules", "web-tree-sitter", scriptName),
+    ]) ?? scriptName
+  );
+}
+
+let parserInit: Promise<void> | undefined;
+function ensureParserInit(): Promise<void> {
+  if (!parserInit) {
+    parserInit = Parser.init({
+      locateFile: (scriptName: string) => locateParserWasm(scriptName),
+    } as Parameters<typeof Parser.init>[0]);
+  }
+  return parserInit;
+}
+
+function resolveLanguageWasm(languageName: string): string {
+  const fileName = `tree-sitter-${languageName}.wasm`;
+  const extDir = findKnoxExtensionDir();
+  const found = firstExisting([
+    path.join(__dirname, "tree-sitter-wasms", fileName),
+    path.join(extDir, "out", "tree-sitter-wasms", fileName),
+    path.join(extDir, "dist", "tree-sitter-wasms", fileName),
+    path.join(extDir, ".cache", "tree-sitter-wasms", fileName),
+  ]);
+  if (!found) {
+    throw new Error(`Tree-sitter wasm not found: ${fileName}`);
+  }
+  return found;
+}
+
 export async function getParserForFile(
   filepath: string,
   contents?: string,
 ): Promise<Parser | undefined> {
   try {
-    await Parser.init();
+    await ensureParserInit();
     const parser = new Parser();
 
     const language = await getLanguageForFile(filepath, contents);
@@ -149,35 +212,35 @@ export async function getParserForFile(
 // Loading the wasm files to create a Language object is an expensive operation and with
 // sufficient number of files can result in errors, instead keep a map of language name
 // to Language object
-const nameToLanguage = new Map<string, Language>();
+const nameToLanguage = new Map<string, Language | null>();
 
 export async function getLanguageForFile(
   filepath: string,
   contents?: string,
 ): Promise<Language | undefined> {
+  const extension = getUriFileExtension(filepath);
+  let languageName = supportedLanguages[extension];
+  if (
+    extension === "h" &&
+    typeof contents === "string" &&
+    headerLooksLikeCpp(contents)
+  ) {
+    languageName = LanguageName.CPP;
+  }
+  if (!languageName) {
+    return undefined;
+  }
+  if (nameToLanguage.has(languageName)) {
+    return nameToLanguage.get(languageName) ?? undefined;
+  }
   try {
-    const extension = getUriFileExtension(filepath);
-    let languageName = supportedLanguages[extension];
-    if (
-      extension === "h" &&
-      typeof contents === "string" &&
-      headerLooksLikeCpp(contents)
-    ) {
-      languageName = LanguageName.CPP;
-    }
-    if (!languageName) {
-      return undefined;
-    }
-    let language = nameToLanguage.get(languageName);
-
-    if (!language) {
-      const loadExt =
-        languageName === LanguageName.CPP && extension === "h" ? "hpp" : extension;
-      language = await loadLanguageForFileExt(loadExt);
-      nameToLanguage.set(languageName, language);
-    }
+    const loadExt =
+      languageName === LanguageName.CPP && extension === "h" ? "hpp" : extension;
+    const language = await loadLanguageForFileExt(loadExt);
+    nameToLanguage.set(languageName, language);
     return language;
   } catch (e) {
+    nameToLanguage.set(languageName, null);
     console.debug("Unable to load language for file", filepath, e);
     return undefined;
   }
@@ -216,14 +279,14 @@ export async function getQueryForFile(
 async function loadLanguageForFileExt(
   fileExtension: string,
 ): Promise<Language> {
-  const wasmPath = path.join(
-    __dirname,
-    ...(process.env.NODE_ENV === "test"
-      ? ["node_modules", "tree-sitter-wasms", "out"]
-      : ["tree-sitter-wasms"]),
-    `tree-sitter-${supportedLanguages[fileExtension]}.wasm`,
-  );
-  return await Language.load(wasmPath);
+  await ensureParserInit();
+  const languageName = supportedLanguages[fileExtension];
+  if (!languageName) {
+    throw new Error(`No tree-sitter language for extension .${fileExtension}`);
+  }
+  const wasmPath = resolveLanguageWasm(languageName);
+  const bytes = await fs.promises.readFile(wasmPath);
+  return await Language.load(bytes);
 }
 
 // See https://tree-sitter.github.io/tree-sitter/using-parsers

@@ -18,7 +18,7 @@ import { AddFirstParameterToFunctions, hasKey } from '../../../base/common/types
 import { URI, UriComponents } from '../../../base/common/uri.js';
 import { virtualMachineHint } from '../../../base/node/id.js';
 import { Promises, SymlinkSupport } from '../../../base/node/pfs.js';
-import { findFreePort, isPortFree } from '../../../base/node/ports.js';
+import { isPortFree, SequentialFreePortAllocator } from '../../../base/node/ports.js';
 import { localize } from '../../../nls.js';
 import { ISerializableCommandAction } from '../../action/common/action.js';
 import { INativeOpenDialogOptions } from '../../dialogs/common/dialogs.js';
@@ -62,6 +62,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	declare readonly _serviceBrand: undefined;
 
 	private readonly gpuCompositingState: GPUCompositingState;
+	private readonly freePortAllocator = new SequentialFreePortAllocator();
 
 	constructor(
 		@IWindowsMainService private readonly windowsMainService: IWindowsMainService,
@@ -1187,7 +1188,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 	}
 
 	findFreePort(windowId: number | undefined, startPort: number, giveUpAfter: number, timeout: number, stride = 1): Promise<number> {
-		return findFreePort(startPort, giveUpAfter, timeout, stride);
+		return this.freePortAllocator.allocate(startPort, giveUpAfter, timeout, stride);
 	}
 
 	//#endregion

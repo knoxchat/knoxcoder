@@ -687,6 +687,19 @@ export class AccessibilitySignal {
 		settingsKey: 'accessibility.signals.voiceRecordingStopped'
 	});
 
+	public static readonly voiceModeStopped = AccessibilitySignal.register({
+		name: localize('accessibilitySignals.voiceModeStopped', 'Voice Mode Stopped'),
+		sound: Sound.voiceRecordingStopped,
+		announcementMessage: localize('accessibility.signals.voiceModeStopped', 'Voice Mode Stopped'),
+		settingsKey: 'accessibility.signals.voiceModeStopped'
+	});
+
+	public static readonly dictationDisconnected = AccessibilitySignal.register({
+		name: localize('accessibilitySignals.dictationDisconnected', 'Dictation Disconnected'),
+		sound: Sound.error,
+		settingsKey: 'accessibility.signals.dictationDisconnected'
+	});
+
 	public static readonly editsKept = AccessibilitySignal.register({
 		name: localize('accessibilitySignals.editsKept', 'Edits Kept'),
 		sound: Sound.editsKept,

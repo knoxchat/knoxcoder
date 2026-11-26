@@ -8,7 +8,8 @@ import { EventEmitter } from 'events';
 EventEmitter.defaultMaxListeners = 100;
 
 import { spawn } from 'child_process';
-import es from 'event-stream';
+import duplexer from 'duplexer';
+import { through } from './lib/streams.ts';
 import fancyLog from 'fancy-log';
 import * as fs from 'fs';
 import { glob } from 'glob';
@@ -91,7 +92,6 @@ const compilations = [
 
 	'.vscode/extensions/vscode-selfhost-test-provider/tsconfig.json',
 	'.vscode/extensions/vscode-selfhost-import-aid/tsconfig.json',
-	'.vscode/extensions/vscode-extras/tsconfig.json',
 	'.vscode/extensions/vscode-pr-pinger/tsconfig.json',
 ];
 
@@ -135,8 +135,8 @@ const tasks = compilations.map(function (tsconfigFile) {
 		const compilation = tsb.create(absolutePath, overrideOptions, { verbose: false, transpileOnly, transpileOnlyIncludesDts: transpileOnly, transpileWithEsbuild: true }, err => reporter(err.toString()));
 
 		const pipeline = function () {
-			const input = es.through();
-			const tsFilter = filter(['**/*.ts', '!**/lib/lib*.d.ts', '!**/node_modules/**'], { restore: true, dot: true });
+			const input = through();
+			const tsFilter = filter(['**/*.{ts,mts,cts}', '!**/lib/lib*.d.{ts,mts,cts}', '!**/node_modules/**'], { restore: true, dot: true });
 			const output = input
 				.pipe(plumber({
 					errorHandler: function (err) {
@@ -148,7 +148,7 @@ const tasks = compilations.map(function (tsconfigFile) {
 				.pipe(tsFilter)
 				.pipe(util.loadSourcemaps())
 				.pipe(compilation())
-				.pipe(build ? util.stripSourceMappingURL() : es.through())
+				.pipe(build ? util.stripSourceMappingURL() : through())
 				.pipe(sourcemaps.write('.', {
 					sourceMappingURL: !build ? undefined : f => `${baseUrl}/${f.relative}.map`,
 					addComment: !!build,
@@ -159,7 +159,7 @@ const tasks = compilations.map(function (tsconfigFile) {
 				.pipe(tsFilter.restore)
 				.pipe(reporter.end(!!emitError));
 
-			return es.duplex(input, output);
+			return duplexer(input, output);
 		};
 
 		// add src-stream for project files
@@ -178,7 +178,7 @@ const tasks = compilations.map(function (tsconfigFile) {
 
 	const transpileTask = task.define(`transpile-extension:${name}`, task.series(cleanTask, () => {
 		const pipeline = createPipeline(false, true, true);
-		const nonts = gulp.src(src, srcOpts).pipe(filter(['**', '!**/*.ts']));
+		const nonts = gulp.src(src, srcOpts).pipe(filter(['**', '!**/*.{ts,mts,cts}'], { dot: true }));
 		const input = merge(nonts, pipeline.tsProjectSrc());
 
 		return input
@@ -206,7 +206,7 @@ const tasks = compilations.map(function (tsconfigFile) {
 			// file changes. Errors from tsgo (e.g. type errors causing a
 			// non-zero exit code) are already reported by spawnTsgo's
 			// runReporter, so swallowing the stream error is safe.
-			const result = es.through();
+			const result = through();
 			stream.on('end', () => {
 				onExtensionCompilationEnd();
 				result.emit('end');
@@ -332,7 +332,7 @@ task.task(compileNativeExtensionsBuildTask);
 export const compileAllExtensionsBuildTask = task.define('compile-extensions-build', task.series(
 	cleanExtensionsBuildTask,
 	bundleMarketplaceExtensionsBuildTask,
-	task.define('bundle-extensions-build', () => ext.packageAllLocalExtensionsStream(false, false).pipe(gulp.dest('.build'))),
+	task.define('bundle-extensions-build', () => ext.packageAllLocalExtensionsStream(false).pipe(gulp.dest('.build'))),
 ));
 task.task(compileAllExtensionsBuildTask);
 

@@ -6,7 +6,7 @@
 	"license": "GPL-3.0-only",
 	"version": "10.0.0",
 	"engines": {
-		"vscode": "^1.145.2"
+		"vscode": "^1.148.0"
 	},
 	"categories": [
 		"Other"
@@ -1541,48 +1541,201 @@
 			}
 		],
 		"textModelApiTools": [
-			{"name":"builtin_read_file","displayName":"Read File","modelDescription":"Read an existing workspace file."},
-			{"name":"builtin_create_new_file","displayName":"Create File","modelDescription":"Create a new file that must not already exist."},
-			{"name":"builtin_edit_file","displayName":"Edit File","modelDescription":"Replace exact text in an existing file."},
-			{"name":"builtin_write_file","displayName":"Write File","modelDescription":"Create or overwrite a file with full contents."},
-			{"name":"builtin_delete_file","displayName":"Delete File","modelDescription":"Delete one workspace file (never a directory)."},
-			{"name":"builtin_apply_patch","displayName":"Apply Patch","modelDescription":"Apply a multi-hunk patch to one or more files."},
-			{"name":"builtin_run_terminal_command","displayName":"Run Terminal Command","modelDescription":"Run a shell command in the workspace."},
-			{"name":"builtin_build","displayName":"Build","modelDescription":"Run the workspace build or compile command."},
-			{"name":"builtin_await_shell","displayName":"Await Shell","modelDescription":"Wait for a background shell job to finish."},
-			{"name":"builtin_pty_start","displayName":"PTY Start","modelDescription":"Start an interactive PTY session."},
-			{"name":"builtin_pty_send","displayName":"PTY Send","modelDescription":"Send input to an interactive PTY session."},
-			{"name":"builtin_pty_read","displayName":"PTY Read","modelDescription":"Read output from an interactive PTY session."},
-			{"name":"builtin_view_subdirectory","displayName":"View Subdirectory","modelDescription":"List files in a subdirectory."},
-			{"name":"builtin_glob","displayName":"Glob","modelDescription":"Find files by glob pattern."},
-			{"name":"builtin_view_repo_map","displayName":"View Repo Map","modelDescription":"Show a repository map of important files and symbols."},
-			{"name":"builtin_exact_search","displayName":"Exact Search","modelDescription":"Search the workspace for an exact string."},
-			{"name":"builtin_search_web","displayName":"Search Web","modelDescription":"Search the web."},
-			{"name":"builtin_fetch_url","displayName":"Fetch URL","modelDescription":"Fetch a public web page by URL and return readable Markdown."},
-			{"name":"builtin_view_diff","displayName":"View Diff","modelDescription":"Show git or editor diffs."},
-			{"name":"builtin_read_currently_open_file","displayName":"Read Open File","modelDescription":"Read the currently focused editor file."},
-			{"name":"builtin_skill","displayName":"Skill","modelDescription":"Load and run a SKILL.md skill."},
-			{"name":"builtin_lsp","displayName":"LSP","modelDescription":"Query language server symbols, defs, and refs."},
-			{"name":"builtin_memory","displayName":"Memory","modelDescription":"Search or write Knox Memory Brain entries."},
-			{"name":"builtin_recipe","displayName":"Recipe","modelDescription":"List, preview, or apply a verified recipe (apply uses the replayer; confirm=true required)."},
-			{"name":"builtin_task","displayName":"Task","modelDescription":"Run a subagent task."},
-			{"name":"builtin_ask_user","displayName":"Ask User","modelDescription":"Ask the user a question."},
-			{"name":"builtin_git_status","displayName":"Git Status","modelDescription":"Show git status (no push/force/amend)."},
-			{"name":"builtin_git_diff","displayName":"Git Diff","modelDescription":"Show git diffs (no push/force/amend)."},
-			{"name":"builtin_git_log","displayName":"Git Log","modelDescription":"Show git history."},
-			{"name":"builtin_git_blame","displayName":"Git Blame","modelDescription":"Show git blame for a file."},
-			{"name":"builtin_git_commit","displayName":"Git Commit","modelDescription":"Create a git commit (never push, force, or amend)."},
-			{"name":"builtin_git_bisect","displayName":"Git Bisect","modelDescription":"Drive git bisect."},
-			{"name":"builtin_qemu","displayName":"QEMU","modelDescription":"Control QEMU for systems work."},
-			{"name":"builtin_kconfig","displayName":"Kconfig","modelDescription":"Inspect or change Kconfig options."},
-			{"name":"builtin_maintainers","displayName":"Maintainers","modelDescription":"Look up code maintainers."},
-			{"name":"builtin_workspace_checkpoint","displayName":"Workspace Checkpoint","modelDescription":"Create a filesystem checkpoint."},
-			{"name":"builtin_plan","displayName":"Plan","modelDescription":"Create or update an agent plan."},
-			{"name":"builtin_generate_tests","displayName":"Generate Tests","modelDescription":"Generate tests for the current code."}
+			{
+				"name": "builtin_read_file",
+				"displayName": "Read File",
+				"modelDescription": "Read an existing workspace file."
+			},
+			{
+				"name": "builtin_create_new_file",
+				"displayName": "Create File",
+				"modelDescription": "Create a new file that must not already exist."
+			},
+			{
+				"name": "builtin_edit_file",
+				"displayName": "Edit File",
+				"modelDescription": "Replace exact text in an existing file."
+			},
+			{
+				"name": "builtin_write_file",
+				"displayName": "Write File",
+				"modelDescription": "Create or overwrite a file with full contents."
+			},
+			{
+				"name": "builtin_delete_file",
+				"displayName": "Delete File",
+				"modelDescription": "Delete one workspace file (never a directory)."
+			},
+			{
+				"name": "builtin_apply_patch",
+				"displayName": "Apply Patch",
+				"modelDescription": "Apply a multi-hunk patch to one or more files."
+			},
+			{
+				"name": "builtin_run_terminal_command",
+				"displayName": "Run Terminal Command",
+				"modelDescription": "Run a shell command in the workspace."
+			},
+			{
+				"name": "builtin_build",
+				"displayName": "Build",
+				"modelDescription": "Run the workspace build or compile command."
+			},
+			{
+				"name": "builtin_await_shell",
+				"displayName": "Await Shell",
+				"modelDescription": "Wait for a background shell job to finish."
+			},
+			{
+				"name": "builtin_pty_start",
+				"displayName": "PTY Start",
+				"modelDescription": "Start an interactive PTY session."
+			},
+			{
+				"name": "builtin_pty_send",
+				"displayName": "PTY Send",
+				"modelDescription": "Send input to an interactive PTY session."
+			},
+			{
+				"name": "builtin_pty_read",
+				"displayName": "PTY Read",
+				"modelDescription": "Read output from an interactive PTY session."
+			},
+			{
+				"name": "builtin_view_subdirectory",
+				"displayName": "View Subdirectory",
+				"modelDescription": "List files in a subdirectory."
+			},
+			{
+				"name": "builtin_glob",
+				"displayName": "Glob",
+				"modelDescription": "Find files by glob pattern."
+			},
+			{
+				"name": "builtin_view_repo_map",
+				"displayName": "View Repo Map",
+				"modelDescription": "Show a repository map of important files and symbols."
+			},
+			{
+				"name": "builtin_exact_search",
+				"displayName": "Exact Search",
+				"modelDescription": "Search the workspace for an exact string."
+			},
+			{
+				"name": "builtin_search_web",
+				"displayName": "Search Web",
+				"modelDescription": "Search the web."
+			},
+			{
+				"name": "builtin_fetch_url",
+				"displayName": "Fetch URL",
+				"modelDescription": "Fetch a public web page by URL and return readable Markdown."
+			},
+			{
+				"name": "builtin_view_diff",
+				"displayName": "View Diff",
+				"modelDescription": "Show git or editor diffs."
+			},
+			{
+				"name": "builtin_read_currently_open_file",
+				"displayName": "Read Open File",
+				"modelDescription": "Read the currently focused editor file."
+			},
+			{
+				"name": "builtin_skill",
+				"displayName": "Skill",
+				"modelDescription": "Load and run a SKILL.md skill."
+			},
+			{
+				"name": "builtin_lsp",
+				"displayName": "LSP",
+				"modelDescription": "Query language server symbols, defs, and refs."
+			},
+			{
+				"name": "builtin_memory",
+				"displayName": "Memory",
+				"modelDescription": "Search or write Knox Memory Brain entries."
+			},
+			{
+				"name": "builtin_recipe",
+				"displayName": "Recipe",
+				"modelDescription": "List, preview, or apply a verified recipe (apply uses the replayer; confirm=true required)."
+			},
+			{
+				"name": "builtin_task",
+				"displayName": "Task",
+				"modelDescription": "Run a subagent task."
+			},
+			{
+				"name": "builtin_ask_user",
+				"displayName": "Ask User",
+				"modelDescription": "Ask the user a question."
+			},
+			{
+				"name": "builtin_git_status",
+				"displayName": "Git Status",
+				"modelDescription": "Show git status (no push/force/amend)."
+			},
+			{
+				"name": "builtin_git_diff",
+				"displayName": "Git Diff",
+				"modelDescription": "Show git diffs (no push/force/amend)."
+			},
+			{
+				"name": "builtin_git_log",
+				"displayName": "Git Log",
+				"modelDescription": "Show git history."
+			},
+			{
+				"name": "builtin_git_blame",
+				"displayName": "Git Blame",
+				"modelDescription": "Show git blame for a file."
+			},
+			{
+				"name": "builtin_git_commit",
+				"displayName": "Git Commit",
+				"modelDescription": "Create a git commit (never push, force, or amend)."
+			},
+			{
+				"name": "builtin_git_bisect",
+				"displayName": "Git Bisect",
+				"modelDescription": "Drive git bisect."
+			},
+			{
+				"name": "builtin_qemu",
+				"displayName": "QEMU",
+				"modelDescription": "Control QEMU for systems work."
+			},
+			{
+				"name": "builtin_kconfig",
+				"displayName": "Kconfig",
+				"modelDescription": "Inspect or change Kconfig options."
+			},
+			{
+				"name": "builtin_maintainers",
+				"displayName": "Maintainers",
+				"modelDescription": "Look up code maintainers."
+			},
+			{
+				"name": "builtin_workspace_checkpoint",
+				"displayName": "Workspace Checkpoint",
+				"modelDescription": "Create a filesystem checkpoint."
+			},
+			{
+				"name": "builtin_plan",
+				"displayName": "Plan",
+				"modelDescription": "Create or update an agent plan."
+			},
+			{
+				"name": "builtin_generate_tests",
+				"displayName": "Generate Tests",
+				"modelDescription": "Generate tests for the current code."
+			}
 		]
 	},
 	"devDependencies": {
 		"@types/node": "26.x",
+		"vite": "8.3.6",
 		"vitest": "^5.1.0"
 	},
 	"dependencies": {
@@ -1617,7 +1770,6 @@
 		"svg-builder": "^3.0.4",
 		"system-ca": "^3.0.0",
 		"systeminformation": "^5.33.19",
-		"tree-sitter-wasms": "^0.1.13",
 		"uuid": "^14.0.3",
 		"vscode-languageclient": "^11.0.0",
 		"web-tree-sitter": "^0.27.2",

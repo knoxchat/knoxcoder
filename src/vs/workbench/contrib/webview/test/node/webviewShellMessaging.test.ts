@@ -50,6 +50,7 @@ suite('Webview shell messaging', () => {
 		const contentDocument = upcastPartial<Document>({
 			body,
 			get activeElement() { return activeElement; },
+			hasFocus: () => false,
 			execCommand: command => {
 				targetAtCommand = activeElement;
 				calls.push(command);

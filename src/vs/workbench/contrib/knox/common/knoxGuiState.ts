@@ -228,6 +228,8 @@ export interface IKnoxGuiToolCall {
 	parsedArgs?: Record<string, unknown>;
 	questions?: IKnoxGuiAskQuestion[];
 	answers?: Record<string, string>;
+	/** Host `tool_ask`: wait for Deny / Always / Approve even when Auto would otherwise run the tool. */
+	awaitingApproval?: boolean;
 }
 
 export interface IKnoxGuiPromptLogJevTurn {

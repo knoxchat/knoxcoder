@@ -139,7 +139,7 @@ describe('API Integration Tests', function (): void {
 	describe('Accessibility', function (): void {
 		beforeEach(async () => {
 			await page.goto(APP);
-			await injectAxe(page);
+			await injectAxe(page as never);
 			await page.evaluate(`
 			(function () {
 				instance.focus();

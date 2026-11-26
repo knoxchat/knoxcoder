@@ -1188,8 +1188,8 @@ export function resubmitHistory<T>(history: T[], index: number, replacement: T):
 }
 
 /** `ThinkingIndicator.tsx`: only for reasoning models, and not while context is still gathering. */
-export function shouldShowThinkingIndicator(args: { isStreaming: boolean; isLast: boolean; hasContent: boolean; hasReasoning: boolean; isGatheringContext?: boolean; showForModel?: boolean }): boolean {
-	return args.isStreaming && args.isLast && !args.hasContent && !args.hasReasoning && !args.isGatheringContext && args.showForModel !== false;
+export function shouldShowThinkingIndicator(args: { isStreaming: boolean; isLast: boolean; hasContent: boolean; hasReasoning: boolean; isGatheringContext?: boolean; showForModel?: boolean; hasPendingGeneratedTool?: boolean }): boolean {
+	return args.isStreaming && args.isLast && !args.hasContent && !args.hasReasoning && !args.isGatheringContext && args.showForModel !== false && !args.hasPendingGeneratedTool;
 }
 
 /**

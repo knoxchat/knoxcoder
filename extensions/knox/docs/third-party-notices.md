@@ -43,7 +43,6 @@ Regenerate: `node ./scripts/knox-third-party-notices.mts`.
 | `svg-builder` | MIT |
 | `system-ca` | MIT |
 | `systeminformation` | MIT |
-| `tree-sitter-wasms` | MIT |
 | `uuid` | MIT |
 | `vscode-languageclient` | MIT |
 | `web-tree-sitter` | MIT |

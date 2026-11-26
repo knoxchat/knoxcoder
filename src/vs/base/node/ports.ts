@@ -5,6 +5,8 @@
 
 import * as net from 'net';
 
+export type FindFreePortFn = (startPort: number, giveUpAfter: number, timeout: number, stride?: number) => Promise<number>;
+
 /**
  * Given a start point and a max number of retries, will find a port that
  * is openable. Will return 0 in case no free port can be found.
@@ -61,6 +63,52 @@ function doFindFreePort(startPort: number, giveUpAfter: number, stride: number, 
 	});
 
 	client.connect(startPort, '127.0.0.1');
+}
+
+/**
+ * Serializes free-port lookup and skips ports this process already assigned.
+ *
+ * `findFreePort` only checks that nothing is listening yet. Several local
+ * extension hosts start in parallel (affinities and restored windows) and would
+ * all pick the unbuilt default 5870 before any of them binds `--inspect`.
+ */
+export class SequentialFreePortAllocator {
+	private readonly reserved = new Set<number>();
+	private queue: Promise<unknown> = Promise.resolve();
+
+	constructor(private readonly find: FindFreePortFn = findFreePort) { }
+
+	allocate(startPort: number, giveUpAfter: number, timeout: number, stride = 1): Promise<number> {
+		const next = this.queue.then(() => this.allocateOne(startPort, giveUpAfter, timeout, stride));
+		this.queue = next.then(() => undefined, () => undefined);
+		return next;
+	}
+
+	private async allocateOne(startPort: number, giveUpAfter: number, timeout: number, stride: number): Promise<number> {
+		let start = startPort;
+		let remaining = giveUpAfter;
+		while (remaining > 0) {
+			while (this.reserved.has(start) && remaining > 0) {
+				start += stride;
+				remaining--;
+			}
+			if (remaining <= 0) {
+				return 0;
+			}
+			const found = await this.find(start, remaining, timeout, stride);
+			if (!found) {
+				return 0;
+			}
+			if (this.reserved.has(found)) {
+				start = found + stride;
+				remaining--;
+				continue;
+			}
+			this.reserved.add(found);
+			return found;
+		}
+		return 0;
+	}
 }
 
 // Reference: https://chromium.googlesource.com/chromium/src.git/+/refs/heads/main/net/base/port_util.cc#56

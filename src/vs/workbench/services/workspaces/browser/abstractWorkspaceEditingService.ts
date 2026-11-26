@@ -124,7 +124,10 @@ export abstract class AbstractWorkspaceEditingService extends Disposable impleme
 		return `workspace.${WORKSPACE_EXTENSION}`;
 	}
 
-	async updateFolders(index: number, deleteCount?: number, foldersToAddCandidates?: IWorkspaceFolderCreationData[], donotNotifyError?: boolean): Promise<void> {
+	async updateFolders(index: number, deleteCount?: number, foldersToAddCandidates?: IWorkspaceFolderCreationData[], donotNotifyError?: boolean | { readonly donotNotifyError?: boolean; readonly force?: boolean }): Promise<void> {
+		if (typeof donotNotifyError === 'object') {
+			donotNotifyError = donotNotifyError.donotNotifyError;
+		}
 		const folders = this.contextService.getWorkspace().folders;
 
 		let foldersToDelete: URI[] = [];
@@ -228,7 +231,10 @@ export abstract class AbstractWorkspaceEditingService extends Disposable impleme
 		}
 	}
 
-	async removeFolders(foldersToRemove: URI[], donotNotifyError = false): Promise<void> {
+	async removeFolders(foldersToRemove: URI[], donotNotifyError: boolean | { readonly donotNotifyError?: boolean; readonly force?: boolean } = false): Promise<void> {
+		if (typeof donotNotifyError === 'object') {
+			donotNotifyError = !!donotNotifyError.donotNotifyError;
+		}
 
 		// If we are in single-folder state and the opened folder is to be removed,
 		// we create an empty workspace and enter it.

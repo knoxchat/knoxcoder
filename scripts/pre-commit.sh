@@ -199,7 +199,9 @@ fi
 # changed_matches <ERE>: true if --all or any changed file matches
 changed_matches() {
 	[ "$ALL" -eq 1 ] && return 0
-	printf '%s\n' "${CHANGED[@]}" | grep -Eq "$1"
+	# Do not use grep -q here: with pipefail it exits early, printf gets SIGPIPE,
+	# and a match is reported as a miss on large change sets.
+	printf '%s\n' "${CHANGED[@]}" | grep -E "$1" >/dev/null
 }
 changed_list() {
 	printf '%s\n' "${CHANGED[@]}" | grep -E "$1" || true
@@ -342,7 +344,7 @@ check_lockfile_consistency() {
 		fi
 		# versions, ranges, npm: aliases, file:/workspace: specs
 		if printf '%s\n' "$diff" | grep -Eq '^[+-][[:space:]]+"[^"]+":[[:space:]]+"(npm:|[~^>=<*]|file:|workspace:|[0-9])'; then
-			if ! printf '%s\n' "${CHANGED[@]}" | grep -qx "$lock"; then
+			if ! printf '%s\n' "${CHANGED[@]}" | grep -Fx "$lock" >/dev/null; then
 				echo "$pkg dependency lines changed but $lock is not in the change set"
 				echo "  Run: npm install --package-lock-only && git add $lock"
 				bad=1

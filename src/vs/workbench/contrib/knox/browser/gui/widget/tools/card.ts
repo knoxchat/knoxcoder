@@ -37,7 +37,7 @@ import { renderToolSearch } from './search.js';
 import { syncTerminalCard } from './terminal.js';
 
 export function toolStreamFingerprint(tool: IKnoxGuiToolCall): string {
-	return `${tool.status}\0${tool.arguments}\0${tool.output ?? ''}\0${tool.outputItems?.length ?? 0}\0${tool.collapsed ? 1 : 0}`;
+	return `${tool.status}\0${tool.arguments}\0${tool.output ?? ''}\0${tool.outputItems?.length ?? 0}\0${tool.collapsed ? 1 : 0}\0${tool.awaitingApproval ? 1 : 0}`;
 }
 
 /** Update a mounted tool card in place (XTermTerminal / GenericCodePreview stay mounted). */
@@ -56,12 +56,12 @@ export function patchLiveTool(widget: KnoxGuiWidget, box: HTMLElement, state: IK
 	if (kind !== 'file' && kind !== 'generic' && kind !== 'create-file') {
 		return false;
 	}
-	if (tool.status === 'generated' && !box.querySelector('[data-testid="permission-action-buttons"]') && toolPermissionDisplay({
+	if (tool.status === 'generated' && !box.querySelector('[data-testid="permission-action-buttons"]') && (tool.awaitingApproval || toolPermissionDisplay({
 		toolName: tool.name,
 		toolSettings: state.toolSettings,
 		sessionAllowlist: state.sessionToolAllowlist,
 		tools: state.tools,
-	}) !== 'autoApprove') {
+	}) !== 'autoApprove')) {
 		return false;
 	}
 	syncToolStatusIcon(widget, box, tool);
@@ -360,7 +360,7 @@ export function renderToolActions(widget: KnoxGuiWidget,
 		return;
 	}
 	const placement = options?.placement ?? 'overlay';
-	if (placement === 'card' && (tool.status === 'generated' || tool.status === 'generating' || tool.status === 'calling')) {
+	if (placement === 'card' && (tool.status === 'generating' || tool.status === 'calling')) {
 		return;
 	}
 	if (placement === 'chat' && tool.status !== 'generated') {
@@ -396,7 +396,7 @@ export function renderToolActions(widget: KnoxGuiWidget,
 		sessionAllowlist: state.sessionToolAllowlist,
 		tools: state.tools,
 	});
-	if (permission === 'autoApprove') {
+	if ((permission === 'autoApprove' || permission === 'sessionAlways') && !tool.awaitingApproval) {
 		return;
 	}
 	const catalog = catalogToolForCall(state.tools, tool.name);

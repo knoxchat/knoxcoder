@@ -1,5 +1,6 @@
 out/
 dist/
+.cache/
 gui/
 gui-src/
 /core/

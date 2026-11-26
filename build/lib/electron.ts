@@ -101,7 +101,56 @@ function darwinBundleDocumentTypes(types: { [name: string]: string | string[] },
 	});
 }
 
-const { electronVersion } = getElectronVersion();
+const { electronVersion, msBuildId } = getElectronVersion();
+
+// In product builds, `@vscode/gulp-electron` is given an asset resolver (via the
+// `repo` option) that fetches the prebuilt Electron archives on demand from the
+// Azure Artifacts feed named by `product.electronArtifactFeed` using the `az`
+// CLI, instead of downloading them from electron's official GitHub releases
+// (which OSS builds use when no feed is configured). Each universal package
+// contains exactly one file, which is streamed back as a `Response` and
+// validated against the feed's `SHASUMS256.txt`.
+const electronFeed: string | undefined = product.electronArtifactFeed;
+
+// Maps the artifact file name `@vscode/gulp-electron` requests to the matching
+// universal package name in the feed, or `undefined` when it is not mirrored.
+function feedPackageName(fileName: string): string | undefined {
+	if (fileName === 'SHASUMS256.txt') {
+		return 'shasums256';
+	}
+	if (fileName.endsWith('-symbols.zip')) {
+		return undefined;
+	}
+	return fileName.replace(/\.zip$/, '');
+}
+
+const electronChecksumFile = path.join(root, 'build', 'checksums', 'electron.txt');
+
+// Without a feed, the archives come from electron's GitHub releases. `@electron/get` validates even an
+// archive it finds in its cache against a `SHASUMS256.txt` that it downloads again every time, so a
+// GitHub error for that one file makes it download the cached archive again, or fails the build.
+// Serve that file from the checksums pinned in this repository instead: `@vscode/gulp-electron`
+// validates the archive against the same file afterwards.
+const githubAssetResolver = async ({ url, fileName }: { url: string; fileName: string }): Promise<Response> => {
+	if (fileName === 'SHASUMS256.txt') {
+		return new Response(await fs.promises.readFile(electronChecksumFile));
+	}
+	return fetch(url);
+};
+
+const electronAssetResolver = electronFeed
+	? async ({ fileName }: { url: string; fileName: string }): Promise<Response> => {
+		const name = feedPackageName(fileName);
+		if (!name) {
+			return new Response(null, { status: 404 });
+		}
+		const version = `${electronVersion}-${msBuildId}`;
+		const filePath = await downloadFeedPackage(root, 'electron-feed', { feed: electronFeed, name, version });
+		const size = (await fs.promises.stat(filePath)).size;
+		const body = Readable.toWeb(fs.createReadStream(filePath)) as ReadableStream<Uint8Array>;
+		return new Response(body, { status: 200, headers: { 'Content-Length': String(size) } });
+	}
+	: githubAssetResolver;
 
 export const config = {
 	version: electronVersion,
@@ -203,7 +252,7 @@ export const config = {
 	winIcon: 'resources/win32/code.ico',
 	token: process.env['GITHUB_TOKEN'],
 	validateChecksum: true,
-	checksumFile: path.join(root, 'build', 'checksums', 'electron.txt'),
+	checksumFile: electronChecksumFile,
 	createVersionedResources: useVersionedUpdate,
 	productVersionString: versionedResourcesFolder,
 };

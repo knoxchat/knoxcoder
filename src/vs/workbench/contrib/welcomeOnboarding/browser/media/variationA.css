@@ -533,25 +533,25 @@
 }
 
 .onboarding-a-provider-mark.google {
-	background-image: url('../../../chat/browser/chatSetup/media/google.svg');
+	background-image: url('./google.svg');
 }
 
 .monaco-workbench.hc-light .onboarding-a-provider-mark.apple,
 .monaco-workbench.vs .onboarding-a-provider-mark.apple {
-	background-image: url('../../../chat/browser/chatSetup/media/apple-light.svg');
+	background-image: url('./apple-light.svg');
 }
 
 .onboarding-a-provider-mark.apple {
-	background-image: url('../../../chat/browser/chatSetup/media/apple-dark.svg');
+	background-image: url('./apple-dark.svg');
 }
 
 .monaco-workbench.hc-light .onboarding-a-provider-mark.microsoft,
 .monaco-workbench.vs .onboarding-a-provider-mark.microsoft {
-	background-image: url('../../../chat/browser/chatSetup/media/microsoft-light.svg');
+	background-image: url('./microsoft-light.svg');
 }
 
 .onboarding-a-provider-mark.microsoft {
-	background-image: url('../../../chat/browser/chatSetup/media/microsoft-dark.svg');
+	background-image: url('./microsoft-dark.svg');
 }
 
 /* Personalize step */

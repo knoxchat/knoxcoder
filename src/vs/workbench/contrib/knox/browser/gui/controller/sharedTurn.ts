@@ -152,6 +152,9 @@ async function applyChatTurnEvent(controller: KnoxGuiController, data: unknown):
 		case 'assistant':
 			return onAssistant(controller, turn, event);
 		case 'tool_ask':
+			if (typeof event.callId === 'string') {
+				controller.patchTool(event.callId, { awaitingApproval: true });
+			}
 			if (event.awaitsUser === true) {
 				turn.awaitingUser = true;
 				turn.askCallIds = [...(turn.askCallIds ?? []), String(event.callId)];

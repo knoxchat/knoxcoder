@@ -4,7 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * KN-203 / KN-365 / KN-383 / KN-384: copy sqlite3, ripgrep, tree-sitter wasm, optional
+ * KN-203 / KN-365 / KN-383 / KN-384: copy sqlite3, ripgrep, tree-sitter wasm
+ * (dylink.0 grammars from official packages; see treeSitterGrammars.mts), optional
  * node-pty, bundled skills, and tree-sitter queries into the Knox
  * bundle directory. Sources are extensions/knox or the repo root — never ./knox.
  * The workspace (Remote-SSH) copy must include these addons; knox is a
@@ -37,6 +38,7 @@ import {
 	treeSitterWasmFileName,
 	type NativeTarget,
 } from './nativeFilters.mts';
+import { ensureTreeSitterWasms } from './treeSitterGrammars.mts';
 
 const extensionDir = path.dirname(import.meta.dirname);
 const repoRoot = path.dirname(path.dirname(extensionDir));
@@ -172,15 +174,12 @@ function copyTreeSitter(destDir: string): void {
 	copyFile(wasmRuntime, path.join(destDir, 'tree-sitter.wasm'));
 	copyFile(wasmRuntime, path.join(destDir, 'web-tree-sitter.wasm'));
 
-	const wasmsSrc = path.join(extensionDir, 'node_modules', 'tree-sitter-wasms', 'out');
-	if (!fs.existsSync(wasmsSrc)) {
-		throw new Error(`Knox native: tree-sitter-wasms not found at ${wasmsSrc}`);
-	}
+	// Official grammar packages (dylink.0). tree-sitter-wasms 0.1.13 is tree-sitter 0.20
+	// and Language.load throws in getDylinkMetadata under web-tree-sitter 0.27.
+	const wasmsSrc = ensureTreeSitterWasms();
 	const wasmsDest = path.join(destDir, 'tree-sitter-wasms');
 	fs.rmSync(wasmsDest, { recursive: true, force: true });
 	fs.mkdirSync(wasmsDest, { recursive: true });
-	// Only the grammars core/util/treeSitter.ts can load (SHIPPED_TREE_SITTER_LANGUAGES).
-	// The tree-sitter-wasms package carries ~35 grammars (~50 MB), a third of which are unused.
 	for (const language of SHIPPED_TREE_SITTER_LANGUAGES) {
 		const fileName = treeSitterWasmFileName(language);
 		const wasm = path.join(wasmsSrc, fileName);

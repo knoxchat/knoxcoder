@@ -13,12 +13,15 @@ declare module 'rcedit' {
 			Comments?: string;
 			CompanyName?: string;
 			FileDescription?: string;
+			FileVersion?: string;
 			InternalFilename?: string;
+			InternalName?: string;
 			LegalCopyright?: string;
 			LegalTrademarks1?: string;
 			LegalTrademarks2?: string;
 			OriginalFilename?: string;
 			ProductName?: string;
+			ProductVersion?: string;
 		}
 
 		interface ResourceStrings {

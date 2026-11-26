@@ -147,6 +147,10 @@ pub async fn command_shell(ctx: CommandContext, args: CommandShellArgs) -> Resul
 		shutdown_reqs.push(ShutdownRequest::ParentProcessKilled(p));
 	}
 
+	// No agent host supervisor here: the spawned VS Code server is the client's
+	// own commit, so it uses a live shared agent host from the endpoint registry
+	// or starts and publishes its own, and stays alive while that agent host
+	// has sessions or clients.
 	let mut params = ServeStreamParams {
 		log: ctx.log,
 		launcher_paths: ctx.paths,
@@ -157,6 +161,7 @@ pub async fn command_shell(ctx: CommandContext, args: CommandShellArgs) -> Resul
 			.unwrap_or(AuthRequired::VSDA),
 		exit_barrier: ShutdownRequest::create_rx(shutdown_reqs),
 		code_server_args: (&ctx.args).into(),
+		active_agent_host: None,
 	};
 
 	args.server_args.apply_to(&mut params.code_server_args);
@@ -348,7 +353,7 @@ pub async fn rename(ctx: CommandContext, rename_args: TunnelRenameArgs) -> Resul
 	dt.rename_tunnel(&rename_args.name).await?;
 	ctx.log.result(format!(
 		"Successfully renamed this tunnel to {}",
-		&rename_args.name
+		rename_args.name
 	));
 
 	Ok(0)

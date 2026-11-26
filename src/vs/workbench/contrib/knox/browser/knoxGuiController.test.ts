@@ -2049,6 +2049,23 @@ suite('Knox native GUI controller (GP-084)', () => {
 		assert.strictEqual(store.state.streamRetry, undefined);
 	});
 
+	test('K-010 shared loop: tool_ask marks the generated call awaitingApproval', async () => {
+		const call = { id: 'c2', name: 'builtin_run_terminal_command', args: { command: 'node --check script.js' }, rawArguments: '{"command":"node --check script.js"}' };
+		const { controller, store } = sharedLoopHarness(() => [
+			{ type: 'assistant', assistant: { role: 'assistant', content: '' }, toolCalls: [call] },
+			{ type: 'tool_ask', callId: 'c2', name: 'builtin_run_terminal_command', args: call.args },
+			{ type: 'done', stoppedReason: 'completed', steps: 1, summary: '' },
+		]);
+		await timeout(0);
+		store.patch({ mode: 'agent', toolsSupported: true, permissionMode: 'fullAuto' });
+		store.setInput('check the script');
+		await controller.submit();
+		await timeout(0);
+		assert.strictEqual(controller.findTool('c2')?.status, 'generated');
+		assert.strictEqual(controller.findTool('c2')?.awaitingApproval, true);
+		controller.cancel();
+	});
+
 	test('K-010 shared loop: approve and deny answer the host wait instead of running the tool', async () => {
 		const { controller, store, posted } = createHarness();
 		await timeout(0);

@@ -452,7 +452,7 @@ export function renderTools(widget: KnoxGuiWidget, body: HTMLElement, state: IKn
 					permissionMode: state.permissionMode,
 					sessionAllowlist: state.sessionToolAllowlist,
 				});
-				if (pendingCall && !excluded && !autoApproved) {
+				if (pendingCall && !excluded && (!autoApproved || pendingCall.awaitingApproval)) {
 					widget.renderToolActions(row, state, pendingCall, toolDisplayKind(pendingCall.name), { placement: 'overlay' });
 				}
 			}

@@ -638,6 +638,16 @@ const KNOX_SHELL_CLASS_TOOL_NAMES = new Set<string>([
 	'builtin_run_terminal_command', 'builtin_pty_start', 'builtin_pty_send', 'builtin_qemu', 'builtin_git_commit',
 ]);
 
+/** Effective tool setting, including shell-class prompt-by-default outside Auto. */
+export function knoxGuiResolvedToolSetting(
+	name: string,
+	toolSettings: Record<string, KnoxToolSetting>,
+	permissionMode: KnoxPermissionMode,
+): KnoxToolSetting {
+	const promptByDefault = permissionMode !== 'fullAuto' && KNOX_SHELL_CLASS_TOOL_NAMES.has(name);
+	return toolSettings[name] ?? (promptByDefault ? 'allowedWithPermission' : 'allowedWithoutPermission');
+}
+
 /**
  * `permissions.ts:isToolAutoApproved` without the path/command policy, which
  * only the host can evaluate. Used when `knox/evaluateToolPolicy` is unavailable.
@@ -650,8 +660,7 @@ export function knoxGuiLocalAutoApprove(params: {
 	sessionAllowlist: readonly string[];
 }): boolean {
 	// Mirrors permissions.ts: with no explicit setting, shell-class tools prompt outside Auto.
-	const promptByDefault = params.permissionMode !== 'fullAuto' && KNOX_SHELL_CLASS_TOOL_NAMES.has(params.name);
-	const setting = params.toolSettings[params.name] ?? (promptByDefault ? 'allowedWithPermission' : 'allowedWithoutPermission');
+	const setting = knoxGuiResolvedToolSetting(params.name, params.toolSettings, params.permissionMode);
 	if (setting === 'disabled' || isAskUserToolName(params.name)) {
 		return false;
 	}

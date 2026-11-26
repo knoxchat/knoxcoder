@@ -3,8 +3,8 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { gulp, replace, rename, merge} from './lib/gulp/facade.ts';
-import es from 'event-stream';
+import { gulp, replace, rename } from './lib/gulp/facade.ts';
+import { through, merge } from './lib/streams.ts';
 import vfs from 'vinyl-fs';
 import { rimraf } from './lib/util.ts';
 import { getVersion } from './lib/getVersion.ts';
@@ -90,8 +90,16 @@ function prepareDebPackage(arch: string) {
 			.pipe(rename(function (p) { p.dirname = 'usr/share/' + product.applicationName + '/' + p.dirname; }));
 
 		let size = 0;
-		const control = code.pipe(es.through(
-			function (f) { size += f.isDirectory() ? 4096 : f.contents.length; },
+		const control = code.pipe(through(
+			function (f) {
+				if (f.isDirectory()) {
+					size += 4096;
+				} else if (f.isBuffer()) {
+					size += f.contents.length;
+				} else {
+					throw new Error(`Expected buffered file: ${f.path}`);
+				}
+			},
 			function () {
 				const that = this;
 				gulp.src('resources/linux/debian/control.template', { base: '.' })
@@ -102,7 +110,7 @@ function prepareDebPackage(arch: string) {
 					.pipe(replace('@@RECOMMENDS@@', debianRecommendedDependencies.join(', ')))
 					.pipe(replace('@@INSTALLEDSIZE@@', Math.ceil(size / 1024).toString()))
 					.pipe(rename('DEBIAN/control'))
-					.pipe(es.through(function (f) { that.emit('data', f); }, function () { that.emit('end'); }));
+					.pipe(through(function (f) { that.emit('data', f); }, function () { that.emit('end'); }));
 			}));
 
 		const prerm = gulp.src('resources/linux/debian/prerm.template', { base: '.' })

@@ -154,6 +154,10 @@ suite('Knox native GUI parity', () => {
 		assert.strictEqual(knoxGuiShowsChatPermissionBar(generated, { toolSettings: { builtin_edit_file: 'allowedWithPermission' }, sessionAllowlist: [] }), true);
 		assert.strictEqual(knoxGuiShowsChatPermissionBar(generated, { toolSettings: {}, sessionAllowlist: [] }), false);
 		assert.strictEqual(knoxGuiShowsChatPermissionBar({ ...generated, name: 'builtin_ask_user' }, { toolSettings: { builtin_ask_user: 'allowedWithPermission' }, sessionAllowlist: [] }), false);
+		const shell = { ...generated, name: 'builtin_run_terminal_command' };
+		assert.strictEqual(knoxGuiShowsChatPermissionBar(shell, { toolSettings: {}, sessionAllowlist: [], permissionMode: 'acceptEdits' }), true);
+		assert.strictEqual(knoxGuiShowsChatPermissionBar(shell, { toolSettings: {}, sessionAllowlist: [], permissionMode: 'fullAuto' }), false);
+		assert.strictEqual(knoxGuiShowsChatPermissionBar({ ...shell, awaitingApproval: true }, { toolSettings: {}, sessionAllowlist: [], permissionMode: 'fullAuto' }), true);
 		assert.strictEqual(knoxGuiShowsChatToolButtons(generated), true);
 		assert.strictEqual(knoxGuiShowsChatToolButtons({ ...generated, status: 'generating' }), false);
 		assert.strictEqual(knoxGuiShowsChatToolButtons({ ...generated, status: 'calling' }), false);
@@ -1644,6 +1648,27 @@ suite('Knox native GUI parity', () => {
 			history: [{ id: 'a', role: 'assistant', content: 'hi there', toolCalls: [{ id: 't', name: 'builtin_read_file', arguments: '{}', status: 'calling' }] }],
 		};
 		assert.strictEqual(isKnoxGuiStreamingTokenChange(next, withTool), true);
+		const pendingShell: IKnoxGuiState = {
+			...next,
+			history: [{
+				id: 'a',
+				role: 'assistant',
+				content: 'hi there',
+				toolCalls: [{ id: 't', name: 'builtin_run_terminal_command', arguments: '{"command":"node --check script.js"}', status: 'generated' }],
+			}],
+		};
+		assert.strictEqual(isKnoxGuiStreamingTokenChange(next, pendingShell), true);
+		const asking: IKnoxGuiState = {
+			...pendingShell,
+			history: [{
+				id: 'a',
+				role: 'assistant',
+				content: 'hi there',
+				toolCalls: [{ id: 't', name: 'builtin_run_terminal_command', arguments: '{"command":"node --check script.js"}', status: 'generated', awaitingApproval: true }],
+			}],
+		};
+		assert.strictEqual(isKnoxGuiStreamingTokenChange(pendingShell, asking), false, 'a host tool_ask must rebuild the composer permission bar');
+		assert.strictEqual(knoxGuiToolProgressOnlyChange(pendingShell, asking), undefined);
 		const toolOut: IKnoxGuiState = {
 			...withTool,
 			history: [{ id: 'a', role: 'assistant', content: 'hi there', thinking: 'plan more', toolCalls: [{ id: 't', name: 'builtin_read_file', arguments: '{}', status: 'calling', output: 'file body' }] }],
@@ -2333,6 +2358,7 @@ suite('Knox native GUI parity', () => {
 		assert.strictEqual(shouldShowThinkingIndicator({ isStreaming: true, isLast: true, hasContent: false, hasReasoning: false }), true);
 		assert.strictEqual(shouldShowThinkingIndicator({ isStreaming: true, isLast: true, hasContent: true, hasReasoning: false }), false);
 		assert.strictEqual(shouldShowThinkingIndicator({ isStreaming: false, isLast: true, hasContent: false, hasReasoning: false }), false);
+		assert.strictEqual(shouldShowThinkingIndicator({ isStreaming: true, isLast: true, hasContent: false, hasReasoning: false, hasPendingGeneratedTool: true }), false);
 		assert.strictEqual(isThinkingCollapsed({ id: 'a', role: 'assistant', content: '', thinking: 'plan', thinkingActive: true }), false);
 		assert.strictEqual(isThinkingCollapsed({ id: 'a', role: 'assistant', content: '', thinking: 'plan', thinkingActive: true, toolCalls: [{ id: 't', name: 'builtin_edit_file', arguments: '{}', status: 'generating' }] }), true);
 		assert.strictEqual(parseStreamError('HTTP 404 missing').kind, 'not-found');

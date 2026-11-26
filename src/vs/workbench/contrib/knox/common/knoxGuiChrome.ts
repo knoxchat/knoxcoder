@@ -6,7 +6,8 @@
 import { KnoxGuiRoute, type KnoxGuiOverlay } from './knoxGuiProtocol.js';
 import { isAskUserToolName } from './knoxGuiChat.js';
 import { countRunningJobs } from './knoxGuiPanels.js';
-import { knoxGuiIsDedicatedEditor, knoxGuiVisibleSessionTabs, type IKnoxGuiBackgroundJob, type IKnoxGuiHistoryItem, type IKnoxGuiHistorySession, type IKnoxGuiSessionTab, type IKnoxGuiState, type IKnoxGuiToolCall, type KnoxChatMode, type KnoxToolSetting } from './knoxGuiState.js';
+import { knoxGuiResolvedToolSetting } from './knoxGuiAgentRequest.js';
+import { knoxGuiIsDedicatedEditor, knoxGuiVisibleSessionTabs, type IKnoxGuiBackgroundJob, type IKnoxGuiHistoryItem, type IKnoxGuiHistorySession, type IKnoxGuiSessionTab, type IKnoxGuiState, type IKnoxGuiToolCall, type KnoxChatMode, type KnoxPermissionMode, type KnoxToolSetting } from './knoxGuiState.js';
 
 /** Lump toolbar sections in `BlockSettingsTopToolbar` (context is overlay-only). History and Settings live in the title bar; Models, Tools, Prompts, and Rules are Settings tabs. Icons match lucide. */
 export const KNOX_GUI_LUMP_TOOLBAR: ReadonlyArray<{ id: Exclude<KnoxGuiOverlay, null>; key: string; svg: 'cpu' }> = [];
@@ -210,7 +211,7 @@ export function knoxGuiShowsComposerAgentMeter(state: { mode: KnoxChatMode; isGa
 /** Chat.tsx ToolCallButtons: generated, not AskUser, not auto-approved. */
 export function knoxGuiShowsChatPermissionBar(
 	call: IKnoxGuiToolCall | undefined,
-	opts: { toolSettings: Record<string, KnoxToolSetting>; sessionAllowlist: string[] },
+	opts: { toolSettings: Record<string, KnoxToolSetting>; sessionAllowlist: string[]; permissionMode?: KnoxPermissionMode },
 ): call is IKnoxGuiToolCall {
 	if (!call || call.status !== 'generated') {
 		return false;
@@ -218,11 +219,14 @@ export function knoxGuiShowsChatPermissionBar(
 	if (isAskUserToolName(call.name)) {
 		return false;
 	}
-	const setting = opts.toolSettings[call.name] ?? 'allowedWithoutPermission';
-	if (setting === 'allowedWithoutPermission' || opts.sessionAllowlist.includes(call.name)) {
+	if (call.awaitingApproval) {
+		return true;
+	}
+	if (opts.sessionAllowlist.includes(call.name)) {
 		return false;
 	}
-	return true;
+	const setting = knoxGuiResolvedToolSetting(call.name, opts.toolSettings, opts.permissionMode ?? 'fullAuto');
+	return setting !== 'allowedWithoutPermission';
 }
 
 /**

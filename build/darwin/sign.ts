@@ -7,14 +7,18 @@ import fs from 'fs';
 import path from 'path';
 import { sign, type SignOptions } from '@electron/osx-sign';
 import { spawn } from '@malept/cross-spawn-promise';
+import { getElectronVersion } from '../lib/electronVersion.ts';
 
 const root = path.dirname(path.dirname(import.meta.dirname));
 const product = JSON.parse(fs.readFileSync(path.join(root, 'product.json'), 'utf8'));
 
-function getElectronVersion(): string {
-	const npmrc = fs.readFileSync(path.join(root, '.npmrc'), 'utf8');
-	const target = /^target="(.*)"$/m.exec(npmrc)![1];
-	return target;
+/**
+ * Azure Pipelines stores the Developer ID in `buildagent.keychain`.
+ * Local `build_dmg.sh` leaves `AGENT_TEMPDIRECTORY` unset so codesign uses
+ * the login keychain.
+ */
+function getKeychainPath(tempDir: string | undefined): string | undefined {
+	return tempDir ? path.join(tempDir, 'buildagent.keychain') : undefined;
 }
 
 function getEntitlementsForFile(filePath: string): string {
@@ -107,6 +111,7 @@ async function main(buildDir?: string): Promise<void> {
 	const appRoot = path.join(buildDir, `VSCode-darwin-${arch}`);
 	const appName = product.nameLong + '.app';
 	const infoPlistPath = path.resolve(appRoot, appName, 'Contents', 'Info.plist');
+	const keychain = getKeychainPath(tempDir);
 
 	const appOpts: SignOptions = {
 		app: path.join(appRoot, appName),
@@ -117,9 +122,9 @@ async function main(buildDir?: string): Promise<void> {
 		}),
 		preAutoEntitlements: false,
 		preEmbedProvisioningProfile: false,
-		version: getElectronVersion(),
+		version: getElectronVersion(root).electronVersion,
 		identity,
-		...(tempDir ? { keychain: path.join(tempDir, 'buildagent.keychain') } : {}),
+		...(keychain ? { keychain } : {}),
 	};
 
 	// Only overwrite plist entries for x64 and arm64 builds,
@@ -138,9 +143,8 @@ async function main(buildDir?: string): Promise<void> {
 if (import.meta.main) {
 	main(process.argv[2]).catch(async err => {
 		console.error(err);
-		const tempDir = process.env['AGENT_TEMPDIRECTORY'];
-		if (tempDir) {
-			const keychain = path.join(tempDir, 'buildagent.keychain');
+		const keychain = getKeychainPath(process.env['AGENT_TEMPDIRECTORY']);
+		if (keychain) {
 			const identities = await spawn('security', ['find-identity', '-p', 'codesigning', '-v', keychain]);
 			console.error(`Available identities:\n${identities}`);
 			const dump = await spawn('security', ['dump-keychain', keychain]);

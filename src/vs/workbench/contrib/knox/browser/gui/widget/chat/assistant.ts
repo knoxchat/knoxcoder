@@ -79,6 +79,7 @@ function patchLastAssistantBody(widget: KnoxGuiWidget, state: IKnoxGuiState): vo
 		hasReasoning: Boolean(item.thinking?.trim()),
 		isGatheringContext: state.isGatheringContext,
 		showForModel: knoxGuiThinkingPlaceholderActive(state),
+		hasPendingGeneratedTool: Boolean(item.toolCalls?.some(call => call.status === 'generated')),
 	});
 	let indicator = card.querySelector('.knox-gui-thinking-indicator') as HTMLElement | null;
 	if (showIndicator && !indicator) {
@@ -247,6 +248,7 @@ export function renderAssistantTurn(widget: KnoxGuiWidget,
 		hasReasoning: Boolean(item.thinking?.trim()),
 		isGatheringContext: state.isGatheringContext,
 		showForModel: knoxGuiThinkingPlaceholderActive(state),
+		hasPendingGeneratedTool: Boolean(item.toolCalls?.some(call => call.status === 'generated')),
 	})) {
 		const indicator = DOM.append(card, DOM.$('.knox-gui-thinking-indicator'));
 		indicator.setAttribute('data-testid', 'knox-gui-thinking-indicator');

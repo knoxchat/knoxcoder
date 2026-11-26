@@ -753,6 +753,37 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		assert.strictEqual(widget.root.querySelector('[data-testid="tool-permission-row-builtin_edit_file"]')?.getAttribute('data-pending'), 'true');
 	});
 
+	test('host tool_ask paints Approve/Deny for a shell command even in Auto', async () => {
+		const { widget, store } = await mount();
+		widget.setComposerCollapsed(true);
+		const pending: IKnoxGuiToolCall = {
+			id: 'sh',
+			name: 'builtin_run_terminal_command',
+			arguments: '{"command":"node --check script.js"}',
+			status: 'generated',
+			parsedArgs: { command: 'node --check script.js' },
+		};
+		store.patch({
+			isStreaming: true,
+			permissionMode: 'fullAuto',
+			toolSettings: {},
+			tools: [{ name: 'builtin_run_terminal_command', group: 'Built-In', wouldLikeTo: 'run the following terminal command:' }],
+			history: historyWithTool(pending),
+		});
+		assert.strictEqual(widget.root.querySelector('[data-testid="knox-gui-chat-tool-buttons"]'), null);
+		assert.strictEqual(widget.root.querySelector('[data-testid="permission-action-buttons"]'), null);
+		assert.strictEqual(widget.root.querySelector('[data-testid="knox-gui-thinking-indicator"]'), null);
+		store.patch({
+			history: historyWithTool({ ...pending, awaitingApproval: true }),
+		});
+		assert.ok(widget.root.querySelector('[data-testid="knox-gui-chat-tool-buttons"]'));
+		assert.ok(widget.root.querySelector('[data-testid="accept-tool-call-button"]'));
+		assert.ok(widget.root.querySelector('[data-testid="deny-tool-call-button"]'));
+		const copy = widget.root.querySelector('.knox-gui-tool-status-copy')?.textContent ?? '';
+		assert.ok(copy.includes('Would like to'));
+		assert.ok(!/Would like to would like to/i.test(copy));
+	});
+
 	test('I-23 lump section fades out for 300ms after it closes', async () => {
 		const { widget, store } = await mount();
 		store.patch({ overlay: 'rules' });

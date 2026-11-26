@@ -1,5 +1,6 @@
 src/**
 scripts/**
+.cache/**
 test/**
 tsconfig*.json
 **/*.tsbuildinfo

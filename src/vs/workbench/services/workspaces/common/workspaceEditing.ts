@@ -44,13 +44,13 @@ export interface IWorkspaceEditingService {
 	 * Remove folders from the existing workspace
 	 * When `donotNotifyError` is `true`, error will be bubbled up otherwise, the service handles the error with proper message and action
 	 */
-	removeFolders(folders: URI[], donotNotifyError?: boolean): Promise<void>;
+	removeFolders(folders: URI[], donotNotifyError?: boolean | { readonly donotNotifyError?: boolean; readonly force?: boolean }): Promise<void>;
 
 	/**
 	 * Allows to add and remove folders to the existing workspace at once.
 	 * When `donotNotifyError` is `true`, error will be bubbled up otherwise, the service handles the error with proper message and action
 	 */
-	updateFolders(index: number, deleteCount?: number, foldersToAdd?: IWorkspaceFolderCreationData[], donotNotifyError?: boolean): Promise<void>;
+	updateFolders(index: number, deleteCount?: number, foldersToAdd?: IWorkspaceFolderCreationData[], donotNotifyError?: boolean | { readonly donotNotifyError?: boolean; readonly force?: boolean }): Promise<void>;
 
 	/**
 	 * Enters the workspace with the provided path.

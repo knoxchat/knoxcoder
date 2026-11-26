@@ -42,7 +42,10 @@ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOp
 		let output = '';
 		child.stdout?.on('data', (data: Buffer) => { output += data.toString(); });
 		child.stderr?.on('data', (data: Buffer) => { output += data.toString(); });
-		child.on('error', reject);
+		child.on('error', (err) => {
+			const cwd = typeof opts.cwd === 'string' ? opts.cwd : '.';
+			reject(new Error(`Failed to spawn ${command} in ${cwd}: ${err.message}`));
+		});
 		child.on('close', (code) => {
 			if (code !== 0) {
 				reject(new Error(`Process exited with code: ${code}\n${output}`));
@@ -53,10 +56,30 @@ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOp
 	});
 }
 
+function canInstall(dir: string): boolean {
+	const dirPath = path.join(root, dir);
+	if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
+		log(dir, 'Skipping npm install (directory does not exist).');
+		return false;
+	}
+	if (!fs.existsSync(path.join(dirPath, 'package.json'))) {
+		log(dir, 'Skipping npm install (no package.json).');
+		return false;
+	}
+	return true;
+}
+
 async function npmInstallAsync(dir: string, opts?: child_process.SpawnOptions): Promise<void> {
+	const env: NodeJS.ProcessEnv = { ...process.env, ...(opts?.env ?? {}) };
+	// Playwright's install script downloads Chromium. Skip that during repo
+	// `npm i`; tests that need browsers run `npx playwright install` themselves.
+	if (env['PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD'] === undefined) {
+		env['PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD'] = '1';
+	}
+
 	const finalOpts: child_process.SpawnOptions = {
-		env: { ...process.env },
 		...(opts ?? {}),
+		env,
 		cwd: path.join(root, dir),
 		shell: true,
 	};
@@ -257,6 +280,10 @@ async function main() {
 		if (dir === '') {
 			removeParcelWatcherPrebuild(dir);
 			continue; // already executed in root
+		}
+
+		if (!canInstall(dir)) {
+			continue;
 		}
 
 		if (dir === 'build') {

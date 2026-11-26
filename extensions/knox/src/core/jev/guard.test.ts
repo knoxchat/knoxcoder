@@ -19,9 +19,9 @@ const okResult = { model: "m", answers: { q: { type: "noul" as const, noul: 1 } 
 describe("jev guard", () => {
   beforeEach(() => resetJevGuardForTests());
 
-  it("caps budgets: gates 800ms, others 2s", () => {
-    expect(budgetForPurpose("gate", 8000)).toBe(800);
-    expect(budgetForPurpose("route", 8000)).toBe(2000);
+  it("caps budgets: gates 2s, others 8s", () => {
+    expect(budgetForPurpose("gate", 8000)).toBe(2000);
+    expect(budgetForPurpose("route", 8000)).toBe(8000);
     expect(budgetForPurpose(undefined, 300)).toBe(300);
   });
 
@@ -32,7 +32,7 @@ describe("jev guard", () => {
     await expect(
       client.systemOne(request, { purpose: "gate", timeoutMs: 8000 }),
     ).rejects.toThrow(/budget/);
-    expect(Date.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(2500);
     expect(getJevLogEntries()[0].outcome).toBe("timeout");
   });
 

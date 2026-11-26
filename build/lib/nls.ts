@@ -5,7 +5,8 @@
 
 import * as ts from '@typescript/typescript6';
 import lazy from 'lazy.js';
-import eventStream from 'event-stream';
+import { through } from './streams.ts';
+import duplexer from 'duplexer';
 import File from 'vinyl';
 import * as sm from 'source-map';
 import path from 'path';
@@ -20,48 +21,10 @@ type FileWithSourcemap = File & { sourceMap: sm.RawSourceMap };
  */
 export function nls(options: { preserveEnglish: boolean }): NodeJS.ReadWriteStream {
 	let base: string;
-	const input = eventStream.through();
-	let inflight = 0;
-	let ending = false;
-
-	const flush = (stream: NodeJS.EventEmitter) => {
-		for (const file of [
-			new File({
-				contents: Buffer.from(JSON.stringify({
-					keys: _nls.moduleToNLSKeys,
-					messages: _nls.moduleToNLSMessages,
-				}, null, '\t')),
-				base,
-				path: `${base}/nls.metadata.json`
-			}),
-			new File({
-				contents: Buffer.from(JSON.stringify(_nls.allNLSMessages)),
-				base,
-				path: `${base}/nls.messages.json`
-			}),
-			new File({
-				contents: Buffer.from(JSON.stringify(_nls.allNLSModulesAndKeys)),
-				base,
-				path: `${base}/nls.keys.json`
-			}),
-			new File({
-				contents: Buffer.from(`/*---------------------------------------------------------
- * Copyright (C) Microsoft Corporation. All rights reserved.
- *--------------------------------------------------------*/
-globalThis._VSCODE_NLS_MESSAGES=${JSON.stringify(_nls.allNLSMessages)};`),
-				base,
-				path: `${base}/nls.messages.js`
-			})
-		]) {
-			stream.emit('data', file);
-		}
-
-		stream.emit('end');
-	};
-
+	const input = through();
 	const output = input
 		.pipe(sort()) // IMPORTANT: to ensure stable NLS metadata generation, we must sort the files because NLS messages are globally extracted and indexed across all files
-		.pipe(eventStream.through(function (f: FileWithSourcemap) {
+		.pipe(through(function (f: FileWithSourcemap) {
 			if (!f.sourceMap) {
 				this.emit('error', new Error(`File ${f.relative} does not have sourcemaps.`));
 				return;
@@ -102,8 +65,7 @@ globalThis._VSCODE_NLS_MESSAGES=${JSON.stringify(_nls.allNLSMessages)};`),
 			}
 		}));
 
-	// event-stream's duplex return type predates Node's ReadWriteStream.compose typing
-	return eventStream.duplex(input, output) as unknown as NodeJS.ReadWriteStream;
+	return duplexer(input, output);
 }
 
 const _nls = (() => {

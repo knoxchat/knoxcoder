@@ -58,6 +58,28 @@ describe("shouldAssessSemanticDoom", () => {
       ]),
     ).toBe(true);
   });
+
+  it("does not treat two successful reads plus a directory listing as doom", () => {
+    expect(
+      shouldAssessSemanticDoom([
+        {
+          name: BuiltInToolNames.ViewSubdirectory,
+          args: { directory: "." },
+          ok: true,
+        },
+        {
+          name: BuiltInToolNames.ReadFile,
+          args: { filepath: "a.ts" },
+          ok: true,
+        },
+        {
+          name: BuiltInToolNames.ReadFile,
+          args: { filepath: "b.ts" },
+          ok: true,
+        },
+      ]),
+    ).toBe(false);
+  });
 });
 
 describe("detectDoomLoopWithJev", () => {

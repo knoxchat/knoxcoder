@@ -90,7 +90,7 @@ export function renderChatPermissionBar(widget: KnoxGuiWidget, parent: HTMLEleme
 	if (!knoxGuiShowsChatToolButtons(call)) {
 		return;
 	}
-	if (call.status === 'generated' && !knoxGuiShowsChatPermissionBar(call, { toolSettings: state.toolSettings, sessionAllowlist: state.sessionToolAllowlist })) {
+	if (call.status === 'generated' && !knoxGuiShowsChatPermissionBar(call, { toolSettings: state.toolSettings, sessionAllowlist: state.sessionToolAllowlist, permissionMode: state.permissionMode })) {
 		return;
 	}
 	const bar = DOM.append(parent, DOM.$('.knox-gui-chat-tool-buttons'));

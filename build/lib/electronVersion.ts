@@ -8,10 +8,22 @@ import path from 'path';
 
 const root = path.dirname(path.dirname(import.meta.dirname));
 
-export function getElectronVersion(rootDir: string = root): Record<string, string> {
+/**
+ * The Electron version that the product ships, from the root `.npmrc`
+ * (`target` and `ms_build_id`). Knox stays on npm.
+ */
+export interface ElectronVersion {
+	readonly electronVersion: string;
+	readonly msBuildId: string;
+}
+
+export function getElectronVersion(rootDir: string = root): ElectronVersion {
 	const npmrc = fs.readFileSync(path.join(rootDir, '.npmrc'), 'utf8');
-	const electronVersion = /^target="(.*)"$/m.exec(npmrc)![1];
-	const msBuildId = /^ms_build_id="(.*)"$/m.exec(npmrc)![1];
+	const electronVersion = /^target="(.*)"$/m.exec(npmrc)?.[1];
+	const msBuildId = /^ms_build_id="(.*)"$/m.exec(npmrc)?.[1];
+	if (!electronVersion || !msBuildId) {
+		throw new Error(`The root .npmrc must set target and ms_build_id.`);
+	}
 	return { electronVersion, msBuildId };
 }
 

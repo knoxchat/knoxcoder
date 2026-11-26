@@ -5,15 +5,13 @@
 
 import { gulp, rename, filter, jsonEditor, merge} from './lib/gulp/facade.ts';
 import * as path from 'path';
-import * as cp from 'child_process';
-import es from 'event-stream';
 import * as util from './lib/util.ts';
 import { getVersion } from './lib/getVersion.ts';
 import * as task from './lib/gulp/task.ts';
 import * as optimize from './lib/optimize.ts';
 import { readISODate } from './lib/date.ts';
 import product from '../product.json' with { type: 'json' };
-import { getProductionDependencies } from './lib/dependencies.ts';
+import { getFlatProductionDependencies, toPackagedLayout } from './lib/dependencies.ts';
 import vfs from 'vinyl-fs';
 import packageJson from '../package.json' with { type: 'json' };
 import { compileBuildWithManglingTask } from './gulpfile.compile.ts';
@@ -189,18 +187,21 @@ function packageTask(sourceFolderName: string, destinationFolderName: string) {
 
 		const license = gulp.src(['remote/LICENSE'], { base: 'remote', allowEmpty: true });
 
-		const productionDependencies = getProductionDependencies(WEB_FOLDER);
-		const dependenciesSrc = productionDependencies.map(d => path.relative(REPO_ROOT, d)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`, `!${d}/**/.bin/**`]).flat();
-
-		const deps = gulp.src(dependenciesSrc, { base: 'remote/web', dot: true, ...binarySrcOptions })
+		// `remote/web` is a member of the `remote` workspace. The web build packages its production
+		// dependencies flat, in its own `node_modules`.
+		const deps = merge(...getFlatProductionDependencies(WEB_FOLDER).map(dependency => {
+			const d = path.relative(REPO_ROOT, dependency.source);
+			return gulp.src([`${d}/**`, `!${d}/node_modules/**`, `!${d}/**/{test,tests}/**`, `!${d}/.bin/**`], { base: path.relative(REPO_ROOT, dependency.base), dot: true })
+				.pipe(toPackagedLayout([dependency]));
+		}))
 			.pipe(filter(['**', '!**/package-lock.json']))
 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, '.webignore')));
 
 		const favicon = gulp.src('resources/server/favicon.ico', { base: 'resources/server', ...binarySrcOptions });
 		const manifest = gulp.src('resources/server/manifest.json', { base: 'resources/server' });
 		const pwaicons = merge(
-			gulp.src('resources/server/code-192.png', { base: 'resources/server', ...binarySrcOptions }),
-			gulp.src('resources/server/code-512.png', { base: 'resources/server', ...binarySrcOptions })
+			gulp.src('resources/server/code-192.png', { base: 'resources/server' }),
+			gulp.src('resources/server/code-512.png', { base: 'resources/server' })
 		);
 
 		const all = merge(

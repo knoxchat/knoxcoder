@@ -45,7 +45,6 @@ export const SHIPPED_TREE_SITTER_LANGUAGES: readonly string[] = [
 	'php',
 	'python',
 	'ql',
-	'rescript',
 	'ruby',
 	'rust',
 	'solidity',
@@ -59,7 +58,7 @@ export function treeSitterWasmFileName(language: string): string {
 	return `tree-sitter-${language}.wasm`;
 }
 
-/** `tree-sitter-wasms/out/*.wasm` entries worth shipping. */
+/** Cached / shipped `tree-sitter-<language>.wasm` entries worth copying into dist. */
 export function shouldShipTreeSitterWasm(fileName: string): boolean {
 	return SHIPPED_TREE_SITTER_LANGUAGES.some((language) => treeSitterWasmFileName(language) === fileName);
 }

@@ -474,6 +474,10 @@ export class ExtHostWorkspace implements ExtHostWorkspaceShape, IExtHostWorkspac
 		}
 	}
 
+	$acceptWorkspaceFolderLocations(_locations: { folder: UriComponents; locations: { uri: UriComponents; name: string }[] }[]): void {
+		// Knox does not publish folder locations to an agents window.
+	}
+
 	$acceptWorkspaceData(data: IWorkspaceData | null): void {
 
 		const { workspace, added, removed } = ExtHostWorkspaceImpl.toExtHostWorkspace(data, this._confirmedWorkspace, this._unconfirmedWorkspace, this._extHostFileSystemInfo);

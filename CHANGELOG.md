@@ -3,6 +3,21 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+### Changed
+
+- **Upgrade editor host to VS Code 1.148.0**
+  Merged upstream `microsoft/vscode` 1.148.0 editor, workbench, terminal, Git, Markdown editor, and Electron 43.8.10 (`ms_build_id` 16052126) changes while keeping Knox branding, Open VSX gallery, the native TypeScript 7 toolchain, npm (not the upstream pnpm switch), and Knox Agent isolated from upstream AI. The npm `electron` package and Knox native rebuild (`KNOX_ELECTRON_VERSION`) now pin 43.8.10 (ABI 148, same as 43.8.3). Built-in js-debug is 1.140.1.
+
+  Editor-side additions from 1.146-1.148: workspace folder locations, unattended update restart while the screen is locked, hidden-window startup, integrated browser and remote-file handling, empty-editor hint actions (language and Markdown editor, without inline chat), and the 1.148 editor, terminal, Git, and Markdown fixes.
+
+  Not adopted from upstream: Copilot harness, Chat, Agents window, Agent Host, MCP, canvases, sessions window, prompt/skill packs, inline chat, dictation, on-device models, Copilot CLI installer, sandbox/agent telemetry, experiment assignment, the pnpm migration, and related SDKs. KnoxCoder stays on npm and uses its own Knox Agent.
+
+### Fixed
+
+- **Darwin ARM64 minify packaging.** Skip npm `.bin` shims when gulp copies production `node_modules`. Gulp 5 / vinyl-fs 4 `lstat`s those relative links (`../uuid/dist-node/bin/uuid` from `@vscode/deviceid`) from the repo root and failed `package-darwin-arm64` with ENOENT.
+
+- **macOS production signing.** `build/darwin/sign.ts` called undefined `getKeychainPath` after the Electron-version helper merge. Local `build_dmg.sh` uses the login keychain; Azure `buildagent.keychain` is used only when `AGENT_TEMPDIRECTORY` is set.
+
 ## [2.3.3] - 2026-11-12
 
 ### Removed

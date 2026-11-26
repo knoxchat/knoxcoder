@@ -7,7 +7,7 @@ cd "$ROOT"
 if [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
 	# shellcheck disable=SC1091
 	source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
-	nvm use 2>/dev/null || nvm use 24.19.0
+	nvm use 2>/dev/null || nvm use 24.22.3
 fi
 
 ARCH="$(uname -m)"

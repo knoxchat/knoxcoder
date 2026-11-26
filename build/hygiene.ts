@@ -11,9 +11,11 @@ import pall from 'p-all';
 import path from 'path';
 import VinylFile from 'vinyl';
 import vfs from 'vinyl-fs';
-import { all, copyrightFilter, eslintFilter, indentationFilter, stylelintFilter, tsFormattingFilter, unicodeFilter } from './filters.ts';
-import eslint from './gulp-eslint.ts';
-import * as formatter from './lib/formatter.ts';
+import { Transform } from 'stream';
+import { all, copyrightFilter, indentationFilter, lintFilter, stylelintFilter, tsFormattingFilter, unicodeFilter } from './filters.ts';
+import { Formatter } from './lib/formatter.ts';
+import { mapStream } from './lib/streams.ts';
+import { oxlint } from './oxlint.ts';
 import gulpstylelint from './stylelint.ts';
 
 const copyrightHeaderLines = [
@@ -78,7 +80,7 @@ export function checkNoNewJavaScriptFiles(repoRoot: string): string | undefined 
 /**
  * Main hygiene function that runs checks on files
  */
-export function hygiene(some: NodeJS.ReadWriteStream | string[] | undefined, runEslint = true): NodeJS.ReadWriteStream {
+export function hygiene(some: NodeJS.ReadWriteStream | string[] | undefined, runOxlint = true): NodeJS.ReadWriteStream {
 	const started = Date.now();
 	const requestedPaths = Array.isArray(some) ? some : undefined;
 	const scope = requestedPaths ? `${requestedPaths.length} requested path${requestedPaths.length === 1 ? '' : 's'}` : some ? 'provided file stream' : 'full repository';
@@ -169,20 +171,21 @@ export function hygiene(some: NodeJS.ReadWriteStream | string[] | undefined, run
 		this.emit('data', file);
 	});
 
-	const formatting = es.map(function (file: any, cb) {
-		try {
-			const rawInput = file.contents!.toString('utf8');
-			if (!formatter.verifyFormatting(file.path, rawInput)) {
-				console.error(
-					`File not formatted. Run the 'Format Document' command to fix it:`,
-					file.relative
-				);
-				errorCount++;
-			}
-			cb(undefined, file);
-		} catch (err) {
-			cb(err);
-		}
+	let formatter: Promise<Formatter> | undefined;
+	const formatting = mapStream(function (file: VinylFile, cb) {
+		formatter ??= Formatter.start();
+		formatter
+			.then(f => f.verifyFormatting(file.path, file.contents!.toString('utf8')))
+			.then(formatted => {
+				if (!formatted) {
+					console.error(
+						`File not formatted. Run the 'Format Document' command to fix it:`,
+						file.relative
+					);
+					errorCount++;
+				}
+				cb(undefined, file);
+			}, err => cb(err));
 	});
 
 	let input: NodeJS.ReadWriteStream;
@@ -229,17 +232,29 @@ export function hygiene(some: NodeJS.ReadWriteStream | string[] | undefined, run
 		result.pipe(filter(Array.from(tsFormattingFilter))).pipe(trackCheckedFile()).pipe(formatting) as NodeJS.ReadWriteStream
 	];
 
-	if (runEslint) {
+	if (runOxlint) {
+		const lintPaths: string[] = [];
 		streams.push(
 			result
-				.pipe(filter(Array.from(eslintFilter)))
+				.pipe(filter(Array.from(lintFilter)))
 				.pipe(trackCheckedFile())
-				.pipe(
-					eslint((results) => {
-						errorCount += results.warningCount;
-						errorCount += results.errorCount;
-					})
-				) as NodeJS.ReadWriteStream
+				.pipe(new Transform({
+					objectMode: true,
+					transform(file: VinylFile, _enc, cb) {
+						lintPaths.push(file.relative.replace(/\\/g, '/'));
+						cb(null, file);
+					},
+					async flush(cb) {
+						try {
+							if (lintPaths.length) {
+								errorCount += await oxlint(lintPaths);
+							}
+							cb();
+						} catch (error) {
+							cb(error as Error);
+						}
+					}
+				})) as NodeJS.ReadWriteStream
 		);
 	}
 
@@ -264,7 +279,8 @@ export function hygiene(some: NodeJS.ReadWriteStream | string[] | undefined, run
 				}
 				this.emit('data', data);
 			},
-			function () {
+			async function () {
+				await formatter?.then(f => f.dispose(), () => undefined);
 				process.stdout.write('\n');
 				console.log(`Hygiene checked ${checkedFiles.size} file${checkedFiles.size === 1 ? '' : 's'} in ${Date.now() - started}ms.`);
 				if (requestedPaths && checkedFiles.size === 0) {

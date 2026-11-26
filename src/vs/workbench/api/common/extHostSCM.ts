@@ -806,6 +806,10 @@ class ExtHostSourceControl implements vscode.SourceControl {
 	private readonly _onDidChangeSelection = new Emitter<boolean>();
 	readonly onDidChangeSelection = this._onDidChangeSelection.event;
 
+	private _isHiddenValue = false;
+	get isHidden(): boolean { return this._isHiddenValue; }
+	set isHidden(value: boolean) { this._isHiddenValue = value; }
+
 	private readonly _artifactCommandsDisposables = new DisposableMap<string /* artifact group */, DisposableStore>();
 
 	readonly handle: number = ExtHostSourceControl._handlePool++;
@@ -823,6 +827,7 @@ class ExtHostSourceControl implements vscode.SourceControl {
 		_parent?: ExtHostSourceControl
 	) {
 		this.#proxy = proxy;
+		this._isHiddenValue = !!_isHidden;
 
 		const inputBoxDocumentUri = URI.from({
 			scheme: Schemas.vscodeSourceControl,

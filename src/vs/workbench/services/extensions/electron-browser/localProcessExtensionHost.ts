@@ -388,8 +388,11 @@ export class NativeLocalProcessExtensionHost extends Disposable implements IExte
 			return 0;
 		}
 
-		const expected = this._environmentService.debugExtensionHost.port;
-		const port = await this._nativeHostService.findFreePort(expected, 10 /* try 10 ports */, 5000 /* try up to 5 seconds */, 2048 /* skip 2048 ports between attempts */);
+		const expected = this._environmentService.debugExtensionHost.port + this.runningLocation.affinity;
+		// Stride 1: unbuilt multi-window / multi-affinity hosts all default to 5870.
+		// The main-process allocator reserves each pick so parallel findFreePort
+		// calls cannot all return 5870 before any --inspect bind.
+		const port = await this._nativeHostService.findFreePort(expected, 10 /* try 10 ports */, 5000 /* try up to 5 seconds */, 1);
 
 		if (!this._isExtensionDevTestFromCli) {
 			if (!port) {

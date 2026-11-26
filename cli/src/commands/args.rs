@@ -230,6 +230,318 @@ pub struct ServeWebArgs {
 	pub commit_id: Option<String>,
 }
 
+#[derive(Args, Debug, Clone, Default)]
+pub struct AgentHostArgs {
+	/// Host the agent host should bind on. Defaults to 'localhost'. Pass
+	/// `0.0.0.0` to expose the agent host on all interfaces (paired with
+	/// a connection token unless `--without-connection-token` is set).
+	#[clap(long)]
+	pub host: Option<String>,
+	/// Port the agent host should bind on. If 0 (the default) the OS
+	/// picks a free ephemeral port; the chosen port is recorded in the
+	/// shared agent-host endpoint registry.
+	#[clap(long, default_value_t = 0)]
+	pub port: u16,
+	/// A secret that must be included with all requests.
+	#[clap(long)]
+	pub connection_token: Option<String>,
+	/// A file containing a secret that must be included with all requests.
+	#[clap(long)]
+	pub connection_token_file: Option<String>,
+	/// Run without a connection token. Only use this if the connection is secured by other means.
+	#[clap(long)]
+	pub without_connection_token: bool,
+	/// Specifies the directory that server data is kept in.
+	#[clap(long)]
+	pub server_data_dir: Option<String>,
+
+	/// Overrides the resolved user data directory used to home the local
+	/// agent-host endpoint registry
+	/// (`<user-data-dir>/agent-host/local-endpoint/entries/`, the directory of
+	/// per-instance entry files editor windows also publish to). Defaults to
+	/// the platform user data directory (honoring `VSCODE_PORTABLE` /
+	/// `VSCODE_APPDATA` when set), matching the editor's own resolution rules.
+	#[clap(long)]
+	pub user_data_dir: Option<String>,
+
+	/// Stop any agent host already running on this machine and start a
+	/// fresh one. Without this flag, the command reuses an existing live
+	/// supervisor when its configuration is compatible, and errors out
+	/// when the requested `--host` / `--port` / `--connection-token`
+	/// differ from what's already running.
+	#[clap(long)]
+	pub replace: bool,
+
+	/// Always start a brand new standalone supervisor, even if one is
+	/// already registered and would normally be reused. Unlike
+	/// `--replace`, this never kills or removes any existing registry
+	/// entry (editor or standalone) — the new supervisor simply
+	/// publishes its own additional entry alongside whatever is already
+	/// there. Useful for remote scenarios (e.g. "Start New Dedicated
+	/// Agent Host") that must guarantee a fresh, independent instance
+	/// regardless of what else is running.
+	#[clap(long)]
+	pub new_instance: bool,
+
+	/// Run a newly started agent host supervisor in the foreground instead
+	/// of detaching it, keeping its logs attached to this terminal and
+	/// stopping it on Ctrl-C. Useful for debugging. An existing compatible
+	/// supervisor is still reused, so combine this with `--replace` or
+	/// `--new-instance` to guarantee a supervisor is actually started here.
+	#[clap(long)]
+	pub foreground: bool,
+
+	/// Alias for `code tunnel`: expose remote editor and agent host access.
+	#[clap(
+		long,
+		group = "remote_host",
+		conflicts_with_all = [
+			"host", "port", "connection_token", "connection_token_file",
+			"without_connection_token", "replace", "new_instance", "foreground", "idle_timeout"
+		]
+	)]
+	pub tunnel: bool,
+	/// Register this agent host as a GitHub environment.
+	/// Runs in the background unless `--foreground` is passed.
+	#[clap(
+		long,
+		group = "remote_host",
+		conflicts_with_all = [
+			"host", "port", "connection_token", "connection_token_file",
+			"without_connection_token", "replace", "new_instance", "idle_timeout",
+			"random_name", "tunnel_id", "host_token", "cluster", "tunnel_name"
+		]
+	)]
+	pub github_environment: bool,
+	/// Restrict access to a project directory. Repeat for multiple projects. Defaults to all local filesystems.
+	#[clap(long, requires = "github_environment", conflicts_with = "tunnel")]
+	pub github_environment_root: Vec<PathBuf>,
+	/// Sets the machine name for the tunnel or GitHub environment.
+	#[clap(long, requires = "remote_host")]
+	pub name: Option<String>,
+	/// Randomly name the machine for the tunnel.
+	#[clap(long, requires = "tunnel")]
+	pub random_name: bool,
+	/// Accept the server license terms when starting a tunnel or GitHub environment.
+	#[clap(long, requires = "remote_host")]
+	pub accept_server_license_terms: bool,
+
+	/// Automatically terminate this supervisor once no client has been
+	/// connected for this many seconds. The idle timer starts once the
+	/// supervisor is ready, is cancelled/paused for as long as at least
+	/// one client is connected or the agent host server is running, and
+	/// restarts from the full duration each time the last of those goes
+	/// away. The server only stops itself after it has had no running
+	/// agent sessions and no clients for a while, so in-progress sessions
+	/// are never cut short. Unset (the default) means unlimited: a
+	/// manually started local host never self-terminates.
+	#[clap(long)]
+	pub idle_timeout: Option<u64>,
+
+	/// Optional details to connect to an existing tunnel.
+	#[clap(flatten, next_help_heading = Some("ADVANCED TUNNEL OPTIONS"))]
+	pub existing_tunnel: ExistingTunnelArgs,
+}
+
+impl From<AgentHostArgs> for TunnelServeArgs {
+	fn from(args: AgentHostArgs) -> Self {
+		Self {
+			server_args: BaseServerArgs {
+				server_data_dir: args.server_data_dir,
+				..Default::default()
+			},
+			tunnel: args.existing_tunnel,
+			name: args.name,
+			random_name: args.random_name,
+			user_data_dir: args.user_data_dir,
+			accept_server_license_terms: args.accept_server_license_terms,
+			..Default::default()
+		}
+	}
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentArgs {
+	#[clap(subcommand)]
+	pub subcommand: Option<AgentSubcommand>,
+
+	/// Agent host arguments used when no subcommand is given.
+	#[clap(flatten)]
+	pub host_args: AgentHostArgs,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum AgentSubcommand {
+	/// Manage sandbox certificate trust on this computer as the current OS user.
+	Sandbox(AgentSandboxArgs),
+
+	/// Start an agent host server, with optional remote access.
+	Host(AgentHostArgs),
+
+	/// List active sessions on a running agent host.
+	Ps(AgentPsArgs),
+
+	/// Cancel the active turn of a session.
+	Stop(AgentStopArgs),
+
+	/// Forcefully kill the running agent host process tree.
+	Kill(AgentKillArgs),
+
+	/// Stream live session events.
+	Logs(AgentLogsArgs),
+
+	/// Print every live agent host endpoint as a single JSON document.
+	/// Machine-readable: intended for consumption over an already
+	/// authenticated transport (e.g. SSH), since the output includes each
+	/// endpoint's connection token.
+	Endpoints(AgentEndpointsArgs),
+
+	/// Relay stdin/stdout to a single live agent host endpoint's raw
+	/// socket/pipe or TCP connection, with no WebSocket interpretation and
+	/// no banner output. Intended to be used as an SSH `ProxyCommand`-style
+	/// bridge to reach `editor`-owned (socket/pipe) endpoints remotely.
+	#[clap(hide = true)]
+	Relay(AgentRelayArgs),
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentSandboxArgs {
+	#[clap(subcommand)]
+	pub subcommand: AgentSandboxSubcommand,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum AgentSandboxSubcommand {
+	/// Manage the credential-proxy CA in this user's COPILOT_HOME.
+	Ca(AgentCertificateArgs),
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentCertificateArgs {
+	#[clap(subcommand)]
+	pub subcommand: AgentCertificateSubcommand,
+
+	/// Accept the VS Code Server license terms without prompting.
+	#[clap(long, global = true)]
+	pub accept_server_license_terms: bool,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum AgentCertificateSubcommand {
+	/// Create the CA if missing, without changing OS trust. Prints its public certificate path.
+	Create,
+	/// Trust this user's existing CA. OS authorization may still be required.
+	Trust {
+		/// Confirm changing OS trust without a CLI confirmation. Does not bypass OS authorization.
+		#[clap(long)]
+		yes: bool,
+	},
+	/// Remove OS trust for this user's CA, retaining the stored CA and private key.
+	Remove {
+		/// Confirm removing OS trust without a CLI confirmation. Does not bypass OS authorization.
+		#[clap(long)]
+		yes: bool,
+	},
+	/// Check OS trust without changing the CA. Exit codes: 0 trusted, 3 missing, 4 unsupported, 5 rotation needed, 1 error.
+	Status,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentEndpointsArgs {
+	/// Overrides the resolved user data directory used to locate the
+	/// shared agent host registry. Defaults to the platform user data
+	/// directory, matching every other `code agent` subcommand.
+	#[clap(long)]
+	pub user_data_dir: Option<String>,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentRelayArgs {
+	/// The `instanceId` of the live registry endpoint to relay to, as
+	/// shown by `code agent endpoints` / `code agent ps`.
+	pub instance_id: String,
+
+	/// Overrides the resolved user data directory used to locate the
+	/// shared agent host registry.
+	#[clap(long)]
+	pub user_data_dir: Option<String>,
+}
+
+/// Discovery/connection target shared by every agent-host command that
+/// can either auto-discover a local instance or target one explicitly:
+/// `code agent ps|stop|logs`. `--user-data-dir` scopes automatic
+/// discovery to a specific registry (see
+/// [`crate::commands::agent_discovery::discover_live_endpoints`]);
+/// `--address`/`--tunnel` bypass discovery entirely and connect to
+/// exactly one explicit target (see
+/// [`crate::commands::agent::connect_explicit`]). Passing neither
+/// `--address` nor `--tunnel` means "discover automatically", not
+/// "connect nowhere" — every consumer of this struct must branch on that
+/// itself.
+#[derive(Args, Debug, Clone)]
+pub struct AgentDiscoveryArgs {
+	/// Directory containing the shared agent host registry used for automatic discovery.
+	#[clap(long)]
+	pub user_data_dir: Option<String>,
+
+	/// WebSocket address of a running agent host (e.g. ws://127.0.0.1:1234?tkn=secret).
+	/// If omitted, the CLI discovers a locally running agent host automatically.
+	#[clap(long)]
+	pub address: Option<String>,
+
+	/// Connect via a named dev tunnel instead of the local address.
+	#[clap(long)]
+	pub tunnel: Option<String>,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentPsArgs {
+	/// Discovery/connection target; see [`AgentDiscoveryArgs`].
+	#[clap(flatten)]
+	pub discovery: AgentDiscoveryArgs,
+
+	/// Output results as JSON instead of a human-readable table.
+	#[clap(long)]
+	pub json: bool,
+
+	/// Show all sessions, including idle and archived ones.
+	#[clap(long, short)]
+	pub all: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentStopArgs {
+	/// Session URI to cancel the active turn of (e.g. copilot:/<uuid>).
+	pub session: String,
+
+	/// Discovery/connection target; see [`AgentDiscoveryArgs`].
+	#[clap(flatten)]
+	pub discovery: AgentDiscoveryArgs,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentLogsArgs {
+	/// Session URI to stream events for (e.g. copilot:/<uuid>).
+	pub session: String,
+
+	/// Discovery/connection target; see [`AgentDiscoveryArgs`].
+	#[clap(flatten)]
+	pub discovery: AgentDiscoveryArgs,
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct AgentKillArgs {
+	/// Directory containing the shared agent host registry used for automatic discovery.
+	#[clap(long)]
+	pub user_data_dir: Option<String>,
+
+	/// Instance ID of the standalone agent host to kill, as shown when
+	/// multiple are running. Required to select non-interactively when
+	/// more than one live standalone agent host is registered.
+	#[clap(long)]
+	pub instance_id: Option<String>,
+}
+
 #[derive(Args, Debug, Clone)]
 pub struct CommandShellArgs {
 	#[clap(flatten)]
@@ -862,6 +1174,61 @@ mod tests {
 
 	const MACHINE_STATUS_ENV: &str = "VSCODE_CLI_MACHINE_STATUS";
 
+	#[test]
+	fn agent_certificate_commands_are_local_and_require_an_operation() {
+		for operation in ["create", "trust", "remove", "status"] {
+			let cli = IntegratedCli::try_parse_from(["code", "agent", "sandbox", "ca", operation])
+				.unwrap();
+			assert!(
+				matches!(cli.core.subcommand, Some(Commands::Agent(args)) if matches!(args.subcommand, Some(AgentSubcommand::Sandbox(_))))
+			);
+		}
+		for args in [
+			vec!["code", "agent", "sandbox", "ca"],
+			vec!["code", "agent", "sandbox", "ca", "trust", "other-user.pem"],
+			vec!["code", "agent", "sandbox", "ca", "remove", "other-user.pem"],
+			vec![
+				"code", "agent", "sandbox", "ca", "remove", "--tunnel", "remote",
+			],
+			vec![
+				"code", "agent", "sandbox", "ca", "create", "--tunnel", "remote",
+			],
+			vec!["code", "agent", "sandbox", "ca", "status", "--yes"],
+		] {
+			assert!(IntegratedCli::try_parse_from(args).is_err());
+		}
+		for operation in ["trust", "remove"] {
+			let cli = IntegratedCli::try_parse_from([
+				"code",
+				"agent",
+				"sandbox",
+				"ca",
+				operation,
+				"--yes",
+				"--accept-server-license-terms",
+			])
+			.unwrap();
+			let Some(Commands::Agent(agent)) = cli.core.subcommand else {
+				panic!("expected agent");
+			};
+			let Some(AgentSubcommand::Sandbox(sandbox)) = agent.subcommand else {
+				panic!("expected sandbox");
+			};
+			let super::AgentSandboxSubcommand::Ca(ca) = sandbox.subcommand;
+			assert!(ca.accept_server_license_terms);
+			assert!(matches!(
+				(operation, ca.subcommand),
+				(
+					"trust",
+					super::AgentCertificateSubcommand::Trust { yes: true }
+				) | (
+					"remove",
+					super::AgentCertificateSubcommand::Remove { yes: true }
+				)
+			));
+		}
+	}
+
 	fn parse_machine_status(args: &[&str]) -> bool {
 		let cli = IntegratedCli::try_parse_from(args).unwrap();
 		let Some(Commands::Tunnel(tunnel_args)) = cli.core.subcommand else {
@@ -889,6 +1256,7 @@ mod tests {
 			let mut argv = command;
 			argv.extend([
 				"--github-environment",
+				"--foreground",
 				"--name",
 				"build-machine",
 				"--github-environment-root",
@@ -905,11 +1273,13 @@ mod tests {
 			assert_eq!(
 				(
 					args.github_environment,
+					args.foreground,
 					args.name.as_deref(),
 					args.github_environment_root,
 					args.accept_server_license_terms
 				),
 				(
+					true,
 					true,
 					Some("build-machine"),
 					vec!["project-a".into(), "project-b".into()],
@@ -931,7 +1301,6 @@ mod tests {
 				vec!["--without-connection-token"],
 				vec!["--replace"],
 				vec!["--new-instance"],
-				vec!["--foreground"],
 				vec!["--idle-timeout", "300"],
 				vec!["--random-name"],
 				vec!["--tunnel-id", "id"],

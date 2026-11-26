@@ -348,7 +348,11 @@ async function findFreePort(host: string | undefined, start: number, end: number
 }
 
 async function loadCode(nlsConfiguration: INLSConfiguration) {
+	await bootstrapCode(nlsConfiguration);
+	return import('./vs/server/node/server.main.js');
+}
 
+async function bootstrapCode(nlsConfiguration: INLSConfiguration) {
 	// required for `bootstrap-esm` to pick up NLS messages
 	process.env['VSCODE_NLS_CONFIG'] = JSON.stringify(nlsConfiguration);
 
@@ -372,9 +376,6 @@ async function loadCode(nlsConfiguration: INLSConfiguration) {
 
 	// Bootstrap ESM
 	await bootstrapESM();
-
-	// Load Server
-	return import('./vs/server/node/server.main.js');
 }
 
 function hasStdinWithoutTty(): boolean {

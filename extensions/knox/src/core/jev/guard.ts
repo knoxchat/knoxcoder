@@ -2,7 +2,7 @@
  * Transparency + latency protection for Jev calls (K-007).
  *
  * Wraps a JevClient with:
- *  - a hard per-call budget (gates 800 ms, everything else 2 s) enforced with a race,
+ *  - a hard per-call budget (gates 2 s, everything else 8 s) enforced with a race,
  *    so a blackholed network never adds more than the budget to a chat turn;
  *  - a circuit breaker: after N consecutive failures Jev is skipped for M minutes
  *    (calls reject immediately and callers fail open to their heuristics);
@@ -24,8 +24,8 @@ const log = createKnoxLogger("jev");
 
 export type JevCallPurpose = "gate" | "route" | "score";
 
-export const JEV_GATE_BUDGET_MS = 800;
-export const JEV_DEFAULT_BUDGET_MS = 2_000;
+export const JEV_GATE_BUDGET_MS = 2_000;
+export const JEV_DEFAULT_BUDGET_MS = 8_000;
 export const JEV_BREAKER_FAILURES = 3;
 export const JEV_BREAKER_COOLDOWN_MS = 5 * 60_000;
 const JEV_LOG_MAX = 200;

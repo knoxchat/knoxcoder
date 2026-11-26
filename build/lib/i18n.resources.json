@@ -179,6 +179,18 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/agentsVoice",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/chat",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/chatWindow",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/quickaccess",
 			"project": "vscode-workbench"
 		},
@@ -200,6 +212,10 @@
 		},
 		{
 			"name": "vs/workbench/contrib/scm",
+			"project": "vscode-workbench"
+		},
+		{
+			"name": "vs/workbench/contrib/screenshotTool",
 			"project": "vscode-workbench"
 		},
 		{

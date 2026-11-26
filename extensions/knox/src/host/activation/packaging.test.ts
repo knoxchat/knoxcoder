@@ -32,6 +32,8 @@ import {
   desktopPackagingCopiesWin32ConptyAsBinary,
   desktopPackagingDropsBrowserBundles,
   desktopPackagingDropsWrongArchWindowsNatives,
+  desktopPackagingSkipsNpmBinSymlinks,
+  darwinSignAllowsLoginKeychain,
   JS_PROFILE_TABLE_MARKETPLACE_ID,
 } from "../../../scripts/packaging.mts";
 import { leftoverProductDirectoryExists } from "../../../scripts/inventory-gate.mts";
@@ -43,6 +45,10 @@ import {
   shouldShipWindowsNative,
   treeSitterWasmFileName,
 } from "../../../scripts/nativeFilters.mts";
+import {
+  grammarLanguages,
+  wasmHasDylink0,
+} from "../../../scripts/treeSitterGrammars.mts";
 
 const repoRoot = (() => {
   let dir = dirname(fileURLToPath(import.meta.url));
@@ -167,6 +173,9 @@ suite("KN-391 gulp and npm leftover pointers", () => {
     const dirs = readRepo("build/npm/dirs.ts");
     assert.ok(dirs.includes("KN-391"));
     assert.ok(npmDirsExcludeLeftoverKnox(dirs));
+    assert.ok(
+      parseQuotedNpmDirs("export const workspaceMembers = ['extensions/knox'];\nexport const dirs = [...workspaceMembers];").includes(KNOX_FORK_NPM_DIR),
+    );
     assert.ok(parseQuotedNpmDirs(dirs).includes(KNOX_FORK_NPM_DIR));
     assert.deepStrictEqual(npmDirEntriesPointAtLeftoverKnox(parseQuotedNpmDirs(dirs)), []);
     assert.ok(!npmDirsExcludeLeftoverKnox("export const dirs = ['knox'];"));
@@ -228,6 +237,12 @@ suite("Installer size", () => {
     for (const unused of ["kotlin", "objc", "swift", "tlaplus", "zig", "dart", "vue", "yaml", "scala"]) {
       assert.ok(!shouldShipTreeSitterWasm(treeSitterWasmFileName(unused)), unused);
     }
+    assert.deepStrictEqual(
+      [...grammarLanguages()].sort(),
+      [...SHIPPED_TREE_SITTER_LANGUAGES].sort(),
+    );
+    assert.ok(wasmHasDylink0(Buffer.from("xxdylink.0yy")));
+    assert.ok(!wasmHasDylink0(Buffer.from("dylink\x00legacy")));
   });
 
   test("node-pty keeps only what the target platform can load", () => {
@@ -330,7 +345,19 @@ suite("Installer size", () => {
     assert.ok(script.includes("shouldCopySqliteEntry"));
     assert.ok(script.includes("shouldShipWindowsNative"));
     assert.ok(script.includes("SHIPPED_TREE_SITTER_LANGUAGES"));
+    assert.ok(
+      script.includes("ensureTreeSitterWasms"),
+      "copy-native must rebuild dylink.0 grammars; tree-sitter-wasms 0.1.13 fails Language.load on web-tree-sitter 0.27",
+    );
     assert.ok(!readRepo("extensions/knox/esbuild.mts").includes("'esbuild', './xhr-sync-worker.js'"));
+    assert.ok(
+      !readRepo("extensions/knox/esbuild.mts").includes("'dynamic-import': false"),
+      "web-tree-sitter Parser.init needs dynamic import() (KN: require is not a function)",
+    );
+    assert.ok(
+      readRepo("extensions/knox/scripts/importMetaUrl.js").includes("pathToFileURL(__filename).href"),
+      "import.meta.url shim must be a file: string; URL objects make Parser.init throw _scriptName.startsWith is not a function",
+    );
   });
 
   test("unused foundry-local-sdk (~150 MB of native cores per platform) stays out of the product", () => {
@@ -360,6 +387,17 @@ suite("Installer size", () => {
     assert.ok(desktopPackagingDropsBrowserBundles(vscodeGulp));
     assert.ok(desktopPackagingCopiesWin32ConptyAsBinary(vscodeGulp));
     assert.ok(desktopPackagingDropsWrongArchWindowsNatives(vscodeGulp));
+    assert.ok(desktopPackagingSkipsNpmBinSymlinks("`!${d}/**/.bin/**`"));
+    assert.ok(!desktopPackagingSkipsNpmBinSymlinks("`${d}/**`"));
+    assert.ok(desktopPackagingSkipsNpmBinSymlinks(vscodeGulp));
+    assert.ok(desktopPackagingSkipsNpmBinSymlinks(readRepo("build/gulpfile.reh.ts")));
+  });
+
+  test("darwin sign.ts can use the login keychain for local DMG builds", () => {
+    const sign = readRepo("build/darwin/sign.ts");
+    assert.ok(darwinSignAllowsLoginKeychain(sign));
+    assert.ok(!darwinSignAllowsLoginKeychain("keychain: getKeychainPath(tempDir)"));
+    assert.ok(sign.includes("getElectronVersion(root).electronVersion"));
   });
 
   test("mermaid preview, notebook, and editor share one webview-out bundle", () => {

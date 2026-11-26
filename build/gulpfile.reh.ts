@@ -5,14 +5,15 @@
 
 import { gulp, rename, replace, filter, flatmap, gunzip, jsonEditor, merge} from './lib/gulp/facade.ts';
 import * as path from 'path';
-import es from 'event-stream';
+import { Readable, type Transform } from 'stream';
+import { through, mapStreamSync, type ThroughStream } from './lib/streams.ts';
 import * as util from './lib/util.ts';
 import { getVersion } from './lib/getVersion.ts';
 import * as task from './lib/gulp/task.ts';
 import * as optimize from './lib/optimize.ts';
 import { inlineMeta } from './lib/inlineMeta.ts';
 import product from '../product.json' with { type: 'json' };
-import { getProductionDependencies } from './lib/dependencies.ts';
+import { getProductionDependencies, toPackagedLayout } from './lib/dependencies.ts';
 import { readISODate } from './lib/date.ts';
 import vfs from 'vinyl-fs';
 import packageJson from '../package.json' with { type: 'json' };
@@ -25,10 +26,13 @@ import { compileBuildWithManglingTask } from './gulpfile.compile.ts';
 import { cleanExtensionsBuildTask, compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileExtensionMediaBuildTask } from './gulpfile.extensions.ts';
 import { vscodeWebResourceIncludes, createVSCodeWebFileContentMapper } from './gulpfile.vscode.web.ts';
 import * as cp from 'child_process';
+import crypto from 'crypto';
 import log from 'fancy-log';
 import buildfile from './buildfile.ts';
 import { fetchUrls } from './lib/fetch.ts';
+import { downloadFeedPackage } from './lib/azureFeed.ts';
 import { getRipgrepExcludeFilter } from './lib/packagingFilters.ts';
+import { getServerNodeVersion } from './lib/node.ts';
 
 const REPO_ROOT = path.dirname(import.meta.dirname);
 const commit = getVersion(REPO_ROOT);
@@ -133,12 +137,6 @@ const bootstrapEntryPoints = [
 	'out-build/bootstrap-fork.js'
 ];
 
-function getNodeVersion() {
-	const npmrc = fs.readFileSync(path.join(REPO_ROOT, 'remote', '.npmrc'), 'utf8');
-	const nodeVersion = /^target="(.*)"$/m.exec(npmrc)![1];
-	return { nodeVersion };
-}
-
 function getNodeChecksum(expectedName: string): string | undefined {
 	const nodeJsChecksums = fs.readFileSync(path.join(REPO_ROOT, 'build', 'checksums', 'nodejs.txt'), 'utf8');
 	for (const line of nodeJsChecksums.split('\n')) {
@@ -155,14 +153,14 @@ function extractAlpinefromDocker(nodeVersion: string, platform: string, arch: st
 	log(`Downloading node.js ${nodeVersion} ${platform} ${arch} from docker image ${imageName}`);
 	const contents = cp.execSync(`docker run --rm ${imageName}:${nodeVersion}-alpine /bin/sh -c 'cat \`which node\`'`, { maxBuffer: 100 * 1024 * 1024, encoding: 'buffer' });
 	// eslint-disable-next-line local/code-no-dangerous-type-assertions
-	return es.readArray([new File({ path: 'node', contents, stat: { mode: parseInt('755', 8) } as fs.Stats })]);
+	return Readable.from([new File({ path: 'node', contents, stat: { mode: parseInt('755', 8) } as fs.Stats })]);
 }
 
 // WSL1 binfmt_elf rejects PT_LOAD segments with p_align > PAGE_SIZE (0x1000).
 // Node 24 linux-x64 ships an `lpstub` LOAD segment aligned to 2 MiB for hugepage
 // remapping; clamp it so the binary still loads under WSL1.
-function patchElfLoadAlign(): NodeJS.ReadWriteStream {
-	return es.mapSync<File, File>(file => {
+function patchElfLoadAlign(): Transform {
+	return mapStreamSync<File, File>(file => {
 		if (!file.contents || !Buffer.isBuffer(file.contents)) {
 			return file;
 		}
@@ -200,7 +198,45 @@ function patchElfLoadAlign(): NodeJS.ReadWriteStream {
 	});
 }
 
-const { nodeVersion } = getNodeVersion();
+const { nodeVersion, internalNodeVersion } = getServerNodeVersion(REPO_ROOT);
+
+// In product builds, the server (reh) Node.js binaries are fetched on demand
+// from our Azure Artifacts feed named by `product.nodejsArtifactFeed` using the
+// `az` CLI, instead of from nodejs.org (which is used by OSS builds when no feed
+// is configured). Each universal package contains exactly one file, named after
+// the asset minus its last extension, lowercased and sanitized (e.g.
+// `node-v24.15.0-linux-x64.tar`, `win-x64-node`).
+const nodejsArtifactFeed = (product as { nodejsArtifactFeed?: string }).nodejsArtifactFeed;
+
+function internalNodeFeedPackageName(assetName: string): string {
+	return assetName
+		.replace(/\.[^.]+$/, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9._-]+/g, '-')
+		.replace(/^[._-]+/, '')
+		.replace(/[._-]+$/, '');
+}
+
+function fetchNodejsFromInternalFeed(feed: string, assetName: string, version: string, checksumSha256: string | undefined): ThroughStream {
+	const result = through();
+	(async () => {
+		try {
+			const filePath = await downloadFeedPackage(REPO_ROOT, 'nodejs-feed', { feed, name: internalNodeFeedPackageName(assetName), version });
+			const contents = await fs.promises.readFile(filePath);
+			if (checksumSha256) {
+				const actual = crypto.createHash('sha256').update(contents).digest('hex');
+				if (actual !== checksumSha256) {
+					throw new Error(`Checksum mismatch for ${assetName} (expected ${checksumSha256}, actual ${actual})`);
+				}
+			}
+			result.emit('data', new File({ path: path.basename(filePath), contents }));
+			result.emit('end');
+		} catch (err) {
+			result.emit('error', err);
+		}
+	})();
+	return result;
+}
 
 BUILD_TARGETS.forEach(({ platform, arch }) => {
 	task.task(task.define(`node-${platform}-${arch}`, () => {
@@ -224,20 +260,21 @@ if (defaultNodeTask) {
 	task.task(task.define('node', defaultNodeTask as any));
 }
 
-function nodejs(platform: string, arch: string): NodeJS.ReadWriteStream | undefined {
+function nodejs(platform: string, arch: string): NodeJS.ReadableStream | undefined {
 
 	if (arch === 'alpine') {
 		platform = 'alpine';
 		arch = 'x64';
 	}
 
-	log(`Downloading node.js ${nodeVersion} ${platform} ${arch} from https://nodejs.org...`);
+	log(`Downloading node.js ${nodeVersion} ${platform} ${arch} from ${nodejsArtifactFeed || 'https://nodejs.org'}...`);
 
 	const glibcPrefix = process.env['VSCODE_NODE_GLIBC'] ?? '';
 	let expectedName: string | undefined;
 	switch (platform) {
 		case 'win32':
-			expectedName = `win-${arch}/node.exe`;
+			expectedName = nodejsArtifactFeed ?
+				`win-${arch}-node.exe` : `win-${arch}/node.exe`;
 			break;
 
 		case 'darwin':
@@ -260,20 +297,35 @@ function nodejs(platform: string, arch: string): NodeJS.ReadWriteStream | undefi
 
 	switch (platform) {
 		case 'win32':
-			return fetchUrls(`/dist/v${nodeVersion}/win-${arch}/node.exe`, { base: 'https://nodejs.org', checksumSha256 })
+			return (nodejsArtifactFeed ?
+				fetchNodejs(expectedName!, checksumSha256) :
+				fetchUrls(`/dist/v${nodeVersion}/win-${arch}/node.exe`, { base: 'https://nodejs.org', checksumSha256 }))
 				.pipe(rename('node.exe'));
 		case 'darwin':
 		case 'linux': {
-			const downloaded = fetchUrls(`/dist/v${nodeVersion}/node-v${nodeVersion}-${platform}-${arch}.tar.gz`, { base: 'https://nodejs.org', checksumSha256 })
-				.pipe(flatmap(stream => stream.pipe(gunzip()).pipe(untar())))
+			const downloaded = (nodejsArtifactFeed ?
+				fetchNodejs(expectedName!, checksumSha256) :
+				fetchUrls(`/dist/v${nodeVersion}/node-v${nodeVersion}-${platform}-${arch}.tar.gz`, { base: 'https://nodejs.org', checksumSha256 })
+			).pipe(flatmap(stream => stream.pipe(gunzip()).pipe(untar())))
 				.pipe(filter('**/node'))
 				.pipe(util.setExecutableBit('**'))
 				.pipe(rename('node'));
 			return platform === 'linux' && arch === 'x64' ? downloaded.pipe(patchElfLoadAlign()) : downloaded;
 		}
 		case 'alpine':
-			return extractAlpinefromDocker(nodeVersion, platform, arch);
+			return nodejsArtifactFeed ?
+				fetchNodejs(expectedName!, checksumSha256)
+					.pipe(flatmap(stream => stream.pipe(gunzip()).pipe(untar())))
+					.pipe(filter('**/node'))
+					.pipe(util.setExecutableBit('**'))
+					.pipe(rename('node'))
+				: extractAlpinefromDocker(nodeVersion, platform, arch);
 	}
+}
+
+function fetchNodejs(assetName: string, checksumSha256: string | undefined): ThroughStream {
+	const version = `${nodeVersion}-${internalNodeVersion}`;
+	return fetchNodejsFromInternalFeed(nodejsArtifactFeed!, assetName, version, checksumSha256);
 }
 
 function packageTask(type: string, platform: string, arch: string, sourceFolderName: string, destinationFolderName: string) {
@@ -323,10 +375,10 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
 		const extensionPaths = [...localWorkspaceExtensions, ...marketplaceExtensions]
 			.map(name => `.build/extensions/${name}/**`);
 
-		const extensions = gulp.src(extensionPaths, { base: '.build', dot: true, ...binarySrcOptions });
-		const extensionsCommonDependencies = gulp.src('.build/extensions/node_modules/**', { base: '.build', dot: true, ...binarySrcOptions });
+		const extensions = gulp.src(extensionPaths, { base: '.build', dot: true });
+		const extensionsCommonDependencies = gulp.src('.build/extensions/node_modules/**', { base: '.build', dot: true });
 		const sources = merge(src, extensions, extensionsCommonDependencies)
-			.pipe(filter(['**', '!**/*.{js,css}.map'], { dot: true }));
+			.pipe(filter(['**', '!**/*.{js,css}.map'], Object.assign(Object.create(null), { dot: true })));
 
 		let version = packageJson.version;
 		const quality = (product as typeof product & { quality?: string }).quality;
@@ -340,7 +392,7 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
 		let packageJsonContents = '';
 		const packageJsonStream = gulp.src(['remote/package.json'], { base: 'remote' })
 			.pipe(jsonEditor({ name, version, dependencies: undefined, optionalDependencies: undefined, type: 'module' }))
-			.pipe(es.through(function (file) {
+			.pipe(through(function (file: File.BufferFile) {
 				packageJsonContents = file.contents.toString();
 				this.emit('data', file);
 			}));
@@ -353,7 +405,7 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
 				json.version = version;
 				return json;
 			}))
-			.pipe(es.through(function (file) {
+			.pipe(through(function (file: File.BufferFile) {
 				productJsonContents = file.contents.toString();
 				this.emit('data', file);
 			}));
@@ -363,8 +415,9 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
 		const jsFilter = util.filter(data => !data.isDirectory() && /\.js$/.test(data.path));
 
 		const productionDependencies = getProductionDependencies(REMOTE_FOLDER);
-		const dependenciesSrc = productionDependencies.map(d => path.relative(REPO_ROOT, d)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`, `!${d}/**/.bin/**`]).flat();
-		const cleanedDeps = gulp.src(dependenciesSrc, { base: 'remote', dot: true, ...binarySrcOptions })
+		const dependenciesSrc = productionDependencies.map(d => path.relative(REPO_ROOT, d.source)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`, `!${d}/**/.bin/**`]).flat();
+		const cleanedDeps = gulp.src(dependenciesSrc, { base: 'remote', dot: true })
+			.pipe(toPackagedLayout(productionDependencies))
 			// filter out unnecessary files, no source maps in server build
 			.pipe(filter(['**', '!**/package-lock.json', '!**/*.{js,css}.map']))
 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, '.moduleignore')))
@@ -451,7 +504,7 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
 			productJsonFn: () => productJsonContents
 		});
 
-		return result.pipe(vfs.dest(destination, { encoding: false }));
+		return result.pipe(vfs.dest(destination, Object.assign(Object.create(null), { encoding: false })));
 	};
 }
 

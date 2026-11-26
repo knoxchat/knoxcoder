@@ -1,7 +1,14 @@
 {
+  "name": "vscode-eslint-plugin-local",
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "node ../node_modules/tsrs/lib/tsrs.js --fast -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.90.0",
+    "@types/node": "24.x",
+    "minimatch": "^10.2.6",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

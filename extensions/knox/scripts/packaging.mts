@@ -165,6 +165,18 @@ export function desktopPackagingDropsWrongArchWindowsNatives(source: string): bo
 	return source.includes('getWrongArchNativeExcludeFilter');
 }
 
+/** npm `.bin` shims are relative; vinyl-fs 4 lstats them from cwd and throws ENOENT. */
+export function desktopPackagingSkipsNpmBinSymlinks(source: string): boolean {
+	return source.includes('`!${d}/**/.bin/**`') || source.includes('!**/.bin/**');
+}
+
+/** Local DMG signing uses the login keychain; Azure only when AGENT_TEMPDIRECTORY is set. */
+export function darwinSignAllowsLoginKeychain(source: string): boolean {
+	return source.includes('function getKeychainPath')
+		&& source.includes('...(keychain ? { keychain } : {})')
+		&& !source.includes('$AGENT_TEMPDIRECTORY not set');
+}
+
 export function gulpFileHasKnoxPackagingTasks(gulpSource: string): boolean {
 	const hasRequired = KNOX_GULP_COMPILE_TASKS.every((taskName) =>
 		gulpSource.includes(`task.define('${taskName}'`),
@@ -213,11 +225,14 @@ export function leftoverKnoxNpmDirNames(): string[] {
 }
 
 export function parseQuotedNpmDirs(dirsSource: string): string[] {
-	const block = dirsSource.match(/export const dirs\s*=\s*\[([\s\S]*?)\];/);
-	if (!block) {
-		return [];
+	const quoted: string[] = [];
+	for (const name of ['workspaceMembers', 'dirs']) {
+		const block = dirsSource.match(new RegExp(`export const ${name}\\s*=\\s*\\[([\\s\\S]*?)\\];`));
+		if (block) {
+			quoted.push(...[...block[1].matchAll(/'([^']*)'/g)].map((match) => match[1]));
+		}
 	}
-	return [...block[1].matchAll(/'([^']*)'/g)].map((match) => match[1]);
+	return [...new Set(quoted)];
 }
 
 export function normalizeNpmDirEntry(entry: string): string {

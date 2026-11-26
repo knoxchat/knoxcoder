@@ -32,6 +32,21 @@ interface IConfiguration extends IWindowsConfiguration {
 	telemetry?: { feedback?: { enabled?: boolean } };
 	assist?: {
 		extensionUnification?: { enabled?: boolean };
+		agentHost?: {
+			enabled?: boolean;
+			claudeAgent?: { enabled?: boolean };
+			codexAgent?: { enabled?: boolean };
+			computerUse?: { enabled?: boolean };
+			otel?: {
+				enabled?: boolean;
+				exporterType?: string;
+				otlpEndpoint?: string;
+				captureContent?: boolean;
+				outfile?: string;
+				dbSpanExporter?: { enabled?: boolean };
+			};
+		};
+		editor?: { codex?: { preferAgentHost?: boolean } };
 	};
 	_extensionsGallery?: { enablePPE?: boolean };
 	accessibility?: { verbosity?: { debug?: boolean } };

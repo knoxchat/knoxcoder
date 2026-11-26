@@ -52,7 +52,7 @@ function sameNameRepeat(window: DoomLoopCall[]): boolean {
   for (const call of window) {
     counts.set(call.name, (counts.get(call.name) ?? 0) + 1);
   }
-  return [...counts.values()].some((count) => count >= 2);
+  return [...counts.values()].some((count) => count >= DOOM_SEMANTIC_MIN_CALLS);
 }
 
 /** Cheap prefilter so healthy edit→rebuild traces skip the Jev round-trip. */

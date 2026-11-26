@@ -160,6 +160,8 @@ describe("detectWrittenScriptExec", () => {
     ).not.toBeNull();
     expect(detectWrittenScriptExec("python -c 'print(1)'", ["evil.py"])).toBeNull();
     expect(detectWrittenScriptExec("make test", ["evil.py"])).toBeNull();
+    expect(detectWrittenScriptExec("node --check script.js", ["script.js"])).not.toBeNull();
+    expect(detectWrittenScriptExec("node --check other.js", ["script.js"])).toBeNull();
   });
 });
 

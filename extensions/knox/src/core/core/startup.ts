@@ -83,6 +83,75 @@ export function startBrainAutoConsolidation(core: CoreRuntime): void {
   })();
 }
 
+export type SkillsReloadConfig = {
+  paths?: string[];
+  urls?: string[];
+  pins?: Record<string, string>;
+  disableExternalSkills?: boolean;
+};
+
+let lastSkillsFingerprint: string | undefined;
+
+export function skillsReloadFingerprint(
+  workspaceDirs: string[],
+  skills: SkillsReloadConfig | undefined,
+): string {
+  return JSON.stringify({
+    workspaceDirs: [...workspaceDirs].sort(),
+    paths: skills?.paths ?? [],
+    urls: skills?.urls ?? [],
+    pins: skills?.pins ?? {},
+    disableExternalSkills: Boolean(skills?.disableExternalSkills),
+  });
+}
+
+export function resetSkillsReloadFingerprintForTests(): void {
+  lastSkillsFingerprint = undefined;
+}
+
+async function loadSkillsIfChanged(
+  core: CoreRuntime,
+  skillsConfig: SkillsReloadConfig | undefined,
+  logKind: "Loaded" | "Reloaded",
+): Promise<void> {
+  const workspaceDirs = await core.ide.getWorkspaceDirs();
+  const fingerprint = skillsReloadFingerprint(workspaceDirs, skillsConfig);
+  if (fingerprint === lastSkillsFingerprint) {
+    return;
+  }
+  lastSkillsFingerprint = fingerprint;
+  try {
+    const skillManager = new SkillManager({
+      workspaceDirs,
+      additionalPaths: skillsConfig?.paths,
+      urls: skillsConfig?.urls,
+      pins: skillsConfig?.pins,
+      disableExternalSkills: skillsConfig?.disableExternalSkills,
+    });
+    setSkillManager(skillManager);
+    await skillManager.load();
+    const loadedSkills = skillManager.all();
+    if (logKind === "Loaded") {
+      const loadedDirs = skillManager.dirs();
+      console.log(
+        `[Skills] Loaded ${loadedSkills.length} skill(s) from ${loadedDirs.length} dir(s)`,
+      );
+      if (loadedSkills.length > 0) {
+        console.log(
+          `[Skills] Available: ${loadedSkills.map((s) => s.name).join(", ")}`,
+        );
+      }
+    } else {
+      console.log(
+        `[Skills] Reloaded ${loadedSkills.length} skill(s) after config change`,
+      );
+    }
+  } catch (error) {
+    lastSkillsFingerprint = undefined;
+    throw error;
+  }
+}
+
 export function wireConfigUpdates(core: CoreRuntime): void {
   core.configHandler.onConfigUpdate(async (result) => {
     const serializedResult = await core.configHandler.getSerializedConfig();
@@ -114,26 +183,11 @@ export function wireConfigUpdates(core: CoreRuntime): void {
         BrainManager.setLlm(chatLlm);
       }
     } catch {
-      // LLM wiring is best-effort — heuristic fallbacks cover its absence
+      // LLM wiring is best-effort: heuristic fallbacks cover its absence
     }
 
-    // Reload skills when config changes (paths/urls/disableExternalSkills may have changed)
     try {
-      const { config } = result;
-      const skillsConfig = config?.skills;
-      const workspaceDirs = await core.ide.getWorkspaceDirs();
-      const skillManager = new SkillManager({
-        workspaceDirs,
-        additionalPaths: skillsConfig?.paths,
-        urls: skillsConfig?.urls,
-        pins: skillsConfig?.pins,
-        disableExternalSkills: skillsConfig?.disableExternalSkills,
-      });
-      setSkillManager(skillManager);
-      await skillManager.load();
-      console.log(
-        `[Skills] Reloaded ${skillManager.all().length} skill(s) after config change`,
-      );
+      await loadSkillsIfChanged(core, result.config?.skills, "Reloaded");
     } catch (err) {
       console.error(
         "[Skills] Failed to reload skills on config change:",
@@ -170,30 +224,8 @@ export function startSkillSystem(core: CoreRuntime): void {
   const configHandlerRef = core.configHandler;
   void (async () => {
     try {
-      const workspaceDirs = await core.ide.getWorkspaceDirs();
       const { config } = await configHandlerRef.loadConfig();
-      const skillsConfig = config?.skills;
-
-      const skillManager = new SkillManager({
-        workspaceDirs,
-        additionalPaths: skillsConfig?.paths,
-        urls: skillsConfig?.urls,
-        pins: skillsConfig?.pins,
-        disableExternalSkills: skillsConfig?.disableExternalSkills,
-      });
-      setSkillManager(skillManager);
-      await skillManager.load();
-
-      const loadedSkills = skillManager.all();
-      const loadedDirs = skillManager.dirs();
-      console.log(
-        `[Skills] Loaded ${loadedSkills.length} skill(s) from ${loadedDirs.length} dir(s)`,
-      );
-      if (loadedSkills.length > 0) {
-        console.log(
-          `[Skills] Available: ${loadedSkills.map((s) => s.name).join(", ")}`,
-        );
-      }
+      await loadSkillsIfChanged(core, config?.skills, "Loaded");
     } catch (err) {
       console.error("[Skills] Failed to initialize skill system:", err);
     }

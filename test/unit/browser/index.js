@@ -237,8 +237,50 @@ async function createServer() {
 	});
 }
 
-async function runTestsInBrowser(testModules, browserType, browserChannel) {
-	const server = await createServer();
+/**
+ * Appends what the isolation checks found (see isolationCheck.ts) to the JSON lines file in
+ * VSCODE_TEST_ISOLATION_REPORT, one line per finding, so the findings of several runs end up in one file.
+ * @param {import('playwright').Page} page
+ * @param {string} browserType
+ */
+async function writeIsolationFindings(page, browserType) {
+	const reportPath = process.env.VSCODE_TEST_ISOLATION_REPORT;
+	if (!reportPath) {
+		return;
+	}
+	const findings = await page.evaluate(async () => {
+		try {
+			// Settles checks that only a later suite would have settled, see flushIsolationChecks in isolationCheck.ts.
+			await globalThis.__vscodeTestIsolationFlush?.();
+		} catch (error) {
+			console.error(`Failed to flush isolation checks: ${error}`);
+		}
+		return globalThis.__vscodeTestIsolationFindings ?? [];
+	});
+	if (findings.length) {
+		try {
+			await fs.promises.appendFile(reportPath, findings.map(finding => JSON.stringify({ runner: browserType, ...finding }) + '\n').join(''));
+		} catch (error) {
+			// The report is optional: never fail the run because of it.
+			console.error(`Failed to write isolation findings to ${reportPath}: ${error}`);
+		}
+	}
+}
+/**
+ * Runs the test modules once in a newly launched browser. Returns the failure message
+ * for the console, if any test failed, and which tests passed and failed.
+ * @param {string[]} testModules
+ * @param browserType the Playwright browser: chromium, firefox or webkit
+ * @param {string | undefined} browserChannel
+ * @param {string | undefined} grep
+ * @param {number} attempt
+ * @param {IRerunTarget[] | undefined} rerunTargets
+ * @returns {Promise<{ message: string | undefined; failures: IFailure[]; passed: IPassed[]; unattributedFailures: string[] }>}
+ */
+async function runTestsInBrowser(testModules, browserType, browserChannel, grep, attempt, rerunTargets) {
+	// a worker of a parallel run (see parallel.ts) only runs the test files it claims
+	const claims = worker ? createTestFileClaims(worker) : undefined;
+	const server = await createServer(claims);
 	const browser = await playwright[browserType].launch({ headless: !Boolean(args.debug), devtools: Boolean(args.debug), channel: browserChannel });
 	const context = await browser.newContext();
 	const page = await context.newPage();
@@ -306,10 +348,12 @@ async function runTestsInBrowser(testModules, browserType, browserChannel) {
 		// @ts-expect-error
 		await page.evaluate(opts => loadAndRun(opts), {
 			modules: testModules,
-			grep: args.grep,
+			grep,
+			rerunTargets,
+			claimTestFiles: !!claims,
+			isolationProbes: !!process.env.VSCODE_TEST_ISOLATION_REPORT,
 		});
-	} catch (err) {
-		console.error(err);
+		await writeIsolationFindings(page, browserType);
 	} finally {
 		await stallWatchdog.dispose();
 	}

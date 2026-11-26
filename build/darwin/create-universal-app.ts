@@ -16,6 +16,61 @@ const nodeModulesBases = [
 ];
 
 /**
+ * ASAR-internal paths allowed to exist in only one architecture's archive.
+ * The merger's globs do not match dotfiles implicitly, so SDK plugin metadata
+ * and their hidden directory need explicit patterns.
+ */
+export const singleArchFiles = `{${[
+	'**/@github/copilot-darwin-*',
+	'**/@github/copilot-darwin-*/**',
+	'**/@microsoft/copilot-sdk-darwin-*',
+	'**/@microsoft/copilot-sdk-darwin-*/**',
+	'**/@microsoft/copilot-sdk-darwin-*/plugins/*/.*',
+	'**/@microsoft/copilot-sdk-darwin-*/plugins/*/.plugin/**',
+	'**/@github/copilot/prebuilds/darwin-*',
+	'**/@github/copilot/prebuilds/darwin-*/**',
+	'**/@github/copilot/tgrep/bin/darwin-*',
+	'**/@github/copilot/tgrep/bin/darwin-*/**',
+	'**/@github/copilot/sdk/tgrep/bin/darwin-*',
+	'**/@github/copilot/sdk/tgrep/bin/darwin-*/**',
+	'**/@github/copilot/sdk/prebuilds/darwin-*',
+	'**/@github/copilot/sdk/prebuilds/darwin-*/**',
+	'**/@github/copilot/sdk/ripgrep/bin/darwin-*',
+	'**/@github/copilot/sdk/ripgrep/bin/darwin-*/**',
+	'**/@vscode/ripgrep-universal/bin/darwin-*',
+	'**/@vscode/ripgrep-universal/bin/darwin-*/**',
+	'**/@vscode/os-proxy-resolver-darwin-*',
+	'**/@vscode/os-proxy-resolver-darwin-*/**',
+	'**/foundry-local-sdk/prebuilds',
+	'**/foundry-local-sdk/prebuilds/darwin-arm64',
+	'**/foundry-local-sdk/prebuilds/darwin-arm64/**',
+].join(',')}}`;
+
+const x64ArchFiles = `{${[
+	'*/kerberos.node',
+	'**/extensions/microsoft-authentication/dist/libmsalruntime.dylib',
+	'**/extensions/microsoft-authentication/dist/msal-node-runtime.node',
+	'**/node_modules/@github/copilot-darwin-*/**',
+	'**/node_modules/@microsoft/copilot-sdk-darwin-*/**',
+	'**/node_modules/@github/copilot/prebuilds/darwin-*/*',
+	'**/node_modules/@github/copilot/tgrep/bin/darwin-*/*',
+	'**/node_modules/@github/copilot/sdk/tgrep/bin/darwin-*/*',
+	'**/node_modules.asar.unpacked/@github/copilot-darwin-*/**',
+	'**/node_modules.asar.unpacked/@microsoft/copilot-sdk-darwin-*/**',
+	'**/node_modules.asar.unpacked/@github/copilot/prebuilds/darwin-*/*',
+	'**/node_modules.asar.unpacked/@github/copilot/tgrep/bin/darwin-*/*',
+	'**/node_modules.asar.unpacked/@github/copilot/sdk/tgrep/bin/darwin-*/*',
+	'**/extensions/copilot/node_modules/@github/copilot/sdk/prebuilds/darwin-*/*',
+	'**/extensions/copilot/node_modules/@github/copilot/sdk/ripgrep/bin/darwin-*/*',
+	'**/extensions/copilot/node_modules/@github/copilot/sdk/tgrep/bin/darwin-*/*',
+	'**/extensions/copilot/node_modules/@github/copilot/tgrep/bin/darwin-*/*',
+	'**/node_modules/@vscode/ripgrep-universal/bin/darwin-*/*',
+	'**/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/darwin-*/*',
+	'**/node_modules/@vscode/os-proxy-resolver-darwin-*/**',
+	'**/node_modules.asar.unpacked/@vscode/os-proxy-resolver-darwin-*/**',
+].join(',')}}`;
+
+/**
  * Ensures a directory exists in both the x64 and arm64 app bundles by copying
  * it from whichever build has it to the one that does not. This is needed for
  * platform-specific native module directories that npm only installs for the
@@ -81,8 +136,14 @@ async function main(buildDir?: string) {
 		outAppPath,
 		force: true,
 		mergeASARs: true,
-		singleArchFiles: '{**/@vscode/ripgrep-universal/bin/darwin-*,**/@vscode/ripgrep-universal/bin/darwin-*/**,**/@vscode/os-proxy-resolver-darwin-*,**/@vscode/os-proxy-resolver-darwin-*/**}',
-		x64ArchFiles: '{*/kerberos.node,**/node_modules/@vscode/ripgrep-universal/bin/darwin-*/*,**/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/darwin-*/*,**/node_modules/@vscode/os-proxy-resolver-darwin-*/**,**/node_modules.asar.unpacked/@vscode/os-proxy-resolver-darwin-*/**}',
+		// Files that are unique to a single arch *inside* the merged `node_modules.asar`.
+		// Their on-disk (unpacked) copies are cross-copied between builds above, but the
+		// ASAR header still only references the target arch's package, so the merger sees
+		// them as arch-unique. Paths here are ASAR-internal (top level, no `node_modules`
+		// prefix). Over-covering is harmless: the allowlist is only consulted for files
+		// that are actually unique to one arch.
+		singleArchFiles,
+		x64ArchFiles,
 		filesToSkipComparison: (file: string) => {
 			for (const expected of filesToSkip) {
 				if (minimatch(file, expected)) {

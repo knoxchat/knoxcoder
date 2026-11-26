@@ -79,7 +79,7 @@ export interface JevClient {
     options?: {
       signal?: AbortSignal;
       timeoutMs?: number;
-      /** Selects the latency budget: gates 800 ms, others 2 s. */
+      /** Selects the latency budget: gates 2 s, others 8 s. */
       purpose?: "gate" | "route" | "score";
     },
   ): Promise<JevSystemOneResult>;
