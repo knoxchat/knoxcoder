@@ -18,6 +18,8 @@ All notable changes to KnoxCoder are documented in this file.
 
 - **macOS production signing.** `build/darwin/sign.ts` called undefined `getKeychainPath` after the Electron-version helper merge. Local `build_dmg.sh` uses the login keychain; Azure `buildagent.keychain` is used only when `AGENT_TEMPDIRECTORY` is set.
 
+- **Windows CI `npm ci`.** `build/npm/preinstall.ts` overlays Electron header patches from `build/npm/headers` (moved in 1.148) instead of the removed `gyp/custom-headers` folder.
+
 ## [2.3.3] - 2026-11-12
 
 ### Removed

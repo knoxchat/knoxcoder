@@ -177,6 +177,12 @@ export function darwinSignAllowsLoginKeychain(source: string): boolean {
 		&& !source.includes('$AGENT_TEMPDIRECTORY not set');
 }
 
+/** 1.148 moved Electron header overlays to build/npm/headers; preinstall must follow. */
+export function preinstallOverlaysCustomHeadersFromNpmHeaders(source: string): boolean {
+	return source.includes("path.join(import.meta.dirname, 'headers')")
+		&& !source.includes("'gyp', 'custom-headers'");
+}
+
 export function gulpFileHasKnoxPackagingTasks(gulpSource: string): boolean {
 	const hasRequired = KNOX_GULP_COMPILE_TASKS.every((taskName) =>
 		gulpSource.includes(`task.define('${taskName}'`),

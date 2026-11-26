@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import * as child_process from 'child_process';
 import * as os from 'os';
 import { isUpToDate, forceInstallMessage } from './installStateHash.ts';
+import { getNodeGypHeadersDirectory } from './nodeGypHeaders.ts';
 
 if (!process.env['VSCODE_SKIP_NODE_VERSION_CHECK']) {
 	// Get the running Node.js version
@@ -147,16 +148,16 @@ function installHeaders() {
 		child_process.execFileSync(node_gyp, ['install', '--dist-url', remote.disturl, remote.target], { shell: true });
 	}
 
-	// Overlay any custom headers shipped in build/npm/gyp/custom-headers on top of
+	// Overlay the custom headers in build/npm/headers on top of
 	// the downloaded Electron headers. This is used to work around upstream issues:
 	//   - v8-source-location.h: remove dependency on std::source_location (GCC 11+ requirement)
 	//     Refs https://chromium-review.googlesource.com/c/v8/v8/+/6879784
 	//   - v8config.h: use compatible deprecation attribute syntax with GCC < 13
 	//     Refs https://gcc.gnu.org/bugzilla/show_bug.cgi?id=69585
 	if (local !== undefined) {
-		const localHeaderPath = getLocalHeaderPath(local.target);
+		const localHeaderPath = getNodeGypHeadersDirectory(local.target);
 		if (localHeaderPath && fs.existsSync(localHeaderPath)) {
-			copyCustomHeaders(path.join(import.meta.dirname, 'gyp', 'custom-headers'), localHeaderPath);
+			copyCustomHeaders(path.join(import.meta.dirname, 'headers'), localHeaderPath);
 		}
 	}
 }
@@ -173,22 +174,6 @@ function copyCustomHeaders(sourceDir: string, targetDir: string): void {
 			fs.copyFileSync(sourcePath, targetPath);
 		}
 	}
-}
-
-function getLocalHeaderPath(target: string): string | undefined {
-	if (process.platform === 'win32') {
-		const localAppData = process.env.LOCALAPPDATA;
-		if (!localAppData) {
-			return undefined;
-		}
-		return path.join(localAppData, 'node-gyp', 'Cache', target, 'include', 'node');
-	}
-	if (process.platform === 'darwin') {
-		return path.join(os.homedir(), 'Library', 'Caches', 'node-gyp', target, 'include', 'node');
-	}
-	const homedir = os.homedir();
-	const cachePath = process.env.XDG_CACHE_HOME || path.join(homedir, '.cache');
-	return path.join(cachePath, 'node-gyp', target, 'include', 'node');
 }
 
 function getHeaderInfo(rcFile: string): { disturl: string; target: string } | undefined {

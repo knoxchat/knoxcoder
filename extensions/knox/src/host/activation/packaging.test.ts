@@ -34,6 +34,7 @@ import {
   desktopPackagingDropsWrongArchWindowsNatives,
   desktopPackagingSkipsNpmBinSymlinks,
   darwinSignAllowsLoginKeychain,
+  preinstallOverlaysCustomHeadersFromNpmHeaders,
   JS_PROFILE_TABLE_MARKETPLACE_ID,
 } from "../../../scripts/packaging.mts";
 import { leftoverProductDirectoryExists } from "../../../scripts/inventory-gate.mts";
@@ -398,6 +399,18 @@ suite("Installer size", () => {
     assert.ok(darwinSignAllowsLoginKeychain(sign));
     assert.ok(!darwinSignAllowsLoginKeychain("keychain: getKeychainPath(tempDir)"));
     assert.ok(sign.includes("getElectronVersion(root).electronVersion"));
+  });
+
+  test("preinstall overlays custom Electron headers from build/npm/headers", () => {
+    const preinstall = readRepo("build/npm/preinstall.ts");
+    assert.ok(preinstallOverlaysCustomHeadersFromNpmHeaders(preinstall));
+    assert.ok(
+      !preinstallOverlaysCustomHeadersFromNpmHeaders(
+        "copyCustomHeaders(path.join(import.meta.dirname, 'gyp', 'custom-headers'), localHeaderPath)",
+      ),
+    );
+    assert.ok(existsSync(join(repoRoot, "build", "npm", "headers", "v8config.h")));
+    assert.ok(existsSync(join(repoRoot, "build", "npm", "headers", "v8-source-location.h")));
   });
 
   test("mermaid preview, notebook, and editor share one webview-out bundle", () => {
