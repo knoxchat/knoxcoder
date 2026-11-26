@@ -55,10 +55,10 @@ jobs:
           git config --global user.name "Knox Nightly"
       - name: Scripted evals (both loop paths)
         working-directory: extensions/knox
-        run: npx vitest run --config src/core/vitest.config.ts eval --reporter=default --reporter=json --outputFile=eval-results.json
+        run: node node_modules/vitest/vitest.mjs run --config src/core/vitest.config.ts eval --reporter=default --reporter=json --outputFile=eval-results.json
       - name: Memory benchmark
         working-directory: extensions/knox
-        run: npx vitest run --config src/core/vitest.config.ts context/memory/bench
+        run: node node_modules/vitest/vitest.mjs run --config src/core/vitest.config.ts context/memory/bench
       - name: Summary
         if: always()
         working-directory: extensions/knox

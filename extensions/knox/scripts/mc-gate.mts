@@ -21,14 +21,24 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const baselinePath = path.join(root, 'src/core/context/memory/bench/baseline.json');
 const outFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'knox-mc-gate-')), 'bench.json');
 
+function vitestCli(): string {
+	const cli = path.join(root, 'node_modules', 'vitest', 'vitest.mjs');
+	if (!fs.existsSync(cli)) {
+		throw new Error(`Knox mc:gate: missing ${cli}`);
+	}
+	return cli;
+}
+
 function vitest(filters: string[], env: NodeJS.ProcessEnv = {}): boolean {
-	const bin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-	const res = spawnSync(bin, ['vitest', 'run', '--config', 'src/core/vitest.config.ts', ...filters], {
-		cwd: root,
-		stdio: 'inherit',
-		env: { ...process.env, ...env },
-		shell: process.platform === 'win32',
-	});
+	const res = spawnSync(
+		process.execPath,
+		[vitestCli(), 'run', '--config', 'src/core/vitest.config.ts', ...filters],
+		{
+			cwd: root,
+			stdio: 'inherit',
+			env: { ...process.env, ...env },
+		},
+	);
 	return res.status === 0;
 }
 

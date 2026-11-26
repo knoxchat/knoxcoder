@@ -9,10 +9,17 @@ const knoxRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 
 describe("tree-sitter language wasm", { timeout: 180_000 }, () => {
   beforeAll(() => {
-    execFileSync(process.execPath, [path.join(knoxRoot, "scripts/treeSitterGrammars.mts")], {
-      cwd: knoxRoot,
-      stdio: "inherit",
-    });
+    // html + javascript ship prebuilt dylink.0 wasm. Do not fetch every shipped
+    // grammar here: several need tree-sitter-cli, and a 26-package npm install
+    // used to spawnSync npm.cmd EINVAL on windows-2022.
+    execFileSync(
+      process.execPath,
+      [path.join(knoxRoot, "scripts/treeSitterGrammars.mts"), "html", "javascript"],
+      {
+        cwd: knoxRoot,
+        stdio: "inherit",
+      },
+    );
   });
 
   it("loads HTML (dylink.0) and parses a document", async () => {

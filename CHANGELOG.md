@@ -20,6 +20,10 @@ All notable changes to KnoxCoder are documented in this file.
 
 - **Windows CI `npm ci`.** `build/npm/preinstall.ts` overlays Electron header patches from `build/npm/headers` (moved in 1.148) instead of the removed `gyp/custom-headers` folder.
 
+- **Ubuntu tree-sitter wasm tests.** Grammar rebuilds `npm install --ignore-scripts` `tree-sitter-cli@0.27.2`, then run `install.js` with Node so the native `tree-sitter` binary is downloaded. `npx` under `ignore-scripts` left `cli.js` spawning a missing file.
+
+- **Windows tree-sitter wasm tests.** Grammar fetch runs `node npm-cli.js` (or `npm.cmd` with `shell: true`). Node cannot `spawnSync npm.cmd` without a shell (`EINVAL`). Core tests only fetch html and javascript wasm, which ship prebuilt.
+
 ## [2.3.3] - 2026-11-12
 
 ### Removed

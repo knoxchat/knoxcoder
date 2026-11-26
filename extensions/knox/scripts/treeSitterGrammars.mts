@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { SHIPPED_TREE_SITTER_LANGUAGES, treeSitterWasmFileName } from './nativeFilters.mts';
 
 const extensionDir = path.dirname(import.meta.dirname);
-const TREE_SITTER_CLI_NPX_SPEC = 'tree-sitter-cli@0.27.2';
+export const TREE_SITTER_CLI_SPEC = 'tree-sitter-cli@0.27.2';
 
 export const TREE_SITTER_WASM_CACHE_DIR = path.join(extensionDir, '.cache', 'tree-sitter-wasms');
 
@@ -115,25 +115,56 @@ function packageNameFromSpec(spec: string, explicit?: string): string {
 	return spec.split('@')[0]!;
 }
 
-function npmCommand(): string {
-	return process.platform === 'win32' ? 'npm.cmd' : 'npm';
+function treeSitterNativeName(): string {
+	return process.platform === 'win32' ? 'tree-sitter.exe' : 'tree-sitter';
 }
 
-function npxCommand(): string {
-	return process.platform === 'win32' ? 'npx.cmd' : 'npx';
+function treeSitterNativePath(prefix: string): string {
+	return path.join(prefix, 'node_modules', 'tree-sitter-cli', treeSitterNativeName());
 }
 
-function treeSitterBin(): string | undefined {
-	const name = process.platform === 'win32' ? 'tree-sitter.cmd' : 'tree-sitter';
-	const candidates = [
-		path.join(extensionDir, 'node_modules', '.bin', name),
-		path.join(path.dirname(path.dirname(extensionDir)), 'node_modules', '.bin', name),
-	];
-	return candidates.find((candidate) => fs.existsSync(candidate));
+function treeSitterCliJs(prefix: string): string {
+	return path.join(prefix, 'node_modules', 'tree-sitter-cli', 'cli.js');
 }
 
-/** Drop the repo Electron .npmrc so grammar installs are plain Node, ignore-scripts. */
-function isolatedNpmEnv(): NodeJS.ProcessEnv {
+export interface NpmExec {
+	readonly file: string;
+	readonly argv: string[];
+	readonly shell: boolean;
+}
+
+export interface NpmExecOptions {
+	readonly platform?: NodeJS.Platform;
+	readonly execPath?: string;
+	readonly npmCliExists?: (cliPath: string) => boolean;
+}
+
+/** npm-cli.js next to the running Node binary (setup-node / nvm layout). */
+export function npmCliJsPath(execPath = process.execPath): string {
+	return path.join(path.dirname(execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+}
+
+/**
+ * How to invoke npm without `spawnSync npm.cmd EINVAL` on Windows.
+ * Node cannot spawn `.cmd` via execFileSync unless `shell: true`; prefer
+ * `node npm-cli.js` so the long grammar install argv never goes through cmd.exe.
+ */
+export function npmExecFile(args: readonly string[], opts: NpmExecOptions = {}): NpmExec {
+	const platform = opts.platform ?? process.platform;
+	const execPath = opts.execPath ?? process.execPath;
+	const cli = npmCliJsPath(execPath);
+	const exists = opts.npmCliExists ?? ((candidate) => fs.existsSync(candidate));
+	if (exists(cli)) {
+		return { file: execPath, argv: [cli, ...args], shell: false };
+	}
+	if (platform === 'win32') {
+		return { file: 'npm.cmd', argv: [...args], shell: true };
+	}
+	return { file: 'npm', argv: [...args], shell: false };
+}
+
+/** Drop the repo Electron .npmrc so grammar installs are plain Node. */
+function isolatedNpmEnv(opts: { ignoreScripts?: boolean } = {}): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {};
 	for (const [key, value] of Object.entries(process.env)) {
 		if (key.toLowerCase().startsWith('npm_config_')) {
@@ -143,32 +174,66 @@ function isolatedNpmEnv(): NodeJS.ProcessEnv {
 			env[key] = value;
 		}
 	}
-	env.npm_config_ignore_scripts = 'true';
+	// Grammar packages must not run scripts (Electron/node-gyp). tree-sitter-cli
+	// must: its install.js downloads the native `tree-sitter` binary that cli.js spawns.
+	if (opts.ignoreScripts !== false) {
+		env.npm_config_ignore_scripts = 'true';
+	}
 	env.npm_config_audit = 'false';
 	env.npm_config_fund = 'false';
 	env.npm_config_update_notifier = 'false';
 	return env;
 }
 
-function runNpm(args: string[], cwd: string): string {
-	return execFileSync(npmCommand(), args, {
+function runNpm(args: string[], cwd: string): void {
+	const { file, argv, shell } = npmExecFile(args);
+	execFileSync(file, argv, {
 		cwd,
 		encoding: 'utf8',
 		env: isolatedNpmEnv(),
-		stdio: ['ignore', 'pipe', 'pipe'],
+		stdio: 'inherit',
+		shell,
+		windowsHide: true,
 	});
 }
 
-function runTreeSitterBuild(grammarDir: string, cwd: string): void {
-	const bin = treeSitterBin();
-	if (bin) {
-		execFileSync(bin, ['build', '--wasm', grammarDir], { cwd, stdio: 'inherit', env: isolatedNpmEnv() });
-		return;
+function ensureTreeSitterCli(prefix: string): string {
+	const native = treeSitterNativePath(prefix);
+	const cliJs = treeSitterCliJs(prefix);
+	if (!fs.existsSync(native)) {
+		console.log(`Knox native: installing ${TREE_SITTER_CLI_SPEC}`);
+		runNpm(
+			['install', '--ignore-scripts', '--legacy-peer-deps', '--no-save', '--prefix', prefix, TREE_SITTER_CLI_SPEC],
+			prefix,
+		);
+		const installJs = path.join(prefix, 'node_modules', 'tree-sitter-cli', 'install.js');
+		if (!fs.existsSync(installJs)) {
+			throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} is missing install.js`);
+		}
+		// Do not rely on npm lifecycle scripts: ignore-scripts and npm 11
+		// allowScripts both skip install.js, and cli.js then spawns a missing binary.
+		console.log(`Knox native: downloading tree-sitter binary via install.js`);
+		execFileSync(process.execPath, [installJs], {
+			cwd: path.dirname(installJs),
+			stdio: 'inherit',
+			env: isolatedNpmEnv({ ignoreScripts: false }),
+		});
 	}
-	execFileSync(npxCommand(), ['--yes', TREE_SITTER_CLI_NPX_SPEC, 'build', '--wasm', grammarDir], {
+	if (!fs.existsSync(native)) {
+		throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} install.js did not download ${native}`);
+	}
+	if (!fs.existsSync(cliJs)) {
+		throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} is missing cli.js`);
+	}
+	return cliJs;
+}
+
+function runTreeSitterBuild(grammarDir: string, cwd: string): void {
+	const cliJs = ensureTreeSitterCli(cwd);
+	execFileSync(process.execPath, [cliJs, 'build', '--wasm', grammarDir], {
 		cwd,
 		stdio: 'inherit',
-		env: isolatedNpmEnv(),
+		env: isolatedNpmEnv({ ignoreScripts: false }),
 	});
 }
 
@@ -221,13 +286,27 @@ function findBuiltWasm(cwd: string, wasmFile: string): string | undefined {
 	return matches.map((name) => path.join(cwd, name)).find((file) => path.basename(file) === wasmFile);
 }
 
+export interface EnsureTreeSitterWasmsOptions {
+	/** Subset of {@link SHIPPED_TREE_SITTER_LANGUAGES}. Default: every shipped language. */
+	readonly languages?: readonly string[];
+}
+
 /**
- * Make sure `.cache/tree-sitter-wasms` has a `dylink.0` wasm for every shipped language.
+ * Make sure `.cache/tree-sitter-wasms` has a `dylink.0` wasm for every requested language.
  * Returns the cache directory.
  */
-export function ensureTreeSitterWasms(cacheDir = TREE_SITTER_WASM_CACHE_DIR): string {
+export function ensureTreeSitterWasms(
+	cacheDir = TREE_SITTER_WASM_CACHE_DIR,
+	options: EnsureTreeSitterWasmsOptions = {},
+): string {
+	const wanted = options.languages ?? SHIPPED_TREE_SITTER_LANGUAGES;
+	for (const language of wanted) {
+		if (!SHIPPED_TREE_SITTER_LANGUAGES.includes(language)) {
+			throw new Error(`Knox native: unknown tree-sitter language ${language}`);
+		}
+	}
 	fs.mkdirSync(cacheDir, { recursive: true });
-	const missing = SHIPPED_TREE_SITTER_LANGUAGES.filter((language) => !cacheHasValidWasm(cacheDir, language));
+	const missing = wanted.filter((language) => !cacheHasValidWasm(cacheDir, language));
 	if (missing.length === 0) {
 		return cacheDir;
 	}
@@ -283,7 +362,7 @@ export function ensureTreeSitterWasms(cacheDir = TREE_SITTER_WASM_CACHE_DIR): st
 					);
 				}
 				const installed = installedBySpec.get(pkg.spec)!;
-				console.log(`Knox native: building ${language.language} wasm with ${TREE_SITTER_CLI_NPX_SPEC}`);
+				console.log(`Knox native: building ${language.language} wasm with ${TREE_SITTER_CLI_SPEC}`);
 				runTreeSitterBuild(installed, tmp);
 				const built = findBuiltWasm(tmp, language.wasmFile) ?? findBuiltWasm(installed, language.wasmFile);
 				if (!built) {
@@ -296,7 +375,7 @@ export function ensureTreeSitterWasms(cacheDir = TREE_SITTER_WASM_CACHE_DIR): st
 		fs.rmSync(tmp, { recursive: true, force: true });
 	}
 
-	const stillMissing = SHIPPED_TREE_SITTER_LANGUAGES.filter((language) => !cacheHasValidWasm(cacheDir, language));
+	const stillMissing = wanted.filter((language) => !cacheHasValidWasm(cacheDir, language));
 	if (stillMissing.length > 0) {
 		throw new Error(`Knox native: tree-sitter wasm still missing after fetch: ${stillMissing.join(', ')}`);
 	}
@@ -305,6 +384,10 @@ export function ensureTreeSitterWasms(cacheDir = TREE_SITTER_WASM_CACHE_DIR): st
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
-	const dest = ensureTreeSitterWasms();
+	const languages = process.argv.slice(2).filter((arg) => arg !== '--' && !arg.startsWith('-'));
+	const dest = ensureTreeSitterWasms(
+		TREE_SITTER_WASM_CACHE_DIR,
+		languages.length > 0 ? { languages } : {},
+	);
 	console.log(`Knox native: tree-sitter wasm cache → ${dest}`);
 }

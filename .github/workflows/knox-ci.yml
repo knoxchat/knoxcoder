@@ -121,6 +121,9 @@ jobs:
         working-directory: extensions/knox
         run: npm run test:host-tsc
 
+      # util/treeSitter.test.ts fetches only html + javascript wasm (prebuilt).
+      # Widening that to every shipped grammar pulls tree-sitter-cli and a long
+      # `npm install` argv; Node on Windows then spawnSync npm.cmd EINVAL.
       - name: Core tests
         working-directory: extensions/knox
         run: npm run test:core
