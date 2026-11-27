@@ -26,13 +26,6 @@ export function setup(context: TestContext) {
 		await testServer(entryPoint);
 	});
 
-	context.test('server-darwin-x64', ['darwin', 'x64'], async () => {
-		const dir = await context.downloadAndUnpack('server-darwin');
-		context.validateAllCodesignSignatures(dir);
-		const entryPoint = context.getServerEntryPoint(dir);
-		await testServer(entryPoint);
-	});
-
 	context.test('server-linux-arm64', ['linux', 'arm64'], async () => {
 		const dir = await context.downloadAndUnpack('server-linux-arm64');
 		const entryPoint = context.getServerEntryPoint(dir);

@@ -47,7 +47,6 @@
     "ternary-stream": "^3.0.0",
     "through2": "^5.0.11",
     "tree-sitter": "^0.25.1",
-    "vscode-universal-bundler": "^0.1.3",
     "yauzl": "^3.4.0",
     "zx": "^8.8.5"
   },

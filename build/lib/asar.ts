@@ -11,9 +11,9 @@ import VinylFile from 'vinyl';
 import { minimatch } from 'minimatch';
 
 // Pin @electron/asar@3.2.1 in both root and build/package.json. gulp resolves this
-// file from build/node_modules, where vscode-universal-bundler otherwise hoists
-// 3.4.x. That build exports a named `Filesystem` (so `new default()` throws) and
-// changed insertFile to take a stream generator, which would scramble the archive.
+// file from build/node_modules. asar 3.4.x exports a named `Filesystem` (so
+// `new default()` throws) and changed insertFile to take a stream generator,
+// which would scramble the archive.
 const Filesystem = typeof asarFilesystem === 'function'
 	? asarFilesystem
 	: (asarFilesystem as unknown as { Filesystem: typeof asarFilesystem }).Filesystem;

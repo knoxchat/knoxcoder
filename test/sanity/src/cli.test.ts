@@ -26,13 +26,6 @@ export function setup(context: TestContext) {
 		await testCliApp(entryPoint);
 	});
 
-	context.test('cli-darwin-x64', ['darwin', 'x64'], async () => {
-		const dir = await context.downloadAndUnpack('cli-darwin-x64');
-		context.validateAllCodesignSignatures(dir);
-		const entryPoint = context.getCliEntryPoint(dir);
-		await testCliApp(entryPoint);
-	});
-
 	context.test('cli-linux-arm64', ['linux', 'arm64'], async () => {
 		const dir = await context.downloadAndUnpack('cli-linux-arm64');
 		const entryPoint = context.getCliEntryPoint(dir);

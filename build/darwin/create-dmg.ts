@@ -52,14 +52,9 @@ async function findSuitablePython(): Promise<string> {
 		'python3.12',
 		'python3.11',
 		'python3.10',
-		// Homebrew paths (Apple Silicon)
 		'/opt/homebrew/opt/python@3.12/bin/python3',
 		'/opt/homebrew/opt/python@3.11/bin/python3',
 		'/opt/homebrew/opt/python@3.10/bin/python3',
-		// Homebrew paths (Intel)
-		'/usr/local/opt/python@3.12/bin/python3',
-		'/usr/local/opt/python@3.11/bin/python3',
-		'/usr/local/opt/python@3.10/bin/python3',
 	];
 
 	for (const candidate of candidates) {
@@ -160,8 +155,8 @@ async function main(buildDir?: string, outDir?: string): Promise<void> {
 		throw new Error('Build directory argument is required');
 	}
 
-	if (!arch) {
-		throw new Error('$VSCODE_ARCH not set');
+	if (arch !== 'arm64') {
+		throw new Error(`KnoxCoder macOS DMGs are darwin-arm64 only (got ${arch ?? '(unset)'})`);
 	}
 
 	if (!outDir) {
@@ -177,7 +172,7 @@ async function main(buildDir?: string, outDir?: string): Promise<void> {
 	const artifactPath = path.join(outDir, `${dmgName}.dmg`);
 	const backgroundPath = path.join(import.meta.dirname, `dmg-background-${quality}.tiff`);
 	const diskIconPath = path.join(root, 'resources', 'darwin', 'code.icns');
-	let title = product.nameLong;
+	const title = product.nameLong;
 	switch (quality) {
 		case 'stable':
 		case 'insider':

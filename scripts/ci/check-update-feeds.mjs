@@ -26,9 +26,6 @@ const REQUIRED_FEEDS = [
 	'latest-win32-arm64-system.json',
 	'latest-win32-arm64-archive.json',
 ];
-const OPTIONAL_FEEDS = [
-	'latest-darwin-x64.json',
-];
 
 export function loadProduct(productPath = path.join(root, 'product.json')) {
 	return JSON.parse(fs.readFileSync(productPath, 'utf8'));
@@ -195,13 +192,10 @@ export async function checkLiveFeeds(options = {}) {
 
 	const problems = [];
 	const checked = [];
-	for (const name of REQUIRED_FEEDS.concat(options.includeOptional ? OPTIONAL_FEEDS : [])) {
+	for (const name of REQUIRED_FEEDS) {
 		const url = feedUrl(name, repo);
 		const feed = await fetchJson(url, headers);
 		if (!feed.ok) {
-			if (OPTIONAL_FEEDS.includes(name)) {
-				continue;
-			}
 			problems.push(`${name}: HTTP ${feed.status}`);
 			continue;
 		}
@@ -256,7 +250,6 @@ async function main() {
 
 	const { problems, checked } = await checkLiveFeeds({
 		token: process.env.GITHUB_TOKEN,
-		includeOptional: arg('include-optional'),
 	});
 	for (const item of checked) {
 		console.log(`ok ${item.name} -> KnoxCoder ${item.productVersion}`);

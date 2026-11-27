@@ -351,7 +351,7 @@ export function platformToGitHubAssetQuery(platform: string): IGitHubAssetQuery 
 	}
 
 	const os = match[1] as IGitHubAssetQuery['platform'];
-	const arch = match[2] ?? 'x64';
+	const arch = match[2] ?? (os === 'darwin' ? 'arm64' : 'x64');
 	if (os === 'win32') {
 		const target = (match[3] as 'archive' | 'user' | 'system' | undefined) ?? 'system';
 		return { platform: os, arch, target };

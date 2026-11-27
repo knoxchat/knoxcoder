@@ -340,9 +340,6 @@ importers:
       vinyl:
         specifier: ^2.2.1
         version: 2.2.1
-      vscode-universal-bundler:
-        specifier: ^0.1.3
-        version: 0.1.3
       yauzl:
         specifier: ^3.3.1
         version: 3.3.1
@@ -2495,10 +2492,6 @@ packages:
 
   vscode-gulp-watch@5.0.3:
     resolution: {integrity: sha512-MTUp2yLE9CshhkNSNV58EQNxQSeF8lIj3mkXZX9a1vAk+EQNM2PAYdPUDSd/P/08W3PMHGznEiZyfK7JAjLosg==}
-
-  vscode-universal-bundler@0.1.3:
-    resolution: {integrity: sha512-USXJqgD+ySROqgjl+KrGjlF7MvNnqsI6my1kUOsAXARmNqBjXk38w8g2BF6PEXVOYOQ+npRcTA7athXNU4Jjog==}
-    engines: {node: '>=16.4'}
 
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
@@ -4657,18 +4650,6 @@ snapshots:
       vinyl: 2.2.1
       vinyl-file: 3.0.0
     optional: true
-
-  vscode-universal-bundler@0.1.3:
-    dependencies:
-      '@electron/asar': 3.4.1
-      '@malept/cross-spawn-promise': 2.0.0
-      debug: 4.4.3
-      dir-compare: 4.2.0
-      fs-extra: 11.3.2
-      minimatch: 9.0.9
-      plist: 3.1.0
-    transitivePeerDependencies:
-      - supports-color
 
   which@2.0.2:
     dependencies:

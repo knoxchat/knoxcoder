@@ -72,19 +72,11 @@ async function retrySignOnTransientError<T>(fn: () => Promise<T>, maxRetries: nu
 }
 
 function resolveArch(): string {
-	const arch = process.env['VSCODE_ARCH'];
-	if (arch) {
-		return arch;
+	const arch = process.env['VSCODE_ARCH'] ?? (process.arch === 'arm64' ? 'arm64' : undefined);
+	if (arch !== 'arm64') {
+		throw new Error(`KnoxCoder macOS builds are Apple Silicon (darwin-arm64) only (got ${arch ?? process.arch})`);
 	}
-
-	switch (process.arch) {
-		case 'arm64':
-			return 'arm64';
-		case 'x64':
-			return 'x64';
-		default:
-			throw new Error(`Unsupported architecture: ${process.arch}`);
-	}
+	return arch;
 }
 
 async function setPlistString(plistPath: string, key: string, value: string): Promise<void> {
@@ -127,15 +119,11 @@ async function main(buildDir?: string): Promise<void> {
 		...(keychain ? { keychain } : {}),
 	};
 
-	// Only overwrite plist entries for x64 and arm64 builds,
-	// universal will get its copy from the x64 build.
-	if (arch !== 'universal') {
-		await setPlistString(infoPlistPath, 'NSAppleEventsUsageDescription', 'An application in Visual Studio Code wants to use AppleScript.');
-		await setPlistString(infoPlistPath, 'NSMicrophoneUsageDescription', 'An application in Visual Studio Code wants to use the Microphone.');
-		await setPlistString(infoPlistPath, 'NSCameraUsageDescription', 'An application in Visual Studio Code wants to use the Camera.');
-		await setPlistString(infoPlistPath, 'NSAudioCaptureUsageDescription', 'An application in Visual Studio Code wants to use Audio Capture.');
-		await setPlistString(infoPlistPath, 'NSLocalNetworkUsageDescription', 'The app uses your local network for DNS resolution and to connect to locally running services.');
-	}
+	await setPlistString(infoPlistPath, 'NSAppleEventsUsageDescription', 'An application in Visual Studio Code wants to use AppleScript.');
+	await setPlistString(infoPlistPath, 'NSMicrophoneUsageDescription', 'An application in Visual Studio Code wants to use the Microphone.');
+	await setPlistString(infoPlistPath, 'NSCameraUsageDescription', 'An application in Visual Studio Code wants to use the Camera.');
+	await setPlistString(infoPlistPath, 'NSAudioCaptureUsageDescription', 'An application in Visual Studio Code wants to use Audio Capture.');
+	await setPlistString(infoPlistPath, 'NSLocalNetworkUsageDescription', 'The app uses your local network for DNS resolution and to connect to locally running services.');
 
 	await retrySignOnTransientError(() => sign(appOpts));
 }

@@ -26,7 +26,7 @@ function getDownloadUrl(updateUrl: string, commit: string, platform: string, qua
 async function downloadVSCodeServerArchive(updateUrl: string, commit: string, quality: string, destDir: string, log: (messsage: string) => void): Promise<string> {
 	ensureFolderExists(destDir);
 
-	const platform = process.platform === 'win32' ? 'win32-x64' : process.platform === 'darwin' ? 'darwin' : 'linux-x64';
+	const platform = process.platform === 'win32' ? 'win32-x64' : process.platform === 'darwin' ? 'darwin-arm64' : 'linux-x64';
 	const downloadUrl = getDownloadUrl(updateUrl, commit, platform, quality);
 
 	return new Promise((resolve, reject) => {
@@ -84,7 +84,7 @@ function unzipVSCodeServer(vscodeArchivePath: string, extractDir: string, destDi
 		} else {
 			cp.spawnSync('unzip', [vscodeArchivePath, '-d', `${tempDir}`]);
 		}
-		fs.renameSync(path.join(tempDir, process.platform === 'win32' ? 'vscode-server-win32-x64' : 'vscode-server-darwin-x64'), extractDir);
+		fs.renameSync(path.join(tempDir, process.platform === 'win32' ? 'vscode-server-win32-x64' : 'vscode-server-darwin-arm64'), extractDir);
 	} else {
 		// tar does not create extractDir by default
 		if (!fs.existsSync(extractDir)) {

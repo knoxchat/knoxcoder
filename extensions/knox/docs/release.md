@@ -33,12 +33,12 @@ Paste the sums into the release notes. `scripts/ci/generate-update-metadata.mjs`
 ## Rollback
 
 1. Mark the GitHub Release as a draft (or delete it) so `latest` no longer points at it.
-2. Re-point `latest-darwin-*.json` / Windows / Linux update feeds at the previous good tag.
+2. Re-point `latest-darwin-arm64.json` / Windows / Linux update feeds at the previous good tag.
 3. Do not delete the git tag until the feed is updated; a client that already downloaded the bad build should still be able to fetch the previous one by version.
 
 ## macOS notarization
 
-`./build_dmg.sh` signs, notarizes, staples, and uploads `latest-darwin-<arch>.json`. Verify on a clean Mac that Gatekeeper opens the app.
+`./build_dmg.sh` signs, notarizes, staples, and writes `latest-darwin-arm64.json`. macOS is Apple Silicon only. Verify on a clean Mac that Gatekeeper opens the app.
 
 ## Windows SmartScreen
 

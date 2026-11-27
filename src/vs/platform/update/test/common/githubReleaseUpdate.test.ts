@@ -89,7 +89,7 @@ suite('KnoxCoder GitHub auto-update', () => {
 		assert.deepStrictEqual(platformToGitHubAssetQuery('win32-x64'), { platform: 'win32', arch: 'x64', target: 'system' });
 		assert.deepStrictEqual(platformToGitHubAssetQuery('win32-x64-user'), { platform: 'win32', arch: 'x64', target: 'user' });
 		assert.deepStrictEqual(platformToGitHubAssetQuery('linux-arm64'), { platform: 'linux', arch: 'arm64' });
-		assert.deepStrictEqual(platformToGitHubAssetQuery('darwin'), { platform: 'darwin', arch: 'x64' });
+		assert.deepStrictEqual(platformToGitHubAssetQuery('darwin'), { platform: 'darwin', arch: 'arm64' });
 		assert.deepStrictEqual(platformToGitHubAssetQuery('darwin-arm64'), { platform: 'darwin', arch: 'arm64' });
 	});
 

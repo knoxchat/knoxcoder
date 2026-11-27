@@ -11,15 +11,6 @@ import { TestContext } from './context.js';
 import { UITest } from './uiTest.js';
 
 export function setup(context: TestContext) {
-	context.test('desktop-darwin-x64', ['darwin', 'x64', 'desktop'], async () => {
-		const dir = await context.downloadAndUnpack('darwin');
-		context.validateAllCodesignSignatures(dir);
-		if (!context.options.downloadOnly) {
-			const entryPoint = context.getDesktopEntryPoint(dir);
-			await testDesktopApp(entryPoint);
-		}
-	});
-
 	context.test('desktop-darwin-arm64', ['darwin', 'arm64', 'desktop'], async () => {
 		const dir = await context.downloadAndUnpack('darwin-arm64');
 		context.validateAllCodesignSignatures(dir);
@@ -29,41 +20,8 @@ export function setup(context: TestContext) {
 		}
 	});
 
-	context.test('desktop-darwin-universal', ['darwin', 'desktop'], async () => {
-		const dir = await context.downloadAndUnpack('darwin-universal');
-		context.validateAllCodesignSignatures(dir);
-		if (!context.options.downloadOnly) {
-			const entryPoint = context.getDesktopEntryPoint(dir);
-			await testDesktopApp(entryPoint);
-		}
-	});
-
-	context.test('desktop-darwin-x64-dmg', ['darwin', 'x64', 'desktop'], async () => {
-		const packagePath = await context.downloadTarget('darwin-x64-dmg');
-		context.validateCodesignSignature(packagePath);
-		if (!context.options.downloadOnly) {
-			const dir = context.mountDmg(packagePath);
-			context.validateAllCodesignSignatures(dir);
-			const entryPoint = context.getDesktopEntryPoint(dir);
-			await testDesktopApp(entryPoint);
-			context.unmountDmg(dir);
-		}
-	});
-
 	context.test('desktop-darwin-arm64-dmg', ['darwin', 'arm64', 'desktop'], async () => {
 		const packagePath = await context.downloadTarget('darwin-arm64-dmg');
-		context.validateCodesignSignature(packagePath);
-		if (!context.options.downloadOnly) {
-			const dir = context.mountDmg(packagePath);
-			context.validateAllCodesignSignatures(dir);
-			const entryPoint = context.getDesktopEntryPoint(dir);
-			await testDesktopApp(entryPoint);
-			context.unmountDmg(dir);
-		}
-	});
-
-	context.test('desktop-darwin-universal-dmg', ['darwin', 'desktop'], async () => {
-		const packagePath = await context.downloadTarget('darwin-universal-dmg');
 		context.validateCodesignSignature(packagePath);
 		if (!context.options.downloadOnly) {
 			const dir = context.mountDmg(packagePath);

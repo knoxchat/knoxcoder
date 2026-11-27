@@ -17,9 +17,8 @@ const packageJsonMarkerId = 'BUILD_INSERT_PACKAGE_CONFIGURATION';
 
 // TODO in order to inline `product.json`, more work is
 // needed to ensure that we cover all cases where modifications
-// are done to the product configuration during build. There are
-// at least 2 more changes that kick in very late:
-// - a `darwinUniversalAssetId` is added in`create-universal-app.ts`
+// are done to the product configuration during build. There is
+// at least one more change that kicks in very late:
 // - a `target` is added in `gulpfile.vscode.win32.js`
 // const productJsonMarkerId = 'BUILD_INSERT_PRODUCT_CONFIGURATION';
 
@@ -47,7 +46,7 @@ export function inlineMeta(result: NodeJS.ReadableStream, ctx: IInlineMetaContex
 		}
 
 		this.emit('data', file);
-	}));
+	})) as NodeJS.ReadWriteStream;
 }
 
 function matchesFile(file: File, ctx: IInlineMetaContext): boolean {

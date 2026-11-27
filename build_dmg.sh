@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
 # macOS production build: compile, sign, create DMG, and optionally notarize.
+# Apple Silicon (darwin-arm64) only. Intel Macs and universal apps are not supported.
 # Configuration is loaded from .env.signing in the repo root.
 #
 # Usage:
@@ -36,8 +37,10 @@ Options:
   -h, --help        Show this help message
 
 Output:
-  dist/KnoxCoder-darwin-<arch>.dmg
-  ../VSCode-darwin-<arch>/KnoxCoder.app
+  dist/KnoxCoder-darwin-arm64.dmg
+  ../VSCode-darwin-arm64/KnoxCoder.app
+
+KnoxCoder macOS builds are Apple Silicon (darwin-arm64) only.
 
 Important:
   Always open the app from the build output folder or the DMG.
@@ -55,6 +58,15 @@ done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
 	echo "This script must be run on macOS."
+	exit 1
+fi
+
+if [[ "$(uname -m)" != "arm64" ]]; then
+	if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" == "1" ]]; then
+		echo "This shell is running under Rosetta. Re-run ./build_dmg.sh in a native Apple Silicon terminal."
+	else
+		echo "KnoxCoder macOS builds are Apple Silicon (darwin-arm64) only. Intel Macs are not supported."
+	fi
 	exit 1
 fi
 
@@ -79,15 +91,8 @@ require_var APPLE_SIGNING_IDENTITY
 require_var APPLE_ID
 require_var APPLE_TEAM_ID
 
-ARCH="$(uname -m)"
-case "$ARCH" in
-	arm64) VSCODE_ARCH="arm64"; GULP_TASK="vscode-darwin-arm64-min" ;;
-	x86_64) VSCODE_ARCH="x64"; GULP_TASK="vscode-darwin-x64-min" ;;
-	*)
-		echo "Unsupported architecture: $ARCH"
-		exit 1
-		;;
-esac
+VSCODE_ARCH="arm64"
+GULP_TASK="vscode-darwin-arm64-min"
 
 BUILD_DIR="$(dirname "$ROOT")"
 APP_ROOT="$BUILD_DIR/VSCode-darwin-$VSCODE_ARCH"

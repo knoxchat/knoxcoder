@@ -14,8 +14,6 @@ export function createNativeAboutDialogDetails(productService: IProductService, 
 	let version = productService.version;
 	if (productService.target) {
 		version = `${version} (${productService.target} setup)`;
-	} else if (productService.darwinUniversalAssetId) {
-		version = `${version} (Universal)`;
 	}
 
 	const getDetails = (useAgo: boolean): string => {

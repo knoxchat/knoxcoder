@@ -10,15 +10,21 @@ if [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
 	nvm use 2>/dev/null || nvm use 24.22.3
 fi
 
-ARCH="$(uname -m)"
-case "$ARCH" in
-	arm64) GULP_TASK="vscode-darwin-arm64" ;;
-	x86_64) GULP_TASK="vscode-darwin-x64" ;;
-	*)
-		echo "Unsupported architecture: $ARCH"
-		exit 1
-		;;
-esac
+if [[ "$(uname -s)" != "Darwin" ]]; then
+	echo "This script must be run on macOS."
+	exit 1
+fi
+
+if [[ "$(uname -m)" != "arm64" ]]; then
+	if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" == "1" ]]; then
+		echo "This shell is running under Rosetta. Re-run ./scripts/build-app.sh in a native Apple Silicon terminal."
+	else
+		echo "KnoxCoder macOS builds are Apple Silicon (darwin-arm64) only. Intel Macs are not supported."
+	fi
+	exit 1
+fi
+
+GULP_TASK="vscode-darwin-arm64"
 
 echo "Building standalone KnoxCoder app ($GULP_TASK)..."
 echo "This can take 20-40 minutes on the first run."
@@ -26,7 +32,7 @@ echo
 
 npm run gulp -- "$GULP_TASK"
 
-APP_PATH="$(dirname "$ROOT")/VSCode-darwin-${ARCH}/KnoxCoder.app"
+APP_PATH="$(dirname "$ROOT")/VSCode-darwin-arm64/KnoxCoder.app"
 
 if [[ ! -d "$APP_PATH" ]]; then
 	echo "Build finished but app bundle was not found at:"

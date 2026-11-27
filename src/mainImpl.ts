@@ -529,18 +529,7 @@ function configureCrashReporter(): void {
 							break;
 					}
 				} else if (isDarwin) {
-					if (product.darwinUniversalAssetId) {
-						submitURL = appCenter['darwin-universal'];
-					} else {
-						switch (process.arch) {
-							case 'x64':
-								submitURL = appCenter.darwin;
-								break;
-							case 'arm64':
-								submitURL = appCenter['darwin-arm64'];
-								break;
-						}
-					}
+					submitURL = appCenter['darwin-arm64'];
 				} else if (isLinux) {
 					submitURL = appCenter['linux-x64'];
 				}
