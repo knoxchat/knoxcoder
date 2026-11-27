@@ -127,6 +127,10 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		return { widget, store, commands };
 	}
 
+	function catalogConnect(root: HTMLElement, modelId: string, testId = 'knox-gui-add-model-connect'): HTMLButtonElement {
+		return root.querySelector(`[data-model="${modelId}"] [data-testid="${testId}"]`) as HTMLButtonElement;
+	}
+
 	test('lump icons follow BlockSettingsTopToolbar order and omit Context, History, Settings, Models, Tools, Prompts, and Rules', async () => {
 		const { widget } = await mount();
 		const lump = widget.root.querySelector('[data-testid="knox-gui-lump"]');
@@ -3758,7 +3762,7 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		});
 		assert.ok(widget.root.querySelector('[data-testid="knox-gui-openrouter-sign-in"]'));
 		assert.ok(widget.root.textContent?.includes('Sign in with OpenRouter'));
-		assert.ok((widget.root.querySelector('[data-testid="knox-gui-openrouter-connect"]') as HTMLButtonElement).disabled);
+		assert.ok(catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6', 'knox-gui-openrouter-connect').disabled);
 		(widget.root.querySelector('[data-testid="knox-gui-openrouter-sign-in"]') as HTMLButtonElement).click();
 		assert.ok(posted.some(item => item.type === 'openrouter/oauth/start'));
 
@@ -3785,7 +3789,7 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 			openrouterOauthError: undefined,
 		});
 		assert.ok(widget.root.textContent?.includes('Connected as KnoxCoder'));
-		assert.ok(!(widget.root.querySelector('[data-testid="knox-gui-openrouter-connect"]') as HTMLButtonElement).disabled);
+		assert.ok(!catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6', 'knox-gui-openrouter-connect').disabled);
 		(widget.root.querySelector('[data-testid="knox-gui-openrouter-manage-key"]') as HTMLButtonElement).click();
 		assert.ok(posted.some(item => item.type === 'openUrl' && String(item.data).includes('/keys/deadbeef')));
 		posted.length = 0;
@@ -3799,7 +3803,7 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 			openrouterOauthHandle: 'KnoxCoder',
 			addModelDraft: {},
 		});
-		(widget.root.querySelector('[data-testid="knox-gui-openrouter-connect"]') as HTMLButtonElement).click();
+		catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6', 'knox-gui-openrouter-connect').click();
 		const oauthAdd = posted.find(item => item.type === 'config/addModel') as { data?: { model?: Record<string, unknown> } } | undefined;
 		assert.ok(oauthAdd);
 		assert.strictEqual(oauthAdd?.data?.model?.provider, 'openrouter');
@@ -3819,8 +3823,8 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 			openrouterSelectedModel: 'openai/gpt-4o',
 			addModelDraft: { apiKey: 'sk-or-v1-paste' },
 		});
-		assert.ok(!(widget.root.querySelector('[data-testid="knox-gui-openrouter-connect"]') as HTMLButtonElement).disabled);
-		(widget.root.querySelector('[data-testid="knox-gui-openrouter-connect"]') as HTMLButtonElement).click();
+		assert.ok(!catalogConnect(widget.root, 'openai/gpt-4o', 'knox-gui-openrouter-connect').disabled);
+		catalogConnect(widget.root, 'openai/gpt-4o', 'knox-gui-openrouter-connect').click();
 		const pastedAdd = posted.find(item => item.type === 'config/addModel') as { data?: { model?: Record<string, unknown> } } | undefined;
 		assert.strictEqual(pastedAdd?.data?.model?.provider, 'openrouter');
 		assert.strictEqual(pastedAdd?.data?.model?.apiKey, 'sk-or-v1-paste');
@@ -3849,7 +3853,8 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		assert.strictEqual(widget.root.querySelector('.knox-gui-add-model-form-title'), null);
 		assert.strictEqual(widget.root.querySelector('[data-testid="knox-gui-settings-models"] .knox-gui-add-model-label'), null);
 		assert.ok(widget.root.querySelector('.knox-gui-add-model-toolbar'));
-		assert.ok(widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]'));
+		assert.strictEqual(widget.root.querySelector('.knox-gui-add-model-toolbar [data-testid="knox-gui-add-model-connect"]'), null);
+		assert.ok(catalogConnect(widget.root, 'openai/gpt-4o'));
 		assert.strictEqual(widget.root.querySelector('[data-testid="knox-gui-open-config"]'), null);
 		assert.strictEqual(widget.root.querySelector('.knox-gui-add-model-subtext'), null);
 		assert.ok(!widget.root.textContent?.includes('This setting will update your'));
@@ -3866,12 +3871,13 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		assert.ok(!widget.root.querySelector('[data-testid="knox-gui-openrouter-sign-in"]'));
 
 		(widget.root.querySelector('[data-testid="knox-gui-add-model-provider-openrouter"]') as HTMLButtonElement).click();
+		await timeout(0);
 		assert.strictEqual(store.state.addModelModalProvider, 'openrouter');
 		assert.ok(widget.root.querySelector('[data-testid="knox-gui-add-model-provider-openrouter"]')?.classList.contains('selected'));
 		assert.ok(widget.root.textContent?.includes('Sign in with OpenRouter'));
 		assert.ok(!widget.root.textContent?.includes('Sign in with KnoxStudio'));
 		assert.ok(widget.root.querySelector('[data-testid="knox-gui-openrouter-sign-in"]'));
-		assert.ok((widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]') as HTMLButtonElement).disabled);
+		assert.ok(catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6').disabled);
 
 		store.patch({
 			openrouterOauthStatus: 'success',
@@ -3880,13 +3886,13 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 			openrouterSelectedModel: 'anthropic/claude-sonnet-4.6',
 		});
 		assert.ok(widget.root.textContent?.includes('Connected as KnoxCoder'));
-		assert.ok(!(widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]') as HTMLButtonElement).disabled);
+		assert.ok(!catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6').disabled);
 		posted.length = 0;
-		(widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]') as HTMLButtonElement).click();
+		catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6').click();
 		const oauthAdd = posted.find(item => item.type === 'config/addModel') as { data?: { model?: Record<string, unknown> } } | undefined;
 		assert.strictEqual(oauthAdd?.data?.model?.provider, 'openrouter');
 		assert.ok(!oauthAdd?.data?.model?.apiKey);
-		assert.ok((widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]') as HTMLButtonElement).disabled);
+		assert.ok(catalogConnect(widget.root, 'anthropic/claude-sonnet-4.6').disabled);
 		assert.strictEqual(store.state.oauthConnected, false);
 		assert.strictEqual(store.state.addModelModalProvider, 'openrouter');
 		widget.controller.closeAddModelModal();
@@ -3923,17 +3929,51 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 			models: [{ title: 'Anthropic: Claude Haiku 5.5', provider: 'openrouter', model: 'anthropic/claude-haiku-5.5' }],
 			modelTitle: 'Anthropic: Claude Haiku 5.5',
 		});
-		const connect = widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]') as HTMLButtonElement;
+		const connect = catalogConnect(widget.root, 'anthropic/claude-haiku-5.5');
 		assert.ok(connect.disabled);
 		assert.strictEqual(connect.title, knoxGuiT('en', 'alreadyConnected'));
 		posted.length = 0;
 		connect.click();
 		assert.ok(!posted.some(item => item.type === 'config/addModel'));
 
-		store.patch({ openrouterSelectedModel: 'anthropic/claude-sonnet-5.5' });
-		const next = widget.root.querySelector('[data-testid="knox-gui-add-model-connect"]') as HTMLButtonElement;
+		const next = catalogConnect(widget.root, 'anthropic/claude-sonnet-5.5');
 		assert.ok(!next.disabled);
 		assert.strictEqual(next.title, '');
+	});
+
+	test('Settings Models Connect is on the catalog row, not the toolbar', async () => {
+		const posted: Array<{ type: string; data: unknown }> = [];
+		const { widget, store } = await mount(message => {
+			posted.push({ type: message.messageType, data: message.data });
+			return {};
+		});
+		store.lockView(KnoxGuiRoute.Config);
+		store.patch({
+			settingsTab: 'models',
+			addModelModalProvider: 'openrouter',
+			openrouterOauthStatus: 'success',
+			openrouterOauthConnected: true,
+			openrouterOauthHandle: 'knox',
+			openrouterSelectedModel: 'anthropic/claude-fable-5.2',
+			openrouterModelsLoading: false,
+			openrouterModels: [
+				{ title: 'Anthropic: Claude Fable 5.2', model: 'anthropic/claude-fable-5.2', category: 'Anthropic', contextLength: 1_000_000, maxTokens: 128000 },
+				{ title: 'Knox-Studio', model: 'knox/knox-studio', category: 'Anthropic', contextLength: Number.POSITIVE_INFINITY, maxTokens: 128000 },
+			],
+		});
+		assert.strictEqual(widget.root.querySelector('.knox-gui-add-model-toolbar [data-testid="knox-gui-add-model-connect"]'), null);
+		const row = widget.root.querySelector('[data-model="knox/knox-studio"]') as HTMLElement;
+		const actions = row.querySelector('.knox-gui-knoxchat-item-actions') as HTMLElement;
+		assert.ok(actions.querySelector('.knox-gui-knoxchat-caps'));
+		assert.ok(actions.querySelector('.knox-gui-knoxchat-caps')?.nextElementSibling?.classList.contains('knox-gui-knoxchat-item-connect'));
+		assert.ok(row.querySelector('.knox-gui-knoxchat-item-top .knox-gui-knoxchat-meta'));
+		assert.ok(row.querySelector('.knox-gui-knoxchat-item-connect'));
+		assert.ok(!row.classList.contains('is-selected'));
+		posted.length = 0;
+		catalogConnect(widget.root, 'knox/knox-studio').click();
+		const added = posted.find(item => item.type === 'config/addModel') as { data?: { model?: Record<string, unknown> } } | undefined;
+		assert.strictEqual(added?.data?.model?.model, 'knox/knox-studio');
+		assert.strictEqual(store.state.openrouterSelectedModel, 'knox/knox-studio');
 	});
 
 	test('search filters KnoxChat models, history, checkpoints, and memories without remounting the input', async () => {

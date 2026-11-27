@@ -411,7 +411,7 @@ img.knox-gui-provider-icon {
 	margin-top: 1px;
 }
 
-.knox-gui-add-model-catalog-body .knox-gui-knoxchat-caps {
+.knox-gui-add-model-catalog-body .knox-gui-knoxchat-item-actions {
 	margin-top: 4px;
 }
 
@@ -500,6 +500,39 @@ img.knox-gui-provider-icon {
 	gap: 8px;
 }
 
+.knox-gui-knoxchat-item-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 6px;
+}
+
+.knox-gui-knoxchat-item-connect {
+	flex: 0 0 auto;
+	margin-left: auto;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.knox-gui-knoxchat-item:hover .knox-gui-knoxchat-item-connect,
+.knox-gui-knoxchat-item:focus-within .knox-gui-knoxchat-item-connect {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.knox-gui-knoxchat-item-connect .knox-gui-form-button {
+	margin: 0;
+	padding: 2px 6px;
+	font-size: 12px;
+	line-height: 16px;
+	border-radius: 6px;
+	white-space: nowrap;
+}
+
+.knox-gui-knoxchat-item-connect .knox-gui-connect {
+	width: auto;
+}
+
 .knox-gui-knoxchat-title {
 	min-width: 0;
 	margin-right: 8px;
@@ -528,8 +561,10 @@ img.knox-gui-provider-icon {
 .knox-gui-knoxchat-caps {
 	display: flex;
 	flex-wrap: wrap;
+	flex: 1 1 auto;
+	min-width: 0;
 	gap: 4px;
-	margin-top: 6px;
+	margin-top: 0;
 }
 
 .knox-gui-knoxchat-badge {

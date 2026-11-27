@@ -30,7 +30,7 @@ export abstract class KnoxGuiPagesFacade extends KnoxGuiOverlaysFacade {
 		knoxGuiPagesView.renderConfigureProvider(this, body, state);
 	}
 
-	renderKnoxChatModelList(this: KnoxGuiWidget, body: HTMLElement, state: IKnoxGuiState, ready: boolean, options?: { selectOnly?: boolean; source?: 'knoxchat' | 'openrouter' }): void {
+	renderKnoxChatModelList(this: KnoxGuiWidget, body: HTMLElement, state: IKnoxGuiState, ready: boolean, options?: { selectOnly?: boolean; source?: 'knoxchat' | 'openrouter'; connectTestId?: string }): void {
 		knoxGuiPagesView.renderKnoxChatModelList(this, body, state, ready, options);
 	}
 

@@ -5,6 +5,8 @@ All notable changes to KnoxCoder are documented in this file.
 
 ### Changed
 
+- **Settings > Models Connect on the hovered catalog row.** Connect is no longer a toolbar button. Hover a model and Connect appears on the right of the capability chips (`tools`, `reasoning`, and so on), under the context badges. Leave the row and it hides. Clicking Connect on that row adds that model.
+
 - **Upgrade editor host to VS Code 1.148.0**
   Merged upstream `microsoft/vscode` 1.148.0 editor, workbench, terminal, Git, Markdown editor, and Electron 43.8.10 (`ms_build_id` 16052126) changes while keeping Knox branding, Open VSX gallery, the native TypeScript 7 toolchain, npm (not the upstream pnpm switch), and Knox Agent isolated from upstream AI. The npm `electron` package and Knox native rebuild (`KNOX_ELECTRON_VERSION`) now pin 43.8.10 (ABI 148, same as 43.8.3). Built-in js-debug is 1.140.1.
 

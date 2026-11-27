@@ -33,6 +33,12 @@ import { formatTokenCount } from '../../../common/knoxGuiTranscript.js';
 
 type CatalogSource = 'knoxchat' | 'openrouter';
 
+type KnoxChatModelListOptions = {
+	selectOnly?: boolean;
+	source?: CatalogSource;
+	connectTestId?: string;
+};
+
 export function renderConfigError(widget: KnoxGuiWidget, body: HTMLElement, state: IKnoxGuiState): void {
 	widget.back(body, state, undefined, 'knox-gui-page-header-plain knox-gui-page-header-sm');
 	body.classList.add('knox-gui-page');
@@ -322,21 +328,10 @@ export function renderConfigureProvider(widget: KnoxGuiWidget, body: HTMLElement
 	DOM.append(body, DOM.$('h4', undefined, t(state, 'selectModelPreset')));
 	if (provider.id === 'knoxchat' || provider.id === 'openrouter') {
 		const source: CatalogSource = provider.id === 'openrouter' ? 'openrouter' : 'knoxchat';
-		widget.renderKnoxChatModelList(body, state, ready, { selectOnly: true, source });
-		const selected = catalogModels(state, source).find(model => model.model === catalogSelectedId(state, source))
-			?? catalogModels(state, source)[0];
-		const alreadyConnected = Boolean(knoxGuiFindConnectedCatalogModel(state, source, selected?.model));
-		formButton(widget, body, {
-			label: t(state, 'connect'),
-			disabled: !ready || !selected || alreadyConnected,
-			title: alreadyConnected ? t(state, 'alreadyConnected') : undefined,
-			testId: source === 'openrouter' ? 'knox-gui-openrouter-connect' : undefined,
-			onClick: () => {
-				if (!selected || !ready || knoxGuiFindConnectedCatalogModel(state, source, selected.model)) {
-					return;
-				}
-				void widget.controller.addConfiguredModel(provider.id, knoxChatPack(selected));
-			},
+		widget.renderKnoxChatModelList(body, state, ready, {
+			selectOnly: true,
+			source,
+			connectTestId: source === 'openrouter' ? 'knox-gui-openrouter-connect' : 'knox-gui-add-model-connect',
 		});
 		return;
 	}
@@ -376,7 +371,7 @@ function catalogSelectedId(state: IKnoxGuiState, source: CatalogSource): string 
 	return state.addModelSelectedModel ?? models[0]?.model;
 }
 
-export function renderKnoxChatModelList(widget: KnoxGuiWidget, body: HTMLElement, state: IKnoxGuiState, ready: boolean, options?: { selectOnly?: boolean; source?: CatalogSource }): void {
+export function renderKnoxChatModelList(widget: KnoxGuiWidget, body: HTMLElement, state: IKnoxGuiState, ready: boolean, options?: KnoxChatModelListOptions): void {
 	const source = options?.source ?? 'knoxchat';
 	if (catalogLoading(state, source)) {
 		const loading = DOM.append(body, DOM.$('.knox-gui-knoxchat-empty'));
@@ -462,7 +457,7 @@ function applyKnoxChatModelFilter(list: HTMLElement, state: IKnoxGuiState, query
 	}
 }
 
-function paintKnoxChatModelRows(widget: KnoxGuiWidget, list: HTMLElement, state: IKnoxGuiState, ready: boolean, options?: { selectOnly?: boolean; source?: CatalogSource }): void {
+function paintKnoxChatModelRows(widget: KnoxGuiWidget, list: HTMLElement, state: IKnoxGuiState, ready: boolean, options?: KnoxChatModelListOptions): void {
 	list.replaceChildren();
 	const source = options?.source ?? 'knoxchat';
 	const selectedId = catalogSelectedId(state, source);
@@ -489,7 +484,8 @@ function paintKnoxChatModelRows(widget: KnoxGuiWidget, list: HTMLElement, state:
 				max.title = `Max completion tokens: ${model.maxTokens.toLocaleString()}`;
 			}
 			DOM.append(row, DOM.$('div.knox-gui-knoxchat-id', undefined, t(state, 'idPrefix', { id: model.model })));
-			const caps = DOM.append(row, DOM.$('.knox-gui-knoxchat-caps'));
+			const actions = DOM.append(row, DOM.$('.knox-gui-knoxchat-item-actions'));
+			const caps = DOM.append(actions, DOM.$('.knox-gui-knoxchat-caps'));
 			if (model.supportsTools) {
 				DOM.append(caps, DOM.$('span.knox-gui-knoxchat-badge', undefined, 'tools'));
 			}
@@ -510,6 +506,16 @@ function paintKnoxChatModelRows(widget: KnoxGuiWidget, list: HTMLElement, state:
 			for (const modality of (model.modalities ?? []).filter(m => m !== 'text')) {
 				DOM.append(caps, DOM.$('span.knox-gui-knoxchat-badge', undefined, modality));
 			}
+			const alreadyConnected = Boolean(knoxGuiFindConnectedCatalogModel(state, source, model.model));
+			const connectWrap = DOM.append(actions, DOM.$('.knox-gui-knoxchat-item-connect'));
+			const connect = formButton(widget, connectWrap, {
+				label: t(state, 'connect'),
+				disabled: !ready || alreadyConnected,
+				title: alreadyConnected ? t(state, 'alreadyConnected') : undefined,
+				testId: options?.connectTestId,
+				onClick: () => connectCatalogModel(widget, source, model, ready),
+			});
+			connect.tabIndex = -1;
 			if (!ready && !options?.selectOnly) {
 				row.classList.add('is-disabled');
 			}
@@ -517,6 +523,16 @@ function paintKnoxChatModelRows(widget: KnoxGuiWidget, list: HTMLElement, state:
 	}
 	const empty = DOM.append(list, DOM.$('.knox-gui-knoxchat-empty', undefined, t(state, 'noMatchingModelIds')));
 	empty.hidden = true;
+}
+
+function connectCatalogModel(widget: KnoxGuiWidget, source: CatalogSource, model: IKnoxGuiState['knoxChatModels'][number], ready: boolean): void {
+	if (!ready || knoxGuiFindConnectedCatalogModel(widget.controller.store.state, source, model.model)) {
+		return;
+	}
+	widget.controller.store.patch(source === 'openrouter'
+		? { openrouterSelectedModel: model.model, addModelSelectedModel: model.model }
+		: { addModelSelectedModel: model.model });
+	void widget.controller.addConfiguredModel(source, knoxChatPack(model));
 }
 
 function knoxChatPack(model: IKnoxGuiState['knoxChatModels'][number]): IKnoxGuiAddModelPackage {
@@ -547,9 +563,6 @@ export function renderAddModelForm(widget: KnoxGuiWidget, parent: HTMLElement, s
 	box.setAttribute('aria-label', t(state, 'models'));
 	const source: CatalogSource = state.addModelModalProvider === 'openrouter' ? 'openrouter' : 'knoxchat';
 	const connected = source === 'openrouter' ? state.openrouterOauthConnected : state.oauthConnected;
-	const selected = catalogModels(state, source).find(model => model.model === catalogSelectedId(state, source))
-		?? catalogModels(state, source)[0];
-	const alreadyConnected = Boolean(knoxGuiFindConnectedCatalogModel(state, source, selected?.model));
 	const toolbar = DOM.append(box, DOM.$('.knox-gui-add-model-toolbar'));
 	const toggle = DOM.append(toolbar, DOM.$('.knox-gui-add-model-toggle.knox-gui-add-model-form-toggle'));
 	toggle.setAttribute('data-testid', 'knox-gui-add-model-provider-toggle');
@@ -579,21 +592,12 @@ export function renderAddModelForm(widget: KnoxGuiWidget, parent: HTMLElement, s
 	}
 	const end = DOM.append(toolbar, DOM.$('.knox-gui-add-model-toolbar-end'));
 	widget.renderOAuthRow(end, state, source, { compact: true });
-	formButton(widget, end, {
-		label: t(state, 'connect'),
-		disabled: !connected || !selected || alreadyConnected,
-		title: alreadyConnected ? t(state, 'alreadyConnected') : undefined,
-		testId: 'knox-gui-add-model-connect',
-		extraClass: 'knox-gui-add-model-connect',
-		onClick: () => {
-			if (!selected || !connected || knoxGuiFindConnectedCatalogModel(state, source, selected.model)) {
-				return;
-			}
-			void widget.controller.addConfiguredModel(source, knoxChatPack(selected));
-		},
-	});
 	const catalog = DOM.append(box, DOM.$('.knox-gui-add-model-catalog-body'));
-	widget.renderKnoxChatModelList(catalog, state, connected, { selectOnly: true, source });
+	widget.renderKnoxChatModelList(catalog, state, connected, {
+		selectOnly: true,
+		source,
+		connectTestId: 'knox-gui-add-model-connect',
+	});
 }
 
 function prependProviderLogo(button: HTMLElement, icon: string | undefined): void {

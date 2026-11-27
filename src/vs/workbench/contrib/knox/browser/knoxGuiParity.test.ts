@@ -321,6 +321,8 @@ suite('Knox native GUI i18n', () => {
 		assert.ok(/\.knox-gui-role-menu \{[^}]*border-radius:\s*4px/.test(css));
 		assert.ok(css.includes('.knox-gui-checkpoint-card'));
 		assert.ok(css.includes('.knox-gui-knoxchat-item'));
+		assert.ok(css.includes('.knox-gui-knoxchat-item-actions'));
+		assert.ok(css.includes('.knox-gui-knoxchat-item:hover .knox-gui-knoxchat-item-connect'));
 		assert.ok(css.includes('.knox-gui-add-model-form'));
 		assert.ok(css.includes('.knox-gui-page-intro'));
 		assert.ok(css.includes('.knox-gui-lump-shell'));
