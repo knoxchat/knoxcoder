@@ -130,11 +130,26 @@ describe("leftover P1-5 search-cost gate", () => {
   it("does not treat one slow Windows sample as a scan when p50 stays log-ish", () => {
     expect(
       gateSearchCost([
-        { n: 1_000, latencyP50Ms: 142.8, latencyP95Ms: 176.9, latencyMaxMs: 176.9 },
-        { n: 10_000, latencyP50Ms: 220.5, latencyP95Ms: 1_009.1, latencyMaxMs: 1_009.1 },
-        { n: 100_000, latencyP50Ms: 529, latencyP95Ms: 2_869, latencyMaxMs: 2_869 },
+        { n: 1_000, latencyP50Ms: 108, latencyP95Ms: 201.8, latencyMaxMs: 201.8 },
+        { n: 10_000, latencyP50Ms: 244.5, latencyP95Ms: 8_813.9, latencyMaxMs: 8_813.9 },
+        { n: 100_000, latencyP50Ms: 485.5, latencyP95Ms: 4_419.9, latencyMaxMs: 4_419.9 },
       ]).ok,
     ).toBe(true);
+  });
+
+  it("fails when p50 itself sits in scan territory", () => {
+    const r = gateSearchCost([
+      { n: 50_000, latencyP50Ms: 200, latencyP95Ms: 220, latencyMaxMs: 220 },
+      {
+        n: 100_000,
+        latencyP50Ms: PRE_TURN_P95_SCAN_MS,
+        latencyP95Ms: PRE_TURN_P95_SCAN_MS,
+        latencyMaxMs: PRE_TURN_P95_SCAN_MS,
+      },
+    ]);
+    expect(r.ok).toBe(false);
+    expect(r.failures.join()).toContain("latencyP50");
+    expect(r.failures.join()).toContain("scan ceiling");
   });
 
   it("fails when p50 tracks N linearly", () => {

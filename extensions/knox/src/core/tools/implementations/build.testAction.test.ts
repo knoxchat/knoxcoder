@@ -7,7 +7,12 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ContextItem, IDE, ToolExtras } from "../..";
-import { resetShellJobs } from "../shellJobs";
+import {
+  killShellJob,
+  listShellJobs,
+  resetShellJobs,
+  waitForShellJob,
+} from "../shellJobs";
 import { buildImpl } from "./build";
 
 const hasBin = (bin: string, arg = "--version") =>
@@ -52,6 +57,24 @@ function write(root: string, files: Record<string, string>) {
   }
 }
 
+function rmTempDir(dir: string) {
+  let last: unknown;
+  for (let i = 0; i < 8; i++) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      last = err;
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") {
+        throw err;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 * (i + 1));
+    }
+  }
+  throw last;
+}
+
 const results = (items: ContextItem[]) =>
   items.find((i) => i.name === "Test results");
 
@@ -61,9 +84,15 @@ describe("builtin_build action=test (real runners)", () => {
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "knox-test-action-")));
   });
-  afterEach(() => {
+  afterEach(async () => {
+    for (const job of listShellJobs()) {
+      if (job.status === "running") {
+        killShellJob(job.id);
+        await waitForShellJob(job.id, { timeoutMs: 8_000 }).catch(() => undefined);
+      }
+    }
     resetShellJobs();
-    fs.rmSync(root, { recursive: true, force: true });
+    rmTempDir(root);
   });
 
   const run = (args: Record<string, unknown>) =>
@@ -143,6 +172,8 @@ describe("builtin_build action=test (real runners)", () => {
   }, 60_000);
 
   it.skipIf(!hasBin("go", "version"))("go module", async () => {
+    const prevToolchain = process.env.GOTOOLCHAIN;
+    process.env.GOTOOLCHAIN = "local";
     write(root, {
       "go.mod": "module ex\n\ngo 1.22\n",
       "a.go": "package ex\n\nfunc Add(a, b int) int { return a - b }\n",
@@ -151,13 +182,21 @@ describe("builtin_build action=test (real runners)", () => {
         'func TestAdd(t *testing.T) { if Add(2, 3) != 5 { t.Errorf("want 5") } }\n' +
         "func TestOk(t *testing.T) {}\n",
     });
-    const failing = results(await run({}))!;
-    expect(failing.description).toBe("failing");
-    expect(failing.content).toContain("- TestAdd (a_test.go:5)");
+    try {
+      const failing = results(await run({}))!;
+      expect(failing.description).toBe("failing");
+      expect(failing.content).toContain("- TestAdd (a_test.go:5)");
 
-    const only = results(await run({ filter: "TestOk" }))!;
-    expect(only.description).toBe("passing");
-  }, 120_000);
+      const only = results(await run({ filter: "TestOk" }))!;
+      expect(only.description).toBe("passing");
+    } finally {
+      if (prevToolchain === undefined) {
+        delete process.env.GOTOOLCHAIN;
+      } else {
+        process.env.GOTOOLCHAIN = prevToolchain;
+      }
+    }
+  }, 240_000);
 
   it.skipIf(!hasBin("cargo"))("cargo crate with a libtest filter", async () => {
     write(root, {
@@ -175,7 +214,7 @@ describe("builtin_build action=test (real runners)", () => {
     const zero = results(await run({ filter: "zero" }))!;
     expect(zero.description).toBe("passing");
     expect(zero.content).toContain("1 passed, 0 failed");
-  }, 180_000);
+  }, 240_000);
 
   it("reports when no runner is detected instead of guessing", async () => {
     write(root, { "README.md": "hello" });

@@ -8,8 +8,9 @@
  *
  * Latency depends on the machine, so the budgets catch a regression to an
  * O(N) scan (Dilution Lemma / leftover Ω(q) dump), not a performance promise.
- * Search(q) is inverted-index + tree routing, O(log N_q). Growth is gated on
- * p50: Rec-vs-N has ~13 queries, so p95 is the max (one Windows cold sample).
+ * Search(q) is inverted-index + tree routing, O(log N_q). Growth and the
+ * absolute ceiling are gated on p50: Rec-vs-N has ~13 queries, so p95 is
+ * the max (one Windows cold sample).
  */
 import fs from "fs";
 import path from "path";

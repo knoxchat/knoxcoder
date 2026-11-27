@@ -121,6 +121,17 @@ describe("shellJobs", () => {
     killShellJob(id);
   });
 
+  it("resetShellJobs releases a job cwd so rmSync can delete it", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "knox-shell-rm-"));
+    const hang =
+      process.platform === "win32" ? "ping -n 30 127.0.0.1 >nul" : "sleep 30";
+    const id = startShellJob({ command: hang, cwd: dir });
+    await waitForShellJob(id, { timeoutMs: 80 });
+    expect(getShellJob(id)?.status).toBe("running");
+    resetShellJobs();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it("killAllShellJobsNow SIGKILLs running job trees immediately", async () => {
     const id = startShellJob({ command: "sleep 30", cwd: process.cwd() });
     expect(killAllShellJobsNow()).toBe(1);

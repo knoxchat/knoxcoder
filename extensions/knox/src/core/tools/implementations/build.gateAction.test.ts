@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ContextItem, IDE, ToolExtras } from "../..";
 import { bundledGateScriptPath } from "../build/rustGate";
-import { resetShellJobs } from "../shellJobs";
+import {
+  killShellJob,
+  listShellJobs,
+  resetShellJobs,
+  waitForShellJob,
+} from "../shellJobs";
 import { buildImpl } from "./build";
 
 const hasBin = (bin: string, arg = "--version") =>
@@ -53,6 +58,24 @@ function write(root: string, files: Record<string, string>) {
   }
 }
 
+function rmTempDir(dir: string) {
+  let last: unknown;
+  for (let i = 0; i < 8; i++) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      last = err;
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") {
+        throw err;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 * (i + 1));
+    }
+  }
+  throw last;
+}
+
 const gateItem = (items: ContextItem[]) =>
   items.find((i) => i.name === "Rust gate");
 
@@ -90,9 +113,15 @@ describe("builtin_build action=gate / gate_init (real cargo)", () => {
     spawnSync("git", ["init", "-q"], { cwd: root });
     write(root, { ".gitignore": "/target/\n" });
   });
-  afterEach(() => {
+  afterEach(async () => {
+    for (const job of listShellJobs()) {
+      if (job.status === "running") {
+        killShellJob(job.id);
+        await waitForShellJob(job.id, { timeoutMs: 8_000 }).catch(() => undefined);
+      }
+    }
     resetShellJobs();
-    fs.rmSync(root, { recursive: true, force: true });
+    rmTempDir(root);
   });
 
   const run = (args: Record<string, unknown>) =>
@@ -148,7 +177,7 @@ describe("builtin_build action=gate / gate_init (real cargo)", () => {
       expect(green.description).toBe("pass");
       expect(green.content).toContain("PASSED (full)");
     },
-    180_000,
+    420_000,
   );
 
   it.skipIf(!HAS_RUST)(
@@ -179,7 +208,7 @@ describe("builtin_build action=gate / gate_init (real cargo)", () => {
       expect(clippyRed.description).toBe("fail");
       expect(clippyRed.content).toContain("clippy");
     },
-    180_000,
+    240_000,
   );
 
   it.skipIf(!HAS_RUST)(
@@ -203,7 +232,7 @@ describe("builtin_build action=gate / gate_init (real cargo)", () => {
       expect(log).toContain("test result: ok");
       expect(fs.existsSync(path.join(root, "target"))).toBe(true);
     },
-    180_000,
+    240_000,
   );
 
   it("refuses to manage git hooks", async () => {

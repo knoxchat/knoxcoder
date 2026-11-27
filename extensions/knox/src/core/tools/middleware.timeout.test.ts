@@ -73,6 +73,12 @@ describe("resolveToolTimeoutMs (HL-14)", () => {
     );
     expect(ms).toBeGreaterThanOrEqual(60_000);
   });
+
+  it("gives builtin_build the await-shell budget so test/gate can finish", () => {
+    expect(resolveToolTimeoutMs(BuiltInToolNames.Build, undefined)).toBe(
+      DEFAULT_AWAIT_TIMEOUT_MS,
+    );
+  });
 });
 
 describe("mutating tool timeout retries", () => {

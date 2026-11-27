@@ -221,10 +221,20 @@ export function killProcessTree(
     return;
   }
   if (process.platform === "win32") {
-    childProcess.spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
-      windowsHide: true,
-      stdio: "ignore",
-    });
+    // spawnSync: fire-and-forget taskkill returns before the tree dies, so
+    // afterEach rmSync hits EPERM on the job cwd (cargo/go on GHA windows-2022).
+    try {
+      childProcess.spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {
+        windowsHide: true,
+        stdio: "ignore",
+      });
+    } catch {
+      try {
+        child.kill();
+      } catch {
+        // Process may already be gone
+      }
+    }
     return;
   }
   try {

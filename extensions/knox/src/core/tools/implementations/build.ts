@@ -1,8 +1,15 @@
 import type { ContextItem } from "../..";
 import { ToolImpl } from ".";
 import { toolFilesystem, toolSubprocess } from "../toolPorts";
-import { SHELL_WAIT_HARD_CAP_MS } from "../shellJobs";
-import { runTerminalCommandImpl } from "./runTerminalCommand";
+import {
+  DEFAULT_AWAIT_TIMEOUT_MS,
+  SHELL_WAIT_HARD_CAP_MS,
+  waitForShellJob,
+} from "../shellJobs";
+import {
+  runTerminalCommandImpl,
+  snapshotToContextItems,
+} from "./runTerminalCommand";
 import {
   attachBuildDiagnostics,
   composeBuildCommand,
@@ -165,6 +172,50 @@ async function rustdocLookupItems(
 function relabelTerminalAsBuild(items: ContextItem[]): ContextItem[] {
   return items.map((item) =>
     item.name === "Terminal" ? { ...item, name: "Build" } : item,
+  );
+}
+
+function jobIdFromItems(items: ContextItem[]): string | undefined {
+  for (const item of items) {
+    const match = item.content?.match(/^Job:\s*(\S+)/m);
+    if (match) {
+      return match[1];
+    }
+  }
+  return undefined;
+}
+
+/**
+ * action=test / action=gate need a verdict. The first slice is the terminal
+ * hard cap (~110s); if the job is still running, keep waiting like
+ * builtin_await_shell. Cold cargo/go on a loaded Windows runner often
+ * needs more than one slice.
+ */
+async function settleBuildShell(
+  items: ContextItem[],
+  extras: Parameters<ToolImpl>[1],
+): Promise<ContextItem[]> {
+  const log = items.map((item) => item.content ?? "").join("\n");
+  if (!/Status:\s*running/i.test(log)) {
+    return items;
+  }
+  const jobId = jobIdFromItems(items);
+  if (!jobId) {
+    return items;
+  }
+  const snapshot = await waitForShellJob(jobId, {
+    timeoutMs: DEFAULT_AWAIT_TIMEOUT_MS,
+    abortSignal: extras.abortSignal,
+    killOnAbort: true,
+    toolName: "builtin_build",
+  });
+  return relabelTerminalAsBuild(
+    snapshotToContextItems(snapshot, {
+      command: snapshot.command,
+      cwd: snapshot.cwd,
+      stderr: snapshot.stderr,
+      exitCode: snapshot.exitCode,
+    }),
   );
 }
 
@@ -332,15 +383,18 @@ async function runTestAction(
     ];
   }
 
-  const items = relabelTerminalAsBuild(
-    await runTerminalCommandImpl(
-      {
-        command,
-        working_directory: cwdArg || undefined,
-        block_until_ms: SHELL_WAIT_HARD_CAP_MS,
-      },
-      streamed,
+  const items = await settleBuildShell(
+    relabelTerminalAsBuild(
+      await runTerminalCommandImpl(
+        {
+          command,
+          working_directory: cwdArg || undefined,
+          block_until_ms: SHELL_WAIT_HARD_CAP_MS,
+        },
+        streamed,
+      ),
     ),
+    streamed,
   );
   const log = items.map((item) => item.content ?? "").join("\n");
   const withDiagnostics =
@@ -459,15 +513,18 @@ async function runGateAction(
     ? composeGateScriptCommand({ mode, extraArgs })
     : composeFallbackGateCommand({ mode, fix, offline });
 
-  const items = relabelTerminalAsBuild(
-    await runTerminalCommandImpl(
-      {
-        command,
-        working_directory: cwdArg || undefined,
-        block_until_ms: SHELL_WAIT_HARD_CAP_MS,
-      },
-      streamed,
+  const items = await settleBuildShell(
+    relabelTerminalAsBuild(
+      await runTerminalCommandImpl(
+        {
+          command,
+          working_directory: cwdArg || undefined,
+          block_until_ms: SHELL_WAIT_HARD_CAP_MS,
+        },
+        streamed,
+      ),
     ),
+    streamed,
   );
   const log = items.map((item) => item.content ?? "").join("\n");
   if (/Status:\s*running/i.test(log)) {

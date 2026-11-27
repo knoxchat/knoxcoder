@@ -715,7 +715,8 @@ export function truncatedArgsError(
 
 const TOOL_TIMEOUT_OVERRIDES: Record<string, number> = {
   [BuiltInToolNames.RunTerminalCommand]: 120_000, // Self-backgrounds before this
-  [BuiltInToolNames.Build]: 120_000,
+  // action=test / action=gate wait like await-shell (cold cargo/go on Windows).
+  [BuiltInToolNames.Build]: 600_000,
   [BuiltInToolNames.AwaitShell]: 600_000, // HL-14: 10 min per await slice
   [BuiltInToolNames.PtyStart]: 30_000,
   [BuiltInToolNames.PtySend]: 15_000,
