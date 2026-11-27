@@ -18,6 +18,10 @@ on:
       - 'scripts/ci/check-update-feeds.test.mjs'
       - 'scripts/ci/windows-terminal-spawn.mjs'
       - 'scripts/ci/windows-terminal-spawn.test.mjs'
+      - 'scripts/ci/check-build-types.mts'
+      - 'scripts/ci/check-build-types.test.mts'
+      - 'scripts/ci/build-ts-baseline.txt'
+      - 'scripts/pre-commit.sh'
   push:
     branches: [main]
     paths:
@@ -32,6 +36,10 @@ on:
       - 'scripts/ci/check-update-feeds.test.mjs'
       - 'scripts/ci/windows-terminal-spawn.mjs'
       - 'scripts/ci/windows-terminal-spawn.test.mjs'
+      - 'scripts/ci/check-build-types.mts'
+      - 'scripts/ci/check-build-types.test.mts'
+      - 'scripts/ci/build-ts-baseline.txt'
+      - 'scripts/pre-commit.sh'
   workflow_call:
 
 permissions:
@@ -58,9 +66,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -162,9 +170,9 @@ jobs:
     timeout-minutes: 45
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm

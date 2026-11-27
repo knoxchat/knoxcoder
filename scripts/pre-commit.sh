@@ -4,6 +4,8 @@
 #
 # Runs every check that matters before code is committed, scoped to the areas
 # you actually touched (so it stays fast), or to the entire repo with --all.
+# Typechecks always run the affected tsconfig project-wide, not only the edited
+# files, so a signature change that breaks an untouched caller still fails.
 #
 # Usage:
 #   ./scripts/pre-commit.sh              # staged files (falls back to all local changes)
@@ -11,6 +13,7 @@
 #   ./scripts/pre-commit.sh --full       # scoped checks + full gulp compile + tsec
 #   ./scripts/pre-commit.sh --no-tests   # skip unit tests (also skips Knox GUI Electron tests)
 #   ./scripts/pre-commit.sh --fail-fast  # stop at first failing step
+#   ./scripts/pre-commit.sh --ci         # GitHub Actions: diff vs PRECOMMIT_BASE
 #   ./scripts/pre-commit.sh --install    # install as .git/hooks/pre-commit
 #   ./scripts/pre-commit.sh --help
 #
@@ -27,6 +30,7 @@ FULL=0
 TESTS=1
 FAIL_FAST=0
 FROM_HOOK=0
+CI_MODE=0
 
 for arg in "$@"; do
 	case "$arg" in
@@ -34,6 +38,7 @@ for arg in "$@"; do
 		--full) FULL=1 ;;
 		--no-tests) TESTS=0 ;;
 		--fail-fast) FAIL_FAST=1 ;;
+		--ci) CI_MODE=1 ;;
 		--from-hook) FROM_HOOK=1 ;;
 		--install)
 			HOOK="$ROOT/.git/hooks/pre-commit"
@@ -43,12 +48,18 @@ for arg in "$@"; do
 			exit 0
 			;;
 		-h|--help)
-			sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+			sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*) echo "Unknown option: $arg (try --help)"; exit 2 ;;
 	esac
 done
+
+# GitHub Actions sets GITHUB_ACTIONS=true. Use PRECOMMIT_BASE (PR base SHA or
+# the push before SHA) as the change set instead of a local git index.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+	CI_MODE=1
+fi
 
 # Git commit hooks export GIT_INDEX_FILE / GIT_DIR; nested git (worktree tests) then
 # looks at the in-progress commit index and fails with "Not a directory".
@@ -146,8 +157,8 @@ if [ ! -d node_modules ]; then
 	echo "${RED}node_modules missing. Run: npm ci${RST}"; exit 1
 fi
 
-TSC="node node_modules/tsrs/lib/tsrs.js --fast"
-TSC6="node node_modules/@typescript/typescript6/lib/tsc.js"
+# No --fast: pre-commit must match pinned TypeScript, not tsrs shortcuts.
+TSC="node node_modules/tsrs/lib/tsrs.js"
 TS6_PRELOAD="$ROOT/scripts/ts6-for-eslint.cjs"
 
 # typescript-eslint 8 cannot load TypeScript >= 7. Typecheck uses tsrs (TS 7),
@@ -174,10 +185,26 @@ collect_changed() {
 	if [ "$ALL" -eq 1 ]; then
 		return
 	fi
-	list="$(git diff --cached --name-only --diff-filter=ACMR)"
-	if [ -z "$list" ]; then
-		echo "${YLW}No staged files; using all local (unstaged + untracked) changes.${RST}"
-		list="$( { git diff --name-only --diff-filter=ACMR; git ls-files --others --exclude-standard; } | sort -u )"
+	if [ "$CI_MODE" -eq 1 ]; then
+		local base="${PRECOMMIT_BASE:-}"
+		if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]]; then
+			echo "${YLW}CI has no PRECOMMIT_BASE; checking the whole repo (--all).${RST}"
+			ALL=1
+			return
+		fi
+		if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+			echo "PRECOMMIT_BASE is not a commit in this clone: $base"
+			echo "Fetch that SHA (checkout fetch-depth: 0) before running on GitHub Actions."
+			exit 1
+		fi
+		echo "CI change set: ${base:0:8}...HEAD"
+		list="$(git diff --name-only --diff-filter=ACMR "${base}...HEAD")"
+	else
+		list="$(git diff --cached --name-only --diff-filter=ACMR)"
+		if [ -z "$list" ]; then
+			echo "${YLW}No staged files; using all local (unstaged + untracked) changes.${RST}"
+			list="$( { git diff --name-only --diff-filter=ACMR; git ls-files --others --exclude-standard; } | sort -u )"
+		fi
 	fi
 	local f
 	while IFS= read -r f; do
@@ -413,12 +440,16 @@ echo "${BLD}## TypeScript type checks${RST}"
 
 # --- Core (src/) ---
 if changed_matches '^src/|^build/checker/|^build/lib/propertyInitOrderChecker|^package.json$'; then
-	run_step "tsc: src (workbench / platform / editor)" npm run --silent typecheck-client
-	run_step "tsc: monaco editor API surface"           npm run --silent monaco-compile-check
+	run_step "tsc: src (workbench / platform / editor)" $TSC --project ./src/tsconfig.json --noEmit --skipLibCheck
+	run_step "tsc: monaco editor API surface"           $TSC --project src/tsconfig.monaco.json --noEmit
 	run_step "layers checker"                           node --experimental-strip-types build/checker/layersChecker.ts
 	run_step "class-field init order (define-class-fields-check)" npm run --silent define-class-fields-check
 	if changed_matches '^src/(vscode-dts/|vs/workbench/api/)'; then
-		run_step "vscode.d.ts / proposed API compile check" npm run --silent vscode-dts-compile-check
+		check_vscode_dts() {
+			$TSC --project src/tsconfig.vscode-dts.json
+			$TSC --project src/tsconfig.vscode-proposed-dts.json
+		}
+		run_step "vscode.d.ts / proposed API compile check" check_vscode_dts
 	else
 		skip_step "vscode.d.ts compile check" "no API files changed"
 	fi
@@ -427,39 +458,13 @@ else
 fi
 
 # --- Build tooling (build/) ---
-# build/ uses the TypeScript 6 compiler API. The root `typescript` package is
-# currently TS 7 (API stub), so tsc6 still reports a wall of `ts.*` errors.
-# Keep those as noise and only fail on real diagnostics in files we care about.
-check_build_types() {
-	local out rc=0
-	out="$($TSC6 --project build/tsconfig.json --noEmit 2>&1)" || rc=$?
-	[ "$rc" -eq 0 ] && return 0
-	local errors
-	errors="$(printf '%s\n' "$out" | grep -E '^build/.*error TS' || true)"
-	errors="$(printf '%s\n' "$errors" | grep -vE "typescript/lib/version|typeof ts['\"]?|on type 'Node'|'Node' is not assignable|does not exist on type 'Declaration'|does not exist on type 'Expression" || true)"
-	if [ "$ALL" -eq 0 ]; then
-		local f pat=""
-		for f in "${CHANGED[@]}"; do pat="${pat:+$pat|}^${f//./\\.}\\("; done
-		errors="$(printf '%s\n' "$errors" | grep -E "${pat:-^$}" || true)"
-	fi
-	errors="$(printf '%s' "$errors" | sed '/^$/d')"
-	if [ -n "$errors" ]; then
-		printf '%s\n' "$errors"
-		return 1
-	fi
-	echo "(ignored TypeScript-7 compiler-API stub errors from tsc6 module resolution)"
-	return 0
-}
-
+# Typecheck the whole build/ tsconfig. TS7 compiler-API stub noise is ignored;
+# remaining diagnostics are compared to scripts/ci/build-ts-baseline.txt so a
+# change that breaks an untouched gulpfile still fails. Do not grep only the
+# edited files, and do not skip this on --all.
 if changed_matches '^build/.*\.(ts|json)$'; then
 	run_step "copy policyDto for build typecheck" node --experimental-strip-types build/lib/policies/copyPolicyDto.ts
-	if [ "$ALL" -eq 1 ]; then
-		# Full-tree tsc6 currently fails on TS7 module resolution of the compiler
-		# API. Changed-file mode still reports real errors in touched files.
-		skip_step "tsc6: build/" "TS7 compiler-API resolution; use scoped (non --all) mode"
-	else
-		run_step "tsc6: build/" check_build_types
-	fi
+	run_step "tsc: build/ (project-wide vs baseline)" node --experimental-strip-types scripts/ci/check-build-types.mts
 else
 	skip_step "tsc: build/" "no build/ changes"
 fi
@@ -516,9 +521,7 @@ done
 if changed_matches '^extensions/knox/(src|scripts|tsconfig|package\.json|esbuild)'; then
 	for proj in extensions/knox extensions/knox/src/core extensions/knox/src/host extensions/knox/scripts; do
 		if [ -f "$proj/tsconfig.json" ]; then
-			if [ "$ALL" -eq 1 ] || changed_matches "^${proj}/|^extensions/knox/src/api/"; then
-				run_step "tsc: $proj" $TSC --project "$proj/tsconfig.json" --noEmit --skipLibCheck
-			fi
+			run_step "tsc: $proj" $TSC --project "$proj/tsconfig.json" --noEmit --skipLibCheck
 		fi
 	done
 else
@@ -600,10 +603,10 @@ else
 		run_step "knox pkg tests (vitest)" npm --prefix extensions/knox run --silent test:pkg
 	fi
 
-	if changed_matches '^scripts/ci/'; then
-		run_step "CI script tests" node --test scripts/ci/generate-update-metadata.test.mjs scripts/ci/release-check.test.mjs scripts/ci/check-update-feeds.test.mjs scripts/ci/windows-terminal-spawn.test.mjs
+	if changed_matches '^scripts/ci/|^scripts/pre-commit\.sh$|^build/gulpfile\.vscode\.ts$|^src/vs/platform/terminal/|^src/vs/platform/update/|^src/vs/workbench/contrib/terminal|^src/vs/workbench/contrib/update/'; then
+		run_step "CI script tests" node --experimental-strip-types --test scripts/ci/generate-update-metadata.test.mjs scripts/ci/release-check.test.mjs scripts/ci/check-update-feeds.test.mjs scripts/ci/windows-terminal-spawn.test.mjs scripts/ci/check-build-types.test.mts
 	else
-		skip_step "CI script tests" "no scripts/ci changes"
+		skip_step "CI script tests" "no CI script, gulpfile, terminal, or update changes"
 	fi
 
 	if changed_matches '^scripts/generate-app-icons|^scripts/generate-icons\.sh$|^resources/win32/code\.ico$|^resources/logo\.svg$'; then

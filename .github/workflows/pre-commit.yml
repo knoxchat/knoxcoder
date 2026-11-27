@@ -1,0 +1,87 @@
+# Same hygiene + typecheck gate as local `./scripts/pre-commit.sh`.
+# Diffs against PRECOMMIT_BASE (PR base SHA, or the push before SHA).
+# Does not use a personal GitHub token. Tests that need Electron stay in
+# knox-ci.yml / pr-win32-test.yml.
+name: Pre-commit
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'build/**'
+      - 'scripts/**'
+      - 'extensions/**'
+      - 'product.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.nvmrc'
+      - '.npmrc'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'build/**'
+      - 'scripts/**'
+      - 'extensions/**'
+      - 'product.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.nvmrc'
+      - '.npmrc'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pre-commit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pre-commit:
+    name: Hygiene and typecheck
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PRECOMMIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch PRECOMMIT_BASE
+        if: env.PRECOMMIT_BASE != '' && env.PRECOMMIT_BASE != '0000000000000000000000000000000000000000'
+        run: git fetch --no-tags --depth=1 origin "$PRECOMMIT_BASE"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config python3 python-is-python3 \
+            libx11-dev libxkbfile-dev libsecret-1-dev libkrb5-dev
+
+      - name: Use Clang 15 for native modules
+        run: |
+          if ! command -v clang++-15 >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang-15
+          fi
+          clang++-15 --version
+          echo "CC=clang-15" >> "$GITHUB_ENV"
+          echo "CXX=clang++-15" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ./scripts/pre-commit.sh --no-tests
+        run: ./scripts/pre-commit.sh --no-tests

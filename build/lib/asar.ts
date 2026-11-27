@@ -18,6 +18,27 @@ const Filesystem = typeof asarFilesystem === 'function'
 	? asarFilesystem
 	: (asarFilesystem as unknown as { Filesystem: typeof asarFilesystem }).Filesystem;
 
+const UTF8_REPLACEMENT = Buffer.from([0xef, 0xbf, 0xbd]);
+
+/**
+ * Gulp 5 / vinyl-fs 4 default to UTF-8. Invalid sequences become U+FFFD
+ * (`EF BF BD`), which turns Mach-O `.node` files into `data` and Electron
+ * fails at `dlopen` with "slice is not valid mach-o file".
+ */
+export function assertNativeBinaryNotUtf8Corrupted(relativePath: string, contents: Buffer): void {
+	const normalized = relativePath.replaceAll('\\', '/');
+	const base = normalized.slice(normalized.lastIndexOf('/') + 1);
+	const isNative = /\.(?:node|dylib|so(?:\.\d+)*)$/i.test(base)
+		|| base === 'rg'
+		|| base === 'spawn-helper';
+	if (!isNative) {
+		return;
+	}
+	if (contents.length >= 3 && contents.subarray(0, 3).equals(UTF8_REPLACEMENT)) {
+		throw new Error(`Native binary looks UTF-8-corrupted (Gulp 5 default encoding). Read it with encoding:false: ${relativePath}`);
+	}
+}
+
 export function createAsar(folderPath: string, unpackGlobs: string[], skipGlobs: string[], duplicateGlobs: string[], destFilename: string): NodeJS.ReadWriteStream {
 
 	const shouldUnpackFile = (file: VinylFile): boolean => {
@@ -107,6 +128,11 @@ export function createAsar(folderPath: string, unpackGlobs: string[], skipGlobs:
 		if (!file.stat?.isFile() || !file.isBuffer()) {
 			throw new Error(`unknown item in stream!`);
 		}
+		const contents = file.contents;
+		if (!Buffer.isBuffer(contents)) {
+			throw new Error(`unknown item in stream!`);
+		}
+		assertNativeBinaryNotUtf8Corrupted(file.relative, contents);
 		if (shouldSkipFile(file)) {
 			this.push(new VinylFile({
 				base: '.',

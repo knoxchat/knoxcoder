@@ -1,0 +1,28 @@
+name: Win32 Electron test setup
+description: npm ci, download Electron, transpile client (Windows test jobs)
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+
+    - name: Install dependencies
+      shell: pwsh
+      run: |
+        npm ci
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Download Electron
+      shell: pwsh
+      run: |
+        npm run electron
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Transpile client
+      shell: pwsh
+      run: |
+        npm run transpile-client
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

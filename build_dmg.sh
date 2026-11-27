@@ -211,6 +211,34 @@ verify_app() {
 	fi
 }
 
+# Gulp 5 reads files as UTF-8 unless encoding:false. That turns Mach-O
+# .node / rg / spawn-helper into `data` and the app dies at dlopen.
+verify_unpacked_natives() {
+	local unpacked="$APP_PATH/Contents/Resources/app/node_modules.asar.unpacked"
+	if [[ ! -d "$unpacked" ]]; then
+		echo "Missing unpacked native modules at: $unpacked"
+		exit 1
+	fi
+	local failed=0
+	while IFS= read -r -d '' f; do
+		local kind
+		kind="$(file -b "$f")"
+		case "$kind" in
+			Mach-O*|PE32*|ELF*) ;;
+			*)
+				echo "Native binary is not a valid executable: $f"
+				echo "  file(1): $kind"
+				failed=1
+				;;
+		esac
+	done < <(find "$unpacked" -type f \( -name '*.node' -o -name 'rg' -o -name 'spawn-helper' \) -print0)
+	if [[ "$failed" -ne 0 ]]; then
+		echo "Packaged native addons are corrupted. Gulp 5 must read them with encoding:false."
+		exit 1
+	fi
+	echo "Unpacked native addons look valid."
+}
+
 # Apple's timestamp authority flakes under load; Electron signing hits it per nested file.
 codesign_with_retry() {
 	local max_attempts=5
@@ -260,6 +288,9 @@ if [[ ! -d "$APP_PATH" ]]; then
 	echo "  $APP_PATH"
 	exit 1
 fi
+
+echo ">>> Verifying unpacked native addons..."
+verify_unpacked_natives
 
 if [[ "$SKIP_SIGN" == "false" ]]; then
 	verify_signing_identity

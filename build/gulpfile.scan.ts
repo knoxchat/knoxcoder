@@ -78,7 +78,8 @@ BUILD_TARGETS.forEach(buildTarget => {
 function getProductionDependencyFiles(): NodeJS.ReadWriteStream {
 	const productionDependencies = deps.getProductionDependencies(root);
 	const sources = productionDependencies.map(d => path.relative(root, d.source)).map(d => [`${d}/**`, `!${d}/**/{test,tests}/**`]).flat();
-	return gulp.src(sources, { base: '.', dot: true })
+	const binarySrcOptions = { encoding: false as const };
+	return gulp.src(sources, { base: '.', dot: true, ...binarySrcOptions })
 		.pipe(deps.toPackagedLayout(productionDependencies));
 }
 

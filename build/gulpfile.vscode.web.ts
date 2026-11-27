@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { gulp, rename, filter, jsonEditor, merge} from './lib/gulp/facade.ts';
+import * as cp from 'child_process';
 import * as path from 'path';
 import * as util from './lib/util.ts';
 import { getVersion } from './lib/getVersion.ts';
@@ -49,7 +50,7 @@ function runEsbuildBundle(outDir: string, minify: boolean, nls: boolean, sourceM
 		});
 
 		proc.on('error', reject);
-		proc.on('close', code => {
+		proc.on('close', (code: number | null) => {
 			if (code === 0) {
 				resolve();
 			} else {
@@ -191,7 +192,7 @@ function packageTask(sourceFolderName: string, destinationFolderName: string) {
 		// dependencies flat, in its own `node_modules`.
 		const deps = merge(...getFlatProductionDependencies(WEB_FOLDER).map(dependency => {
 			const d = path.relative(REPO_ROOT, dependency.source);
-			return gulp.src([`${d}/**`, `!${d}/node_modules/**`, `!${d}/**/{test,tests}/**`, `!${d}/.bin/**`], { base: path.relative(REPO_ROOT, dependency.base), dot: true })
+			return gulp.src([`${d}/**`, `!${d}/node_modules/**`, `!${d}/**/{test,tests}/**`, `!${d}/.bin/**`], { base: path.relative(REPO_ROOT, dependency.base), dot: true, ...binarySrcOptions })
 				.pipe(toPackagedLayout([dependency]));
 		}))
 			.pipe(filter(['**', '!**/package-lock.json']))
@@ -218,7 +219,8 @@ function packageTask(sourceFolderName: string, destinationFolderName: string) {
 			.pipe(util.skipDirectories())
 			.pipe(util.fixWin32DirectoryPermissions());
 
-		return result.pipe(vfs.dest(destination, { encoding: false }));
+		// eslint-disable-next-line local/code-no-dangerous-type-assertions
+		return result.pipe(vfs.dest(destination, { encoding: false } as never));
 	};
 }
 

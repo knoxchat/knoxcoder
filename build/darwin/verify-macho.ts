@@ -39,9 +39,18 @@ async function read(file: string, buf: Buffer, offset: number, length: number, p
 	}
 }
 
+function isExpectedDarwinNative(file: string): boolean {
+	const name = path.basename(file);
+	if (name === 'windows.node') {
+		return false;
+	}
+	return name.endsWith('.node') || name === 'rg' || name === 'spawn-helper';
+}
+
 async function checkMachOFiles(appPath: string) {
 	const visited = new Set();
 	const invalidFiles: string[] = [];
+	const corruptedNatives: string[] = [];
 	const header = Buffer.alloc(8);
 	const traverse = async (p: string) => {
 		p = await realpath(p);
@@ -65,6 +74,9 @@ async function checkMachOFiles(appPath: string) {
 					throw e;
 				}
 			}
+			if (isExpectedDarwinNative(p) && !fileOutput.startsWith(MACHO_PREFIX) && !/^(PE32|ELF)/.test(fileOutput)) {
+				corruptedNatives.push(p);
+			}
 			if (fileOutput.startsWith(MACHO_PREFIX)) {
 				console.log(`Verifying architecture of ${p}`);
 				await read(p, header, 0, 8, 0);
@@ -87,15 +99,20 @@ async function checkMachOFiles(appPath: string) {
 		}
 	};
 	await traverse(appPath);
-	return invalidFiles;
+	return { invalidFiles, corruptedNatives };
 }
 
 const archToCheck = process.argv[2];
 assert(process.env['APP_PATH'], 'APP_PATH not set');
 assert(archToCheck === 'arm64', `Invalid architecture ${archToCheck} to check; KnoxCoder macOS builds are darwin-arm64 only`);
-checkMachOFiles(process.env['APP_PATH']).then(invalidFiles => {
-	// Filter out files that should be skipped
+checkMachOFiles(process.env['APP_PATH']).then(({ invalidFiles, corruptedNatives }) => {
 	const actualInvalidFiles = invalidFiles.filter(file => !isFileSkipped(file));
+	const actualCorrupted = corruptedNatives.filter(file => !isFileSkipped(file));
+	if (actualCorrupted.length > 0) {
+		console.error('\x1b[31mThese native binaries are not valid Mach-O (often Gulp 5 UTF-8 corruption):\x1b[0m');
+		actualCorrupted.forEach(file => console.error(`\x1b[31m${file}\x1b[0m`));
+		process.exit(1);
+	}
 	if (actualInvalidFiles.length > 0) {
 		console.error('\x1b[31mThese files are built for the wrong architecture:\x1b[0m');
 		actualInvalidFiles.forEach(file => console.error(`\x1b[31m${file}\x1b[0m`));

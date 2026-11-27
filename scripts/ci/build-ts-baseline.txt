@@ -1,0 +1,106 @@
+# Known build/ TypeScript diagnostics (path + code + message, no line numbers).
+# Pre-commit fails on any diagnostic not listed here. Refresh with:
+#   node --experimental-strip-types scripts/ci/check-build-types.mts --write-baseline
+build/gulpfile.cli.ts: error TS2353: Object literal may only specify known properties, and 'encoding' does not exist in type 'DestOptions'.
+build/gulpfile.cli.ts: error TS2353: Object literal may only specify known properties, and 'encoding' does not exist in type 'SrcOptions'.
+build/gulpfile.editor.ts: error TS2353: Object literal may only specify known properties, and 'encoding' does not exist in type 'DestOptions'.
+build/gulpfile.editor.ts: error TS2353: Object literal may only specify known properties, and 'encoding' does not exist in type 'SrcOptions'.
+build/gulpfile.hygiene.ts: error TS2304: Cannot find name 'all'.
+build/gulpfile.hygiene.ts: error TS2304: Cannot find name 'getChangedFilesScope'.
+build/gulpfile.hygiene.ts: error TS2304: Cannot find name 'getHygieneScope'.
+build/gulpfile.hygiene.ts: error TS2304: Cannot find name 'vfs'.
+build/gulpfile.hygiene.ts: error TS2345: Argument of type 'ThroughStream' is not assignable to parameter of type 'ReadWriteStream'.
+build/gulpfile.hygiene.ts: error TS2345: Argument of type 'ThroughStream' is not assignable to parameter of type 'ReadWriteStream'.
+build/gulpfile.hygiene.ts: error TS2345: Argument of type 'ThroughStream' is not assignable to parameter of type 'ReadWriteStream'.
+build/gulpfile.vscode.linux.ts: error TS2559: Type '{ encoding: false; }' has no properties in common with type 'DestOptions'.
+build/gulpfile.vscode.linux.ts: error TS2559: Type '{ encoding: false; }' has no properties in common with type 'DestOptions'.
+build/gulpfile.vscode.linux.ts: error TS2559: Type '{ encoding: false; }' has no properties in common with type 'DestOptions'.
+build/gulpfile.vscode.win32.ts: error TS2353: Object literal may only specify known properties, and 'encoding' does not exist in type 'DestOptions'.
+build/gulpfile.vscode.win32.ts: error TS2353: Object literal may only specify known properties, and 'encoding' does not exist in type 'SrcOptions'.
+build/gulpfile.vscode.win32.ts: error TS2722: Cannot invoke an object which is possibly 'undefined'.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS2683: 'this' implicitly has type 'any' because it does not have a type annotation.
+build/hygiene.ts: error TS7016: Could not find a declaration file for module 'event-stream'. '/Users/knox/Desktop/github/knoxcoder/node_modules/event-stream/index.js' implicitly has an 'any' type.
+build/lib/builtInExtensions.ts: error TS2304: Cannot find name 'isInsiders'.
+build/lib/builtInExtensions.ts: error TS2304: Cannot find name 'resolvePlatformSpecificAsset'.
+build/lib/builtInExtensions.ts: error TS2339: Property 'platformSpecific' does not exist on type 'IExtensionDefinition'.
+build/lib/builtInExtensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/builtInExtensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/builtInExtensions.ts: error TS2554: Expected 1 arguments, but got 2.
+build/lib/dependencies.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/lib/dependencies.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/lib/electron.ts: error TS2304: Cannot find name 'Readable'.
+build/lib/electron.ts: error TS2304: Cannot find name 'downloadFeedPackage'.
+build/lib/electron.ts: error TS6133: 'electronAssetResolver' is declared but its value is never read.
+build/lib/extensions.ts: error TS2345: Argument of type '() => through.ThroughStream' is not assignable to parameter of type '() => ReadWriteStream'.
+build/lib/extensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/extensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/extensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/extensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/extensions.ts: error TS2345: Argument of type '(p: ParsedPath) => string' is not assignable to parameter of type 'string | Options | ((path: ParsedPath, file: File) => void | ParsedPath)'.
+build/lib/extensions.ts: error TS2345: Argument of type 'Stream' is not assignable to parameter of type 'ReadableStream[] | ReadableStream'.
+build/lib/extensions.ts: error TS2345: Argument of type 'Stream' is not assignable to parameter of type 'ReadableStream[] | ReadableStream'.
+build/lib/extensions.ts: error TS2345: Argument of type 'Stream' is not assignable to parameter of type 'ReadableStream[] | ReadableStream'.
+build/lib/extensions.ts: error TS2345: Argument of type 'Stream' is not assignable to parameter of type 'ReadableStream[] | ReadableStream'.
+build/lib/extensions.ts: error TS2740: Type 'Stream' is missing the following properties from type 'ReadableStream': readable, read, setEncoding, pause, and 6 more.
+build/lib/extensions.ts: error TS2740: Type 'Stream' is missing the following properties from type 'ReadableStream': readable, read, setEncoding, pause, and 6 more.
+build/lib/fetch.ts: error TS6133: 'defaultIdleTimeout' is declared but its value is never read.
+build/lib/fetch.ts: error TS7006: Parameter '_enc' implicitly has an 'any' type.
+build/lib/fetch.ts: error TS7006: Parameter 'callback' implicitly has an 'any' type.
+build/lib/fetch.ts: error TS7006: Parameter 'file' implicitly has an 'any' type.
+build/lib/i18n.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/lib/i18n.ts: error TS2345: Argument of type '(err: Error | undefined, result: any) => void' is not assignable to parameter of type '(error: Error | null, result: any) => void'.
+build/lib/mangle/index.ts: error TS2339: Property 'identifiers' does not exist on type 'SourceFile'.
+build/lib/mangle/index.ts: error TS2694: Namespace '"/Users/knox/Desktop/github/knoxcoder/node_modules/workerpool/types/index"' has no exported member 'WorkerPool'.
+build/lib/merge.ts: error TS2322: Type '(cb: (err?: Error | null | undefined) => void) => void' is not assignable to type '(this: Readable<ReadableEvents>, cb: StreamCallback) => void'.
+build/lib/monaco-api.ts: error TS2339: Property 'ScriptTarget' does not exist on type 'Typescript'.
+build/lib/monaco-api.ts: error TS2339: Property 'createSourceFile' does not exist on type 'Typescript'.
+build/lib/monaco-api.ts: error TS2339: Property 'name' does not exist on type 'TSTopLevelDeclare'.
+build/lib/monaco-api.ts: error TS2339: Property 'name' does not exist on type 'TSTopLevelDeclare'.
+build/lib/nls.ts: error TS2304: Cannot find name 'ending'.
+build/lib/nls.ts: error TS2304: Cannot find name 'ending'.
+build/lib/nls.ts: error TS2304: Cannot find name 'flush'.
+build/lib/nls.ts: error TS2304: Cannot find name 'flush'.
+build/lib/nls.ts: error TS2304: Cannot find name 'inflight'.
+build/lib/nls.ts: error TS2304: Cannot find name 'inflight'.
+build/lib/nls.ts: error TS2304: Cannot find name 'inflight'.
+build/lib/nls.ts: error TS2304: Cannot find name 'inflight'.
+build/lib/nls.ts: error TS6133: 'base' is declared but its value is never read.
+build/lib/optimize.ts: error TS2717: Subsequent property declarations must have the same type.  Property 'sourceMappingURL' must be of type 'SourceUrlMapper | undefined', but here has type '((f: any) => string) | undefined'.
+build/lib/optimize.ts: error TS7006: Parameter 'cb' implicitly has an 'any' type.
+build/lib/optimize.ts: error TS7016: Could not find a declaration file for module 'event-stream'. '/Users/knox/Desktop/github/knoxcoder/node_modules/event-stream/index.js' implicitly has an 'any' type.
+build/lib/optimize.ts: error TS7016: Could not find a declaration file for module 'pump'. '/Users/knox/Desktop/github/knoxcoder/build/node_modules/pump/index.js' implicitly has an 'any' type.
+build/lib/reporter.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/lib/sourceMapConsumer.ts: error TS2322: Type 'unknown' is not assignable to type 'T'.
+build/lib/test/policyDataMerge.test.ts: error TS2353: Object literal may only specify known properties, and 'agentHost' does not exist in type 'PolicyDto'.
+build/lib/test/policyDataMerge.test.ts: error TS2353: Object literal may only specify known properties, and 'agentHost' does not exist in type 'PolicyDto'.
+build/lib/treeshaking.ts: error TS2339: Property '$$$neededSourceFile' does not exist on type 'SourceFile'.
+build/lib/treeshaking.ts: error TS2339: Property '$$$neededSourceFile' does not exist on type 'SourceFile'.
+build/lib/treeshaking.ts: error TS2339: Property 'modifiers' does not exist on type 'ClassElement | TypeElement'.
+build/lib/treeshaking.ts: error TS2339: Property 'modifiers' does not exist on type 'ClassElement | TypeElement'.
+build/lib/treeshaking.ts: error TS2345: Argument of type 'Declaration' is not assignable to parameter of type 'ClassDeclaration | InterfaceDeclaration'.
+build/lib/treeshaking.ts: error TS2739: Type 'Node' is missing the following properties from type 'ImportDeclaration': moduleSpecifier, _jsdocContainerBrand, _statementBrand
+build/lib/treeshaking.ts: error TS7006: Parameter 'mod' implicitly has an 'any' type.
+build/lib/tsec.ts: error TS7006: Parameter 'diagnostic' implicitly has an 'any' type.
+build/lib/util.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/lib/util.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/lib/util.ts: error TS2322: Type 'Transform' is not assignable to type 'ReadWriteStream'.
+build/lib/util.ts: error TS2322: Type 'Transform' is not assignable to type 'ReadWriteStream'.
+build/lib/util.ts: error TS2322: Type 'Transform' is not assignable to type 'ReadWriteStream'.
+build/lib/util.ts: error TS2322: Type 'string' is not assignable to type 'number'.
+build/lib/util.ts: error TS2720: Class 'VinylStat' incorrectly implements class 'Stats'. Did you mean to extend 'Stats' and inherit its members as a subclass?
+build/lib/util.ts: error TS2769: No overload matches this call.
+build/next/build-fast.ts: error TS2552: Cannot find name 'npmCommand'. Did you mean 'runCommand'?
+build/next/build-fast.ts: error TS2554: Expected 2 arguments, but got 1.
+build/next/build-fast.ts: error TS6133: 'clientOnly' is declared but its value is never read.
+build/npm/update-localization-extension.ts: error TS2353: Object literal may only specify known properties, and 'silent' does not exist in type 'SrcOptions'.
+build/stylelint.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/stylelint.ts: error TS2322: Type 'ThroughStream' is not assignable to type 'ReadWriteStream'.
+build/stylelint.ts: error TS2353: Object literal may only specify known properties, and 'follow' does not exist in type 'SrcOptions'.
