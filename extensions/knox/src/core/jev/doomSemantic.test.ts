@@ -49,12 +49,32 @@ describe("shouldAssessSemanticDoom", () => {
     ).toBe(false);
   });
 
-  it("runs when the same tool name repeats or failures pile up", () => {
+  it("skips three successful same-name tools", () => {
     expect(
       shouldAssessSemanticDoom([
         search("copy_to_user"),
         search("copy to user"),
         search("copy_from_user"),
+      ]),
+    ).toBe(false);
+  });
+
+  it("runs when the same tool name repeats with at least one failure", () => {
+    expect(
+      shouldAssessSemanticDoom([
+        search("copy_to_user", false),
+        search("copy to user"),
+        search("copy_from_user"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("runs when failures pile up even with mixed tool names", () => {
+    expect(
+      shouldAssessSemanticDoom([
+        { name: BuiltInToolNames.ReadFile, args: { filepath: "a.ts" }, ok: true },
+        { name: BuiltInToolNames.EditFile, args: { filepath: "a.ts" }, ok: false },
+        { name: BuiltInToolNames.Build, args: { command: "make" }, ok: false },
       ]),
     ).toBe(true);
   });
@@ -103,7 +123,7 @@ describe("detectDoomLoopWithJev", () => {
   it("flags paraphrased searches as the same failed strategy", async () => {
     const hit = await detectDoomLoopWithJev(
       [
-        search("copy_to_user"),
+        search("copy_to_user", false),
         search("copy to user"),
         search("copy_from_user"),
       ],
@@ -126,7 +146,7 @@ describe("detectDoomLoopWithJev", () => {
   it("does not stop when Jev sees progress", async () => {
     const hit = await assessSemanticDoom({
       calls: [
-        search("copy_to_user"),
+        search("copy_to_user", false),
         search("copy to user"),
         search("copy_from_user"),
       ],
@@ -163,7 +183,7 @@ describe("detectDoomLoopWithJev", () => {
 
   it("fails open to no-hit when the client throws", async () => {
     const hit = await assessSemanticDoom({
-      calls: [search("a"), search("b"), search("c")],
+      calls: [search("a", false), search("b"), search("c")],
       runtime: { ...runtime(), failOpen: true },
       client: fakeClient(new Error("timeout")),
     });

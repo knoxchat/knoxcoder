@@ -1,7 +1,11 @@
 import { ContextItem, IDE } from "../index.js";
 import { countTokens } from "../llm/countTokens.js";
 import { buildDependencyGraph, getFilesWithinDistance } from "./dependencyGraph.js";
-import { rankFiles, type ScoredFile } from "./relevanceScorer.js";
+import {
+  calculateSymbolOverlap,
+  rankFiles,
+  type ScoredFile,
+} from "./relevanceScorer.js";
 
 /**
  * Auto-Context Selection Engine.
@@ -164,63 +168,82 @@ export async function gatherAutoContext(
   if (!cfg.enabled) return [];
 
   const candidates: FileCandidate[] = [];
+  const seenPaths = new Set(existingContextPaths);
+
+  const fileExists = async (path: string): Promise<boolean> => {
+    try {
+      return await ide.fileExists(path);
+    } catch {
+      return false;
+    }
+  };
 
   // 1. Extract explicit file references from message
   const fileRefs = extractFileReferences(message);
-  const workspaceDirs = await ide.getWorkspaceDirs();
+  const [workspaceDirs, openFilePaths] = await Promise.all([
+    ide.getWorkspaceDirs().catch(() => [] as string[]),
+    cfg.includeRecentEdits
+      ? ide.getOpenFiles().catch(() => [] as string[])
+      : Promise.resolve([] as string[]),
+  ]);
   const baseDir = workspaceDirs[0] || "";
 
-  for (const ref of fileRefs) {
-    // Try relative to workspace root
-    const fullPath = ref.startsWith("/") ? ref : `${baseDir}/${ref}`;
-    if (!existingContextPaths.has(fullPath) && !existingContextPaths.has(ref)) {
-      try {
-        const exists = await ide.fileExists(fullPath);
-        if (exists) {
-          candidates.push({
-            path: fullPath,
-            score: 0.9,
-            reason: "Directly referenced in message",
-          });
-        }
-      } catch {
-        // File doesn't exist, skip
+  const refHits = await Promise.all(
+    fileRefs.map(async (ref) => {
+      const fullPath = ref.startsWith("/") ? ref : `${baseDir}/${ref}`;
+      if (seenPaths.has(fullPath) || seenPaths.has(ref)) {
+        return null;
       }
+      if (await fileExists(fullPath)) {
+        return {
+          path: fullPath,
+          score: 0.9,
+          reason: "Directly referenced in message",
+        } satisfies FileCandidate;
+      }
+      return null;
+    }),
+  );
+  for (const hit of refHits) {
+    if (hit && !seenPaths.has(hit.path)) {
+      seenPaths.add(hit.path);
+      candidates.push(hit);
     }
   }
 
   // 2. Extract symbol references and find files containing them
   const symbols = extractSymbolReferences(message);
   if (symbols.length > 0 && symbols.length <= 10) {
-    // Search for files containing these symbols (limit to avoid expensive searches)
-    for (const symbol of symbols.slice(0, 5)) {
-      try {
-        const searchResults = await ide.getSearchResults(symbol);
-        if (searchResults) {
-          // Parse search results to extract file paths
-          const pathMatches = searchResults.match(
-            /^([^\n]+\.[a-zA-Z]{1,10}):/gm,
-          );
-          if (pathMatches) {
-            const uniquePaths = new Set(
-              pathMatches.map((m) => m.replace(/:$/, "")),
-            );
-            for (const path of uniquePaths) {
-              if (!existingContextPaths.has(path)) {
-                // Don't add duplicates
-                if (!candidates.find((c) => c.path === path)) {
-                  candidates.push({
-                    path,
-                    score: 0.6,
-                    reason: `Contains symbol: ${symbol}`,
-                  });
-                }
-              }
-            }
-          }
+    const searchHits = await Promise.all(
+      symbols.slice(0, 5).map(async (symbol) => {
+        try {
+          return { symbol, searchResults: await ide.getSearchResults(symbol) };
+        } catch {
+          return { symbol, searchResults: "" };
         }
-      } catch {
-        // Search failed, skip this symbol
+      }),
+    );
+    for (const { symbol, searchResults } of searchHits) {
+      if (!searchResults) {
+        continue;
+      }
+      const pathMatches = searchResults.match(
+        /^([^\n]+\.[a-zA-Z]{1,10}):/gm,
+      );
+      if (!pathMatches) {
+        continue;
+      }
+      const uniquePaths = new Set(pathMatches.map((m) => m.replace(/:$/, "")));
+      for (const path of uniquePaths) {
+        if (seenPaths.has(path)) {
+          continue;
+        }
+        seenPaths.add(path);
+        candidates.push({
+          path,
+          score: 0.6,
+          reason: `Contains symbol: ${symbol}`,
+        });
       }
     }
   }
@@ -235,17 +258,16 @@ export async function gatherAutoContext(
       const graph = await buildDependencyGraph(highConfPaths, ide, 2);
       const nearby = getFilesWithinDistance(graph, 2);
       for (const filePath of nearby) {
-        if (
-          !existingContextPaths.has(filePath) &&
-          !candidates.find((c) => c.path === filePath)
-        ) {
-          const depth = graph.nodes.get(filePath)?.depth ?? 1;
-          candidates.push({
-            path: filePath,
-            score: 0.5 / depth,
-            reason: `Import-chain neighbor (depth ${depth})`,
-          });
+        if (seenPaths.has(filePath)) {
+          continue;
         }
+        seenPaths.add(filePath);
+        const depth = graph.nodes.get(filePath)?.depth ?? 1;
+        candidates.push({
+          path: filePath,
+          score: 0.5 / depth,
+          reason: `Import-chain neighbor (depth ${depth})`,
+        });
       }
     } catch {
       // Dependency graph build failed, continue with existing candidates
@@ -254,22 +276,16 @@ export async function gatherAutoContext(
 
   // 4. Include recently edited files (if enabled)
   if (cfg.includeRecentEdits) {
-    try {
-      const openFiles = await ide.getOpenFiles();
-      for (const filePath of openFiles.slice(0, 3)) {
-        if (
-          !existingContextPaths.has(filePath) &&
-          !candidates.find((c) => c.path === filePath)
-        ) {
-          candidates.push({
-            path: filePath,
-            score: 0.4,
-            reason: "Recently open/edited file",
-          });
-        }
+    for (const filePath of openFilePaths.slice(0, 3)) {
+      if (seenPaths.has(filePath)) {
+        continue;
       }
-    } catch {
-      // Can't get open files, skip
+      seenPaths.add(filePath);
+      candidates.push({
+        path: filePath,
+        score: 0.4,
+        reason: "Recently open/edited file",
+      });
     }
   }
 
@@ -279,39 +295,32 @@ export async function gatherAutoContext(
       .filter((c) => c.score >= 0.7)
       .map((c) => c.path);
 
-    for (const sourcePath of sourceFiles) {
-      const testPaths = deriveTestPaths(sourcePath);
-      for (const testPath of testPaths) {
-        try {
-          const exists = await ide.fileExists(testPath);
-          if (
-            exists &&
-            !existingContextPaths.has(testPath) &&
-            !candidates.find((c) => c.path === testPath)
-          ) {
-            candidates.push({
+    const testHits = await Promise.all(
+      sourceFiles.map(async (sourcePath) => {
+        for (const testPath of deriveTestPaths(sourcePath)) {
+          if (seenPaths.has(testPath)) {
+            continue;
+          }
+          if (await fileExists(testPath)) {
+            return {
               path: testPath,
               score: 0.5,
               reason: `Test file for ${sourcePath.split("/").pop()}`,
-            });
-            break; // Only include one test file per source
+            } satisfies FileCandidate;
           }
-        } catch {
-          continue;
         }
+        return null;
+      }),
+    );
+    for (const hit of testHits) {
+      if (hit && !seenPaths.has(hit.path)) {
+        seenPaths.add(hit.path);
+        candidates.push(hit);
       }
     }
   }
 
   // 6. Re-rank candidates using multi-signal relevance scorer
-  let openFilePaths: string[] = [];
-  try {
-    openFilePaths = await ide.getOpenFiles();
-  } catch {
-    // ignore
-  }
-
-  // Build per-file signal maps for the relevance scorer
   const signalsMap = new Map<string, { directMention: number; symbolOverlap: number; importProximity: number; editRecency: number; fileTypeAffinity: number }>();
   for (const c of candidates) {
     const isDirectlyMentioned = fileRefs.some((r) => c.path.endsWith(r)) ? 1 : 0;
@@ -332,44 +341,57 @@ export async function gatherAutoContext(
     cfg.maxFiles * 2,
   );
 
-  // Merge scorer results back — prefer scorer's ordering
   const scoredMap = new Map(scored.map((s) => [s.path, s]));
 
-  // 7. Sort by combined score and select top-K within budget
+  // 7. Sort by combined score, load in parallel, then re-rank by content overlap
   candidates.sort((a, b) => {
     const sa = scoredMap.get(a.path)?.score ?? a.score;
     const sb = scoredMap.get(b.path)?.score ?? b.score;
     return sb - sa;
   });
 
-  const loaded: Array<{
-    candidate: FileCandidate;
-    content: string;
-    tokens: number;
-    truncated: boolean;
-  }> = [];
-  for (const candidate of candidates.slice(0, cfg.maxFiles * 2)) {
-    try {
-      const content = await ide.readFile(candidate.path);
-      const tokens = countTokens(content, modelName);
-      if (tokens > cfg.maxTokenBudget / 2) {
-        const lines = content.split("\n");
-        const truncated =
-          lines.slice(0, 100).join("\n") +
-          `\n\n... (${lines.length - 100} more lines)`;
-        loaded.push({
-          candidate,
-          content: truncated,
-          tokens: countTokens(truncated, modelName),
-          truncated: true,
-        });
-      } else {
-        loaded.push({ candidate, content, tokens, truncated: false });
-      }
-    } catch {
-      // Can't read file, skip
+  const loaded = (
+    await Promise.all(
+      candidates.slice(0, cfg.maxFiles * 2).map(async (candidate) => {
+        try {
+          const content = await ide.readFile(candidate.path);
+          const overlap = calculateSymbolOverlap(symbols, content);
+          const tokens = countTokens(content, modelName);
+          if (tokens > cfg.maxTokenBudget / 2) {
+            const lines = content.split("\n");
+            const truncated =
+              lines.slice(0, 100).join("\n") +
+              `\n\n... (${lines.length - 100} more lines)`;
+            return {
+              candidate,
+              content: truncated,
+              tokens: countTokens(truncated, modelName),
+              truncated: true,
+              overlap,
+            };
+          }
+          return {
+            candidate,
+            content,
+            tokens,
+            truncated: false,
+            overlap,
+          };
+        } catch {
+          return null;
+        }
+      }),
+    )
+  ).filter((item): item is NonNullable<typeof item> => item !== null);
+
+  loaded.sort((a, b) => {
+    if (b.overlap !== a.overlap) {
+      return b.overlap - a.overlap;
     }
-  }
+    const sa = scoredMap.get(a.candidate.path)?.score ?? a.candidate.score;
+    const sb = scoredMap.get(b.candidate.path)?.score ?? b.candidate.score;
+    return sb - sa;
+  });
 
   const selected: ContextItem[] = [];
   let usedTokens = 0;

@@ -1860,8 +1860,9 @@ suite('Knox native GUI controller (GP-084)', () => {
 					return undefined;
 				}
 				const sessionId = (message.data as { sessionId: string }).sessionId;
+				const runId = (message.data as { runId?: string }).runId;
 				for (const event of events(sessionId)) {
-					refs.ctl!.enqueueChatTurnEvent({ sessionId, event });
+					refs.ctl!.enqueueChatTurnEvent({ sessionId, runId, event });
 				}
 				return { content: result };
 			},
@@ -2069,7 +2070,7 @@ suite('Knox native GUI controller (GP-084)', () => {
 	test('K-010 shared loop: approve and deny answer the host wait instead of running the tool', async () => {
 		const { controller, store, posted } = createHarness();
 		await timeout(0);
-		controller.sharedTurn = { sessionId: 's1', acc: { content: '', thinking: '', inThinkTag: false }, toolCalls: [], awaitingUser: false };
+		controller.sharedTurn = { sessionId: 's1', runId: 's1-run', acc: { content: '', thinking: '', inThinkTag: false }, toolCalls: [], awaitingUser: false };
 		store.patch({
 			sessionId: 's1',
 			history: [
@@ -2139,6 +2140,74 @@ suite('Knox native GUI controller (GP-084)', () => {
 		assert.strictEqual(controller.findTool('q1')?.status, 'generated', 'the question card waits for the user');
 		assert.ok(!posted.some(message => message.messageType === 'knox/finishTurn'), 'the turn is not finished yet');
 		assert.strictEqual(store.state.isStreaming, false);
+	});
+
+	test('K-010 shared loop: runId is sent and events from another run are ignored', async () => {
+		const refs: { ctl?: KnoxGuiController } = {};
+		const { controller, store, posted } = createHarness({
+			respond: message => {
+				if (message.messageType !== 'knox/runChatTurn') {
+					return undefined;
+				}
+				const data = message.data as { sessionId: string; runId: string };
+				refs.ctl!.enqueueChatTurnEvent({
+					sessionId: data.sessionId,
+					runId: 'stale-run',
+					event: { type: 'chunk', chunk: { role: 'assistant', content: 'LEAKED' } },
+				});
+				refs.ctl!.enqueueChatTurnEvent({
+					sessionId: data.sessionId,
+					runId: data.runId,
+					event: { type: 'chunk', chunk: { role: 'assistant', content: 'ok' } },
+				});
+				refs.ctl!.enqueueChatTurnEvent({
+					sessionId: data.sessionId,
+					runId: data.runId,
+					event: { type: 'assistant', assistant: { role: 'assistant', content: 'ok' }, toolCalls: [] },
+				});
+				refs.ctl!.enqueueChatTurnEvent({
+					sessionId: data.sessionId,
+					runId: data.runId,
+					event: { type: 'done', stoppedReason: 'completed', steps: 0, summary: 'ok' },
+				});
+				return { content: { stoppedReason: 'completed', steps: 0, summary: 'ok' } };
+			},
+		});
+		refs.ctl = controller;
+		await timeout(0);
+		store.patch({ mode: 'agent', toolsSupported: true });
+		store.setInput('go');
+		await controller.submit();
+		await timeout(0);
+		const run = posted.find(message => message.messageType === 'knox/runChatTurn');
+		const runId = (run?.data as { runId?: string } | undefined)?.runId;
+		assert.ok(typeof runId === 'string' && runId.length > 0);
+		const last = store.state.history.filter(item => item.role === 'assistant').at(-1);
+		assert.strictEqual(last?.content, 'ok');
+		assert.ok(!store.state.history.some(item => String(item.content).includes('LEAKED')));
+		assert.ok(!posted.some(message => message.messageType === 'knox/hydrateAssistant'));
+	});
+
+	test('K-010 shared loop: a failed chatTurnEvent surfaces streamError', async () => {
+		const { controller, store } = createHarness();
+		await timeout(0);
+		controller.sharedTurn = {
+			sessionId: store.state.sessionId,
+			runId: 'r1',
+			acc: { content: '', thinking: '', inThinkTag: false },
+			toolCalls: [],
+			awaitingUser: false,
+		};
+		controller.saveCurrentSession = async () => {
+			throw new Error('disk full');
+		};
+		controller.enqueueChatTurnEvent({
+			sessionId: store.state.sessionId,
+			runId: 'r1',
+			event: { type: 'step', step: { toolCalls: [], results: [] } },
+		});
+		await controller.sharedTurnQueue;
+		assert.ok(store.state.streamError);
 	});
 
 	test('plain rounds ask the host for messages and send no tools (tools run on the shared loop)', async () => {

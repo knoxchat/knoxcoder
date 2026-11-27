@@ -5,10 +5,12 @@ import {
   DIAGNOSTIC_CACHE_TTL_MS,
   DIAGNOSTIC_SETTLE_MS,
   DiagnosticSeverity,
+  FIX_DIAGNOSTIC_POST_UPDATE_MS,
   formatDiagnosticsForDisplay,
   issuesNeedFixing,
   summarizeDiagnostics,
   toDiagnosticIssue,
+  waitForEventOrTimeout,
   type DiagnosticIssue,
 } from './diagnostics';
 
@@ -50,16 +52,58 @@ export class DiagnosticChecker implements vscode.Disposable {
     );
   }
 
+  public invalidate(fileUri: string | vscode.Uri): void {
+    const uri = typeof fileUri === 'string' ? vscode.Uri.parse(fileUri) : fileUri;
+    this.cache.delete(uri.toString());
+  }
+
+  /**
+   * Wait for LSP diagnostics after a write. Invalidates the 3s cache so the
+   * next read is live. One helper replaces stacked sleeps in the verify loop.
+   */
+  public async waitForSettle(
+    fileUri: string | vscode.Uri,
+    opts: {
+      timeoutMs?: number;
+      extraBufferMs?: number;
+      abortSignal?: AbortSignal;
+    } = {},
+  ): Promise<'event' | 'timeout' | 'aborted'> {
+    const uri = typeof fileUri === 'string' ? vscode.Uri.parse(fileUri) : fileUri;
+    const uriString = uri.toString();
+    this.cache.delete(uriString);
+    return waitForEventOrTimeout({
+      timeoutMs: opts.timeoutMs ?? DIAGNOSTIC_SETTLE_MS,
+      extraBufferMs: opts.extraBufferMs ?? FIX_DIAGNOSTIC_POST_UPDATE_MS,
+      abortSignal: opts.abortSignal,
+      subscribe: (cb) => {
+        const listener = this.onDiagnosticsUpdated((updatedUri) => {
+          if (updatedUri === uriString) {
+            cb();
+          }
+        });
+        return () => listener.dispose();
+      },
+    });
+  }
+
   /**
    * Get diagnostics for a file
    */
-  public async getDiagnostics(fileUri: string | vscode.Uri): Promise<DiagnosticIssue[]> {
+  public async getDiagnostics(
+    fileUri: string | vscode.Uri,
+    opts: { skipCache?: boolean } = {},
+  ): Promise<DiagnosticIssue[]> {
     const uri = typeof fileUri === 'string' ? vscode.Uri.parse(fileUri) : fileUri;
     const uriString = uri.toString();
 
-    const cached = this.cache.get(uriString);
-    if (cached) {
-      return cached;
+    if (opts.skipCache) {
+      this.cache.delete(uriString);
+    } else {
+      const cached = this.cache.get(uriString);
+      if (cached) {
+        return cached;
+      }
     }
 
     const issues = vscode.languages.getDiagnostics(uri).map(d => toDiagnosticIssue(uriString, d));
@@ -68,15 +112,18 @@ export class DiagnosticChecker implements vscode.Disposable {
   }
 
   /**
-   * Check a file for diagnostic issues after a modification
+   * Check a file for diagnostic issues. Does not sleep; callers that just
+   * wrote should `waitForSettle` first and pass `skipCache: true`.
    */
-  public async checkFile(fileUri: string | vscode.Uri): Promise<{
+  public async checkFile(
+    fileUri: string | vscode.Uri,
+    opts: { skipCache?: boolean } = {},
+  ): Promise<{
     hasErrors: boolean;
     hasWarnings: boolean;
     issues: DiagnosticIssue[];
   }> {
-    await new Promise(resolve => setTimeout(resolve, DIAGNOSTIC_SETTLE_MS));
-    const issues = await this.getDiagnostics(fileUri);
+    const issues = await this.getDiagnostics(fileUri, opts);
     return {
       issues,
       ...summarizeDiagnostics(issues),
@@ -97,7 +144,8 @@ export class DiagnosticChecker implements vscode.Disposable {
     fileUri: string | vscode.Uri,
     severity: DiagnosticSeverity = DiagnosticSeverity.ERROR
   ): Promise<boolean> {
-    const { issues } = await this.checkFile(fileUri);
+    await this.waitForSettle(fileUri);
+    const { issues } = await this.checkFile(fileUri, { skipCache: true });
     return issuesNeedFixing(issues, severity);
   }
 

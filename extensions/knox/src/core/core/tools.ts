@@ -59,7 +59,11 @@ export function registerToolHandlers(core: CoreRuntime): void {
     }
 
     const toolAbort = new AbortController();
-    core.activeToolAborts.set(msg.messageId, toolAbort);
+    core.activeToolAborts.set(msg.messageId, {
+      controller: toolAbort,
+      sessionId: requestSessionId,
+      toolCallId: toolCall.id,
+    });
 
     try {
     const { config } = await core.configHandler.loadConfig();
@@ -84,6 +88,10 @@ export function registerToolHandlers(core: CoreRuntime): void {
     const rawArgs = toolCall.function.arguments;
     const sessionId =
       requestSessionId || BrainManager.getActiveSessionId() || undefined;
+    const abortRec = core.activeToolAborts.get(msg.messageId);
+    if (abortRec && sessionId) {
+      abortRec.sessionId = sessionId;
+    }
     const baseIde = core.agentWorktree
       ? wrapIdeForWorktree(core.ide, core.agentWorktree)
       : core.ide;
@@ -122,6 +130,7 @@ export function registerToolHandlers(core: CoreRuntime): void {
         selectedModelTitle,
         sessionId,
         turnId,
+        abortSignal: toolAbort.signal,
         buildVerify:
           verifyMode === "command" && verifyCommand
             ? {
@@ -174,6 +183,14 @@ export function registerToolHandlers(core: CoreRuntime): void {
             throw new Error(`Tool "${toolName}" cancelled`);
           }
 
+          const middlewareOptions = {
+            agentPolicy: resolveConfigAgentPolicy(config.experimental),
+            workspaceDirs: await toolIde.getWorkspaceDirs(),
+            hooks: await getWorkspaceHookRunner(toolIde),
+            defaultMaxFiles: resolveViewSubdirectoryMaxFiles(
+              config.experimental?.agentViewSubdirectoryMaxFiles,
+            ),
+          };
           const items = await callTool(
             tool,
             rawArgs,
@@ -193,6 +210,7 @@ export function registerToolHandlers(core: CoreRuntime): void {
               },
               toolCallId: toolCall.id,
               soul: { sessionId, turnId },
+              middleware: middlewareOptions,
               onPartialOutput: (items) => {
                 if (!toolCall.id) {
                   return;
@@ -203,14 +221,7 @@ export function registerToolHandlers(core: CoreRuntime): void {
                 });
               },
             },
-            {
-              agentPolicy: resolveConfigAgentPolicy(config.experimental),
-              workspaceDirs: await toolIde.getWorkspaceDirs(),
-              hooks: await getWorkspaceHookRunner(toolIde),
-              defaultMaxFiles: resolveViewSubdirectoryMaxFiles(
-                config.experimental?.agentViewSubdirectoryMaxFiles,
-              ),
-            },
+            middlewareOptions,
           );
 
           // If the write already succeeded, return it. Throwing

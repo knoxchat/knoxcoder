@@ -15,12 +15,14 @@ import { ToolCallError, ToolCallErrorCode } from "./errors.js";
 import {
   extractMutatingWritePaths,
   extractVerifiedFilePath,
+  isRustLanguagePath,
   parseToolArgs,
   lspVerifySkippedItem,
   shouldCheckpointTool,
   shouldSkipLspVerify,
   shouldVerifyTool,
 } from "./postEditVerification.js";
+import { normalizeToolArgs } from "./middleware.js";
 import { recordTurnWrites } from "./turnWrites.js";
 import { runPostEditBuildVerify } from "./build/verifyCommand.js";
 import { classifyOracleEvent } from "../context/soul/oracleEvents.js";
@@ -30,15 +32,27 @@ import { joinPathsToUri } from "../util/uri.js";
 
 function mutatingArgsTouchedUnsafe(args: unknown): boolean {
   const parsed = parseToolArgs(args) ?? {};
-  const blob = [
-    parsed.new_string,
-    parsed.contents,
-    parsed.patch,
-    parsed.diff,
-  ]
-    .filter((part): part is string => typeof part === "string")
-    .join("\n");
-  return blobTouchedUnsafe(blob);
+  const parts: string[] = [];
+  for (const key of ["new_string", "contents", "patch", "diff", "newText", "new_text"]) {
+    const value = parsed[key];
+    if (typeof value === "string") {
+      parts.push(value);
+    }
+  }
+  if (Array.isArray(parsed.edits)) {
+    for (const edit of parsed.edits) {
+      if (!edit || typeof edit !== "object") {
+        continue;
+      }
+      const entry = edit as Record<string, unknown>;
+      for (const key of ["new_string", "newText", "new_text", "contents"]) {
+        if (typeof entry[key] === "string") {
+          parts.push(entry[key] as string);
+        }
+      }
+    }
+  }
+  return blobTouchedUnsafe(parts.join("\n"));
 }
 
 async function rustVerifyLibHints(
@@ -84,6 +98,7 @@ export interface SoulHookOptions {
   selectedModelTitle?: string;
   sessionId?: string;
   turnId?: string;
+  abortSignal?: AbortSignal;
   execute: () => Promise<ContextItem[]>;
   /** HL-07 compile oracle after mutating edits (`verifyCommand`). */
   buildVerify?: {
@@ -138,9 +153,12 @@ export async function executeToolWithSoulHooks(
   let mutatingBeforeId: string | null = null;
   let workspaceCheckpointId: string | undefined;
 
-  const parsedArgs = parseToolArgs(rawArgs);
+  const parsedArgs = normalizeToolArgs(
+    toolName,
+    (parseToolArgs(rawArgs) ?? {}) as Record<string, unknown>,
+  );
   const recordedCommand =
-    typeof parsedArgs?.command === "string" && parsedArgs.command.trim()
+    typeof parsedArgs.command === "string" && parsedArgs.command.trim()
       ? parsedArgs.command.trim()
       : undefined;
 
@@ -218,7 +236,7 @@ export async function executeToolWithSoulHooks(
       try {
         mutatingBeforeId = await ide.captureMutatingToolBefore({
           toolName,
-          toolArguments: rawArgs,
+          toolArguments: parsedArgs,
         });
       } catch (error) {
         console.warn(
@@ -231,13 +249,18 @@ export async function executeToolWithSoulHooks(
     const contextItems = await execute();
 
     if (mutating) {
-      recordTurnWrites(sessionId, extractMutatingWritePaths(toolName, rawArgs));
+      recordTurnWrites(sessionId, extractMutatingWritePaths(toolName, parsedArgs));
     }
 
-    if (options.buildVerify?.command && extractVerifiedFilePath(toolName, rawArgs)) {
+    const writePaths = extractMutatingWritePaths(toolName, parsedArgs);
+    const filePath =
+      extractVerifiedFilePath(toolName, parsedArgs) ?? writePaths[0];
+    if (options.buildVerify?.command && (filePath || writePaths.length)) {
       try {
-        const filePath = extractVerifiedFilePath(toolName, rawArgs);
-        const rustHints = await rustVerifyLibHints(ide, filePath);
+        const rustHints =
+          filePath && isRustLanguagePath(filePath)
+            ? await rustVerifyLibHints(ide, filePath)
+            : {};
         const buildItems = await runPostEditBuildVerify({
           toolName,
           command: options.buildVerify.command,
@@ -245,7 +268,7 @@ export async function executeToolWithSoulHooks(
           circuitKey: `${sessionId ?? "anon"}:${options.buildVerify.command}`,
           run: options.buildVerify.run,
           filePath,
-          unsafeTouched: mutatingArgsTouchedUnsafe(rawArgs),
+          unsafeTouched: mutatingArgsTouchedUnsafe(parsedArgs),
           isLib: rustHints.isLib,
           cargoToml: rustHints.cargoToml,
         });
@@ -262,24 +285,30 @@ export async function executeToolWithSoulHooks(
       mutating &&
       typeof ide.runPostEditVerification === "function"
     ) {
-      const filePath = extractVerifiedFilePath(toolName, rawArgs);
-      if (
-        filePath &&
-        shouldSkipLspVerify({
-          filePath,
-          verifyMode: options.lspVerify?.verifyMode,
-          verifyCommand: options.lspVerify?.verifyCommand,
-          rustAnalyzerAvailable: options.lspVerify?.rustAnalyzerAvailable,
-        })
-      ) {
-        contextItems.push(lspVerifySkippedItem(filePath));
-      } else if (filePath) {
+      const verifyPaths = writePaths.length
+        ? writePaths
+        : filePath
+          ? [filePath]
+          : [];
+      for (const path of verifyPaths) {
+        if (
+          shouldSkipLspVerify({
+            filePath: path,
+            verifyMode: options.lspVerify?.verifyMode,
+            verifyCommand: options.lspVerify?.verifyCommand,
+            rustAnalyzerAvailable: options.lspVerify?.rustAnalyzerAvailable,
+          })
+        ) {
+          contextItems.push(lspVerifySkippedItem(path));
+          continue;
+        }
         try {
           const verifyItems = await ide.runPostEditVerification({
             toolName,
-            toolArguments: rawArgs,
+            toolArguments: parsedArgs,
             selectedModelTitle: selectedModelTitle || "",
-            filePath,
+            filePath: path,
+            abortSignal: options.abortSignal,
           });
           if (verifyItems?.length) {
             contextItems.push(...verifyItems);
@@ -293,11 +322,11 @@ export async function executeToolWithSoulHooks(
       }
     }
 
-    if (typeof ide.recordMutatingToolAfter === "function") {
+    if (mutating && typeof ide.recordMutatingToolAfter === "function") {
       try {
         await ide.recordMutatingToolAfter({
           toolName,
-          toolArguments: rawArgs,
+          toolArguments: parsedArgs,
           beforeId: mutatingBeforeId,
           commit: true,
         });
@@ -343,11 +372,11 @@ export async function executeToolWithSoulHooks(
     }
     return contextItems;
   } catch (error) {
-    if (mutatingBeforeId && typeof ide.recordMutatingToolAfter === "function") {
+    if (mutating && mutatingBeforeId && typeof ide.recordMutatingToolAfter === "function") {
       try {
         await ide.recordMutatingToolAfter({
           toolName,
-          toolArguments: rawArgs,
+          toolArguments: parsedArgs,
           beforeId: mutatingBeforeId,
           commit: false,
         });

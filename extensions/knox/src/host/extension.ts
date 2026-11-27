@@ -8,6 +8,9 @@ import { setupCa } from "core/util/ca";
 import { shutdownAllBackgroundJobs } from "core/tools/agentJobs";
 import * as vscode from "vscode";
 
+import { resetPostEditVerificationCircuit } from "./agent/postEditVerification";
+import { disposeSelfReviewHook } from "./extension/selfReviewHook";
+
 import {
   shouldSkipMarketplaceActivation,
 } from "./activation/marketplaceConflict";
@@ -81,6 +84,16 @@ export async function deactivate() {
   // they outlive the window.
   try {
     shutdownAllBackgroundJobs();
+  } catch {
+    // best effort
+  }
+  try {
+    resetPostEditVerificationCircuit();
+  } catch {
+    // best effort
+  }
+  try {
+    disposeSelfReviewHook();
   } catch {
     // best effort
   }

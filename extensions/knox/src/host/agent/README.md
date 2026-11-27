@@ -12,9 +12,9 @@ The product Agent loop is GUI / CLI / eval â†’ `runChatTurn` / `runAgentLoop` â†
 
 Planning is **`builtin_plan`**. There is no host-side planner. Do not add a `ReasoningEngine` or route GUI chat through leftover classes.
 
-## Leftover (do not extend)
+## Removed / leftover
 
-`AgentService`, `ChatFlowCoordinator`, and `CodeIntelligenceService` are not the harness. `getAgentService()` throws. Project-structure helper commands are gone. File mutations must go through Core snapshots, not a second undo stack.
+`AgentService` and `ChatFlowCoordinator` are gone. `getAgentService()` throws. `CodeIntelligenceService` is not the harness. File mutations must go through Core snapshots (`CommandHistoryService`), not a second undo stack.
 
 ## Commands (IDE)
 

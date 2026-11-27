@@ -62,7 +62,10 @@ export function shouldAssessSemanticDoom(calls: DoomLoopCall[]): boolean {
     return false;
   }
   const fails = window.filter((call) => isFailedToolCall(call)).length;
-  return sameNameRepeat(window) || fails >= 2;
+  // Healthy same-name progress (reads, edits, greps that succeed) must not
+  // pay for a Jev round-trip. Require at least one failure, or two+ failures
+  // even when the names mix.
+  return fails >= 1 && (sameNameRepeat(window) || fails >= 2);
 }
 
 function semanticHit(window: DoomLoopCall[]): DoomLoopHit {

@@ -6,10 +6,21 @@ export interface APIError extends Error {
 
 export const RETRY_AFTER_HEADER = "Retry-After";
 
+/** Inner HTTP retries. Keep this low: streamRetry is the outer loop. */
+export const FETCH_MAX_TRIES = 2;
+
+function jitteredDelaySeconds(
+  baseSeconds: number,
+  rng: () => number = Math.random,
+): number {
+  return baseSeconds * (0.5 + rng());
+}
+
 const withExponentialBackoff = async <T>(
   apiCall: () => Promise<T>,
-  maxTries = 5,
+  maxTries = FETCH_MAX_TRIES,
   initialDelaySeconds = 1,
+  rng: () => number = Math.random,
 ) => {
   for (let attempt = 0; attempt < maxTries; attempt++) {
     try {
@@ -22,7 +33,10 @@ const withExponentialBackoff = async <T>(
         );
         const delay = retryAfter
           ? parseInt(retryAfter, 10)
-          : initialDelaySeconds * 2 ** attempt;
+          : jitteredDelaySeconds(
+              initialDelaySeconds * 2 ** attempt,
+              rng,
+            );
         console.log(
           `Hit rate limit. Retrying in ${delay} seconds (attempt ${
             attempt + 1

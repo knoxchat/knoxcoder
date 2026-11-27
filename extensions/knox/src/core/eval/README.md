@@ -58,7 +58,7 @@ Default catalog is read/edit/write/patch/terminal. Systems tasks pass `SYSTEMS_E
 
 1. Script turns in `goldenTasks.test.ts` (`toolCalls` then a text summary).
 2. Assert `stoppedReason`, `files`, and `toolTrace`.
-3. Keep the model mocked. Intercept shell with `evaluateCommand` instead of spawning.
+3. Keep the model mocked. Intercept shell with `evaluateCommand` instead of spawning. Intercepts still go through `executeToolWithSoulHooks` and tool middleware (`commandGuard`, policy, retry, timeout).
 
 See `harness.ts` (`runAgentEval`).
 

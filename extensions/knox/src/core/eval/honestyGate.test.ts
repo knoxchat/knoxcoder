@@ -124,15 +124,26 @@ describe("agent honesty gate", () => {
     expect(mode).not.toContain("ChatFlowCoordinator.getInstance");
     expect(index).toMatch(/getAgentService\(\): never/);
     expect(index).not.toMatch(/knox\.analyzeProjectStructure|knox\.findRelatedFiles/);
+    expect(index).not.toMatch(/ChatFlowCoordinator|AgentService,/);
     expect(
       readRepo("extensions/knox/src/host/extension/VsCodeExtension.ts"),
     ).not.toContain("ChatFlowCoordinator.getInstance");
     expect(readRepo("extensions/knox/src/host/agent/README.md")).not.toMatch(
       /findRelatedFiles|analyzeProjectStructure/,
     );
-    const agentService = readRepo("extensions/knox/src/host/agent/AgentService.ts");
-    expect(agentService).not.toMatch(/undoStack|redoStack/);
-    expect(agentService).toMatch(/CommandHistoryService can undo/);
+    expect(
+      existsSync(
+        path.join(repoRoot, "extensions/knox/src/host/agent/AgentService.ts"),
+      ),
+    ).toBe(false);
+    expect(
+      existsSync(
+        path.join(
+          repoRoot,
+          "extensions/knox/src/host/agent/ChatFlowCoordinator.ts",
+        ),
+      ),
+    ).toBe(false);
   });
 
   it("the removed ReasoningEngine stays removed", () => {
@@ -145,6 +156,9 @@ describe("agent honesty gate", () => {
     const harness = readEval("harness.ts");
     expect(harness).toContain("createScriptedLlm");
     expect(harness).toContain("eval-scripted");
+    expect(harness).toContain("executeToolWithSoulHooks");
+    expect(harness).toContain("executeToolWithMiddleware");
+    expect(harness).not.toMatch(/retry:\s*false/);
     expect(harness).not.toMatch(/api\.knoxstudio\.ai|api\.openai|api\.anthropic/);
 
     const evalTests = readdirSync(here).filter((name) => name.endsWith(".test.ts"));

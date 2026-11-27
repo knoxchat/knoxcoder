@@ -16,6 +16,7 @@ import {
   LLM_COMPLETE_COMMAND,
   mapSeverity,
   MAX_FIX_ATTEMPTS,
+  normalizeDiagnosticAttemptKey,
   resolveDiagnosticUri,
   resolveFixDiagnosticsArgs,
   sanitizeLlmFixOutput,
@@ -23,6 +24,7 @@ import {
   toDiagnosticIssue,
   toFixPromptIssues,
   VSCODE_DIAGNOSTIC_SEVERITY,
+  waitForEventOrTimeout,
 } from "./diagnostics";
 
 function issue(
@@ -261,5 +263,47 @@ suite("KN-352 diagnostics", () => {
       resolveFixDiagnosticsArgs(undefined, {}).selectedModelTitle,
       "default",
     );
+  });
+
+  test("normalizeDiagnosticAttemptKey maps fs paths onto file URIs", () => {
+    assert.strictEqual(
+      normalizeDiagnosticAttemptKey("/tmp/a.ts"),
+      normalizeDiagnosticAttemptKey("file:///tmp/a.ts"),
+    );
+    assert.strictEqual(
+      normalizeDiagnosticAttemptKey("/tmp/a.ts"),
+      "file:///tmp/a.ts",
+    );
+    assert.strictEqual(
+      normalizeDiagnosticAttemptKey("C:\\src\\a.ts"),
+      "file:///C:/src/a.ts",
+    );
+    const tracker = new FixAttemptTracker(3);
+    tracker.increment(normalizeDiagnosticAttemptKey("file:///tmp/a.ts"));
+    tracker.reset(normalizeDiagnosticAttemptKey("/tmp/a.ts"));
+    assert.strictEqual(tracker.getCount("file:///tmp/a.ts"), 0);
+  });
+
+  test("waitForEventOrTimeout is abortable and event-driven", async () => {
+    let fire: (() => void) | undefined;
+    const evented = waitForEventOrTimeout({
+      timeoutMs: 1000,
+      extraBufferMs: 0,
+      subscribe: (cb) => {
+        fire = cb;
+        return () => undefined;
+      },
+    });
+    fire?.();
+    assert.strictEqual(await evented, "event");
+
+    const ac = new AbortController();
+    const pending = waitForEventOrTimeout({
+      timeoutMs: 1000,
+      abortSignal: ac.signal,
+      subscribe: () => () => undefined,
+    });
+    ac.abort();
+    assert.strictEqual(await pending, "aborted");
   });
 });

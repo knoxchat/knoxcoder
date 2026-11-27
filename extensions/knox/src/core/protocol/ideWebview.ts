@@ -644,11 +644,6 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
     import("./nativeAgent").NativeAgentRequestInput,
     import("./nativeAgent").NativeAgentRequestOutput,
   ];
-  /** Would this pending call complete a doom loop for the current turn? */
-  "knox/checkDoomLoop": [
-    import("./nativeAgent").NativeDoomLoopInput,
-    import("./nativeAgent").NativeDoomLoopOutput,
-  ];
   /** Agent/rule policy (`isHardPolicyDeny`, `isToolAutoApproved`) for one pending call. */
   "knox/evaluateToolPolicy": [
     import("./nativeAgent").NativeToolPolicyInput,
@@ -721,8 +716,9 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
   "knox/recipeRefuse": [{ sessionId?: string }, import("./nativeAgent").RecipeCaptureOutcome];
   /**
    * Shared loop (K-010): run a whole chat turn on
-   * `runAgentLoop`. Progress arrives as `knox/chatTurnEvent` notifications;
-   * permission cards are answered with `brain/resolveAutonomousTool`.
+   * `runAgentLoop`. Progress arrives as `knox/chatTurnEvent` notifications
+   * stamped with the request `runId`; permission cards are answered with
+   * `brain/resolveAutonomousTool`.
    */
   "knox/runChatTurn": [
     import("./nativeAgent").SharedChatTurnInput,
@@ -730,6 +726,14 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
   ];
   /** Stop a shared-loop turn (stream, permission waits, running tools). */
   "knox/cancelChatTurn": [{ sessionId: string }, { cancelled: boolean }];
+  /**
+   * Mid-turn permission / setting / plan-mode update for a running
+   * `knox/runChatTurn` (avoids a stale snapshot taken at submit).
+   */
+  "knox/updateTurnPermissions": [
+    import("./nativeAgent").UpdateTurnPermissionsInput,
+    { updated: boolean },
+  ];
   /** Strip leaked DSML/XML tool markup and recover text-format tool calls (`hydrateAssistantTextToolCalls`). */
   "knox/hydrateAssistant": [
     import("./nativeAgent").NativeHydrateAssistantInput,

@@ -104,6 +104,7 @@ export class KnoxGuiStore extends Disposable {
 			applyStates: [],
 			sessionToolAllowlist: [],
 			planMode: false,
+			executePlanTurn: false,
 			autoScroll: true,
 			historyHydrateNotice: null,
 			streamError: undefined,

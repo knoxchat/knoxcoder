@@ -3,7 +3,8 @@
  *
  * Lives under `extensions/knox/src/core/eval`. The scripted LLM emits
  * predetermined tool calls (no live API). File / policy / abort behavior
- * goes through `callTool` + middleware, the same path as GUI Agent chat.
+ * goes through `callTool` + `executeToolWithSoulHooks` + middleware (including
+ * `evaluateCommand` intercepts), the same path as GUI Agent chat.
  */
 
 import type {
@@ -21,6 +22,8 @@ import {
 } from "../agent/loop";
 import { runChatTurn } from "../agent/chatTurn";
 import { callTool } from "../tools/callTool";
+import { executeToolWithMiddleware } from "../tools/middleware";
+import { executeToolWithSoulHooks } from "../tools/mutatingToolHooks";
 import { withIdePorts } from "../tools/toolPorts";
 import { splitDeferredTools } from "../tools/deferred";
 import { resetFileTracking } from "../tools/implementations/editFile";
@@ -622,40 +625,54 @@ export async function runAgentEval(
     missingToolMessage: (name) => `Tool "${name}" is not in the eval catalog.`,
     executeTool: async (tool, args) => {
       const name = tool.function.name;
-      let output: ContextItem[];
-      if (
+      const middleware = {
+        logging: false,
+        agentPolicy: options.policy ?? null,
+        workspaceDirs: [EVAL_WORKSPACE_URI],
+      };
+      const extrasForCall = { ...extras, tool };
+      const intercept =
         (name === BuiltInToolNames.RunTerminalCommand ||
           name === BuiltInToolNames.Build) &&
         options.evaluateCommand
-      ) {
-        output = await options.evaluateCommand(args, snapshotFiles(store));
-        if (name === BuiltInToolNames.Build) {
-          output = attachBuildDiagnostics(output);
-        }
-      } else if (
-        name === BuiltInToolNames.AwaitShell &&
-        options.evaluateAwaitShell
-      ) {
-        output = await options.evaluateAwaitShell(args, snapshotFiles(store));
-      } else if (name === BuiltInToolNames.Qemu && options.evaluateQemu) {
-        output = attachBuildDiagnostics(
-          await options.evaluateQemu(args, snapshotFiles(store)),
-        );
-      } else {
-        output = await callTool(
-          tool,
-          args,
-          { ...extras, tool },
-          {
-            retry: false,
-            timeout: false,
-            circuitBreaker: false,
-            logging: false,
-            agentPolicy: options.policy ?? null,
-            workspaceDirs: [EVAL_WORKSPACE_URI],
-          },
-        );
-      }
+          ? async (_t: Tool, a: Record<string, any>, _e: ToolExtras) => {
+              let items = await options.evaluateCommand!(
+                a,
+                snapshotFiles(store),
+              );
+              if (name === BuiltInToolNames.Build) {
+                items = attachBuildDiagnostics(items);
+              }
+              return items;
+            }
+          : name === BuiltInToolNames.AwaitShell && options.evaluateAwaitShell
+            ? async (_t: Tool, a: Record<string, any>, _e: ToolExtras) =>
+                options.evaluateAwaitShell!(a, snapshotFiles(store))
+            : name === BuiltInToolNames.Qemu && options.evaluateQemu
+              ? async (_t: Tool, a: Record<string, any>, _e: ToolExtras) =>
+                  attachBuildDiagnostics(
+                    await options.evaluateQemu!(a, snapshotFiles(store)),
+                  )
+              : undefined;
+
+      let output = await executeToolWithSoulHooks({
+        tool,
+        toolName: name,
+        rawArgs: args,
+        ide,
+        execute: async () => {
+          if (intercept) {
+            return executeToolWithMiddleware(
+              intercept,
+              tool,
+              args,
+              extrasForCall,
+              middleware,
+            );
+          }
+          return callTool(tool, args, extrasForCall, middleware);
+        },
+      });
 
       // Mirror the product harness: cargo runs keep target/ out of git.
       if (
@@ -692,24 +709,26 @@ export async function runAgentEval(
               .join("\n"),
           ),
           run: async (command) => {
+            const runArgs = {
+              command,
+              block_until_ms: SHELL_WAIT_HARD_CAP_MS,
+            };
+            const runExtras = { ...extras, tool: runTerminalCommandTool };
             if (options.evaluateCommand) {
-              return options.evaluateCommand(
-                { command },
-                snapshotFiles(store),
+              return executeToolWithMiddleware(
+                async (_t: Tool, a: Record<string, any>, _e: ToolExtras) =>
+                  options.evaluateCommand!(a, snapshotFiles(store)),
+                runTerminalCommandTool,
+                runArgs,
+                runExtras,
+                middleware,
               );
             }
             return callTool(
               runTerminalCommandTool,
-              { command, block_until_ms: SHELL_WAIT_HARD_CAP_MS },
-              { ...extras, tool: runTerminalCommandTool },
-              {
-                retry: false,
-                timeout: false,
-                circuitBreaker: false,
-                logging: false,
-                agentPolicy: options.policy ?? null,
-                workspaceDirs: [EVAL_WORKSPACE_URI],
-              },
+              runArgs,
+              runExtras,
+              middleware,
             );
           },
         });

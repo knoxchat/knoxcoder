@@ -7,7 +7,7 @@ export interface CompactionConfig {
   /** Whether compaction is enabled (default: true) */
   enabled: boolean;
 
-  /** Maximum percentage of context window to use for history (0-1, default: 0.7) */
+  /** Maximum percentage of context window to use for history (0-1, default: 0.75). Match COMPACT_TRIGGER_RATIO so the heuristic pass does not strip what the LLM summarizer just kept. */
   maxHistoryRatio: number;
 
   /** Number of recent messages to always keep verbatim (default: 6) */
@@ -37,14 +37,20 @@ export interface CompactionConfig {
 
   /** Max tokens of conversation text sent to the summarizer LLM (default: 6000) */
   llmSummarizationMaxInputTokens: number;
+
+  /** Session id for plan-store lookup when extracting development-loop state. */
+  sessionId?: string;
 }
 
 /** Matches the agent-loop gate: no extra model call on short turns. */
 export const LLM_COMPACT_TOOL_THRESHOLD = 4;
 
+/** Compact once history reaches this fraction of the usable window. */
+export const COMPACT_TRIGGER_RATIO = 0.75;
+
 export const DEFAULT_COMPACTION_CONFIG: CompactionConfig = {
   enabled: true,
-  maxHistoryRatio: 0.7,
+  maxHistoryRatio: COMPACT_TRIGGER_RATIO,
   preserveRecentCount: 6,
   summarizationThreshold: 200,
   deduplicateFileContents: true,
@@ -120,6 +126,8 @@ export interface ContentFingerprint {
   hash: string;
   firstSeenIndex: number;
   tokenCount: number;
+  /** Normalized text used to reject hash collisions. */
+  normalized: string;
 }
 
 /**

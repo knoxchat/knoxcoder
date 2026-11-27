@@ -14,27 +14,45 @@ import { KNOX_DENIED_TOOL_OUTPUT, KnoxGuiToolDecision, knoxGuiAskUserInvalidOutp
 import { collectLiveTaskPlan, formatExecutePlanPrompt } from '../../../common/knoxGuiPanels.js';
 import { knoxGuiT } from '../knoxGuiI18n.js';
 
+function pushTurnPermissions(controller: KnoxGuiController): void {
+	if (!isSharedTurnActive(controller)) {
+		return;
+	}
+	const state = controller.store.state;
+	void controller.messenger.request('knox/updateTurnPermissions', {
+		sessionId: state.sessionId,
+		permissionMode: state.permissionMode,
+		toolSettings: state.toolSettings,
+		sessionAllowlist: state.sessionToolAllowlist,
+		planMode: state.planMode === true,
+	}).then(undefined, () => undefined);
+}
+
 export function cycleToolPermission(controller: KnoxGuiController, name: string): void {
 	const tools = controller.store.state.tools;
 	const allowlist = controller.store.state.sessionToolAllowlist;
 	if (allowlist.some(item => isSamePermissionTool(item, name, tools))) {
 		controller.store.patch({ sessionToolAllowlist: allowlist.filter(item => !isSamePermissionTool(item, name, tools)) });
+		pushTurnPermissions(controller);
 		return;
 	}
 	controller.cycleToolSetting(name);
 	if (controller.store.state.toolSettings[name] === 'allowedWithoutPermission') {
 		controller.store.patch({ sessionToolAllowlist: controller.store.state.sessionToolAllowlist.filter(item => !isSamePermissionTool(item, name, tools)) });
 	}
+	pushTurnPermissions(controller);
 }
 
 export function cycleToolSetting(controller: KnoxGuiController, name: string): void {
 	const current = controller.store.state.toolSettings[name] ?? 'allowedWithoutPermission';
 	controller.store.patch({ toolSettings: { ...controller.store.state.toolSettings, [name]: nextToolSetting(current) } });
+	pushTurnPermissions(controller);
 	void controller.syncPendingTools();
 }
 
 export function applyToolPreset(controller: KnoxGuiController, preset: 'safe' | 'yolo'): void {
 	controller.store.patch({ toolSettings: knoxGuiApplyToolPreset(controller.store.state.toolSettings, controller.store.state.tools, preset) });
+	pushTurnPermissions(controller);
 	void controller.syncPendingTools();
 }
 
@@ -286,24 +304,27 @@ export function patchTool(controller: KnoxGuiController, id: string, patch: Part
 export function setPermissionMode(controller: KnoxGuiController, mode: KnoxPermissionMode): void {
 	controller.workspacePermissionSaved = true;
 	controller.store.patch({ permissionMode: mode, permissionDefaultReason: undefined });
+	pushTurnPermissions(controller);
 	void controller.syncPendingTools();
 }
 
 export function setPlanMode(controller: KnoxGuiController, planMode: boolean): void {
 	controller.store.patch({ planMode });
+	pushTurnPermissions(controller);
 }
 
 export function executePlan(controller: KnoxGuiController): void {
 	const live = collectLiveTaskPlan(controller.store.state.history);
 	const prompt = formatExecutePlanPrompt(live);
-	controller.store.patch({ planMode: false });
 	if (!prompt) {
+		controller.store.patch({ planMode: false, executePlanTurn: false });
 		controller.messenger.post('showToast', [
 			'info',
 			knoxGuiT(controller.store.state.language, 'executePlanEmpty'),
 		]);
 		return;
 	}
+	controller.store.patch({ planMode: false, executePlanTurn: true });
 	controller.seedSessionDoom = true;
 	void controller.submit(prompt);
 }
@@ -313,6 +334,7 @@ export function cyclePermissionMode(controller: KnoxGuiController): void {
 	const next = nextPermissionMode(controller.store.state.permissionMode);
 	controller.workspacePermissionSaved = true;
 	controller.store.patch({ permissionMode: next, permissionDefaultReason: undefined });
+	pushTurnPermissions(controller);
 	controller.messenger.post('brain/recordSoulEvent', {
 		sessionId: controller.store.state.sessionId,
 		kind: 'tool_success',

@@ -1033,6 +1033,8 @@ export interface IKnoxGuiState {
 	permissionDefaultReason?: KnoxPermissionDefaultReason;
 	/** Plan-mode toggle: read-only explore + builtin_plan until Execute. */
 	planMode: boolean;
+	/** This user turn came from Execute plan (command-only recipes allowed). */
+	executePlanTurn: boolean;
 	modelTitle?: string;
 	models: IKnoxGuiModel[];
 	modelsByRole: Record<KnoxModelRole, IKnoxGuiModel[]>;
@@ -1399,6 +1401,7 @@ export function createInitialKnoxGuiState(): IKnoxGuiState {
 		mode: KNOX_GUI_DEFAULT_SESSION_MODE,
 		permissionMode: DEFAULT_PERMISSION_MODE,
 		planMode: false,
+		executePlanTurn: false,
 		permissionNoticeDismissed: false,
 		memoryNoticeDismissed: false,
 		messageQueue: [],

@@ -60,6 +60,31 @@ describe("constructMessages", () => {
     expect(turn2[stableCount]).toContain("Plan B");
   });
 
+  it("places volatile injects after history so the prefix stays cacheable", () => {
+    setCodebaseCardInject("CARD: stable");
+    setTurnContextInject("## Turn Context\nActive: foo.ts:1");
+    createPlan({ sessionId: "s-tail", title: "Plan A", steps: ["one"] });
+    setSerialContextInject("## Serial / dmesg\npanic");
+    const msgs = constructMessages(
+      [
+        {
+          message: { role: "user", content: "hello" },
+          contextItems: [],
+        },
+      ],
+      "s-tail",
+    );
+    const userIdx = msgs.findIndex((m) => m.role === "user");
+    const turnIdx = msgs.findIndex((m) => String(m.content).includes("Turn Context"));
+    const planIdx = msgs.findIndex((m) => String(m.content).includes("Plan A"));
+    const serialIdx = msgs.findIndex((m) => String(m.content).includes("Serial / dmesg"));
+    expect(userIdx).toBeGreaterThan(0);
+    expect(turnIdx).toBeGreaterThan(userIdx);
+    expect(planIdx).toBeGreaterThan(userIdx);
+    expect(serialIdx).toBeGreaterThan(userIdx);
+    expect(String(msgs[1]?.content)).toContain("CARD: stable");
+  });
+
   it("places turn context after the stable prefix and before the plan", () => {
     setCodebaseCardInject("CARD: stable");
     setTurnContextInject("## Turn Context\nActive: foo.ts:1");

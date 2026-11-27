@@ -1,6 +1,5 @@
 import { ChatMessage } from "../index.js";
-import { countTokens } from "../llm/countTokens.js";
-import { renderChatMessage } from "../util/messageContent.js";
+import { countChatMessageTokens } from "../llm/countTokens.js";
 
 /**
  * Token budget calculator and enforcer.
@@ -15,9 +14,7 @@ export function messageTokenCount(
   message: ChatMessage,
   modelName: string,
 ): number {
-  const TOKENS_PER_MESSAGE = 4; // role + framing overhead
-  const content = renderChatMessage(message);
-  return countTokens(content, modelName) + TOKENS_PER_MESSAGE;
+  return countChatMessageTokens(modelName, message);
 }
 
 /**

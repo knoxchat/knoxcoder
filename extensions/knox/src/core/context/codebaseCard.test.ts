@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import type { IDE } from "..";
 import {
   buildCodebaseCard,
   inferArchFromConfig,
+  loadCodebaseCard,
   parseCargoManifest,
 } from "./codebaseCard";
 
@@ -165,5 +167,39 @@ describe("inferArchFromConfig", () => {
   it("reads ARCH from .config symbols without dumping the file", () => {
     expect(inferArchFromConfig("CONFIG_ARM64=y\n")).toBe("arm64");
     expect(inferArchFromConfig("# comment\n")).toBeUndefined();
+  });
+});
+
+describe("loadCodebaseCard", () => {
+  it("reads .config for a kernel tree and skips Cargo.lock", async () => {
+    const probed: string[] = [];
+    const ide = {
+      getWorkspaceDirs: vi.fn(async () => ["file:///tmp/linux"]),
+      listDir: vi.fn(async () => [
+        ["Kconfig", 1],
+        ["Makefile", 1],
+        ["arch", 2],
+        ["mm", 2],
+        [".config", 1],
+        ["Cargo.lock", 1],
+      ]),
+      fileExists: vi.fn(async (uri: string) => {
+        probed.push(uri);
+        return true;
+      }),
+      readFile: vi.fn(async (uri: string) => {
+        probed.push(uri);
+        if (uri.endsWith(".config")) {
+          return "CONFIG_X86_64=y\n";
+        }
+        return "";
+      }),
+    } as unknown as IDE;
+
+    const card = await loadCodebaseCard(ide);
+    expect(card).toContain("make ARCH=x86_64");
+    expect(probed.some((uri) => uri.includes(".config"))).toBe(true);
+    expect(probed.some((uri) => uri.includes("Cargo.lock"))).toBe(false);
+    expect(probed.some((uri) => uri.includes("package.json"))).toBe(false);
   });
 });

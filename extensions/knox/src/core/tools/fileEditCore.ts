@@ -382,7 +382,9 @@ export function applyEditsAgainstOriginal(
   const matched: Array<TextReplacement & { editIndex: number }> = [];
   for (let i = 0; i < normalizedEdits.length; i++) {
     const edit = normalizedEdits[i];
-    const matchResult = fuzzyFindText(replacementBase, edit.oldText);
+    const matchResult = usedFuzzyMatch
+      ? fuzzyFindText(replacementBase, edit.oldText)
+      : initialMatches[i];
     if (!matchResult.found) {
       throw new FileEditMatchError(
         normalizedEdits.length === 1
@@ -392,15 +394,35 @@ export function applyEditsAgainstOriginal(
         i,
       );
     }
-    const occurrences = countFuzzyOccurrences(replacementBase, edit.oldText);
-    if (occurrences > 1) {
-      throw new FileEditMatchError(
-        normalizedEdits.length === 1
-          ? `Found ${occurrences} occurrences of the text in ${path}. Provide more surrounding context to make it unique.`
-          : `Found ${occurrences} occurrences of edits[${i}] in ${path}. Each oldText must be unique.`,
-        "not_unique",
-        i,
-      );
+    if (!matchResult.usedFuzzyMatch) {
+      const first = replacementBase.indexOf(edit.oldText);
+      const second =
+        first === -1
+          ? -1
+          : replacementBase.indexOf(
+              edit.oldText,
+              first + Math.max(1, edit.oldText.length),
+            );
+      if (second !== -1) {
+        throw new FileEditMatchError(
+          normalizedEdits.length === 1
+            ? `Found multiple occurrences of the text in ${path}. Provide more surrounding context to make it unique.`
+            : `Found multiple occurrences of edits[${i}] in ${path}. Each oldText must be unique.`,
+          "not_unique",
+          i,
+        );
+      }
+    } else {
+      const occurrences = countFuzzyOccurrences(replacementBase, edit.oldText);
+      if (occurrences > 1) {
+        throw new FileEditMatchError(
+          normalizedEdits.length === 1
+            ? `Found ${occurrences} occurrences of the text in ${path}. Provide more surrounding context to make it unique.`
+            : `Found ${occurrences} occurrences of edits[${i}] in ${path}. Each oldText must be unique.`,
+          "not_unique",
+          i,
+        );
+      }
     }
     matched.push({
       editIndex: i,
@@ -434,7 +456,7 @@ export function applyEditsAgainstOriginal(
     );
   }
 
-  return { next, replaced: edits.length, usedFuzzyMatch };
+  return { next, replaced: matched.length, usedFuzzyMatch };
 }
 
 /**

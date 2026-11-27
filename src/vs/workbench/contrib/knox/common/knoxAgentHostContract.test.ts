@@ -201,8 +201,9 @@ suite('Knox agent host contract (KN-352)', () => {
 		const checker = repoFile('extensions/knox/src/host/agent/DiagnosticChecker.ts');
 		const fixer = repoFile('extensions/knox/src/host/agent/DiagnosticFixManager.ts');
 		const activate = repoFile('extensions/knox/src/host/agent/index.ts');
-		const coordinator = repoFile('extensions/knox/src/host/agent/ChatFlowCoordinator.ts');
 		const verification = repoFile('extensions/knox/src/host/agent/VerificationService.ts');
+		assert.ok(!existsSync(join(process.cwd(), 'extensions/knox/src/host/agent/ChatFlowCoordinator.ts')));
+		assert.ok(!existsSync(join(process.cwd(), 'extensions/knox/src/host/agent/AgentService.ts')));
 		assert.ok(engine.includes('CHECK_DIAGNOSTICS_COMMAND = "knox.checkDiagnostics"'));
 		assert.ok(engine.includes('FIX_DIAGNOSTICS_COMMAND = "knox.fixDiagnostics"'));
 		assert.ok(engine.includes('LLM_COMPLETE_COMMAND = "knox.llmComplete"'));
@@ -223,9 +224,8 @@ suite('Knox agent host contract (KN-352)', () => {
 		assert.ok(activate.includes('DiagnosticFixManager.getInstance()'));
 		assert.ok(activate.includes('resolveDiagnosticUri'));
 		assert.ok(activate.includes('resolveFixDiagnosticsArgs'));
-		assert.ok(coordinator.includes('owned by activateAgentMode (KN-352)'));
-		assert.ok(!/this\.diagnosticChecker\.dispose\(\)/.test(coordinator));
-		assert.ok(!/this\.diagnosticFixManager\.dispose\(\)/.test(coordinator));
+		assert.ok(activate.includes('VerificationService.getInstance()'));
+		assert.ok(!activate.includes('ChatFlowCoordinator'));
 		assert.ok(verification.includes('diagnosticChecker.checkFile'));
 		assert.ok(verification.includes('checkAndFixDiagnostics'));
 	});

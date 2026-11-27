@@ -157,10 +157,25 @@ const fileWriteLocks = new Map<string, Promise<void>>();
 /**
  * Acquire a write lock for a file path (prevents concurrent writes)
  */
+export function canonicalizeWriteLockPath(filePath: string): string {
+  let s = filePath.trim().replace(/\\/g, "/");
+  try {
+    s = decodeURIComponent(s);
+  } catch {
+    // keep the raw path
+  }
+  if (/^file:\/\//i.test(s)) {
+    s = s.replace(/^file:\/\/\/([A-Za-z]:)/, "$1").replace(/^file:\/\//i, "");
+  }
+  s = s.replace(/\/+/g, "/").replace(/\/+$/, "");
+  return s.toLowerCase();
+}
+
 async function acquireWriteLock(filePath: string): Promise<() => void> {
+  const key = canonicalizeWriteLockPath(filePath);
   // Wait for any existing write to complete
-  while (fileWriteLocks.has(filePath)) {
-    await fileWriteLocks.get(filePath);
+  while (fileWriteLocks.has(key)) {
+    await fileWriteLocks.get(key);
   }
 
   let releaseLock: () => void;
@@ -168,17 +183,23 @@ async function acquireWriteLock(filePath: string): Promise<() => void> {
     releaseLock = resolve;
   });
 
-  fileWriteLocks.set(filePath, lockPromise);
+  fileWriteLocks.set(key, lockPromise);
 
   return () => {
-    fileWriteLocks.delete(filePath);
+    fileWriteLocks.delete(key);
     releaseLock!();
   };
 }
 
 /** Acquire locks in sorted order so multi-file patches cannot deadlock. */
 async function acquireWriteLocks(paths: string[]): Promise<() => void> {
-  const unique = [...new Set(paths.filter((p) => typeof p === "string" && p.trim()))].sort();
+  const unique = [
+    ...new Set(
+      paths
+        .filter((p) => typeof p === "string" && p.trim())
+        .map(canonicalizeWriteLockPath),
+    ),
+  ].sort();
   const releases: Array<() => void> = [];
   for (const path of unique) {
     releases.push(await acquireWriteLock(path));
@@ -560,6 +581,7 @@ function extractArgsFromString(str: string): Record<string, any> {
 const TOOL_REQUIRED_PARAMS: Record<string, string[]> = {
   [BuiltInToolNames.ReadFile]: ["filepath"],
   [BuiltInToolNames.CreateNewFile]: ["filepath", "contents"],
+  [BuiltInToolNames.DeleteFile]: ["filepath"],
   [BuiltInToolNames.ExactSearch]: ["query"],
   [BuiltInToolNames.RunTerminalCommand]: ["command"],
   [BuiltInToolNames.ViewSubdirectory]: ["directory_path"],
@@ -714,6 +736,7 @@ const WRITE_TOOLS = new Set([
   BuiltInToolNames.WriteFile,
   BuiltInToolNames.DeleteFile,
   BuiltInToolNames.ApplyPatch,
+  "composite_smart_edit",
   BuiltInToolNames.RunTerminalCommand,
   BuiltInToolNames.Build,
   BuiltInToolNames.PtyStart,
@@ -743,8 +766,35 @@ function logToolCall(
 
 // --- Sleep with Jitter -------------------------------------------------------
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleep(
+  ms: number,
+  abortSignal?: AbortSignal,
+  toolName?: string,
+): Promise<void> {
+  if (abortSignal?.aborted) {
+    throwIfAborted(abortSignal, toolName ?? "");
+  }
+  if (ms <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      abortSignal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timeoutId);
+      reject(
+        new ToolCallError({
+          code: ToolCallErrorCode.CANCELLED,
+          message: `Tool "${toolName ?? ""}" cancelled`,
+          toolName: toolName ?? "",
+          retryable: false,
+        }),
+      );
+    };
+    abortSignal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function calculateBackoff(
@@ -944,7 +994,10 @@ export async function executeToolWithMiddleware(
     updateAvgDuration(metrics, duration);
 
     if (opts.circuitBreaker !== false) {
-      recordCircuitBreakerSuccess(toolName);
+      recordCircuitBreakerSuccess(toolName, {
+        ...DEFAULT_CIRCUIT_BREAKER,
+        ...(typeof opts.circuitBreaker === "object" ? opts.circuitBreaker : {}),
+      });
     }
 
     if (opts.logging) {
@@ -1073,6 +1126,7 @@ export function normalizeToolArgs(
     case BuiltInToolNames.CreateNewFile:
     case BuiltInToolNames.EditFile:
     case BuiltInToolNames.WriteFile:
+    case BuiltInToolNames.DeleteFile:
     case BuiltInToolNames.GenerateTests:
       copyIfMissing("filepath", [
         "path",
@@ -1383,7 +1437,9 @@ async function executeWithTimeout<T>(
               code: ToolCallErrorCode.EXECUTION_TIMEOUT,
               message: `Tool "${toolName}" timed out after ${timeoutMs}ms`,
               toolName,
-              retryable: true,
+              // Mutating tools may have already written; retrying duplicates
+              // the side effect (second write, second shell run).
+              retryable: !isWriteOperation(toolName),
               context: { timeoutMs },
             }),
           );
@@ -1443,10 +1499,13 @@ async function executeWithRetry<T>(
 
     const toolError = ToolCallError.from(error, toolName);
 
-    // Never retry cancellation or other non-retryable errors
+    // Never retry cancellation, other non-retryable errors, or a timed-out
+    // mutating tool (the first attempt may already have taken effect).
     if (
       !toolError.retryable ||
-      toolError.code === ToolCallErrorCode.CANCELLED
+      toolError.code === ToolCallErrorCode.CANCELLED ||
+      (toolError.code === ToolCallErrorCode.EXECUTION_TIMEOUT &&
+        isWriteOperation(toolName))
     ) {
       throw toolError;
     }
@@ -1472,7 +1531,7 @@ async function executeWithRetry<T>(
       });
     }
 
-    await sleep(delay);
+    await sleep(delay, abortSignal, toolName);
 
     return executeWithRetry(
       fn,
@@ -1524,13 +1583,15 @@ function checkCircuitBreaker(
   }
 }
 
-function recordCircuitBreakerSuccess(toolName: string): void {
+function recordCircuitBreakerSuccess(
+  toolName: string,
+  opts: CircuitBreakerOptions,
+): void {
   const cb = getOrCreateCircuitBreaker(toolName);
   cb.consecutiveFailures = 0;
 
   if (cb.state === "half-open") {
     cb.halfOpenSuccesses++;
-    const opts = DEFAULT_CIRCUIT_BREAKER; // Use default for threshold
     if (cb.halfOpenSuccesses >= opts.halfOpenSuccessThreshold) {
       cb.state = "closed";
       logToolCall("debug", toolName, "Circuit breaker closed (recovered)");

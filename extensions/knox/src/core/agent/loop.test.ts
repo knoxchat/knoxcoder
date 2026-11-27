@@ -145,6 +145,15 @@ describe("runAgentLoop", () => {
         },
       ]),
     ).toBeGreaterThan(0);
+    expect(
+      lastOracleErrorCount([
+        {
+          role: "assistant",
+          content:
+            "Earlier the compiler said src/foo.c:2:3: error: implicit declaration of function 'bar'\n",
+        },
+      ]),
+    ).toBe(0);
   });
 
   it("does not end while a non-Rust oracle is still red", async () => {
@@ -910,9 +919,12 @@ describe("AgentLoop stream hooks + seeded doom", () => {
     });
     applyJevConfig({ enabled: true });
     try {
-      const executeTool = vi.fn(async () => [
-        { name: "file", description: "ok", content: "hits" },
-      ]);
+      const executeTool = vi.fn(async (_tool, args: Record<string, unknown>) => {
+        if (String(args.filepath ?? "").includes("copy_to_user")) {
+          throw new Error("no matches");
+        }
+        return [{ name: "file", description: "ok", content: "hits" }];
+      });
       const result = await runAgentLoop({
         extras: extras([
           [readCall("1", "copy_to_user")],
@@ -928,6 +940,97 @@ describe("AgentLoop stream hooks + seeded doom", () => {
       expect(executeTool).toHaveBeenCalledTimes(3);
       expect(result.stoppedReason).toBe("doom_loop");
       expect(result.summary).toMatch(/already searched|doom loop|stuck|same failed/i);
+    } finally {
+      setJevClientForTests(undefined);
+      applyJevConfig(undefined);
+    }
+  });
+
+  it("does not ask Jev after three successful reads of different files", async () => {
+    const systemOne = vi.fn(async () => {
+      throw new Error("Jev must not score healthy reads");
+    });
+    setJevClientForTests({ systemOne });
+    applyJevConfig({ enabled: true });
+    try {
+      const executeTool = vi.fn(async () => [
+        { name: "file", description: "ok", content: "hits" },
+      ]);
+      const result = await runAgentLoop({
+        extras: extras([
+          [readCall("1", "a.ts")],
+          [readCall("2", "b.ts")],
+          [readCall("3", "c.ts")],
+          [{ role: "assistant", content: "Read the three files." }],
+        ]),
+        messages: [{ role: "user", content: "read a, b, and c" }],
+        tools: [readTool],
+        compact: false,
+        executeTool,
+      });
+      expect(systemOne).not.toHaveBeenCalled();
+      expect(executeTool).toHaveBeenCalledTimes(3);
+      expect(result.stoppedReason).toBe("completed");
+    } finally {
+      setJevClientForTests(undefined);
+      applyJevConfig(undefined);
+    }
+  });
+
+  it("asks Jev once per assistant turn, not after every sequential wave", async () => {
+    let jevCalls = 0;
+    setJevClientForTests({
+      async systemOne() {
+        jevCalls += 1;
+        return {
+          model: "jev-1.13.0",
+          answers: {
+            repeating_failed_strategy: { type: "noul", noul: 0.2 },
+            progress_made: { type: "noul", noul: 0.8 },
+          },
+        };
+      },
+    });
+    applyJevConfig({ enabled: true });
+    try {
+      const executeTool = vi.fn(async (_tool, args: Record<string, unknown>) => {
+        if (String(args.filepath ?? "") === "a.ts") {
+          throw new Error("missing");
+        }
+        return [{ name: "file", description: "ok", content: "hits" }];
+      });
+      const result = await runAgentLoop({
+        extras: extras([
+          [
+            assistantTools([
+              {
+                id: "r1",
+                name: BuiltInToolNames.ReadFile,
+                args: { filepath: "a.ts" },
+              },
+              {
+                id: "r2",
+                name: BuiltInToolNames.ReadFile,
+                args: { filepath: "b.ts" },
+              },
+              {
+                id: "r3",
+                name: BuiltInToolNames.ReadFile,
+                args: { filepath: "c.ts" },
+              },
+            ]),
+          ],
+          [{ role: "assistant", content: "Read the files." }],
+        ]),
+        messages: [{ role: "user", content: "read a, b, and c" }],
+        tools: [readTool],
+        compact: false,
+        parallelReadonly: false,
+        executeTool,
+      });
+      expect(executeTool).toHaveBeenCalledTimes(3);
+      expect(jevCalls).toBe(1);
+      expect(result.stoppedReason).toBe("completed");
     } finally {
       setJevClientForTests(undefined);
       applyJevConfig(undefined);

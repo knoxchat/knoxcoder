@@ -92,6 +92,7 @@ describe("executeToolWithSoulHooks", () => {
     });
     expect(ide.ensureTurnCheckpoint).toHaveBeenCalled();
     expect(ide.runPostEditVerification).not.toHaveBeenCalled();
+    expect(ide.recordMutatingToolAfter).not.toHaveBeenCalled();
   });
 
   it("creates a turn checkpoint for shell without post-edit verify", async () => {
@@ -237,5 +238,58 @@ describe("executeToolWithSoulHooks", () => {
       ],
     });
     expect(ide.runPostEditVerification).toHaveBeenCalled();
+  });
+
+  it("runs host LSP for every file in a patch", async () => {
+    const ide = mockIde();
+    await executeToolWithSoulHooks({
+      tool: { function: { name: "builtin_apply_patch" } } as Tool,
+      toolName: "builtin_apply_patch",
+      rawArgs: {
+        patch: `*** Begin Patch
+*** Update File: src/a.ts
+@@
+-a
++b
+*** Update File: src/b.ts
+@@
+-c
++d
+*** End Patch`,
+      },
+      ide,
+      sessionId: "sess-patch",
+      turnId: "turn-1",
+      execute: async () => [
+        { name: "patch", description: "ok", content: "applied" },
+      ],
+    });
+    expect(ide.runPostEditVerification).toHaveBeenCalledTimes(2);
+    expect(ide.runPostEditVerification).toHaveBeenCalledWith(
+      expect.objectContaining({ filePath: "src/a.ts" }),
+    );
+    expect(ide.runPostEditVerification).toHaveBeenCalledWith(
+      expect.objectContaining({ filePath: "src/b.ts" }),
+    );
+  });
+
+  it("runs buildVerify after builtin_delete_file", async () => {
+    const ide = mockIde();
+    const run = vi.fn(async () => [
+      { name: "Build", description: "ok", content: "Exit: 0\n" },
+    ]);
+    await executeToolWithSoulHooks({
+      tool: { function: { name: "builtin_delete_file" } } as Tool,
+      toolName: "builtin_delete_file",
+      rawArgs: { filepath: "src/gone.ts" },
+      ide,
+      sessionId: "sess-del",
+      turnId: "turn-1",
+      buildVerify: { command: "make", run },
+      execute: async () => [
+        { name: "delete", description: "ok", content: "removed" },
+      ],
+    });
+    expect(run).toHaveBeenCalledWith("make");
   });
 });

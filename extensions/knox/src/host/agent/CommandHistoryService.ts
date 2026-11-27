@@ -2,7 +2,6 @@ import * as vscode from "vscode";
 
 import { t } from "../i18n";
 
-import { ChatOperationType } from "./ChatFlowCoordinator";
 import {
   captureFileSnapshot,
   extractMutatingFilePath,
@@ -28,6 +27,15 @@ import {
   SHOW_OPERATION_HISTORY_COMMAND,
   snapshotBytesEqual,
 } from "./operationHistory";
+
+/** Kind of undo/redo record. Moved here when ChatFlowCoordinator was removed. */
+export enum ChatOperationType {
+  CODE_GENERATION = "code_generation",
+  FILE_READING = "file_reading",
+  COMMAND_EXECUTION = "command_execution",
+  TOOL_CALL = "tool_call",
+  CONTEXT_GATHERING = "context_gathering",
+}
 
 /**
  * Represents a record of an operation for undo/redo purposes

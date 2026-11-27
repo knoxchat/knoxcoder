@@ -33,6 +33,14 @@ describe("detectDangerousCommand", () => {
     "bash -lc \"ls; git push -f\"",
     "echo $(git reset --hard)",
     "ls | xargs chmod -R 777",
+    "xargs -n 1 rm -rf /",
+    'r"m" -rf /tmp/x',
+    "timeout 10 rm -rf /tmp/x",
+    "setsid rm -rf /tmp/x",
+    "stdbuf -o0 -e0 rm -rf /tmp/x",
+    "strace -e trace=file rm -rf /tmp/x",
+    "git restore .",
+    "cat <<EOF\nrm -rf /tmp/x\nEOF",
     "X=rm; $X -rf /",
     "VAR='git reset --hard'; eval \"$VAR\"",
     "export Y=rm; $Y -rf /tmp/x",
@@ -162,6 +170,9 @@ describe("detectWrittenScriptExec", () => {
     expect(detectWrittenScriptExec("make test", ["evil.py"])).toBeNull();
     expect(detectWrittenScriptExec("node --check script.js", ["script.js"])).not.toBeNull();
     expect(detectWrittenScriptExec("node --check other.js", ["script.js"])).toBeNull();
+    expect(
+      detectWrittenScriptExec("python3 /ws/evil.py", ["file:///ws/evil.py"]),
+    ).not.toBeNull();
   });
 });
 

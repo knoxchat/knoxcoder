@@ -138,7 +138,7 @@ export async function finishNativeTurn(
       sessionId: input.sessionId,
       userMessage: input.userMessage,
       turnTools: input.turnTools,
-      allowCommandRecipes: /^\s*Execute the approved plan\b/i.test(input.userMessage),
+      allowCommandRecipes: input.allowCommandRecipes === true,
     },
     workspaceDir,
   );

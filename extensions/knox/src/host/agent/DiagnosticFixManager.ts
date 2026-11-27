@@ -5,16 +5,34 @@ import {
   buildFixPrompt,
   computeFixedIssues,
   DiagnosticIssue,
-  FIX_DIAGNOSTIC_POST_UPDATE_MS,
+  abortError,
   FIX_DIAGNOSTIC_WAIT_MS,
   FixAttemptTracker,
   isDiagnosticFixSuccess,
   LLM_COMPLETE_COMMAND,
   MAX_FIX_ATTEMPTS,
+  normalizeDiagnosticAttemptKey,
   sanitizeLlmFixOutput,
   toFixPromptIssues,
   type DiagnosticFixPromptIssue,
 } from './diagnostics';
+
+function toDiagnosticUri(fileUri: string | vscode.Uri): vscode.Uri {
+  if (typeof fileUri !== 'string') {
+    return fileUri;
+  }
+  if (fileUri.startsWith('file://') || fileUri.includes('://')) {
+    return vscode.Uri.parse(fileUri);
+  }
+  return vscode.Uri.file(fileUri);
+}
+
+function attemptKey(fileUri: string | vscode.Uri): string {
+  if (typeof fileUri !== 'string') {
+    return normalizeDiagnosticAttemptKey(fileUri.toString());
+  }
+  return normalizeDiagnosticAttemptKey(fileUri);
+}
 
 /**
  * DiagnosticFixManager handles automatic repair of code issues detected by linters or diagnostics.
@@ -62,22 +80,27 @@ export class DiagnosticFixManager implements vscode.Disposable {
    */
   public async checkAndFixDiagnostics(
     fileUri: string | vscode.Uri,
-    selectedModelTitle: string
+    selectedModelTitle: string,
+    abortSignal?: AbortSignal,
   ): Promise<{
     success: boolean;
     fixedIssues: DiagnosticIssue[];
     remainingIssues: DiagnosticIssue[];
   }> {
-    const uri = typeof fileUri === 'string' ? vscode.Uri.parse(fileUri) : fileUri;
-    const uriString = uri.toString();
+    const uri = toDiagnosticUri(fileUri);
+    const uriString = attemptKey(fileUri);
 
     if (!this.attempts.begin(uriString)) {
       return { success: false, fixedIssues: [], remainingIssues: [] };
     }
 
     try {
-      await this.waitForDiagnosticsToUpdate(uri);
-      const { issues: initialIssues } = await this.diagnosticChecker.checkFile(uri);
+      if (abortSignal?.aborted) {
+        throw abortError('Diagnostic fix aborted');
+      }
+      const { issues: initialIssues } = await this.diagnosticChecker.checkFile(uri, {
+        skipCache: true,
+      });
 
       if (initialIssues.length === 0) {
         return { success: true, fixedIssues: [], remainingIssues: [] };
@@ -106,14 +129,29 @@ export class DiagnosticFixManager implements vscode.Disposable {
       );
 
       if (fixSuggestions.fixedContent) {
-        await vscode.workspace.fs.writeFile(
-          uri,
-          Buffer.from(fixSuggestions.fixedContent)
-        );
+        if (abortSignal?.aborted) {
+          throw abortError('Diagnostic fix aborted');
+        }
+        const applied = await this.applyFixEdit(uri, document, fixSuggestions.fixedContent);
+        if (!applied) {
+          return {
+            success: false,
+            fixedIssues: [],
+            remainingIssues: initialIssues,
+          };
+        }
 
-        await this.waitForDiagnosticsToUpdate(uri);
+        const settled = await this.diagnosticChecker.waitForSettle(uri, {
+          timeoutMs: FIX_DIAGNOSTIC_WAIT_MS,
+          abortSignal,
+        });
+        if (settled === 'aborted') {
+          throw abortError('Diagnostic fix aborted');
+        }
 
-        const { issues: remainingIssues } = await this.diagnosticChecker.checkFile(uri);
+        const { issues: remainingIssues } = await this.diagnosticChecker.checkFile(uri, {
+          skipCache: true,
+        });
         const fixedIssues = computeFixedIssues(initialIssues, remainingIssues);
         const success = isDiagnosticFixSuccess(remainingIssues);
 
@@ -140,24 +178,26 @@ export class DiagnosticFixManager implements vscode.Disposable {
     }
   }
 
-  /**
-   * Wait for diagnostics to be updated
-   */
-  private async waitForDiagnosticsToUpdate(uri: vscode.Uri): Promise<void> {
-    return new Promise<void>(resolve => {
-      const timeout = setTimeout(() => {
-        diagnosticsListener.dispose();
-        resolve();
-      }, FIX_DIAGNOSTIC_WAIT_MS);
-
-      const diagnosticsListener = this.diagnosticChecker.onDiagnosticsUpdated(updatedUri => {
-        if (updatedUri === uri.toString()) {
-          clearTimeout(timeout);
-          diagnosticsListener.dispose();
-          setTimeout(resolve, FIX_DIAGNOSTIC_POST_UPDATE_MS);
-        }
-      });
-    });
+  private async applyFixEdit(
+    uri: vscode.Uri,
+    document: vscode.TextDocument,
+    fixedContent: string,
+  ): Promise<boolean> {
+    const edit = new vscode.WorkspaceEdit();
+    const fullRange = new vscode.Range(
+      document.positionAt(0),
+      document.positionAt(document.getText().length),
+    );
+    edit.replace(uri, fullRange, fixedContent);
+    const applied = await vscode.workspace.applyEdit(edit);
+    if (!applied) {
+      return false;
+    }
+    if (document.isDirty) {
+      await document.save();
+    }
+    this.diagnosticChecker.invalidate(uri);
+    return true;
   }
 
   /**
@@ -212,24 +252,21 @@ export class DiagnosticFixManager implements vscode.Disposable {
    * Reset attempt counter for a file
    */
   public resetAttemptCounter(fileUri: string | vscode.Uri): void {
-    const uri = typeof fileUri === 'string' ? fileUri : fileUri.toString();
-    this.attempts.reset(uri);
+    this.attempts.reset(attemptKey(fileUri));
   }
 
   /**
    * Check if a file is has reached maximum fix attempts
    */
   public hasReachedMaxAttempts(fileUri: string | vscode.Uri): boolean {
-    const uri = typeof fileUri === 'string' ? fileUri : fileUri.toString();
-    return this.attempts.hasReachedMax(uri);
+    return this.attempts.hasReachedMax(attemptKey(fileUri));
   }
 
   /**
    * Get current attempt count for a file
    */
   public getAttemptCount(fileUri: string | vscode.Uri): number {
-    const uri = typeof fileUri === 'string' ? fileUri : fileUri.toString();
-    return this.attempts.getCount(uri);
+    return this.attempts.getCount(attemptKey(fileUri));
   }
 
   /**

@@ -1,4 +1,5 @@
 import { ChatMessage } from "../index.js";
+import { isMemoryUserMessage } from "../context/memory/brain/injectFormat.js";
 import { renderChatMessage } from "../util/messageContent.js";
 import { countTokens } from "../llm/countTokens.js";
 import { ContentFingerprint } from "./types.js";
@@ -12,9 +13,11 @@ import { ContentFingerprint } from "./types.js";
  * context tokens.
  */
 
+const DEDUP_REPLACEMENT = "[Previously shown content - see above]";
+
 /**
  * Simple hash function for content fingerprinting.
- * Uses a fast DJB2-style hash — not cryptographic, just for dedup matching.
+ * Uses a fast DJB2-style hash - not cryptographic, just for dedup matching.
  */
 function hashContent(text: string): string {
   let hash = 5381;
@@ -80,9 +83,11 @@ function extractContentBlocks(
  * Strategy:
  * - Scan messages oldest → newest, fingerprinting large content blocks
  * - When a duplicate is found in a later message, replace it with a
- *   short reference: "[Previously shown content — see above]"
+ *   short reference: "[Previously shown content - see above]"
  * - Only dedup exact (normalized) matches above the size threshold
- * - Never modify the system message or the last user message
+ * - Apply replacements right-to-left so multi-block offsets stay valid
+ * - Verify normalized text on hash hit (reject collisions)
+ * - Never modify system messages, MEM-63 user memory blocks, or the last message
  *
  * @param messages - Chat message array (will be shallow-copied)
  * @param modelName - Model name for token counting
@@ -103,13 +108,22 @@ export function deduplicateMessages(
   for (let i = 0; i < result.length; i++) {
     const msg = result[i];
 
-    // Never touch system messages or the final message
     if (msg.role === "system" || i === lastIndex) {
       continue;
     }
 
     const content = renderChatMessage(msg);
+    if (msg.role === "user" && isMemoryUserMessage(content)) {
+      continue;
+    }
     const blocks = extractContentBlocks(content);
+
+    const replacements: Array<{
+      start: number;
+      end: number;
+      replacement: string;
+      saved: number;
+    }> = [];
 
     for (const block of blocks) {
       const blockTokens = countTokens(block.raw, modelName);
@@ -118,28 +132,45 @@ export function deduplicateMessages(
       }
 
       const hash = hashContent(block.normalized);
+      const prior = fingerprints.get(hash);
 
-      if (fingerprints.has(hash)) {
-        // Duplicate found — replace with reference
-        const replacement = "[Previously shown content — see above]";
-        const newContent = content.slice(0, block.start) +
-          replacement +
-          content.slice(block.end);
-
-        // Only replace if it actually saves tokens
-        const saved = blockTokens - countTokens(replacement, modelName);
+      if (prior) {
+        if (prior.normalized !== block.normalized) {
+          continue;
+        }
+        const saved = blockTokens - countTokens(DEDUP_REPLACEMENT, modelName);
         if (saved > 20) {
-          result[i] = { ...msg, content: newContent };
-          tokensSaved += saved;
+          replacements.push({
+            start: block.start,
+            end: block.end,
+            replacement: DEDUP_REPLACEMENT,
+            saved,
+          });
         }
       } else {
         fingerprints.set(hash, {
           hash,
           firstSeenIndex: i,
           tokenCount: blockTokens,
+          normalized: block.normalized,
         });
       }
     }
+
+    if (replacements.length === 0) {
+      continue;
+    }
+
+    replacements.sort((a, b) => b.start - a.start);
+    let newContent = content;
+    for (const item of replacements) {
+      newContent =
+        newContent.slice(0, item.start) +
+        item.replacement +
+        newContent.slice(item.end);
+      tokensSaved += item.saved;
+    }
+    result[i] = { ...msg, content: newContent };
   }
 
   return { messages: result, tokensSaved };

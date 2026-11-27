@@ -3,11 +3,9 @@
  */
 
 import { formatNewRustCratePolicy } from "./rustDefaults";
+import { getTurnScope } from "./turnScope";
 
 export const RUST_POLICY_MARKER = "Rust Engineering Policy";
-
-let rustPolicyEnabled = false;
-let rustUserTask = "";
 
 const TEST_EDIT_OK_RE =
   /\b(edit|change|update|rewrite|modify|delete|remove)\b[\s\S]{0,80}\b(tests?|assert(?:_eq|_ne)?|test files?)\b|\b(tests?|assert(?:_eq|_ne)?|test files?)\b[\s\S]{0,80}\b(edit|change|update|rewrite|modify|delete|remove)\b|\ballow[- ]test[- ]edits?\b/i;
@@ -36,24 +34,25 @@ export function rustPolicyShouldEnable(input?: {
 }
 
 export function setRustPolicyEnabled(enabled: boolean): void {
-  rustPolicyEnabled = enabled;
+  getTurnScope().rustPolicyEnabled = enabled;
 }
 
 export function isRustPolicyEnabled(): boolean {
-  return rustPolicyEnabled;
+  return getTurnScope().rustPolicyEnabled;
 }
 
 export function setRustUserTask(task: string): void {
-  rustUserTask = task;
+  getTurnScope().rustUserTask = task;
 }
 
 export function rustUserAllowsTestEdits(): boolean {
-  return TEST_EDIT_OK_RE.test(rustUserTask);
+  return TEST_EDIT_OK_RE.test(getTurnScope().rustUserTask);
 }
 
 export function resetRustPolicyForTests(): void {
-  rustPolicyEnabled = false;
-  rustUserTask = "";
+  const scope = getTurnScope();
+  scope.rustPolicyEnabled = false;
+  scope.rustUserTask = "";
 }
 
 export function buildRustPolicy(): string {
@@ -73,5 +72,5 @@ export function buildRustPolicy(): string {
 }
 
 export function formatRustPolicyInject(): string {
-  return rustPolicyEnabled ? buildRustPolicy() : "";
+  return getTurnScope().rustPolicyEnabled ? buildRustPolicy() : "";
 }

@@ -261,6 +261,8 @@ export interface NativeFinishTurnInput {
   userMessage: string;
   assistantMessage: string;
   turnTools: NativeTurnTool[];
+  /** True when this turn was started by Execute plan. */
+  allowCommandRecipes?: boolean;
 }
 
 /** `knox/runChatTurn` payload: what the GUI used to spread over several round trips. */
@@ -284,6 +286,12 @@ export interface SharedChatTurnInput
   completionOptions?: { reasoningEffort?: string; webSearch?: boolean };
   /** Id of the user message that started the turn (checkpoint / soul grouping). */
   turnId?: string;
+  /**
+   * Unique id for this `knox/runChatTurn` invocation. `knox/chatTurnEvent`
+   * notifications carry the same id so a cancelled turn cannot leak into the
+   * next one (`sendQueuedMessageNow`).
+   */
+  runId?: string;
   /** Settled calls already made this turn: seeds doom-loop detection on resume. */
   turnToolCalls?: NativeDoomLoopCall[];
   /** Rounds already used this turn (before an ask_user answer); counts against `maxSteps`. */
@@ -298,4 +306,13 @@ export interface SharedChatTurnOutput {
   stoppedReason: string;
   steps: number;
   summary: string;
+}
+
+/** `knox/updateTurnPermissions`: live snapshot for a running shared turn. */
+export interface UpdateTurnPermissionsInput {
+  sessionId: string;
+  permissionMode?: string;
+  toolSettings?: Record<string, string>;
+  sessionAllowlist?: string[];
+  planMode?: boolean;
 }

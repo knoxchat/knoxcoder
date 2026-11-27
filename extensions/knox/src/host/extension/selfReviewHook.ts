@@ -2,9 +2,15 @@ import * as vscode from "vscode";
 
 const HOOK_NAME = "recipe-self-review";
 
+let unregister: (() => void) | undefined;
+
+function recipesEnabled(): boolean {
+  return vscode.workspace.getConfiguration("knoxchat").get<boolean>("recipes.enabled", false);
+}
+
 function enabled(): boolean {
   const cfg = vscode.workspace.getConfiguration("knoxchat");
-  return cfg.get<boolean>("selfImprove.enabled", false) && cfg.get<boolean>("recipes.enabled", false);
+  return cfg.get<boolean>("selfImprove.enabled", false) && recipesEnabled();
 }
 
 /**
@@ -12,7 +18,13 @@ function enabled(): boolean {
  * apply the safe memory updates. Off unless both `knoxchat.selfImprove.enabled` and
  * `knoxchat.recipes.enabled` are on. Safe to call more than once.
  */
+export function disposeSelfReviewHook(): void {
+  unregister?.();
+  unregister = undefined;
+}
+
 export async function registerSelfReviewHook(): Promise<() => void> {
+  disposeSelfReviewHook();
   const [{ registerSleepCycleHook }, { runSelfReview, writeFamilyDraft }, { RecipeStore }, { get: getBrainDb }, { BrainManager }] =
     await Promise.all([
       import("core/context/memory/brain/SleepConsolidation"),
@@ -22,6 +34,9 @@ export async function registerSelfReviewHook(): Promise<() => void> {
       import("core/context/memory/brain/BrainManager"),
     ]);
   const offBudget = registerSleepCycleHook("recipe-budget", async () => {
+    if (!recipesEnabled()) {
+      return;
+    }
     const db = await getBrainDb();
     const { runRecipeMaintenance } = await import(
       "core/context/memory/recipes/budget"
@@ -56,8 +71,9 @@ export async function registerSelfReviewHook(): Promise<() => void> {
       }
     }
   });
-  return () => {
+  unregister = () => {
     offBudget();
     offReview();
   };
+  return unregister;
 }

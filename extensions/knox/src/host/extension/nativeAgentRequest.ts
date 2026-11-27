@@ -59,6 +59,7 @@ import { filterPlanModeTools } from "core/agent/planMode";
 import { selectAgentTools } from "core/tools/catalog";
 import { shouldPromoteLsp, splitDeferredTools } from "core/tools/deferred";
 import { listShellJobs } from "core/tools/shellJobs";
+import { isInTurnScope, runWithTurnScopeAsync } from "core/context/turnScope";
 
 type Experimental = {
   agentProfile?: unknown;
@@ -113,15 +114,16 @@ export function mergeInjectIntoMessages(
 
 function injectSystemInstruction(messages: ChatMessage[], text: string): ChatMessage[] {
   const trimmed = text.trim();
-  const first = messages[0];
-  if (first?.role === "system") {
-    const existing = messageText(first);
-    if (existing.includes(trimmed.slice(0, 48))) {
+  if (!trimmed) {
+    return messages;
+  }
+  const marker = trimmed.slice(0, 48);
+  for (const msg of messages) {
+    if (msg.role === "system" && messageText(msg).includes(marker)) {
       return messages;
     }
-    return [{ ...first, content: `${existing}\n\n${trimmed}` }, ...messages.slice(1)];
   }
-  return [{ role: "system", content: trimmed }, ...messages];
+  return [...messages, { role: "system", content: trimmed }];
 }
 
 function toDoomCall(call: NativeDoomLoopCall): DoomLoopCall {
@@ -211,6 +213,9 @@ export async function buildNativeAgentRequest(
   input: NativeAgentRequestInput,
   deps: NativeAgentRequestDeps,
 ): Promise<NativeAgentRequestOutput> {
+  if (!isInTurnScope()) {
+    return runWithTurnScopeAsync(() => buildNativeAgentRequest(input, deps));
+  }
   const history = input.history ?? [];
   const lastUser = [...history].reverse().find((item) => item.message.role === "user");
   await refreshSystemInjects(

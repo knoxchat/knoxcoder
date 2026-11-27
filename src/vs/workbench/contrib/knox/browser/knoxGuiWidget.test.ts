@@ -209,6 +209,7 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		assert.ok(execute);
 		execute.click();
 		assert.strictEqual(store.state.planMode, false);
+		assert.strictEqual(store.state.executePlanTurn, true);
 	});
 
 	test('Execute with remaining 0 toasts and does not submit (K-066)', async () => {
@@ -230,6 +231,7 @@ suite('Knox native GUI widget chrome (GP-083)', () => {
 		});
 		widget.controller.executePlan();
 		assert.strictEqual(store.state.planMode, false);
+		assert.strictEqual(store.state.executePlanTurn, false);
 		assert.ok(posted.some(entry => entry.type === 'showToast' && JSON.stringify(entry.data).includes('remaining is 0')));
 		assert.ok(!store.state.history.some(item => item.role === 'user' && item.content.includes('Execute the approved plan')));
 	});

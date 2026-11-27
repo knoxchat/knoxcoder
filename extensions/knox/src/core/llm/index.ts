@@ -27,7 +27,10 @@ import {
 } from "../index.js";
 import mergeJson from "../util/merge.js";
 import { renderChatMessage } from "../util/messageContent.js";
-import { withExponentialBackoff } from "../util/withExponentialBackoff.js";
+import {
+  FETCH_MAX_TRIES,
+  withExponentialBackoff,
+} from "../util/withExponentialBackoff.js";
 
 import {
   autodetectPromptTemplates,
@@ -383,9 +386,11 @@ export abstract class BaseLLM implements ILLM {
         throw new Error(e.message);
       }
     };
+    // FETCH_MAX_TRIES inner tries on 429. streamRetry (default 4) is the
+    // outer loop so a dropped stream is not retried 4×5 = 20 times.
     return withExponentialBackoff<Response>(
       () => customFetch(url, init) as any,
-      5,
+      FETCH_MAX_TRIES,
       0.5,
     );
   }
@@ -627,7 +632,11 @@ export abstract class BaseLLM implements ILLM {
     completionOptions = await this._prepareCompletionOptions(completionOptions);
     completionOptions = this._modifyCompletionOptions(completionOptions);
 
-    const messages = this._compileChatMessages(completionOptions, _messages);
+    const messages = this._compileChatMessages(
+      completionOptions,
+      _messages,
+      completionOptions.tools,
+    );
 
     const prompt = this.templateMessages
       ? this.templateMessages(messages)

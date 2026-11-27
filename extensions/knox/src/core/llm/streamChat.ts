@@ -5,6 +5,7 @@ import { ConfigHandler } from "../config/ConfigHandler";
 import { refreshSkillScope } from "../skills/scope";
 import {
   compactMessagesAsync,
+  COMPACT_TRIGGER_RATIO,
   type CompactionAppliedEvent,
 } from "../compaction/index.js";
 import { pinCompactionSoul } from "../context/soul/recordSoulEvent.js";
@@ -50,7 +51,13 @@ import { getSkillManager } from "../tools/implementations/skillSingleton";
 import { SKILL_TOOL_NAME } from "../tools/definitions/skill";
 import { getImageParts } from "../util/messageContent";
 import {
+  getTurnScope,
+  isInTurnScope,
+  runWithTurnScopeAsyncGen,
+} from "../context/turnScope.js";
+import {
   clearLastCompactionResult,
+  countFunctionTokens,
   getLastCompactionResult,
 } from "./countTokens.js";
 
@@ -119,6 +126,11 @@ export async function* llmStreamChat(
   ide: IDE,
   messenger: IMessenger<ToCoreProtocol, FromCoreProtocol>,
 ): AsyncGenerator<ChatMessage, PromptLog> {
+  if (!isInTurnScope()) {
+    return yield* runWithTurnScopeAsyncGen(() =>
+      llmStreamChat(configHandler, abortedMessageIds, msg, ide, messenger),
+    );
+  }
   const { config } = await configHandler.loadConfig();
   if (!config) {
     throw new Error(t("configNotLoaded"));
@@ -299,11 +311,13 @@ export async function* llmStreamChat(
       };
     }
 
-    // Optional LLM summarization before the sync compile/compaction path.
+    // Optional LLM summarization. Skip when the agent loop already compacted
+    // this turn so heuristic compileChatMessages cannot undo it.
     let chatMessages = messages;
     let notifiedLlmCompaction = false;
     const useLlmSummarization =
-      config.experimental?.useLlmSummarization === true;
+      config.experimental?.useLlmSummarization === true &&
+      !getTurnScope().compactionRan;
     if (useLlmSummarization) {
       const summarizeLlm =
         config.selectedModelByRole.summarize ?? model;
@@ -313,11 +327,17 @@ export async function* llmStreamChat(
           model.model,
           model.contextLength,
           completionOptions?.maxTokens ?? model.completionOptions?.maxTokens ?? 2048,
-          0,
+          countFunctionTokens(completionOptions?.tools, model.model),
           350,
-          { useLlmSummarization: true },
+          {
+            useLlmSummarization: true,
+            maxHistoryRatio: COMPACT_TRIGGER_RATIO,
+          },
           (prompt, signal) => summarizeLlm.complete(prompt, signal),
         );
+        const scope = getTurnScope();
+        scope.lastCompactionResult = compaction;
+        scope.compactionRan = true;
         if (compaction.tokensSaved > 0) {
           chatMessages = compaction.messages;
           notifyCompactionApplied(messenger, compaction);
@@ -366,7 +386,9 @@ export async function* llmStreamChat(
       // Skill matching is best-effort
     }
 
-    clearLastCompactionResult();
+    if (!getTurnScope().compactionRan) {
+      clearLastCompactionResult();
+    }
     const gen = model.streamChat(
       chatMessages,
       new AbortController().signal,

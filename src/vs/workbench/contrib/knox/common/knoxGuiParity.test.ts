@@ -51,6 +51,7 @@ suite('Knox native GUI parity', () => {
 		assert.strictEqual(KNOX_GUI_DEFAULT_SESSION_MODE, 'agent');
 		assert.strictEqual(createInitialKnoxGuiState().mode, 'agent');
 		assert.strictEqual(createInitialKnoxGuiState().planMode, false);
+		assert.strictEqual(createInitialKnoxGuiState().executePlanTurn, false);
 		assert.strictEqual(createInitialKnoxGuiState().jevEnabled, false);
 		assert.strictEqual(createInitialKnoxGuiState().jevModel, 'jev');
 		assert.deepStrictEqual([...KNOX_GUI_JEV_MODELS], ['jev', 'google/gemini-decision-1']);

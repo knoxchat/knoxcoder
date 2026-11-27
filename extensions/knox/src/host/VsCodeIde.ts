@@ -1071,6 +1071,7 @@ class VsCodeIde implements IDE {
     toolArguments: unknown;
     selectedModelTitle: string;
     filePath?: string;
+    abortSignal?: AbortSignal;
   }): Promise<ContextItem[]> {
     const { runPostEditVerification } = await import(
       "./agent/postEditVerification"

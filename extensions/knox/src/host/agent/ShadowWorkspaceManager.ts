@@ -307,7 +307,7 @@ export class ShadowWorkspaceManager implements vscode.Disposable {
     const file = path.basename(filePath);
     const choice = await vscode.window.showInformationMessage(
       t("agent.shadow.previewPrompt", { file }),
-      { modal: true },
+      { modal: false },
       t("agent.shadow.accept"),
       t("agent.shadow.reject"),
     );
@@ -454,19 +454,31 @@ export class ShadowWorkspaceManager implements vscode.Disposable {
 
   public async closeDiffView(filePath: string): Promise<void> {
     const key = normalizeFsPath(filePath);
+    const shadowPath = this.store.get(key)?.shadowPath;
     try {
-      const editor = this.diffEditors.get(key);
-      if (editor) {
-        await vscode.window.showTextDocument(editor.document, {
-          preview: true,
-          preserveFocus: false,
-        });
-        await vscode.commands.executeCommand(
-          "workbench.action.closeActiveEditor",
-        );
-        this.diffEditors.delete(key);
-        this._onDiffClosed.fire({ originalPath: key });
+      for (const group of vscode.window.tabGroups.all) {
+        const closing: vscode.Tab[] = [];
+        for (const tab of group.tabs) {
+          const input = tab.input;
+          const DiffInput = vscode.TabInputTextDiff;
+          if (!DiffInput || !(input instanceof DiffInput)) {
+            continue;
+          }
+          const original = input.original.fsPath;
+          const modified = input.modified.fsPath;
+          if (
+            normalizeFsPath(original) === key ||
+            (shadowPath && normalizeFsPath(modified) === normalizeFsPath(shadowPath))
+          ) {
+            closing.push(tab);
+          }
+        }
+        if (closing.length) {
+          await vscode.window.tabGroups.close(closing);
+        }
       }
+      this.diffEditors.delete(key);
+      this._onDiffClosed.fire({ originalPath: key });
     } catch (error) {
       console.error(`Error closing diff view for ${filePath}:`, error);
     }

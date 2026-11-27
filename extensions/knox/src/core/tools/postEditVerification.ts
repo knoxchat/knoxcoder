@@ -219,11 +219,11 @@ export function extractMutatingWritePaths(
   if (!shouldVerifyTool(toolName)) {
     return [];
   }
+  const parsed = parseToolArgs(args);
+  if (!parsed) {
+    return [];
+  }
   if (toolName === "builtin_apply_patch") {
-    const parsed = parseToolArgs(args);
-    if (!parsed) {
-      return [];
-    }
     const patch =
       typeof parsed.patch === "string"
         ? parsed.patch
@@ -231,6 +231,20 @@ export function extractMutatingWritePaths(
           ? parsed.diff
           : "";
     return extractPatchFilePaths(patch);
+  }
+  if (toolName === "builtin_delete_file" || toolName === "delete_file") {
+    const candidates = [
+      parsed.target_file,
+      parsed.filepath,
+      parsed.file_path,
+      parsed.path,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === "string" && candidate.trim()) {
+        return [candidate.trim()];
+      }
+    }
+    return [];
   }
   const one = extractVerifiedFilePath(toolName, args);
   return one ? [one] : [];

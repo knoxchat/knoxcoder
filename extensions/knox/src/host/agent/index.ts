@@ -2,10 +2,9 @@ import * as vscode from 'vscode';
 
 import { AgentModeManager } from './AgentModeManager';
 import { AgentModeStatus, AGENT_MODE_CONTEXT_KEY, isAgentModeStatusOn } from './agentModeStatus';
-import { AgentService, AgentOperationStatus } from './AgentService';
-import { ChatFlowCoordinator, ChatOperation, ChatOperationType, ChatOperationStatus } from './ChatFlowCoordinator';
 import { CodeIntelligenceService, CodeSuggestion, SuggestionType } from './CodeIntelligenceService';
-import { CommandHistoryService, OperationRecord } from './CommandHistoryService';
+import { ChatOperationType, CommandHistoryService, OperationRecord } from './CommandHistoryService';
+import { VerificationService } from './VerificationService';
 import { DebugIntegrationService, DebugAnalysisResult } from './DebugIntegrationService';
 import {
   ADD_INTELLIGENT_BREAKPOINT_COMMAND,
@@ -50,6 +49,7 @@ let screenshotService: ScreenshotService | undefined;
 let debugIntegrationService: DebugIntegrationService | undefined;
 let terminalMonitor: TerminalMonitor | undefined;
 let errorPatternDetector: ErrorPatternDetector | undefined;
+let verificationService: VerificationService | undefined;
 
 /**
  * Activate the Agent Mode feature
@@ -85,6 +85,7 @@ export function activateAgentMode(context: vscode.ExtensionContext): vscode.Disp
   
   // Initialize ErrorPatternDetector for proactive fix suggestions
   errorPatternDetector = ErrorPatternDetector.getInstance();
+  verificationService = VerificationService.getInstance();
   
   // Legacy alias — older call sites used activate* instead of toggle*
   const disposable = vscode.commands.registerCommand('knoxchat.activateAgentMode', () => {
@@ -319,6 +320,7 @@ export function activateAgentMode(context: vscode.ExtensionContext): vscode.Disp
     debugIntegrationService,
     terminalMonitor,
     errorPatternDetector,
+    verificationService,
   );
   
   // Register custom tool call handler
@@ -378,6 +380,11 @@ export function activateAgentMode(context: vscode.ExtensionContext): vscode.Disp
       if (errorPatternDetector) {
         errorPatternDetector.dispose();
         errorPatternDetector = undefined;
+      }
+
+      if (verificationService) {
+        verificationService.dispose();
+        verificationService = undefined;
       }
       
       disposable.dispose();
@@ -496,44 +503,21 @@ export {
 } from './refactoring';
 
 export {
-    // Agent Mode
     AgentModeManager,
     AgentModeStatus,
-    
-    // Agent Service
-    AgentService,
-    AgentOperationStatus,
-    
-    // Chat Flow
-    ChatFlowCoordinator,
-    ChatOperation,
     ChatOperationType,
-    ChatOperationStatus,
-    
-    // Code Intelligence
     CodeIntelligenceService,
     CodeSuggestion,
     SuggestionType,
-    
-    // Refactoring
     RefactoringService,
-    
-    // Debug Integration
     DebugIntegrationService,
     DebugAnalysisResult,
-
-    // Screenshot
     ScreenshotService,
-    
-    // Diagnostics
     DiagnosticChecker,
     DiagnosticSeverity,
     DiagnosticFixManager,
-    
-    // Command History
+    VerificationService,
     CommandHistoryService,
     OperationRecord,
-    
-    // Shadow Workspace
     ShadowWorkspaceManager,
 }; 

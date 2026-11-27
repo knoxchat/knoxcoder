@@ -198,10 +198,10 @@ function pruneScored(
       messages,
       new Set([item.index]),
     );
-    for (const idx of Array.from(batch)) {
-      if (scored[idx]?.isProtected) {
-        batch.delete(idx);
-      }
+    // Dropping only the unprotected half of a tool pair splits
+    // assistant `toolCalls` from `tool` results. Skip the whole batch.
+    if ([...batch].some((idx) => scored[idx]?.isProtected)) {
+      continue;
     }
     if (batch.size === 0) continue;
 

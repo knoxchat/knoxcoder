@@ -697,8 +697,11 @@ export type ToCoreFromIdeOrWebviewProtocol = {
     },
     { contextItems: ContextItem[] },
   ];
-  /** Abort any in-flight tools/call executions (terminal kill, etc.). */
-  "tools/cancel": [undefined, void];
+  /** Abort in-flight tools/call executions. Session-scoped when `sessionId` is set. */
+  "tools/cancel": [
+    { sessionId?: string; toolCallId?: string } | undefined,
+    void,
+  ];
   /**
    * Legacy tool-gate hook. Always allows. Jev does not decide tool calls.
    */

@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+
 import type { ContextItem, ILLM, Tool } from "core";
-import { runChatTurn, type ChatTurnEvent } from "core/agent/chatTurn";
+import { runChatTurn, type ChatTurnEvent, type ChatTurnPermission } from "core/agent/chatTurn";
+import { defaultSleep } from "core/agent/streamRetry";
 import type { DoomLoopCall } from "core/agent/doomLoop";
 import type { HookRunner } from "core/hooks/hooks";
 import {
@@ -13,9 +16,12 @@ import type {
   NativeDoomLoopCall,
   SharedChatTurnInput,
   SharedChatTurnOutput,
+  UpdateTurnPermissionsInput,
 } from "core/protocol/nativeAgent";
 import { ToolCallError, ToolCallErrorCode } from "core/tools/errors";
 import type { AgentToolPolicy } from "core/tools/toolPolicy";
+import { isInTurnScope, runWithTurnScopeAsync } from "core/context/turnScope";
+import { hydrateAssistantTextToolCalls } from "core/llm/parseTextToolCalls";
 
 export interface SharedChatTurnDeps {
   /** `knoxchat.deferTools` (K-021). */
@@ -43,9 +49,9 @@ export interface SharedChatTurnDeps {
     sessionId: string;
     turnId?: string;
   }) => Promise<{ contextItems: ContextItem[] }>;
-  /** Core `tools/cancel` (kills terminals and background jobs). */
-  cancelTools: () => void | Promise<void>;
-  emit: (sessionId: string, event: ChatTurnEvent) => void;
+  /** Core `tools/cancel` (kills in-flight tools for this session). */
+  cancelTools: (sessionId?: string) => void | Promise<void>;
+  emit: (sessionId: string, event: ChatTurnEvent, runId: string) => void;
   getPolicy: () => Promise<{
     policy?: AgentToolPolicy | null;
     policyFromRules?: AgentToolPolicy | null;
@@ -82,8 +88,48 @@ function isCancelledMessage(message: string): boolean {
 }
 
 const active = new Map<string, AbortController>();
+/** Live permission snapshot for a running turn, mutated by knox/updateTurnPermissions. */
+const activePermissions = new Map<string, ChatTurnPermission>();
 /** Sessions that already ran a turn in this process (for the SessionStart hook). */
+const STARTED_SESSION_CAP = 64;
 const startedSessions = new Set<string>();
+
+function markSessionStarted(sessionId: string): boolean {
+  const isNew = !startedSessions.has(sessionId);
+  if (!isNew) {
+    startedSessions.delete(sessionId);
+    startedSessions.add(sessionId);
+    return false;
+  }
+  if (startedSessions.size >= STARTED_SESSION_CAP) {
+    const oldest = startedSessions.values().next().value;
+    if (oldest !== undefined) {
+      startedSessions.delete(oldest);
+    }
+  }
+  startedSessions.add(sessionId);
+  return true;
+}
+
+function whenAborted(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    signal.addEventListener("abort", () => resolve(), { once: true });
+  });
+}
+
+async function sleepAbortable(
+  ms: number,
+  signal: AbortSignal,
+  sleep: (ms: number) => Promise<void>,
+): Promise<void> {
+  if (signal.aborted || ms <= 0) {
+    return;
+  }
+  await Promise.race([sleep(ms), whenAborted(signal)]);
+}
 
 function toDoomCall(call: NativeDoomLoopCall): DoomLoopCall {
   return {
@@ -91,6 +137,33 @@ function toDoomCall(call: NativeDoomLoopCall): DoomLoopCall {
     args: call.args,
     output: call.output ?? "",
     ok: call.ok ?? true,
+  };
+}
+
+/**
+ * Strip leaked DSML/XML tool markup on the host so the GUI does not need a
+ * `knox/hydrateAssistant` round-trip on every assistant event that contains `<`.
+ */
+export function hydrateChatTurnEvent(event: ChatTurnEvent): ChatTurnEvent {
+  if (event.type !== "assistant") {
+    return event;
+  }
+  const raw = event.assistant.content;
+  const text = typeof raw === "string" ? raw : "";
+  if (!text.includes("<")) {
+    return event;
+  }
+  const hydrated = hydrateAssistantTextToolCalls(
+    text,
+    event.assistant.toolCalls ?? [],
+  );
+  return {
+    ...event,
+    assistant: {
+      ...event.assistant,
+      content: hydrated.content,
+      ...(hydrated.toolCalls.length ? { toolCalls: hydrated.toolCalls } : {}),
+    },
   };
 }
 
@@ -153,7 +226,11 @@ export async function runSharedChatTurn(
   input: SharedChatTurnInput,
   deps: SharedChatTurnDeps,
 ): Promise<SharedChatTurnOutput> {
+  if (!isInTurnScope()) {
+    return runWithTurnScopeAsync(() => runSharedChatTurn(input, deps));
+  }
   const { sessionId } = input;
+  const runId = input.runId?.trim() || randomUUID();
   // One turn per session: a new one replaces a stale one.
   active.get(sessionId)?.abort();
   const controller = new AbortController();
@@ -184,12 +261,24 @@ export async function runSharedChatTurn(
       typeof request.maxSteps === "number"
         ? Math.max(1, request.maxSteps - Math.max(0, input.priorSteps ?? 0))
         : request.maxSteps;
-    const sleep =
-      deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    const rawSleep =
+      deps.sleep ?? ((ms: number) => defaultSleep(ms, controller.signal));
+    const sleep = (ms: number) =>
+      sleepAbortable(ms, controller.signal, rawSleep);
 
     const hooks = await deps.getHooks?.().catch(() => null);
-    const sessionStart = !startedSessions.has(sessionId);
-    startedSessions.add(sessionId);
+    const sessionStart = markSessionStarted(sessionId);
+
+    const permission: ChatTurnPermission = {
+      mode,
+      toolSettings: (input.toolSettings ?? {}) as Record<string, ToolSetting>,
+      sessionAllowlist: [...(input.sessionAllowlist ?? [])],
+      policy: policy.policy,
+      policyFromRules: policy.policyFromRules,
+      workspaceDirs: policy.workspaceDirs,
+      planMode: input.planMode === true,
+    };
+    activePermissions.set(sessionId, permission);
 
     const result = await runChatTurn({
       sessionId,
@@ -203,23 +292,16 @@ export async function runSharedChatTurn(
       tools: request.tools as Tool[],
       deferredTools: request.deferredTools as Tool[] | undefined,
       maxSteps,
-      retry: deps.sleep ? { sleep: deps.sleep } : undefined,
+      retry: { sleep },
       fallbackLlm: fallback
         ? withCompletionOptions(fallback, input.completionOptions)
         : undefined,
       doomLoopThreshold: policy.doomLoopThreshold,
       holdCompletionWhileOracleRed: true,
       initialDoomCalls: (input.turnToolCalls ?? []).map(toDoomCall),
-      permission: {
-        mode,
-        toolSettings: (input.toolSettings ?? {}) as Record<string, ToolSetting>,
-        sessionAllowlist: [...(input.sessionAllowlist ?? [])],
-        policy: policy.policy,
-        policyFromRules: policy.policyFromRules,
-        workspaceDirs: policy.workspaceDirs,
-        planMode: input.planMode === true,
-      },
-      emit: (event) => deps.emit(sessionId, event),
+      permission,
+      emit: (event) =>
+        deps.emit(sessionId, hydrateChatTurnEvent(event), runId),
       beforeTools: async (_assistant, toolCalls) => {
         if (toolCalls.length === 0) {
           await deps.ensureCheckpoint?.(sessionId, turnId);
@@ -276,6 +358,7 @@ export async function runSharedChatTurn(
   } finally {
     if (active.get(sessionId) === controller) {
       active.delete(sessionId);
+      activePermissions.delete(sessionId);
     }
   }
 }
@@ -287,6 +370,30 @@ export async function cancelSharedChatTurn(
 ): Promise<boolean> {
   const controller = active.get(sessionId);
   controller?.abort();
-  await deps.cancelTools();
+  await deps.cancelTools(sessionId);
   return Boolean(controller);
+}
+
+/** Apply live permission/setting toggles to a running turn. */
+export function updateSharedChatTurnPermissions(
+  input: UpdateTurnPermissionsInput,
+): boolean {
+  const permission = activePermissions.get(input.sessionId);
+  if (!permission) {
+    return false;
+  }
+  if (input.permissionMode !== undefined) {
+    permission.mode = normalizePermissionMode(input.permissionMode);
+  }
+  if (input.toolSettings) {
+    permission.toolSettings = input.toolSettings as Record<string, ToolSetting>;
+  }
+  if (input.sessionAllowlist) {
+    permission.sessionAllowlist.length = 0;
+    permission.sessionAllowlist.push(...input.sessionAllowlist);
+  }
+  if (typeof input.planMode === "boolean") {
+    permission.planMode = input.planMode;
+  }
+  return true;
 }

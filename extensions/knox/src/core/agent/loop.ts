@@ -26,6 +26,7 @@ import {
 import { totalMessageTokens } from "../compaction/tokenBudget";
 import { DEFAULT_DOOM_LOOP_THRESHOLD } from "../config/agentProfile";
 import { detectDoomLoopWithJev } from "../jev/doomSemantic";
+import { countFunctionTokens } from "../llm/countTokens";
 import { hydrateAssistantTextToolCalls } from "../llm/parseTextToolCalls";
 import {
   diagnosticSignature,
@@ -60,6 +61,10 @@ import {
 } from "./contextBudget";
 import { fitWindowForCall } from "../context/memory/brain/TaskRouter.js";
 import { resolveMemoryWindow } from "../context/memory/brain/window.js";
+import {
+  getTurnScope,
+  runWithTurnScopeAsync,
+} from "../context/turnScope.js";
 import type { PermissionMode } from "./permissions";
 import {
   computeRetryDelayMs,
@@ -253,9 +258,13 @@ export { LLM_COMPACT_TOOL_THRESHOLD };
 
 export function createAgentLoopCompactor(
   llm: Pick<ToolExtras, "llm">["llm"],
+  tools?: Tool[],
+  sessionId?: string,
 ): AgentLoopCompactor {
   let ratio = 1;
   resolveMemoryWindow({ llm, remember: true });
+  const functionTokensFor = (model: string) =>
+    countFunctionTokens(tools, model);
   async function compact(messages: ChatMessage[]): Promise<ChatMessage[]> {
     const window = resolveContextWindow(llm);
     // A ratio > 1 means the provider counts more tokens than we do: shrink the window.
@@ -266,25 +275,32 @@ export function createAgentLoopCompactor(
       window.model,
       effective,
       Math.min(window.maxTokens, Math.floor(effective / 4)),
-      0,
+      functionTokensFor(window.model),
       350,
       {
         maxHistoryRatio: COMPACT_TRIGGER_RATIO,
         useLlmSummarization: canComplete,
         llmSummarizationMinDroppableTools: LLM_COMPACT_TOOL_THRESHOLD,
+        sessionId,
       },
       canComplete
         ? (prompt, signal) => llm.complete(prompt, signal)
         : undefined,
     );
+    const scope = getTurnScope();
+    scope.lastCompactionResult = result;
+    scope.compactionRan = true;
     return result.messages;
   }
   function observeUsage(reported: number, messages: ChatMessage[]): void {
     const window = resolveContextWindow(llm);
-    ratio = calibrationRatio(
-      reported,
-      totalMessageTokens(messages, window.model),
-    );
+    // Provider promptTokens includes tool schemas. System injects already sit
+    // in `messages`, so only add functionTokens or the ratio clamps to 3.0
+    // on the first tool-using turn and shrinks the window to 1/3.
+    const estimated =
+      totalMessageTokens(messages, window.model) +
+      functionTokensFor(window.model);
+    ratio = calibrationRatio(reported, estimated);
   }
   return Object.assign(compact, { observeUsage });
 }
@@ -335,15 +351,17 @@ function injectSystemInstruction(messages: ChatMessage[], text: string): void {
     return;
   }
   const marker = trimmed.slice(0, 48);
-  const first = messages[0];
-  if (first?.role === "system" && typeof first.content === "string") {
-    if (first.content.includes(marker)) {
+  for (const msg of messages) {
+    if (
+      msg.role === "system" &&
+      typeof msg.content === "string" &&
+      msg.content.includes(marker)
+    ) {
       return;
     }
-    first.content = `${first.content}\n\n${trimmed}`;
-    return;
   }
-  messages.unshift({ role: "system", content: trimmed });
+  // Tail inject: mutating messages[0] would bust the KV-cache prefix.
+  messages.push({ role: "system", content: trimmed });
 }
 
 function doomBlockedResult(
@@ -693,11 +711,16 @@ function isOracleTranscript(
   return /Build diagnostics/i.test(text) || parsed.diagnostics.length > 0;
 }
 
-/** Last compiler/test oracle transcript (RL-20). Skips hold injections. */
-export function lastOracleText(messages: ChatMessage[]): string | undefined {
+export interface LastOracle {
+  text: string;
+  parsed: ReturnType<typeof parseBuildOutput>;
+  headerErrors: number | undefined;
+}
+
+/** Last compiler/test oracle transcript (RL-20). Tool results only. */
+export function lastOracle(messages: ChatMessage[]): LastOracle | undefined {
   for (let i = messages.length - 1; i >= 0; i--) {
-    const role = messages[i]?.role;
-    if (role !== "tool" && role !== "assistant" && role !== "system") {
+    if (messages[i]?.role !== "tool") {
       continue;
     }
     const text = renderChatMessage(messages[i]);
@@ -709,28 +732,31 @@ export function lastOracleText(messages: ChatMessage[]): string | undefined {
     if (!isOracleTranscript(text, parsed) && headerErrors === undefined) {
       continue;
     }
-    return text;
+    return { text, parsed, headerErrors };
   }
   return undefined;
 }
 
+/** Last compiler/test oracle transcript (RL-20). Skips hold injections. */
+export function lastOracleText(messages: ChatMessage[]): string | undefined {
+  return lastOracle(messages)?.text;
+}
+
 /** Last compiler/test oracle in the transcript (RL-20). */
 export function lastOracleErrorCount(messages: ChatMessage[]): number {
-  const text = lastOracleText(messages);
-  if (!text) {
+  const oracle = lastOracle(messages);
+  if (!oracle) {
     return 0;
   }
-  const parsed = parseBuildOutput(text);
-  const headerErrors = buildDiagnosticsHeaderErrors(text);
-  return Math.max(parsed.errors.length, headerErrors ?? 0);
+  return Math.max(oracle.parsed.errors.length, oracle.headerErrors ?? 0);
 }
 
 /** gcc/test fingerprint of the last oracle, or `ok` when none/clean. */
 export function lastOracleDiagnosticSignature(
   messages: ChatMessage[],
 ): string {
-  const text = lastOracleText(messages);
-  return text ? diagnosticSignature(text) : "ok";
+  const oracle = lastOracle(messages);
+  return oracle ? diagnosticSignature(oracle.text) : "ok";
 }
 
 /**
@@ -748,6 +774,19 @@ function systemOccupancyTokens(messages: ChatMessage[], llm: unknown): number {
 export async function runAgentLoop(
   options: AgentLoopOptions,
 ): Promise<AgentLoopResult> {
+  // Always fork: a subagent must not reuse the parent store (compaction /
+  // JEV / injects). `enteringLoop` is set on the child store then cleared
+  // so a nested `runAgentLoop` forks again instead of recursing forever.
+  if (!getTurnScope().enteringLoop) {
+    return runWithTurnScopeAsync(() => {
+      const scope = getTurnScope();
+      scope.enteringLoop = true;
+      scope.compactionRan = false;
+      scope.lastCompactionResult = null;
+      return runAgentLoop(options);
+    });
+  }
+  getTurnScope().enteringLoop = false;
   const fit = fitWindowForCall({
     llm: options.extras.llm,
     fallbackLlm: options.fallbackLlm,
@@ -779,7 +818,12 @@ export async function runAgentLoop(
   const compactFn =
     options.compact === false
       ? undefined
-      : options.compact ?? createAgentLoopCompactor(options.extras.llm);
+      : options.compact ??
+        createAgentLoopCompactor(
+          options.extras.llm,
+          options.tools,
+          options.sessionId,
+        );
   const messages = options.messages;
   const doomCalls: DoomLoopCall[] = [...(options.initialDoomCalls ?? [])];
   let lastText = "";
@@ -906,14 +950,19 @@ export async function runAgentLoop(
       }
 
       if (toolCalls.length === 0) {
-        const oracleErrors = lastOracleErrorCount(messages);
+        const oracle = lastOracle(messages);
+        const oracleErrors = oracle
+          ? Math.max(oracle.parsed.errors.length, oracle.headerErrors ?? 0)
+          : 0;
         if (
           options.holdCompletionWhileOracleRed &&
           oracleErrors > 0 &&
           oracleHoldRounds < MAX_ORACLE_HOLD_ROUNDS
         ) {
           oracleHoldRounds += 1;
-          const holdSig = lastOracleDiagnosticSignature(messages);
+          const holdSig = oracle
+            ? diagnosticSignature(oracle.text)
+            : "ok";
           if (holdSig !== "ok" && holdSig === lastOracleHoldSig) {
             oracleHoldSameStreak += 1;
           } else {
@@ -1208,16 +1257,15 @@ export async function runAgentLoop(
           return finishAborted("Aborted mid-tool.");
         }
 
+        index = end;
+      }
+
+      if (!doomHit) {
         doomHit = await detectDoomLoopWithJev(doomCalls, {
           threshold: doomThreshold,
           userMessage: lastUserMessageText(messages),
           abortSignal: options.extras.abortSignal,
         });
-        if (doomHit) {
-          blockRemaining(end, doomHit);
-          break;
-        }
-        index = end;
       }
 
       await options.onStep?.({

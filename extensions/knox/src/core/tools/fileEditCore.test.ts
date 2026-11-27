@@ -22,6 +22,7 @@ describe("fileEditCore", () => {
     );
     expect(result.next).toBe("const a = 9;\nconst b = 8;\n");
     expect(result.usedFuzzyMatch).toBe(false);
+    expect(result.replaced).toBe(2);
   });
 
   it("rejects overlapping edits instead of applying them sequentially", () => {

@@ -14,16 +14,19 @@ import {
   healToolCallMessages,
   shiftChatHistoryMessage,
 } from "./healToolCallMessages.js";
+import {
+  isStablePromptPrefixInject,
+  isVolatileSystemInject,
+} from "../context/turnBudget.js";
+import { getTurnScope } from "../context/turnScope.js";
 
 /** Last compaction result from compileChatMessages (for GUI affordances). */
-let lastCompactionResult: CompactionResult | null = null;
-
 export function getLastCompactionResult(): CompactionResult | null {
-  return lastCompactionResult;
+  return (getTurnScope().lastCompactionResult as CompactionResult | null) ?? null;
 }
 
 export function clearLastCompactionResult(): void {
-  lastCompactionResult = null;
+  getTurnScope().lastCompactionResult = null;
 }
 
 /**
@@ -157,7 +160,26 @@ function countChatMessageTokens(
   // https://github.com/openai/openai-cookbook/blob/main/examples/How_to_count_tokens_with_tiktoken.ipynb
   // every message follows <|im_start|>{role/name}\n{content}<|end|>\n
   const TOKENS_PER_MESSAGE: number = 4;
-  return countTokens(chatMessage.content, modelName) + TOKENS_PER_MESSAGE;
+  let tokens = countTokens(chatMessage.content, modelName) + TOKENS_PER_MESSAGE;
+  if (chatMessage.role === "assistant" && chatMessage.toolCalls?.length) {
+    tokens += countTokens(JSON.stringify(chatMessage.toolCalls), modelName);
+  }
+  return tokens;
+}
+
+/** Tokens occupied by tool/function schemas sent with the request. */
+export function countFunctionTokens(
+  functions: unknown[] | undefined,
+  modelName: string,
+): number {
+  if (!functions?.length) {
+    return 0;
+  }
+  let tokens = 0;
+  for (const func of functions) {
+    tokens += countTokens(JSON.stringify(func), modelName);
+  }
+  return tokens;
 }
 
 /**
@@ -273,8 +295,12 @@ function pruneChatHistory(
       remaining,
       tokensForCompletion,
     );
+    const keep = new Set(pruned);
+    const ordered = chatHistory.filter(
+      (m) => isPruneProtected(m) || keep.has(m),
+    );
     chatHistory.length = 0;
-    chatHistory.push(...protectedMessages, ...pruned);
+    chatHistory.push(...ordered);
     return chatHistory;
   }
   return pruneChatHistoryUnprotected(
@@ -297,37 +323,49 @@ function pruneChatHistoryUnprotected(
       return acc + countChatMessageTokens(modelName, message);
     }, 0);
 
-  // 0. Prune any messages that take up more than 1/3 of the context length
-  const longestMessages = [...chatHistory];
-  longestMessages.sort((a, b) => b.content.length - a.content.length);
-
-  const longerThanOneThird = longestMessages.filter(
-    (message: ChatMessage) =>
-      countTokens(message.content, modelName) > contextLength / 3,
-  );
-  const distanceFromThird = longerThanOneThird.map(
-    (message: ChatMessage) =>
-      countTokens(message.content, modelName) - contextLength / 3,
-  );
-
-  for (let i = 0; i < longerThanOneThird.length; i++) {
-    // Prune line-by-line from the top
-    const message = longerThanOneThird[i];
-    const content = renderChatMessage(message);
-    const deltaNeeded = totalTokens - contextLength;
-    const delta = Math.min(deltaNeeded, distanceFromThird[i]);
-    message.content = pruneStringFromTop(
-      modelName,
-      countTokens(message.content, modelName) - delta,
-      content,
+  // 0. Prune any messages that take up more than 1/3 of the context length.
+  // Skip when already under budget: a negative delta would *grow* totalTokens.
+  if (totalTokens > contextLength) {
+    const longestMessages = [...chatHistory];
+    longestMessages.sort(
+      (a, b) =>
+        countTokens(b.content, modelName) - countTokens(a.content, modelName),
     );
-    totalTokens -= delta;
+
+    const longerThanOneThird = longestMessages.filter(
+      (message: ChatMessage) =>
+        countTokens(message.content, modelName) > contextLength / 3,
+    );
+    const distanceFromThird = longerThanOneThird.map(
+      (message: ChatMessage) =>
+        countTokens(message.content, modelName) - contextLength / 3,
+    );
+
+    for (let i = 0; i < longerThanOneThird.length; i++) {
+      const deltaNeeded = totalTokens - contextLength;
+      if (deltaNeeded <= 0) {
+        break;
+      }
+      const message = longerThanOneThird[i];
+      const content = renderChatMessage(message);
+      const delta = Math.min(deltaNeeded, distanceFromThird[i]);
+      message.content = pruneStringFromTop(
+        modelName,
+        countTokens(message.content, modelName) - delta,
+        content,
+      );
+      totalTokens -= delta;
+    }
   }
 
   // 1. Replace beyond last 5 messages with summary
   let i = 0;
   while (totalTokens > contextLength && i < chatHistory.length - 5) {
-    const message = chatHistory[0];
+    const message = chatHistory[i];
+    if (mustStayAtomic(message)) {
+      i++;
+      continue;
+    }
     totalTokens -= countTokens(message.content, modelName);
     totalTokens += countTokens(summarize(message), modelName);
     message.content = summarize(message);
@@ -354,6 +392,10 @@ function pruneChatHistoryUnprotected(
     i < chatHistory.length - 1
   ) {
     const message = chatHistory[i];
+    if (mustStayAtomic(message)) {
+      i++;
+      continue;
+    }
     totalTokens -= countTokens(message.content, modelName);
     totalTokens += countTokens(summarize(message), modelName);
     message.content = summarize(message);
@@ -433,15 +475,25 @@ function compileChatMessages(
   functions: any[] | undefined = undefined,
   systemMessage: string | undefined = undefined,
 ): ChatMessage[] {
-  // Collect every non-empty system message (default system + memory/plan inject).
-  // Previously only msgs[0] was preserved, so mid-list injects were silently dropped.
-  const systemParts: string[] = [];
+  // Split system text so the KV-cache prefix stays byte-stable:
+  // systemPrompt + .knoxrules + codebaseCard + rustPolicy at index 0.
+  // Volatile injects (turn context, plan, serial, holds) sit at the tail.
+  const promptParts: string[] = [];
+  const cardParts: string[] = [];
+  const volatileParts: string[] = [];
   if (msgs) {
     for (const msg of msgs) {
       if (msg.role === "system" && !chatMessageIsEmpty(msg)) {
         const part = renderChatMessage(msg).trim();
-        if (part) {
-          systemParts.push(part);
+        if (!part) {
+          continue;
+        }
+        if (isVolatileSystemInject(part)) {
+          volatileParts.push(part);
+        } else if (isStablePromptPrefixInject(part)) {
+          cardParts.push(part);
+        } else {
+          promptParts.push(part);
         }
       }
     }
@@ -463,33 +515,30 @@ function compileChatMessages(
     msgsCopy.push(promptMsg);
   }
 
-  if (
-    (systemMessage && systemMessage.trim() !== "") ||
-    systemParts.length > 0
-  ) {
-    let content = systemParts.join("\n\n");
-    if (systemMessage && systemMessage.trim() !== "") {
-      const shouldAddNewLines = content !== "";
-      if (shouldAddNewLines) {
-        content += "\n\n";
-      }
-      content += systemMessage;
-    }
-    const systemChatMsg: ChatMessage = {
+  const rules = systemMessage?.trim() ?? "";
+  const stableContent = [...promptParts, rules, ...cardParts]
+    .filter((part) => part.length > 0)
+    .join("\n\n");
+  if (stableContent) {
+    msgsCopy.unshift({
       role: "system",
-      content,
-    };
-    // Insert as second to last
-    // Later moved to top, but want second-priority to last user message
-    msgsCopy.splice(-1, 0, systemChatMsg);
+      content: stableContent,
+    });
   }
 
-  let functionTokens = 0;
-  if (functions) {
-    for (const func of functions) {
-      functionTokens += countTokens(JSON.stringify(func), modelName);
+  if (volatileParts.length > 0) {
+    const volatileMsg: ChatMessage = {
+      role: "system",
+      content: volatileParts.join("\n\n"),
+    };
+    if (msgsCopy.length === 0) {
+      msgsCopy.push(volatileMsg);
+    } else {
+      msgsCopy.splice(-1, 0, volatileMsg);
     }
   }
+
+  const functionTokens = countFunctionTokens(functions, modelName);
 
   if (maxTokens + functionTokens + TOKEN_BUFFER_FOR_SAFETY >= contextLength) {
     throw new Error(
@@ -507,23 +556,28 @@ function compileChatMessages(
     }
   }
 
-  // Run context compaction before the legacy pruning pass
-  const compactionResult = compactMessages(
-    msgsCopy,
-    modelName,
-    contextLength,
-    maxTokens,
-    functionTokens,
-    TOKEN_BUFFER_FOR_SAFETY,
-  );
-  lastCompactionResult = compactionResult;
-  if (compactionResult.tokensSaved > 0) {
-    console.log(
-      `[Compaction] Reduced context budget ~${compactionResult.tokensSaved} units ` +
-      `(dedup: ${compactionResult.deduplicated}, summarized: ${compactionResult.summarized}, ` +
-      `${compactionResult.originalMessageCount} → ${compactionResult.compactedMessageCount} messages)`,
+  // One compaction owner per turn: the agent loop (or llmStreamChat LLM
+  // pre-pass) already ran at COMPACT_TRIGGER_RATIO. Skip the heuristic
+  // pass so it cannot strip what the summarizer kept. Last-resort prune
+  // below still enforces the hard context window.
+  if (!getTurnScope().compactionRan) {
+    const compactionResult = compactMessages(
+      msgsCopy,
+      modelName,
+      contextLength,
+      maxTokens,
+      functionTokens,
+      TOKEN_BUFFER_FOR_SAFETY,
     );
-    msgsCopy = compactionResult.messages;
+    getTurnScope().lastCompactionResult = compactionResult;
+    if (compactionResult.tokensSaved > 0) {
+      console.log(
+        `[Compaction] Reduced context budget ~${compactionResult.tokensSaved} units ` +
+        `(dedup: ${compactionResult.deduplicated}, summarized: ${compactionResult.summarized}, ` +
+        `${compactionResult.originalMessageCount} → ${compactionResult.compactedMessageCount} messages)`,
+      );
+      msgsCopy = compactionResult.messages;
+    }
   }
 
   const history = pruneChatHistory(
@@ -533,11 +587,6 @@ function compileChatMessages(
     functionTokens + maxTokens + TOKEN_BUFFER_FOR_SAFETY,
   );
 
-  if (history.length >= 2 && history[history.length - 2].role === "system") {
-    const movedSystemMessage = history.splice(-2, 1)[0];
-    history.unshift(movedSystemMessage);
-  }
-
   const flattenedHistory = healToolCallMessages(flattenMessages(history));
 
   return flattenedHistory;
@@ -545,7 +594,9 @@ function compileChatMessages(
 
 export {
   compileChatMessages,
+  countChatMessageTokens,
   countTokens,
+  pruneChatHistoryUnprotected,
   pruneLinesFromBottom,
   pruneLinesFromTop,
   pruneRawPromptFromTop,

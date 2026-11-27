@@ -67,7 +67,12 @@ describe("turn inject budget (K-072)", () => {
     );
     expect(tokens).toBeLessThanOrEqual(12_000);
     expect(kept.some((block) => block.kind === "turn_context")).toBe(true);
-    expect(kept.some((block) => block.kind === "retrieved_memory")).toBe(false);
+    const retrieved = kept.find((block) => block.kind === "retrieved_memory");
+    if (retrieved) {
+      expect(estimateTurnInjectTokens(retrieved.text)).toBeLessThan(
+        estimateTurnInjectTokens(memory),
+      );
+    }
   });
 
   it("keeps a recipe stub when the full hint cannot fit", () => {
@@ -93,13 +98,31 @@ describe("turn inject budget (K-072)", () => {
     expect(classifyTurnInjectText("<verified_recipe title=\"x\">\nFile: a.ts\n</verified_recipe>")).toBe("recipe");
   });
 
+  it("ranks serial below the codebase card and does not call unknown system notes memory", () => {
+    expect(classifyTurnInjectText("## Serial / dmesg\npanic")).toBe("serial");
+    expect(classifyTurnInjectText("## Codebase Card\nBuild: make")).toBe("cards");
+    expect(classifyTurnInjectText("verifyCommand: make -j8")).toBe("other");
+    const kept = applyTurnBudget(
+      [
+        { kind: "serial", text: `## Serial / dmesg\n${"s".repeat(8_000)}` },
+        { kind: "cards", text: "## Codebase Card\nBuild: make" },
+      ],
+      200,
+    );
+    expect(kept.some((block) => block.kind === "cards")).toBe(true);
+    const serial = kept.find((block) => block.kind === "serial");
+    if (serial) {
+      expect(serial.text).toContain("inject truncated");
+    }
+  });
+
   it("never drops pinned memory or the plan before unpinned memories", () => {
     const pinned = `[pinned] [decision] Auth: use JWT\n${"P".repeat(800)}`;
     const plan = `## Task Execution Plan\n- 1. Fix auth`;
-    const retrieved = `=== Relevant Knowledge from Memory ===\n${"r".repeat(20_000)}`;
+    const retrievedText = `=== Relevant Knowledge from Memory ===\n${"r".repeat(20_000)}`;
     const kept = applyTurnBudget(
       [
-        { kind: "retrieved_memory", text: retrieved },
+        { kind: "retrieved_memory", text: retrievedText },
         { kind: "plan", text: plan },
         { kind: "pinned_memory", text: pinned },
       ],
@@ -108,12 +131,17 @@ describe("turn inject budget (K-072)", () => {
     const kinds = kept.map((block) => block.kind);
     expect(kinds).toContain("pinned_memory");
     expect(kinds).toContain("plan");
-    expect(kinds).not.toContain("retrieved_memory");
     const tokens = kept.reduce(
       (sum, block) => sum + estimateTurnInjectTokens(block.text),
       0,
     );
     expect(tokens).toBeLessThanOrEqual(2_000);
+    const retrieved = kept.find((block) => block.kind === "retrieved_memory");
+    if (retrieved) {
+      expect(estimateTurnInjectTokens(retrieved.text)).toBeLessThan(
+        estimateTurnInjectTokens(retrievedText),
+      );
+    }
   });
 
   it("splits a GUI memory blob into pinned vs retrieved", () => {

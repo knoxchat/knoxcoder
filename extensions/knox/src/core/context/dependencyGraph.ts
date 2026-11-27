@@ -46,6 +46,75 @@ const RESOLVE_EXTENSIONS = [
   "/index.ts", "/index.tsx", "/index.js", "/index.jsx",
 ];
 
+/** Skip build artifacts and VCS dirs when listing the workspace for import resolve. */
+export const SKIP_DIR_NAMES = new Set([
+  "target",
+  "build",
+  "out",
+  "dist",
+  ".git",
+  "vendor",
+  "node_modules",
+]);
+
+const FILE_LIST_CACHE_MS = 30_000;
+
+type FileListCache = { key: string; files: Set<string>; at: number };
+
+let fileListCache: FileListCache | null = null;
+
+export function resetDependencyGraphCacheForTests(): void {
+  fileListCache = null;
+}
+
+function cacheKey(dirs: string[]): string {
+  return dirs.slice().sort().join("\0");
+}
+
+async function listWorkspaceFiles(ide: IDE): Promise<Set<string>> {
+  const workspaceDirs = await ide.getWorkspaceDirs();
+  const key = cacheKey(workspaceDirs);
+  const now = Date.now();
+  if (
+    fileListCache &&
+    fileListCache.key === key &&
+    now - fileListCache.at < FILE_LIST_CACHE_MS
+  ) {
+    return fileListCache.files;
+  }
+
+  const existingFiles = new Set<string>();
+
+  async function listRecursive(dir: string, depth: number): Promise<void> {
+    if (depth > 4) return;
+    try {
+      const entries = await ide.listDir(dir);
+      const nested: Promise<void>[] = [];
+      for (const [name, fileType] of entries) {
+        const fullPath = dir.endsWith("/") ? `${dir}${name}` : `${dir}/${name}`;
+        if (fileType === 1) {
+          existingFiles.add(fullPath);
+        } else if (
+          fileType === 2 &&
+          !name.startsWith(".") &&
+          !SKIP_DIR_NAMES.has(name)
+        ) {
+          nested.push(listRecursive(fullPath, depth + 1));
+        }
+      }
+      if (nested.length) {
+        await Promise.all(nested);
+      }
+    } catch {
+      // Skip directories that can't be listed
+    }
+  }
+
+  await Promise.all(workspaceDirs.map((dir) => listRecursive(dir, 0)));
+  fileListCache = { key, files: existingFiles, at: now };
+  return existingFiles;
+}
+
 /**
  * Extract import paths from file content.
  */
@@ -132,31 +201,7 @@ export async function buildDependencyGraph(
     roots: rootPaths,
   };
 
-  // Collect workspace files for resolution
-  const workspaceDirs = await ide.getWorkspaceDirs();
-  const existingFiles = new Set<string>();
-
-  // Helper to recursively list files
-  async function listRecursive(dir: string, depth: number): Promise<void> {
-    if (depth > 4) return; // Don't go too deep
-    try {
-      const entries = await ide.listDir(dir);
-      for (const [name, fileType] of entries) {
-        const fullPath = dir.endsWith("/") ? `${dir}${name}` : `${dir}/${name}`;
-        if (fileType === 1) { // FileType.File
-          existingFiles.add(fullPath);
-        } else if (fileType === 2 && !name.startsWith(".") && name !== "node_modules") { // FileType.Directory
-          await listRecursive(fullPath, depth + 1);
-        }
-      }
-    } catch {
-      // Skip directories that can't be listed
-    }
-  }
-
-  for (const dir of workspaceDirs) {
-    await listRecursive(dir, 0);
-  }
+  const existingFiles = await listWorkspaceFiles(ide);
 
   // BFS traversal
   const queue: Array<{ path: string; depth: number }> = rootPaths.map((p) => ({

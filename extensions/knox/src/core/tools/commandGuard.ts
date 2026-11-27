@@ -17,6 +17,12 @@ const WRAPPERS = new Set([
   "nice",
   "exec",
   "builtin",
+  "timeout",
+  "setsid",
+  "stdbuf",
+  "strace",
+  "ionice",
+  "chronic",
 ]);
 
 /** Wrapper options that consume the following token as their value. */
@@ -25,7 +31,31 @@ const WRAPPER_VALUE_FLAGS: Record<string, Set<string>> = {
   doas: new Set(["-u", "-C"]),
   nice: new Set(["-n"]),
   env: new Set(["-u", "-C", "-S"]),
+  timeout: new Set(["-s", "-k", "--signal", "--kill-after"]),
+  stdbuf: new Set(["-i", "-o", "-e"]),
+  strace: new Set(["-e", "-o", "-p", "-S", "-u", "-I"]),
+  ionice: new Set(["-n", "-c", "-p"]),
 };
+
+const XARGS_VALUE_FLAGS = new Set([
+  "-n",
+  "-P",
+  "-I",
+  "-i",
+  "-L",
+  "-s",
+  "-E",
+  "-a",
+  "-d",
+  "--max-args",
+  "--max-procs",
+  "--replace",
+  "--max-lines",
+  "--max-chars",
+  "--eof",
+  "--arg-file",
+  "--delimiter",
+]);
 
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
 
@@ -73,12 +103,42 @@ function splitTopLevel(input: string): string[] {
   return out.map((s) => s.trim()).filter(Boolean);
 }
 
+function collapseAdjacentQuotes(token: string): string {
+  if (!/["']/.test(token)) {
+    return token;
+  }
+  let out = "";
+  for (let i = 0; i < token.length; i++) {
+    const ch = token[i];
+    if (ch === '"' || ch === "'") {
+      const end = token.indexOf(ch, i + 1);
+      if (end < 0) {
+        out += token.slice(i);
+        break;
+      }
+      out += token.slice(i + 1, end);
+      i = end;
+      continue;
+    }
+    if (ch === "\\" && i + 1 < token.length) {
+      out += token[++i];
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
 function tokenize(segment: string): string[] {
   const tokens: string[] = [];
   const re = /"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(segment))) {
-    tokens.push(m[1] ?? m[2] ?? m[3]);
+    // Quoted captures already dropped their outer quotes. Only collapse
+    // unquoted tokens (`r"m"`) so inner quotes in `sh -c '...'` stay intact.
+    tokens.push(
+      m[3] !== undefined ? collapseAdjacentQuotes(m[3]) : (m[1] ?? m[2] ?? ""),
+    );
   }
   return tokens;
 }
@@ -91,6 +151,17 @@ function extractSubstitutions(input: string): string[] {
   }
   for (const m of input.matchAll(/`([^`]*)`/g)) {
     out.push(m[1]);
+  }
+  return out;
+}
+
+/** Bodies of `<<EOF` / `<<-'EOF'` heredocs (the delimiter line is not included). */
+function extractHeredocs(input: string): string[] {
+  const out: string[] = [];
+  const re = /<<-?\s*(['"]?)(\w+)\1\r?\n([\s\S]*?)\r?\n\2\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(input))) {
+    out.push(m[3]);
   }
   return out;
 }
@@ -127,6 +198,7 @@ export function splitShellCommands(command: string, depth = 0, inheritedEnv: Rec
   const segments = [
     ...splitTopLevel(command),
     ...extractSubstitutions(command).flatMap((s) => splitTopLevel(s)),
+    ...extractHeredocs(command).flatMap((s) => splitTopLevel(s)),
   ];
   for (const raw of segments) {
     const stripped = consumeAssignments(
@@ -151,12 +223,17 @@ export function splitShellCommands(command: string, depth = 0, inheritedEnv: Rec
         const withValue = WRAPPER_VALUE_FLAGS[wrapper];
         while (tokens.length && tokens[0].startsWith("-")) {
           const flag = tokens[0];
+          const eq = flag.indexOf("=");
+          const name = eq >= 0 ? flag.slice(0, eq) : flag;
           tokens = tokens.slice(1);
-          if (withValue?.has(flag) && tokens.length) {
+          if (eq < 0 && withValue?.has(name) && tokens.length && !tokens[0].startsWith("-")) {
             tokens = tokens.slice(1);
           }
         }
-        // `nice -5 cmd` style is covered by the `-` loop; `nice 5 cmd` is not valid.
+        // `timeout 10 cmd`: duration is a positional operand, not a flag.
+        if (wrapper === "timeout" && tokens.length && !tokens[0].startsWith("-")) {
+          tokens = tokens.slice(1);
+        }
         continue;
       }
       break;
@@ -178,9 +255,22 @@ export function splitShellCommands(command: string, depth = 0, inheritedEnv: Rec
       }
     }
     if (baseName(tokens[0]) === "xargs" || baseName(tokens[0]) === "eval") {
+      const isXargs = baseName(tokens[0]) === "xargs";
       let start = 1;
       while (start < tokens.length && tokens[start].startsWith("-")) {
+        const flag = tokens[start];
+        const eq = flag.indexOf("=");
+        const name = eq >= 0 ? flag.slice(0, eq) : flag;
         start++;
+        if (
+          isXargs &&
+          eq < 0 &&
+          XARGS_VALUE_FLAGS.has(name) &&
+          start < tokens.length &&
+          !tokens[start].startsWith("-")
+        ) {
+          start++;
+        }
       }
       const rest = tokens.slice(start);
       if (rest.length) {
@@ -370,17 +460,31 @@ function posixBase(p: string): string {
   return i >= 0 ? cleaned.slice(i + 1) : cleaned;
 }
 
+function normalizeFsPath(p: string): string {
+  let s = p.replace(/\\/g, "/");
+  if (/^file:\/\//i.test(s)) {
+    s = s.replace(/^file:\/\/\/([A-Za-z]:)/, "$1").replace(/^file:\/\//i, "");
+  }
+  try {
+    s = decodeURIComponent(s);
+  } catch {
+    // keep raw
+  }
+  return s.replace(/\/+/g, "/").replace(/^\.\//, "");
+}
+
 function pathMatchesRecentWrite(arg: string, recentWrites: string[]): boolean {
-  const needle = arg.replace(/\\/g, "/").replace(/^\.\//, "");
+  const needle = normalizeFsPath(arg);
   const needleBase = posixBase(needle);
   if (!needleBase) {
     return false;
   }
   return recentWrites.some((written) => {
-    const w = written.replace(/\\/g, "/");
+    const w = normalizeFsPath(written);
     return (
       w === needle ||
       w.endsWith("/" + needle) ||
+      needle.endsWith("/" + w) ||
       posixBase(w) === needleBase
     );
   });
@@ -553,6 +657,12 @@ export function detectDangerousCommand(command: string): string | null {
         (rest.includes("--") && rest[rest.length - 1] === "." )
       ) {
         return "git checkout -- . discards uncommitted work";
+      }
+      if (sub === "restore") {
+        const paths = rest.filter((a) => a !== "--" && !a.startsWith("-"));
+        if (paths.includes(".") || paths.includes(":/")) {
+          return "git restore . discards uncommitted work";
+        }
       }
       continue;
     }

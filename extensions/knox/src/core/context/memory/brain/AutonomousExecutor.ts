@@ -209,7 +209,7 @@ async function executeToolIteration(
     doomLoopThreshold: toolRuntime.doomLoopThreshold,
     holdCompletionWhileOracleRed: true,
     sessionId,
-    compact: createAgentLoopCompactor(stepLlm),
+    compact: createAgentLoopCompactor(stepLlm, catalog, sessionId),
     permissionMode: toolRuntime.permission?.mode,
     approveTool: async (tool, args, call) => {
       const permission = toolRuntime.permission;

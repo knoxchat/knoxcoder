@@ -57,5 +57,6 @@ const MEMORY_MARKERS = [
 export function looksLikeMemoryText(text: string): boolean {
   if (MEMORY_MARKERS.some((marker) => text.includes(marker))) return true;
   if (/\[mem:(semantic|episodic):[^\]\s]+\]/i.test(text)) return true;
-  return /\[pinned\]/i.test(text);
+  if (/\[pinned\]/i.test(text)) return true;
+  return /\[(?:fact|decision|preference)\]/i.test(text);
 }

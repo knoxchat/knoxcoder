@@ -265,7 +265,7 @@ suite('K-101 Knox GUI DOM event soak', () => {
 	test('folds 40 shared-loop turns into the widget without unbounded DOM growth', async () => {
 		const { widget, store, controller } = await mount();
 		const sessionId = store.state.sessionId;
-		controller.sharedTurn = { sessionId, acc: knoxGuiEmptyStreamText(), toolCalls: [], awaitingUser: false };
+		controller.sharedTurn = { sessionId, runId: 'a11y-run', acc: knoxGuiEmptyStreamText(), toolCalls: [], awaitingUser: false };
 		store.patch({ mode: 'agent', toolsSupported: true, isStreaming: true });
 
 		const turns = 40;

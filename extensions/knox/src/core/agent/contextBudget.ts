@@ -1,4 +1,5 @@
 import type { ChatMessage } from "..";
+import { COMPACT_TRIGGER_RATIO } from "../compaction/types";
 import { totalMessageTokens } from "../compaction/tokenBudget";
 import { findLlmInfo } from "../llm/llmInfo";
 import {
@@ -7,7 +8,7 @@ import {
 } from "../llm/knoxChatModels";
 
 /** Compact once the history reaches this fraction of the usable window. */
-export const COMPACT_TRIGGER_RATIO = 0.75;
+export { COMPACT_TRIGGER_RATIO };
 /** Used only when nothing at all is known about the model. */
 export const UNKNOWN_CONTEXT_FALLBACK = 128_000;
 const DEFAULT_MAX_TOKENS = 2048;

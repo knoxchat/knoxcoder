@@ -252,6 +252,7 @@ export const KNOX_GUI_HOST_OUTBOUND = [
 	'knox/hydrateAssistant',
 	'knox/runChatTurn',
 	'knox/cancelChatTurn',
+	'knox/updateTurnPermissions',
 	'didChangeSelectedProfile',
 	'context/getSymbolsForFiles',
 	'getPreviousCheckpoint',

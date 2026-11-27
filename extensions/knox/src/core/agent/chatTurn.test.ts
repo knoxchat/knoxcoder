@@ -572,10 +572,16 @@ describe("runChatTurn hooks (K-023)", () => {
       ),
       executeTool: async () => okOutput,
     });
-    const content = String(messages[0].content);
-    expect(content.startsWith("hello")).toBe(true);
-    expect(content).toContain("branch: main");
-    expect(content.indexOf("branch: main")).toBeLessThan(content.indexOf("ticket: K-1"));
+    const joined = messages
+      .map((m) => String(m.content ?? ""))
+      .join("\n");
+    expect(joined).toContain("hello");
+    expect(joined).toContain("<hook_context>");
+    expect(joined).toContain("branch: main");
+    expect(joined).toContain("ticket: K-1");
+    expect(joined.indexOf("branch: main")).toBeLessThan(joined.indexOf("ticket: K-1"));
+    const user = messages.find((m) => m.role === "user");
+    expect(String(user?.content ?? "").startsWith("hello")).toBe(true);
   });
 
   it("skips SessionStart on later turns and runs Stop after the loop", async () => {

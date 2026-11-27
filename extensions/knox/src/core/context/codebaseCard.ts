@@ -21,6 +21,7 @@ import {
   formatPinnedCratesBlock,
   parseRustToolchain,
 } from "./cargoCard";
+import { getTurnScope } from "./turnScope";
 
 export const CODEBASE_CARD_MARKER = "Codebase Card";
 
@@ -40,18 +41,16 @@ const ARCH_FROM_CONFIG: Array<[RegExp, string]> = [
   [/^CONFIG_ARM=y/m, "arm"],
 ];
 
-let injectedCard = "";
-
 export function setCodebaseCardInject(card: string): void {
-  injectedCard = card.trim();
+  getTurnScope().codebaseCard = card.trim();
 }
 
 export function formatCodebaseCardInject(): string {
-  return injectedCard;
+  return getTurnScope().codebaseCard;
 }
 
 export function resetCodebaseCardForTests(): void {
-  injectedCard = "";
+  getTurnScope().codebaseCard = "";
 }
 
 export interface CargoManifestInfo {
@@ -327,6 +326,52 @@ export function buildCodebaseCard(input: {
   ].join("\n");
 }
 
+async function readOptionalFile(
+  ide: IDE,
+  root: string,
+  name: string,
+  maxLines?: number,
+): Promise<string> {
+  try {
+    const uri = joinPathsToUri(root, name);
+    if (!(await ide.fileExists(uri))) {
+      return "";
+    }
+    const raw = await ide.readFile(uri);
+    return typeof maxLines === "number"
+      ? raw.split("\n").slice(0, maxLines).join("\n")
+      : raw;
+  } catch {
+    return "";
+  }
+}
+
+async function fileExistsQuiet(
+  ide: IDE,
+  root: string,
+  name: string,
+): Promise<boolean> {
+  try {
+    return await ide.fileExists(joinPathsToUri(root, name));
+  } catch {
+    return false;
+  }
+}
+
+function cardReadFlags(kind: WorkspaceKind): {
+  config: boolean;
+  cargo: boolean;
+  node: boolean;
+  python: boolean;
+} {
+  return {
+    config: kind === "kernel",
+    cargo: kind === "cargo",
+    node: kind === "node" || kind === "editor",
+    python: kind === "python",
+  };
+}
+
 export async function loadCodebaseCard(ide: IDE): Promise<string> {
   const dirs = await ide.getWorkspaceDirs();
   const root = dirs[0];
@@ -345,72 +390,29 @@ export async function loadCodebaseCard(ide: IDE): Promise<string> {
     return "";
   }
 
-  let configText = "";
-  let cargoToml = "";
-  let cargoLock = "";
-  let rustToolchainText = "";
-  let packageJson = "";
-  let pyproject = "";
-  try {
-    const configUri = joinPathsToUri(root, ".config");
-    if (await ide.fileExists(configUri)) {
-      const raw = await ide.readFile(configUri);
-      configText = raw.split("\n").slice(0, 400).join("\n");
-    }
-  } catch {
-    // ARCH falls back to x86_64
-  }
-  try {
-    const cargoUri = joinPathsToUri(root, "Cargo.toml");
-    if (await ide.fileExists(cargoUri)) {
-      cargoToml = await ide.readFile(cargoUri);
-    }
-  } catch {
-    // Card still describes a crate from the filename.
-  }
-  try {
-    const lockUri = joinPathsToUri(root, "Cargo.lock");
-    if (await ide.fileExists(lockUri)) {
-      cargoLock = await ide.readFile(lockUri);
-    }
-  } catch {
-    // Pinned-crates block will ask for generate-lockfile.
-  }
-  try {
-    for (const name of ["rust-toolchain.toml", "rust-toolchain"]) {
-      const uri = joinPathsToUri(root, name);
-      if (await ide.fileExists(uri)) {
-        rustToolchainText = await ide.readFile(uri);
-        break;
-      }
-    }
-  } catch {
-    // MSRV falls back to package.rust-version.
-  }
-  try {
-    const pkgUri = joinPathsToUri(root, "package.json");
-    if (await ide.fileExists(pkgUri)) {
-      packageJson = await ide.readFile(pkgUri);
-    }
-  } catch {
-    // Node card still names the package manager from lockfiles.
-  }
-  try {
-    const pyUri = joinPathsToUri(root, "pyproject.toml");
-    if (await ide.fileExists(pyUri)) {
-      pyproject = await ide.readFile(pyUri);
-    }
-  } catch {
-    // Python card still mentions pytest if pytest.ini exists.
-  }
-
-  const exists = async (name: string): Promise<boolean> => {
-    try {
-      return await ide.fileExists(joinPathsToUri(root, name));
-    } catch {
-      return false;
-    }
-  };
+  const flags = cardReadFlags(kind);
+  const [
+    configText,
+    cargoToml,
+    cargoLock,
+    rustToolchainToml,
+    rustToolchainPlain,
+    packageJson,
+    pyproject,
+    clippyToml,
+    rustfmtToml,
+  ] = await Promise.all([
+    flags.config ? readOptionalFile(ide, root, ".config", 400) : "",
+    flags.cargo ? readOptionalFile(ide, root, "Cargo.toml") : "",
+    flags.cargo ? readOptionalFile(ide, root, "Cargo.lock") : "",
+    flags.cargo ? readOptionalFile(ide, root, "rust-toolchain.toml") : "",
+    flags.cargo ? readOptionalFile(ide, root, "rust-toolchain") : "",
+    flags.node ? readOptionalFile(ide, root, "package.json") : "",
+    flags.python ? readOptionalFile(ide, root, "pyproject.toml") : "",
+    flags.cargo ? fileExistsQuiet(ide, root, "clippy.toml") : false,
+    flags.cargo ? fileExistsQuiet(ide, root, "rustfmt.toml") : false,
+  ]);
+  const rustToolchainText = rustToolchainToml || rustToolchainPlain;
 
   const topDirs = entries
     .filter(([, type]) => type === FILE_TYPE_DIRECTORY)
@@ -422,13 +424,10 @@ export async function loadCodebaseCard(ide: IDE): Promise<string> {
     configText,
     cargoToml,
     cargoLock,
-    rustToolchain:
-      Boolean(rustToolchainText) ||
-      (await exists("rust-toolchain.toml")) ||
-      (await exists("rust-toolchain")),
+    rustToolchain: Boolean(rustToolchainText),
     rustToolchainText,
-    clippyToml: await exists("clippy.toml"),
-    rustfmtToml: await exists("rustfmt.toml"),
+    clippyToml,
+    rustfmtToml,
     packageJson,
     pyproject,
     kind,

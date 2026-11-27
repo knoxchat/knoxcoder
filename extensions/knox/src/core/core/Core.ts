@@ -23,20 +23,37 @@ export class Core implements CoreRuntime {
 
   readonly abortedMessageIds: Set<string> = new Set();
   /** In-flight tools/call abort controllers, keyed by messenger messageId. */
-  readonly activeToolAborts = new Map<string, AbortController>();
+  readonly activeToolAborts = new Map<
+    string,
+    import("./runtime").ActiveToolAbort
+  >();
   /** Optional git worktree that isolates agent file/shell writes from the main tree. */
   agentWorktree: AgentWorktreeState | null = null;
   /** Staged review (K-026): per-session held file edits. A session is in review mode while it has an entry. */
   readonly stagedReview = new Map<string, StagedEdits>();
 
-  abortActiveTools(messageId?: string): void {
+  abortActiveTools(messageId?: string, sessionId?: string): void {
     if (messageId) {
-      const controller = this.activeToolAborts.get(messageId);
-      controller?.abort();
+      this.activeToolAborts.get(messageId)?.controller.abort();
       return;
     }
-    for (const controller of this.activeToolAborts.values()) {
-      controller.abort();
+    for (const rec of this.activeToolAborts.values()) {
+      if (sessionId && rec.sessionId !== sessionId) {
+        continue;
+      }
+      rec.controller.abort();
+    }
+  }
+
+  abortToolCall(toolCallId: string): void {
+    const id = toolCallId.trim();
+    if (!id) {
+      return;
+    }
+    for (const rec of this.activeToolAborts.values()) {
+      if (rec.toolCallId === id) {
+        rec.controller.abort();
+      }
     }
   }
 

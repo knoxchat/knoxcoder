@@ -7,6 +7,7 @@
 import type { IDE, Problem } from "..";
 import { redactSecrets } from "../util/redactSecrets";
 import { getCleanUriPath } from "../util/uri";
+import { getTurnScope } from "./turnScope";
 
 export const TURN_CONTEXT_MARKER = "Turn Context";
 
@@ -14,18 +15,16 @@ const OPEN_EDITOR_CAP = 12;
 const GIT_LINE_CAP = 40;
 const DIAGNOSTIC_CAP = 8;
 
-let injected = "";
-
 export function setTurnContextInject(text: string): void {
-  injected = text.trim();
+  getTurnScope().turnContext = text.trim();
 }
 
 export function formatTurnContextInject(): string {
-  return injected;
+  return getTurnScope().turnContext;
 }
 
 export function resetTurnContextForTests(): void {
-  injected = "";
+  getTurnScope().turnContext = "";
 }
 
 export function shortPath(uriOrPath: string): string {
@@ -112,49 +111,36 @@ export function buildTurnContext(input: {
 }
 
 export async function loadTurnContext(ide: IDE): Promise<string> {
-  let activePath: string | undefined;
-  let cursorLine: number | undefined;
-  try {
-    const current = await ide.getCurrentFile();
-    if (current && !current.isUntitled) {
-      activePath = current.path;
-      cursorLine = current.cursorLine;
-    }
-  } catch {
-    // no active editor
-  }
+  const [current, openFiles, gitPorcelain] = await Promise.all([
+    ide.getCurrentFile().catch(() => undefined),
+    ide.getOpenFiles().catch(() => [] as string[]),
+    typeof ide.getGitStatusPorcelain === "function"
+      ? ide.getGitStatusPorcelain().catch(() => "")
+      : Promise.resolve(""),
+  ]);
 
-  let openPaths: string[] = [];
-  try {
-    openPaths = (await ide.getOpenFiles()).filter(Boolean);
-  } catch {
-    openPaths = [];
-  }
-
-  let gitPorcelain = "";
-  try {
-    gitPorcelain = (await ide.getGitStatusPorcelain?.()) ?? "";
-  } catch {
-    gitPorcelain = "";
-  }
+  const activePath =
+    current && !current.isUntitled ? current.path : undefined;
+  const cursorLine =
+    current && !current.isUntitled ? current.cursorLine : undefined;
+  const openPaths = openFiles.filter(Boolean);
 
   const problemUris = [
     ...new Set([activePath, ...openPaths.slice(0, OPEN_EDITOR_CAP)].filter(Boolean)),
   ] as string[];
-  const problems: Problem[] = [];
-  for (const uri of problemUris) {
-    try {
-      problems.push(...(await ide.getProblems(uri)));
-    } catch {
-      // diagnostics are optional
-    }
-  }
+  const problems = (
+    await Promise.all(
+      problemUris.map((uri) =>
+        ide.getProblems(uri).catch(() => [] as Problem[]),
+      ),
+    )
+  ).flat();
 
   return buildTurnContext({
     activePath,
     cursorLine,
     openPaths,
-    gitPorcelain,
+    gitPorcelain: gitPorcelain ?? "",
     problems,
   });
 }

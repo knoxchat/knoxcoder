@@ -228,8 +228,14 @@ export const taskImpl: ToolImpl = async (args, extras) => {
             selectedModelTitle: childLlm.title ?? childLlm.model,
             sessionId,
             turnId: extras.soul?.turnId,
+            abortSignal: extras.abortSignal,
             execute: () =>
-              callTool(tool, toolArgs, { ...childExtras, tool }),
+              callTool(
+                tool,
+                toolArgs,
+                { ...childExtras, tool },
+                extras.middleware as Parameters<typeof callTool>[3],
+              ),
           }),
         systems,
         jobTitle: unit.title,

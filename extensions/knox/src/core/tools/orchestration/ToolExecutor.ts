@@ -11,7 +11,8 @@
  */
 
 import { ContextItem, Tool, ToolExtras } from "../..";
-import { callToolRaw as callTool } from "../callTool.js";
+import { callTool } from "../callTool.js";
+import type { ToolCallMiddlewareOptions } from "../middleware.js";
 import { ToolCache } from "./ToolCache.js";
 import { ToolEventEmitter } from "./ToolEvents.js";
 import { 
@@ -130,14 +131,15 @@ export class ToolExecutor {
     });
 
     try {
-      // Execute with timeout and retry
-      const output = await this.executeWithRetry(
-        () => this.executeWithTimeout(
-          () => callTool(tool, args, extras),
-          options.timeout || 30000
-        ),
-        options.retry
-      );
+      // Product path: middleware (commandGuard, write locks, abort, mutating
+      // timeout not retryable). Do not wrap another timeout/retry here.
+      const middleware: Partial<ToolCallMiddlewareOptions> = {
+        ...(extras.middleware as Partial<ToolCallMiddlewareOptions> | undefined),
+      };
+      if (options.timeout) {
+        middleware.timeout = { timeoutMs: options.timeout };
+      }
+      const output = await callTool(tool, args, extras, middleware);
 
       const result: ToolResult = {
         success: true,

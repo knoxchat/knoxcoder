@@ -126,14 +126,21 @@ export function registerAbortAndAgentHandlers(core: CoreRuntime): void {
     core.abortActiveTools(msg.messageId);
   });
 
-  on("tools/cancel", (msg) => {
-    core.abortActiveTools();
-    // Cancelling one tool card must not kill unrelated background jobs.
-    if ((msg?.data as { toolCallId?: string } | undefined)?.toolCallId) {
+  on("tools/cancel", async (msg) => {
+    const data = (msg?.data ?? undefined) as
+      | { sessionId?: string; toolCallId?: string }
+      | undefined;
+    const toolCallId = data?.toolCallId?.trim();
+    const sessionId = data?.sessionId?.trim();
+    if (toolCallId) {
+      core.abortToolCall(toolCallId);
       return;
     }
-    // Background shells (block_until_ms: 0) and builtin_task children are
-    // not in activeToolAborts once they detach. Stop them on user Stop.
+    core.abortActiveTools(undefined, sessionId || undefined);
+    if (sessionId) {
+      return;
+    }
+    // Global cancel (no session): also stop detached shells and child agents.
     const jobs = cancelAllBackgroundJobs();
     core.send("agent/jobUpdate", {
       event: "updated",

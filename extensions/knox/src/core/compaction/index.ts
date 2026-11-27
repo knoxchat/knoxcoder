@@ -39,6 +39,7 @@ export type {
   SummarizationMethod,
 } from "./types.js";
 export {
+  COMPACT_TRIGGER_RATIO,
   DEFAULT_COMPACTION_CONFIG,
   LLM_COMPACT_TOOL_THRESHOLD,
 } from "./types.js";
@@ -102,14 +103,24 @@ function shouldUseLlmSummarization(
 function protectLoopState(
   original: ChatMessage[],
   working: ChatMessage[],
+  sessionId?: string,
 ): ChatMessage[] {
   const text = formatDevelopmentLoopState(
-    extractDevelopmentLoopState(original),
+    extractDevelopmentLoopState(original, sessionId),
   );
   if (!text) {
     return working;
   }
   return upsertDevelopmentLoopStateMessage(working, text);
+}
+
+function isStickySystemInject(text: string): boolean {
+  return (
+    isMemoryProtectedContent(text) ||
+    text.includes("Codebase Card") ||
+    text.includes("Rust Engineering Policy") ||
+    text.includes("Turn Context")
+  );
 }
 
 function extractProtectedSystemMessages(
@@ -118,18 +129,8 @@ function extractProtectedSystemMessages(
   return messages.filter((m) => {
     if (m.role !== "system") return false;
     const text = renderChatMessage(m);
-    return (
-      isMemoryProtectedContent(text) || isConversationSummaryContent(text)
-    );
+    return isStickySystemInject(text) || isConversationSummaryContent(text);
   });
-}
-
-function alreadyHasConversationSummary(messages: ChatMessage[]): boolean {
-  return messages.some(
-    (m) =>
-      m.role === "system" &&
-      isConversationSummaryContent(renderChatMessage(m)),
-  );
 }
 
 function buildSummarizedHistory(
@@ -142,19 +143,19 @@ function buildSummarizedHistory(
     content: summaryText,
   };
 
-  // Keep default system + memory/plan injects; drop prior conversation summaries
-  // (replaced by the new one).
+  // Keep default system + memory/plan/card/policy/turn injects; drop prior
+  // conversation summaries (replaced by the new one).
   const protectedSystems = extractProtectedSystemMessages(current).filter(
     (m) => !isConversationSummaryContent(renderChatMessage(m)),
   );
 
-  // Also keep any non-protected system message (e.g. default rules) that sits
+  // Also keep any non-sticky system message (e.g. default rules) that sits
   // in the recent window or at the head of the conversation.
   const defaultSystem = current.find((m) => {
     if (m.role !== "system") return false;
     const text = renderChatMessage(m);
     return (
-      !isMemoryProtectedContent(text) && !isConversationSummaryContent(text)
+      !isStickySystemInject(text) && !isConversationSummaryContent(text)
     );
   });
 
@@ -387,9 +388,9 @@ function heuristicCompactionPhase(
     });
   }
 
-  current = protectLoopState(messages, current);
+  current = protectLoopState(messages, current, cfg.sessionId);
 
-  if (!alreadyHasConversationSummary(current)) {
+  {
     const preserveCount = Math.min(cfg.preserveRecentCount, current.length);
     let boundary = current.length - preserveCount;
     boundary = adjustBoundaryForToolPairs(current, boundary);
@@ -418,7 +419,7 @@ function heuristicCompactionPhase(
 
       if (saved > 0) {
         current = buildSummarizedHistory(current, recentMessages, text);
-        current = protectLoopState(messages, current);
+        current = protectLoopState(messages, current, cfg.sessionId);
         totalSaved += saved;
         didSummarize = true;
         summaryText = text;
@@ -602,9 +603,9 @@ export async function compactMessagesAsync(
     };
   }
 
-  current = protectLoopState(messages, current);
+  current = protectLoopState(messages, current, cfg.sessionId);
 
-  if (!alreadyHasConversationSummary(current)) {
+  {
     const preserveCount = Math.min(cfg.preserveRecentCount, current.length);
     let boundary = current.length - preserveCount;
     boundary = adjustBoundaryForToolPairs(current, boundary);
@@ -646,7 +647,7 @@ export async function compactMessagesAsync(
 
       if (saved > 0) {
         current = buildSummarizedHistory(current, recentMessages, text);
-        current = protectLoopState(messages, current);
+        current = protectLoopState(messages, current, cfg.sessionId);
         totalSaved += saved;
         didSummarize = true;
         summaryText = text;

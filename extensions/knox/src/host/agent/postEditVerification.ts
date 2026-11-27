@@ -3,6 +3,7 @@ import { LSP_CLEAN_MARKER } from "core/context/soul/oracleVerdict";
 import { extractVerifiedFilePath } from "core/tools/postEditVerification";
 import * as vscode from "vscode";
 
+import { isAbortError } from "./diagnostics";
 import { CommandHistoryService } from "./CommandHistoryService";
 import { VerificationService } from "./VerificationService";
 
@@ -17,6 +18,7 @@ export interface RunPostEditVerificationParams {
   selectedModelTitle: string;
   /** Core already decided this path should use LSP (K-082). */
   filePath?: string;
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -62,6 +64,7 @@ export async function runPostEditVerification(
     const verifyResult = await verificationService.verifyAndFix(
       filePath,
       selectedModelTitle,
+      params.abortSignal,
     );
 
     if (verifyResult.totalFixed > 0) {
@@ -117,6 +120,9 @@ export async function runPostEditVerification(
 
     return [];
   } catch (error) {
+    if (isAbortError(error) || params.abortSignal?.aborted) {
+      return [];
+    }
     console.warn(
       `[postEditVerification] Failed for ${filePath}:`,
       (error as Error).message,

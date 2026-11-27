@@ -113,9 +113,12 @@ export function constructMessages(
   }
   const serial = formatSerialContextInject();
   if (serial) {
-    injects.push({ kind: "cards", text: serial });
+    injects.push({ kind: "serial", text: serial });
   }
-  for (const block of applyTurnBudget(injects)) {
+  const kept = applyTurnBudget(injects);
+  const stableInjects = kept.filter((block) => block.kind === "cards");
+  const volatileInjects = kept.filter((block) => block.kind !== "cards");
+  for (const block of stableInjects) {
     msgs.push({
       role: "system",
       content: block.text,
@@ -147,6 +150,13 @@ export function constructMessages(
     } else {
       msgs.push(sanitizeAssistantMessage(historyItem.message));
     }
+  }
+
+  for (const block of volatileInjects) {
+    msgs.push({
+      role: "system",
+      content: block.text,
+    });
   }
 
   // Remove the "id" from all of the messages

@@ -39,6 +39,9 @@ export async function submit(controller: KnoxGuiController, starterPrompt?: stri
 	if (starterPrompt === undefined && modifiers === undefined && knoxGuiTurnIsActive(controller.store.state) && controller.store.state.mode !== 'edit' && enqueueCurrentInput(controller)) {
 		return;
 	}
+	if (starterPrompt === undefined) {
+		controller.store.patch({ executePlanTurn: false });
+	}
 	if (resubmitting && (controller.store.state.isStreaming || knoxGuiPendingToolBlocksSubmit({
 		isStreaming: false,
 		history: controller.store.state.history,
@@ -327,12 +330,17 @@ export function finishTurn(controller: KnoxGuiController): void {
 		title: controller.store.state.sessionTitle ?? '',
 		...knoxGuiTurnMessages(history),
 		turnTools: knoxGuiTurnTools(history),
+		allowCommandRecipes: controller.store.state.executePlanTurn === true,
 	}).then(raw => {
 		const parsed = parseMemoryRecipeCapture(raw);
 		if (parsed) {
-			controller.store.patch({ memoryRecipeCapture: parsed });
+			controller.store.patch({ memoryRecipeCapture: parsed, executePlanTurn: false });
+		} else {
+			controller.store.patch({ executePlanTurn: false });
 		}
-	}, () => { /* older host */ });
+	}, () => {
+		controller.store.patch({ executePlanTurn: false });
+	});
 }
 
 /**
@@ -588,7 +596,7 @@ export function cancel(controller: KnoxGuiController): void { // cancelStream.ts
 	cancelRecipeChoice(controller);
 	controller.streamCancel?.cancel();
 	controller.messenger.post('abort', undefined);
-	controller.messenger.post('tools/cancel', undefined);
+	controller.messenger.post('tools/cancel', { sessionId: controller.store.state.sessionId });
 	controller.streamCoalescer.flush();
 	controller.store.setStreaming(false);
 	controller.finishThinking();
@@ -621,6 +629,13 @@ export async function approveTool(controller: KnoxGuiController, id: string, alw
 	}
 	if (always && !controller.store.state.sessionToolAllowlist.includes(call.name)) {
 		controller.store.patch({ sessionToolAllowlist: [...controller.store.state.sessionToolAllowlist, call.name] });
+		if (isSharedTurnActive(controller)) {
+			const state = controller.store.state;
+			void controller.messenger.request('knox/updateTurnPermissions', {
+				sessionId: state.sessionId,
+				sessionAllowlist: state.sessionToolAllowlist,
+			}).then(undefined, () => undefined);
+		}
 	}
 	if (isAutonomousRunning(controller) || isSharedTurnActive(controller)) {
 		resolveAutonomousTool(controller, id, true, always);
@@ -640,11 +655,22 @@ export async function continueAfterTool(controller: KnoxGuiController): Promise<
 	if (controller.turnAborted) {
 		return;
 	}
-	controller.finishThinking();
-	controller.store.patch({ toolLoopSteps: controller.store.state.toolLoopSteps + 1 });
-	controller.store.setStreaming(true);
-	controller.store.appendHistory({ id: generateUuid(), role: 'assistant', content: '', createdAt: new Date().toISOString() });
-	await runRound(controller);
+	try {
+		controller.finishThinking();
+		controller.store.patch({ toolLoopSteps: controller.store.state.toolLoopSteps + 1 });
+		controller.store.setStreaming(true);
+		controller.store.appendHistory({ id: generateUuid(), role: 'assistant', content: '', createdAt: new Date().toISOString() });
+		await runRound(controller);
+	} finally {
+		void controller.refreshGitDiff(true);
+		if (
+			!controller.turnActive &&
+			!isSharedTurnActive(controller) &&
+			!isAutonomousRunning(controller)
+		) {
+			drainMessageQueue(controller);
+		}
+	}
 }
 
 /** `gatherContext.ts` + `resolveInput.ts`: @ mentions, default providers, then the open file unless already present. */

@@ -13,7 +13,10 @@ import {
   llmSummarizeConversation,
   pruneByRelevance,
   pruneByRelevanceAsync,
+  deduplicateMessages,
 } from "./index.js";
+import { formatMemoryUserMessage } from "../context/memory/brain/injectFormat.js";
+import { createPlan, resetPlansForTests } from "../tools/planStore.js";
 
 function user(content: string): ChatMessage {
   return { role: "user", content };
@@ -160,6 +163,54 @@ describe("compactMessages", () => {
     );
     expect(summaries.length).toBeLessThanOrEqual(1);
   });
+
+  it("re-summarizes when a prior conversation summary exists", () => {
+    const messages: ChatMessage[] = [
+      system(`${CONVERSATION_SUMMARY_MARKER}\n- prior work on auth`),
+    ];
+    for (let i = 0; i < 16; i++) {
+      messages.push(user(`follow up ${i} ${"detail ".repeat(40)}`));
+      messages.push(assistant(`handled ${i} ${"ok ".repeat(40)}`));
+    }
+    messages.push(user("final"));
+    const result = compactMessages(messages, "gpt-4o", 3_000, 500, 0, 50, {
+      preserveRecentCount: 2,
+      maxHistoryRatio: 0.4,
+    });
+    const summaries = result.messages.filter(
+      (m) =>
+        m.role === "system" &&
+        typeof m.content === "string" &&
+        m.content.includes(CONVERSATION_SUMMARY_MARKER),
+    );
+    expect(summaries.length).toBe(1);
+    expect(result.summarized).toBe(true);
+    expect(String(summaries[0].content)).toMatch(/follow up|handled/i);
+  });
+
+  it("keeps Codebase Card, Rust Policy, and Turn Context across summarization", () => {
+    const messages: ChatMessage[] = [
+      system("You are a helpful coding assistant."),
+      system("## Codebase Card\nBuild: cargo test"),
+      system("## Rust Engineering Policy\nforbid(unsafe_code)"),
+      system("## Turn Context\nActive: src/main.rs:12"),
+    ];
+    for (let i = 0; i < 12; i++) {
+      messages.push(user(`Please work on task ${i}. `.repeat(20)));
+      messages.push(assistant(`Did task ${i}. `.repeat(20)));
+    }
+    messages.push(user("Continue"));
+    const result = compactMessages(messages, "gpt-4o", 4_000, 500, 0, 100, {
+      preserveRecentCount: 2,
+      maxHistoryRatio: 0.4,
+    });
+    const joined = result.messages
+      .map((m) => (typeof m.content === "string" ? m.content : ""))
+      .join("\n");
+    expect(joined).toContain("Codebase Card");
+    expect(joined).toContain("Rust Engineering Policy");
+    expect(joined).toContain("Turn Context");
+  });
 });
 
 describe("llmSummarizeConversation", () => {
@@ -276,6 +327,32 @@ describe("compactMessagesAsync", () => {
   });
 });
 
+describe("pruneByRelevance", () => {
+  it("does not split a tool pair when only one side is protected", () => {
+    const pad = "payload ".repeat(80);
+    const messages: ChatMessage[] = [
+      user(`start ${pad}`),
+      assistant("calling", [
+        {
+          id: "t1",
+          type: "function",
+          function: { name: "read_file", arguments: "{}" },
+        },
+      ] as never),
+      tool("t1", `result ${pad}`),
+      user("continue"),
+    ];
+    const result = pruneByRelevance(messages, "gpt-4o", 80, 2);
+    const hasAssistant = result.messages.some(
+      (m) => m.role === "assistant" && Boolean(m.toolCalls?.length),
+    );
+    const hasTool = result.messages.some(
+      (m) => m.role === "tool" && "toolCallId" in m && m.toolCallId === "t1",
+    );
+    expect(hasAssistant).toBe(hasTool);
+  });
+});
+
 describe("pruneByRelevanceAsync", () => {
   it("matches heuristic prune when Jev is disabled", async () => {
     const messages = longHistory();
@@ -381,6 +458,10 @@ const KERNEL_PLAN_STEPS = [
 ];
 
 describe("compactMessages systems loop state (HL-16 / HL-17)", () => {
+  afterEach(() => {
+    resetPlansForTests();
+  });
+
   it("keeps gcc error path and verifyCommand after forced compaction", () => {
     const messages: ChatMessage[] = [
       system("You are a helpful coding assistant."),
@@ -524,5 +605,61 @@ describe("compactMessages systems loop state (HL-16 / HL-17)", () => {
     for (const step of KERNEL_PLAN_STEPS) {
       expect(joined).toContain(step);
     }
+  });
+
+  it("passes sessionId through so stored plans survive compaction", () => {
+    createPlan({
+      sessionId: "compact-sid",
+      title: "Keep this stored plan",
+      steps: ["one"],
+    });
+    const messages: ChatMessage[] = [system("You are Knox.")];
+    for (let i = 0; i < 12; i++) {
+      messages.push(user(`Filler ${i} `.repeat(40)));
+      messages.push(assistant(`Ack ${i} `.repeat(40)));
+    }
+    messages.push(user("Continue"));
+    const result = compactMessages(messages, "gpt-4o", 4_000, 500, 0, 100, {
+      preserveRecentCount: 2,
+      maxHistoryRatio: 0.4,
+      sessionId: "compact-sid",
+    });
+    const joined = result.messages
+      .map((m) => (typeof m.content === "string" ? m.content : ""))
+      .join("\n");
+    expect(joined).toContain("Keep this stored plan");
+  });
+});
+
+describe("deduplicateMessages", () => {
+  const fence = (label: string) =>
+    "```ts\n" + `export const ${label} = ${JSON.stringify("x".repeat(80))};\n`.repeat(8) + "```";
+
+  it("replaces later duplicate fences without clobbering earlier ones", () => {
+    const a = fence("alpha");
+    const b = fence("beta");
+    const messages: ChatMessage[] = [
+      user(`first\n${a}\nthen\n${b}`),
+      assistant(`echo\n${a}\nand\n${b}`),
+      user("thanks"),
+    ];
+    const result = deduplicateMessages(messages, "gpt-4o", 20);
+    const mid = String(result.messages[1].content);
+    expect(mid).toContain("[Previously shown content - see above]");
+    expect(mid.match(/Previously shown content/g)?.length).toBe(2);
+    expect(String(result.messages[0].content)).toContain("alpha");
+    expect(String(result.messages[0].content)).toContain("beta");
+  });
+
+  it("does not rewrite MEM-63 user memory blocks", () => {
+    const body = "```ts\n" + "const secret = 1;\n".repeat(40) + "```";
+    const memory = formatMemoryUserMessage(`## Relevant Memory Context\n${body}`);
+    const messages: ChatMessage[] = [
+      user(`shown\n${body}`),
+      { role: "user", content: memory },
+      user("go"),
+    ];
+    const result = deduplicateMessages(messages, "gpt-4o", 20);
+    expect(String(result.messages[1].content)).toBe(memory);
   });
 });

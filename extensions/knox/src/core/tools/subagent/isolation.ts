@@ -87,11 +87,12 @@ export async function seedWorktreeWithLocalChanges(
   if (!tracked.stdout.trim() && !untracked.length) {
     return { seeded: 0 };
   }
+  let seedPath: string | undefined;
   try {
     if (tracked.stdout.trim()) {
       const dir = path.join(os.tmpdir(), "knox-subagent-patches");
       await mkdir(dir, { recursive: true });
-      const seedPath = path.join(
+      seedPath = path.join(
         dir,
         `seed-${label.replace(/[^a-zA-Z0-9_-]/g, "_")}.patch`,
       );
@@ -142,6 +143,10 @@ export async function seedWorktreeWithLocalChanges(
       seeded: 0,
       warning: `could not seed worktree: ${error instanceof Error ? error.message : String(error)}`,
     };
+  } finally {
+    if (seedPath) {
+      await rm(seedPath, { force: true }).catch(() => undefined);
+    }
   }
 }
 
@@ -266,30 +271,43 @@ export function mergePatchIntoWorkspace(
     );
     await writeFile(patchPath, patch.endsWith("\n") ? patch : `${patch}\n`);
     const root = localPathOrUriToPath(state.workspaceUri);
+    const finish = async (
+      result: SubagentMergeResult,
+    ): Promise<SubagentMergeResult> => {
+      if (result.status === "conflict" || result.status === "error") {
+        return { ...result, patchPath: result.patchPath ?? patchPath };
+      }
+      await rm(patchPath, { force: true }).catch(() => undefined);
+      if (result.patchPath === patchPath) {
+        const { patchPath: _dropped, ...rest } = result;
+        return rest;
+      }
+      return result;
+    };
     // Text-only patches go through the IDE so open (even unsaved) editor
     // buffers are merged and refreshed instead of racing a disk write.
     if (!/^GIT binary patch|^(old|new) mode /m.test(patch)) {
-      return mergeViaIde(ide, root, patch, patchPath, files);
+      return finish(await mergeViaIde(ide, root, patch, patchPath, files));
     }
     const check = await git(ide, root, ["apply", "--check", q(patchPath)]);
     if (!check.ok) {
-      return {
+      return finish({
         status: "conflict",
         files,
         patchPath,
         message: check.stderr.trim().split("\n").slice(0, 6).join("\n"),
-      };
+      });
     }
     const applied = await git(ide, root, ["apply", q(patchPath)]);
     if (!applied.ok) {
-      return {
+      return finish({
         status: "error",
         files,
         patchPath,
         message: applied.stderr.trim(),
-      };
+      });
     }
-    return { status: "applied", files };
+    return finish({ status: "applied", files });
   });
 }
 

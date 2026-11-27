@@ -896,6 +896,7 @@ export interface IDE {
     toolArguments: unknown;
     selectedModelTitle: string;
     filePath?: string;
+    abortSignal?: AbortSignal;
   }): Promise<ContextItem[]>;
 
   /**
@@ -1459,6 +1460,19 @@ export interface ToolExtras {
     sessionId?: string;
     turnId?: string;
     readonlyMemory?: boolean;
+  };
+  /** Nested `callTool` middleware forwarded to subagents. */
+  middleware?: {
+    agentPolicy?: unknown;
+    workspaceDirs?: string[];
+    hooks?: unknown;
+    defaultMaxFiles?: number;
+    retry?: unknown;
+    timeout?: unknown;
+    circuitBreaker?: unknown;
+    validateArgs?: boolean;
+    repairArgs?: boolean;
+    logging?: boolean;
   };
 }
 

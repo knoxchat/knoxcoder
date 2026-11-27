@@ -127,6 +127,7 @@ export async function loadSession(controller: KnoxGuiController, id: string, opt
 			taskPlan: [],
 			sessionToolAllowlist: [],
 			toolLoopSteps: 0,
+			executePlanTurn: false,
 			streamError: undefined,
 			applyStates: [],
 			overlay: null,

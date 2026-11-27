@@ -160,10 +160,15 @@ export function computeRetryDelayMs(
   failures: number,
   error: unknown,
   opts: Pick<Required<StreamRetryOptions>, "baseDelayMs" | "maxDelayMs">,
+  rng: () => number = Math.random,
 ): number {
   const server = retryAfterMsFromError(error);
+  if (server !== undefined) {
+    return Math.min(opts.maxDelayMs, server);
+  }
   const backoff = opts.baseDelayMs * 2 ** Math.max(0, failures - 1);
-  return Math.min(opts.maxDelayMs, Math.max(server ?? 0, backoff));
+  const jittered = Math.round(backoff * (0.5 + rng()));
+  return Math.min(opts.maxDelayMs, jittered);
 }
 
 export function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {

@@ -22,9 +22,10 @@ import { formatRustPolicyInject } from "../../context/rustPolicy";
 import { formatSerialContextInject } from "../../context/serialContext";
 import { formatPlanInject } from "../planStore";
 import { getSkillManager } from "../implementations/skillSingleton";
-import { evaluateAgentTurn } from "../../jev/turn";
-import { formatGuardrailHint } from "../../jev/guardrail";
-import { getActiveJevRuntime } from "../../jev/config";
+import {
+  formatMatchedSkillsHint,
+  selectTurnSkills,
+} from "../../skills/skillMatcher";
 import { formatMemoryUserMessage } from "../../context/memory/brain/injectFormat";
 
 import {
@@ -126,21 +127,15 @@ export async function buildSubagentContextBlock(input: {
   try {
     const manager = getSkillManager();
     if (manager?.isLoaded) {
-      const judgment = await evaluateAgentTurn({
-        userMessage: input.prompt,
-        skills: manager.visible(),
-        openPaths: manager.getActivePaths(),
-        hasViewRead: false,
-        runtime: getActiveJevRuntime(),
-      });
-      if (judgment.skillHint) {
-        parts.push(judgment.skillHint);
-      }
-      if (judgment.guardrail) {
-        const hint = formatGuardrailHint(judgment.guardrail);
-        if (hint) {
-          parts.push(hint);
-        }
+      const hint = formatMatchedSkillsHint(
+        selectTurnSkills({
+          message: input.prompt,
+          skills: manager.visible(),
+          openPaths: manager.getActivePaths(),
+        }),
+      );
+      if (hint) {
+        parts.push(hint);
       }
     }
   } catch {
@@ -479,7 +474,7 @@ export async function runSubagent(
       doomLoopThreshold: input.systems
         ? SYSTEMS_DOOM_LOOP_THRESHOLD
         : DEFAULT_DOOM_LOOP_THRESHOLD,
-      compact: createAgentLoopCompactor(extras.llm),
+      compact: createAgentLoopCompactor(extras.llm, tools, sessionId),
       abortOnCancelled: true,
       // Parent plan is context for the child, not its work order.
       holdCompletionWhilePlanOpen: false,

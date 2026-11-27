@@ -4,6 +4,7 @@ import { Tool } from "..";
 import { ToolCallError, ToolCallErrorCode } from "./errors";
 import { BuiltInToolNames } from "./builtIn";
 import {
+  canonicalizeWriteLockPath,
   getRequiredToolParams,
   isMissingToolArg,
   normalizeToolArgs,
@@ -211,6 +212,14 @@ describe("normalizeToolArgs", () => {
     ).toThrow(/received: filepath[\s\S]*cut off/);
   });
 
+  it("maps path aliases → filepath for delete_file", () => {
+    expect(
+      normalizeToolArgs(BuiltInToolNames.DeleteFile, {
+        path: "src/gone.ts",
+      }),
+    ).toMatchObject({ filepath: "src/gone.ts" });
+  });
+
   it("maps directory → directory_path", () => {
     expect(
       normalizeToolArgs(BuiltInToolNames.ViewSubdirectory, {
@@ -282,5 +291,16 @@ describe("normalizeToolArgs", () => {
       outputMode: "content",
       maxResults: 20,
     });
+  });
+});
+
+describe("canonicalizeWriteLockPath", () => {
+  it("treats URI and relative spellings of the same file as one lock key", () => {
+    expect(canonicalizeWriteLockPath("file:///tmp/ws/src/a.ts")).toBe(
+      canonicalizeWriteLockPath("/tmp/ws/src/a.ts"),
+    );
+    expect(canonicalizeWriteLockPath("src\\a.ts")).toBe(
+      canonicalizeWriteLockPath("src/a.ts"),
+    );
   });
 });

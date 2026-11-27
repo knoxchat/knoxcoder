@@ -6,6 +6,7 @@
  */
 
 import { formatOops, parseOops } from "../tools/build/parseOops";
+import { getTurnScope } from "./turnScope";
 
 export const SERIAL_CONTEXT_MARKER = "Serial / dmesg";
 export const SERIAL_TAIL_LINES = 80;
@@ -24,18 +25,16 @@ export interface SerialJobView {
 const SERIAL_COMMAND_RE =
   /qemu-system-[\w-]+|builtin_qemu|\bpty\b|-serial\b|dmesg|kgdb|gdbstub/i;
 
-let injectedSerial = "";
-
 export function setSerialContextInject(text: string): void {
-  injectedSerial = text.trim();
+  getTurnScope().serialContext = text.trim();
 }
 
 export function formatSerialContextInject(): string {
-  return injectedSerial;
+  return getTurnScope().serialContext;
 }
 
 export function resetSerialContextForTests(): void {
-  injectedSerial = "";
+  getTurnScope().serialContext = "";
 }
 
 export function isSerialJob(job: Pick<SerialJobView, "command" | "stdin">): boolean {

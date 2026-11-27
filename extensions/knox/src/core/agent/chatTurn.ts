@@ -41,6 +41,7 @@ import {
   type AgentLoopStoppedReason,
   type AgentLoopToolCall,
 } from "./loop";
+import { applyTurnInjectToMessages } from "../context/turnBudget";
 import { planModeDenyReason } from "./planMode";
 import { resolveToolPermission } from "./permissionGate";
 import type { PermissionMode, ToolSetting } from "./permissions";
@@ -175,20 +176,17 @@ function messageText(message: ChatMessage | undefined): string {
   return "";
 }
 
-/** Append hook context to the latest user message (providers reject mid-chat system messages). */
+/** Budget hook context through the turn inject cap, then splice it in place. */
 function appendUserContext(messages: ChatMessage[], blocks: string[]): void {
   const text = blocks.map((b) => b.trim()).filter(Boolean).join("\n\n");
-  const index = lastUserIndex(messages);
-  if (!text || index < 0) {
+  if (!text) {
     return;
   }
-  const message = messages[index];
-  const extra = `\n\n<hook_context>\n${text}\n</hook_context>`;
-  if (typeof message.content === "string") {
-    message.content += extra;
-  } else if (Array.isArray(message.content)) {
-    message.content = [...message.content, { type: "text", text: extra }];
-  }
+  const packed = applyTurnInjectToMessages(messages, [
+    { kind: "hooks", text: `<hook_context>\n${text}\n</hook_context>` },
+  ]);
+  messages.length = 0;
+  messages.push(...packed);
 }
 
 export interface ChatTurnResult {

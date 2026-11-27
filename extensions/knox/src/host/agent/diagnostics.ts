@@ -282,6 +282,26 @@ export function isDiagnosticFixSuccess(remaining: DiagnosticIssue[]): boolean {
   );
 }
 
+/**
+ * Canonical attempt-counter key for DiagnosticFixManager.
+ * Raw fs paths (`/tmp/a.ts`) and `file://` URIs must hash to the same string
+ * or `resetAttemptCounter` never clears the counter `checkAndFixDiagnostics` used.
+ */
+export function normalizeDiagnosticAttemptKey(fileUri: string): string {
+  const trimmed = fileUri.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+    return trimmed;
+  }
+  const posix = trimmed.replace(/\\/g, "/");
+  if (/^[A-Za-z]:\//.test(posix)) {
+    return `file:///${posix}`;
+  }
+  return posix.startsWith("/") ? `file://${posix}` : `file:///${posix}`;
+}
+
 function uriLikeToString(value: unknown): string | undefined {
   if (typeof value === "string" && value.length > 0) {
     return value;
@@ -418,4 +438,78 @@ export class FixAttemptTracker {
     this.processing.clear();
     this.counts.clear();
   }
+}
+
+export function abortError(message = "Aborted"): Error {
+  const err = new Error(message);
+  err.name = "AbortError";
+  return err;
+}
+
+export function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
+
+export function delayMs(
+  ms: number,
+  abortSignal?: AbortSignal,
+): Promise<"ok" | "aborted"> {
+  if (abortSignal?.aborted) {
+    return Promise.resolve("aborted");
+  }
+  if (ms <= 0) {
+    return Promise.resolve("ok");
+  }
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      abortSignal?.removeEventListener("abort", onAbort);
+      resolve("ok");
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve("aborted");
+    };
+    abortSignal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * One event-driven settle: wait for `subscribe` to fire, or `timeoutMs`.
+ * Optional `extraBufferMs` after the event lets remaining providers report.
+ */
+export async function waitForEventOrTimeout(opts: {
+  timeoutMs: number;
+  extraBufferMs?: number;
+  abortSignal?: AbortSignal;
+  subscribe: (cb: () => void) => () => void;
+}): Promise<"event" | "timeout" | "aborted"> {
+  const extraBufferMs = opts.extraBufferMs ?? 0;
+  if (opts.abortSignal?.aborted) {
+    return "aborted";
+  }
+
+  const reason = await new Promise<"event" | "timeout" | "aborted">((resolve) => {
+    let settled = false;
+    let unsub = () => {};
+    const finish = (value: "event" | "timeout" | "aborted") => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      unsub();
+      clearTimeout(timer);
+      opts.abortSignal?.removeEventListener("abort", onAbort);
+      resolve(value);
+    };
+    const onAbort = () => finish("aborted");
+    unsub = opts.subscribe(() => finish("event"));
+    const timer = setTimeout(() => finish("timeout"), Math.max(0, opts.timeoutMs));
+    opts.abortSignal?.addEventListener("abort", onAbort, { once: true });
+  });
+
+  if (reason !== "event" || extraBufferMs <= 0) {
+    return reason;
+  }
+  const buffer = await delayMs(extraBufferMs, opts.abortSignal);
+  return buffer === "aborted" ? "aborted" : "event";
 }

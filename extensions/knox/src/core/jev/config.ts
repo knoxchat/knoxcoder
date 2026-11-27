@@ -14,6 +14,7 @@ import {
   OPENROUTER_JEV_MODEL,
 } from "./questions";
 import type { JevProvider, JevRuntime, JevYamlConfig } from "./types";
+import { getTurnScope } from "../context/turnScope";
 
 export interface JevKeySource {
   providerName?: string;
@@ -365,8 +366,6 @@ export function jevCanCallNetwork(runtime: JevRuntime): boolean {
 }
 
 let activeYaml: JevYamlConfig | null | undefined;
-let lastUserMessage = "";
-let confirmedProfile: ResolvedAgentProfile | undefined;
 const configListeners = new Set<(runtime: JevRuntime) => void>();
 
 function emitJevConfig(runtime: JevRuntime): void {
@@ -400,20 +399,20 @@ export function getActiveJevRuntime(): JevRuntime {
 }
 
 export function setJevUserMessage(message: string): void {
-  lastUserMessage = message.slice(0, 8_000);
+  getTurnScope().jevUserMessage = message.slice(0, 8_000);
 }
 
 export function getJevUserMessage(): string {
-  return lastUserMessage;
+  return getTurnScope().jevUserMessage;
 }
 
 /** Last `auto` profile Jev confirmed for this turn (undefined if unused). */
 export function setJevConfirmedProfile(
   profile: ResolvedAgentProfile | undefined,
 ): void {
-  confirmedProfile = profile;
+  getTurnScope().jevConfirmedProfile = profile;
 }
 
 export function getJevConfirmedProfile(): ResolvedAgentProfile | undefined {
-  return confirmedProfile;
+  return getTurnScope().jevConfirmedProfile as ResolvedAgentProfile | undefined;
 }

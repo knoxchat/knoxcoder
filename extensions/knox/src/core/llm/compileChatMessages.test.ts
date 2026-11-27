@@ -1,9 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { ChatMessage } from "../index.js";
-import { compileChatMessages, flattenMessages } from "./countTokens.js";
+import {
+  getTurnScope,
+  resetTurnScopeFallbackForTests,
+} from "../context/turnScope.js";
+import {
+  compileChatMessages,
+  flattenMessages,
+  getLastCompactionResult,
+} from "./countTokens.js";
 
 describe("compileChatMessages memory inject", () => {
+  afterEach(() => {
+    resetTurnScopeFallbackForTests();
+  });
+
   it("preserves mid-list system memory context in the compiled system message", () => {
     const msgs: ChatMessage[] = [
       { role: "system", content: "Default rules" },
@@ -157,5 +169,56 @@ describe("compileChatMessages memory inject", () => {
     expect(joined).toContain("mm/filemap.c");
     expect(joined).toMatch(/copy_to_user/);
     expect(joined).toMatch(/verifyCommand:\s*make/);
+  });
+
+  it("keeps volatile injects off the KV-cache prefix", () => {
+    const msgs: ChatMessage[] = [
+      { role: "system", content: "Default rules" },
+      { role: "system", content: "## Codebase Card\nBuild: make" },
+      { role: "system", content: "## Turn Context\nActive: foo.ts:1" },
+      { role: "system", content: "## Task Execution Plan\n1. do it" },
+      { role: "user", content: "hello" },
+      { role: "assistant", content: "hi" },
+      { role: "user", content: "again" },
+    ];
+    const compiled = compileChatMessages("gpt-4o", msgs, 128_000, 2048, false);
+    expect(compiled[0]?.role).toBe("system");
+    const prefix =
+      typeof compiled[0].content === "string"
+        ? compiled[0].content
+        : JSON.stringify(compiled[0].content);
+    expect(prefix).toContain("Default rules");
+    expect(prefix).toContain("Codebase Card");
+    expect(prefix).not.toContain("Turn Context");
+    expect(prefix).not.toContain("Task Execution Plan");
+    const joined = compiled
+      .map((m) => (typeof m.content === "string" ? m.content : ""))
+      .join("\n");
+    expect(joined).toContain("Turn Context");
+    expect(joined).toContain("Task Execution Plan");
+    const last = compiled[compiled.length - 1];
+    expect(last?.role).toBe("user");
+  });
+
+  it("does not rerun heuristic compact after the loop already compacted", () => {
+    const marker = {
+      tokensSaved: 42,
+      summarized: true,
+      originalMessageCount: 9,
+      compactedMessageCount: 4,
+    };
+    getTurnScope().compactionRan = true;
+    getTurnScope().lastCompactionResult = marker;
+    compileChatMessages(
+      "gpt-4o",
+      [
+        { role: "system", content: "rules" },
+        { role: "user", content: "hello" },
+      ],
+      128_000,
+      2048,
+      false,
+    );
+    expect(getLastCompactionResult()).toBe(marker);
   });
 });

@@ -25,6 +25,7 @@ const MUTATING_TOOL_NAMES = new Set<string>([
   BuiltInToolNames.WriteFile,
   BuiltInToolNames.ApplyPatch,
   BuiltInToolNames.CreateNewFile,
+  BuiltInToolNames.DeleteFile,
 ]);
 
 export function isRebuildToolName(name: string): boolean {
@@ -140,6 +141,20 @@ export function isFailedToolCall(call: DoomLoopCall): boolean {
   return content.includes('Tool call "') && content.includes(" failed");
 }
 
+function isSuccessfulMutation(call: DoomLoopCall): boolean {
+  return MUTATING_TOOL_NAMES.has(call.name) && !isFailedToolCall(call);
+}
+
+/** Repeats before a successful file mutation do not count toward the next streak. */
+function callsAfterLastMutation(calls: DoomLoopCall[]): DoomLoopCall[] {
+  for (let i = calls.length - 1; i >= 0; i--) {
+    if (isSuccessfulMutation(calls[i])) {
+      return calls.slice(i + 1);
+    }
+  }
+  return calls;
+}
+
 /**
  * Identical-args repeats (except rebuild oracles), consecutive identical rebuilds
  * with the same error signature, or a streak of failed calls.
@@ -162,7 +177,8 @@ export function detectDoomLoop(
   }
 
   const counts = new Map<string, { count: number; name: string }>();
-  for (const call of calls) {
+  const repeatCalls = callsAfterLastMutation(calls);
+  for (const call of repeatCalls) {
     if (isRebuildToolName(call.name) || isPlanToolName(call.name)) {
       continue;
     }
@@ -290,6 +306,7 @@ export function detectOracleStuck(
     }
     const sig = diagnosticSignature(callOutputText(call));
     if (sig === "ok") {
+      seen.clear();
       continue;
     }
     const n = (seen.get(sig) ?? 0) + 1;

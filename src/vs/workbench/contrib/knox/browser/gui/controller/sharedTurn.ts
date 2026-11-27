@@ -11,7 +11,7 @@ import { knoxGuiStreamErrorFromState } from '../../../common/knoxGuiTranscript.j
 import { IKnoxGuiHistoryItem, IKnoxGuiToolCall } from '../../../common/knoxGuiState.js';
 import { IKnoxGuiStreamText, knoxGuiAccumulateChunk, knoxGuiChunkToolCalls, knoxGuiEmptyStreamText, knoxGuiExecuteDoomCalls, knoxGuiFlushStreamText, knoxGuiHistoryToCoreHistory, knoxGuiShouldSplitForTools, knoxGuiToolFailureOutput, knoxGuiToolIsSettled } from '../../../common/knoxGuiAgentRequest.js';
 import { knoxGuiT } from '../knoxGuiI18n.js';
-import { ensureTurnStreaming, finishTurn, hydrateLastAssistant, recordPromptLog, streamUpdate } from './stream.js';
+import { ensureTurnStreaming, finishTurn, recordPromptLog, streamUpdate } from './stream.js';
 
 /**
  * Shared loop (K-010). The host runs the whole turn on
@@ -21,6 +21,8 @@ import { ensureTurnStreaming, finishTurn, hydrateLastAssistant, recordPromptLog,
  */
 export interface IKnoxGuiSharedTurn {
 	sessionId: string;
+	/** Correlates inbound `knox/chatTurnEvent`s to this `knox/runChatTurn`. */
+	runId: string;
 	/** Reply text of the assistant item that is currently streaming. */
 	acc: IKnoxGuiStreamText;
 	/** Tool calls of that item. */
@@ -34,9 +36,6 @@ export interface IKnoxGuiSharedTurn {
 	resolveDone?: () => void;
 	whenDone?: Promise<void>;
 }
-
-/** Host request can resolve before the last `knox/chatTurnEvent` reaches the webview. */
-const SHARED_TURN_DONE_GRACE_MS = 250;
 
 function attachDoneGate(turn: IKnoxGuiSharedTurn): void {
 	let settled = false;
@@ -72,7 +71,8 @@ function newAssistantItem() {
 /** Starts one shared turn and resolves when the host finished it and every event was rendered. */
 export async function runSharedTurn(controller: KnoxGuiController): Promise<void> {
 	const state = controller.store.state;
-	const turn: IKnoxGuiSharedTurn = { sessionId: state.sessionId, acc: knoxGuiEmptyStreamText(), toolCalls: [], awaitingUser: false };
+	const runId = generateUuid();
+	const turn: IKnoxGuiSharedTurn = { sessionId: state.sessionId, runId, acc: knoxGuiEmptyStreamText(), toolCalls: [], awaitingUser: false };
 	attachDoneGate(turn);
 	controller.sharedTurn = turn;
 	const history = knoxGuiHistoryToCoreHistory(state.history);
@@ -84,6 +84,7 @@ export async function runSharedTurn(controller: KnoxGuiController): Promise<void
 		await controller.messenger.request('knox/runChatTurn', {
 			history,
 			sessionId: state.sessionId,
+			runId,
 			injectedContext,
 			includeTools: true,
 			toolSettings: state.toolSettings,
@@ -106,10 +107,7 @@ export async function runSharedTurn(controller: KnoxGuiController): Promise<void
 		});
 		await controller.sharedTurnQueue;
 		if (!turn.finished && !controller.turnAborted && turn.whenDone) {
-			await Promise.race([
-				turn.whenDone,
-				new Promise<void>(resolve => setTimeout(resolve, SHARED_TURN_DONE_GRACE_MS)),
-			]);
+			await turn.whenDone;
 		}
 	} catch (error) {
 		await controller.sharedTurnQueue;
@@ -127,11 +125,15 @@ export async function runSharedTurn(controller: KnoxGuiController): Promise<void
 	}
 }
 
-/** Events are rendered strictly in order, even when a handler awaits (hydrate, save). */
+/** Events are rendered strictly in order, even when a handler awaits (save). */
 export function enqueueChatTurnEvent(controller: KnoxGuiController, data: unknown): void {
 	controller.sharedTurnQueue = controller.sharedTurnQueue
 		.then(() => applyChatTurnEvent(controller, data))
-		.catch(() => undefined);
+		.catch(error => {
+			if (!controller.turnAborted) {
+				controller.store.patch({ streamError: knoxGuiStreamErrorFromState(error, controller.store.state) });
+			}
+		});
 }
 
 async function applyChatTurnEvent(controller: KnoxGuiController, data: unknown): Promise<void> {
@@ -139,6 +141,9 @@ async function applyChatTurnEvent(controller: KnoxGuiController, data: unknown):
 	const event = asRecord(rec?.event);
 	const turn = controller.sharedTurn;
 	if (!rec || !event || !turn || rec.sessionId !== turn.sessionId || controller.turnAborted) {
+		return;
+	}
+	if (typeof rec.runId === 'string' && rec.runId !== turn.runId) {
 		return;
 	}
 	if (event.type !== 'done') {
@@ -210,12 +215,15 @@ function onRetry(controller: KnoxGuiController, turn: IKnoxGuiSharedTurn, event:
 	controller.store.updateLastAssistant('', []);
 }
 
-/** The round is final: strip leaked tool markup, then take ids, names and arguments from the loop. */
+/** The round is final: host already stripped leaked tool markup. Take ids, names and arguments from the loop. */
 async function onAssistant(controller: KnoxGuiController, turn: IKnoxGuiSharedTurn, event: Record<string, unknown>): Promise<void> {
+	const assistant = asRecord(event.assistant);
+	if (typeof assistant?.content === 'string') {
+		turn.acc.content = assistant.content;
+	}
 	knoxGuiFlushStreamText(turn.acc);
 	controller.streamCoalescer.enqueue(streamUpdate(turn.acc, turn.toolCalls));
 	controller.streamCoalescer.flush();
-	await hydrateLastAssistant(controller, turn.acc, [], false);
 	const parsed = Array.isArray(event.toolCalls) ? event.toolCalls : [];
 	const calls: IKnoxGuiToolCall[] = [];
 	parsed.forEach((raw, index) => {

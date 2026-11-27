@@ -282,10 +282,10 @@ export function fitWindowForCall(input: {
     llm: input.llm,
     fallbackLlm: input.fallbackLlm,
   });
-  if (reroute) {
+  if (reroute?.llm !== undefined) {
     rememberRoutedWindow(reroute.window);
     return {
-      llm: reroute.llm ?? input.llm,
+      llm: reroute.llm,
       window: reroute.window,
       rerouted: true,
       reroutedModel: reroute.modelId,

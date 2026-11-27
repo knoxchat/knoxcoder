@@ -7,8 +7,10 @@ import type { SharedChatTurnInput } from "core/protocol/nativeAgent";
 
 import {
   cancelSharedChatTurn,
+  hydrateChatTurnEvent,
   isChatTurnRunning,
   runSharedChatTurn,
+  updateSharedChatTurnPermissions,
   withCompletionOptions,
   type SharedChatTurnDeps,
 } from "./sharedChatTurn";
@@ -45,6 +47,7 @@ function llmOf(rounds: ChatMessage[][]): ILLM {
 
 function makeDeps(rounds: ChatMessage[][], overrides: Partial<SharedChatTurnDeps> = {}) {
   const events: ChatTurnEvent[] = [];
+  const runIds: string[] = [];
   const toolRequests: Array<Parameters<SharedChatTurnDeps["callTool"]>[0]> = [];
   const checkpoints: string[] = [];
   const deps: SharedChatTurnDeps = {
@@ -60,12 +63,15 @@ function makeDeps(rounds: ChatMessage[][], overrides: Partial<SharedChatTurnDeps
       return { contextItems: [{ name: "f", description: "ok", content: "x" }] };
     },
     cancelTools: () => undefined,
-    emit: (_sessionId, event) => void events.push(event),
+    emit: (_sessionId, event, runId) => {
+      events.push(event);
+      runIds.push(runId);
+    },
     getPolicy: async () => ({ workspaceDirs: [], doomLoopThreshold: 3 }),
     ensureCheckpoint: async (_s, turnId) => void checkpoints.push(turnId),
     ...overrides,
   };
-  return { deps, events, toolRequests, checkpoints };
+  return { deps, events, runIds, toolRequests, checkpoints };
 }
 
 const baseInput = (over: Partial<SharedChatTurnInput> = {}): SharedChatTurnInput => ({
@@ -150,6 +156,40 @@ suite("K-010 shared chat turn (host runner)", () => {
     assert.strictEqual(toolRequests.length, 0);
     assert.strictEqual(cancelled, 1);
     assert.strictEqual(await cancelSharedChatTurn("host-s1", deps), false);
+  });
+
+  test("updateSharedChatTurnPermissions mutates a running turn", async () => {
+    const { deps, events } = makeDeps([toolRound("c1")], {});
+    const turn = runSharedChatTurn(
+      baseInput({
+        permissionMode: "acceptEdits",
+        toolSettings: { [READ]: "allowedWithPermission" },
+      }),
+      deps,
+    );
+    for (let i = 0; i < 50 && !events.some((e) => e.type === "tool_ask"); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.strictEqual(
+      updateSharedChatTurnPermissions({
+        sessionId: "host-s1",
+        permissionMode: "fullAuto",
+        toolSettings: { [READ]: "allowedWithoutPermission" },
+        sessionAllowlist: [READ],
+        planMode: false,
+      }),
+      true,
+    );
+    assert.strictEqual(
+      updateSharedChatTurnPermissions({ sessionId: "missing" }),
+      false,
+    );
+    await cancelSharedChatTurn("host-s1", deps);
+    await turn;
+    assert.strictEqual(
+      updateSharedChatTurnPermissions({ sessionId: "host-s1" }),
+      false,
+    );
   });
 
   test("a tools/call 'cancelled' rejection stops the turn instead of continuing", async () => {
@@ -308,5 +348,29 @@ suite("K-010 shared chat turn (host runner)", () => {
     assert.strictEqual(out.stoppedReason, "completed");
     assert.ok(retries.length >= 2);
     assert.ok(events.some((e) => e.type === "retry" && e.retry.usingFallback));
+  });
+
+  test("stamps every event with the turn runId", async () => {
+    const { deps, runIds } = makeDeps([[{ role: "assistant", content: "hi" }]]);
+    await runSharedChatTurn(baseInput({ runId: "run-abc" }), deps);
+    assert.ok(runIds.length > 0);
+    assert.ok(runIds.every((id) => id === "run-abc"));
+  });
+
+  test("hydrates leaked markup on assistant events before emit", () => {
+    const event = hydrateChatTurnEvent({
+      type: "assistant",
+      assistant: {
+        role: "assistant",
+        content:
+          "Let me look at the harness.\n<budget:token_budget>200000</budget:token_budget>",
+      },
+      toolCalls: [],
+    });
+    assert.strictEqual(event.type, "assistant");
+    if (event.type === "assistant") {
+      assert.ok(String(event.assistant.content).includes("Let me look at the harness."));
+      assert.ok(!String(event.assistant.content).includes("budget:token_budget"));
+    }
   });
 });

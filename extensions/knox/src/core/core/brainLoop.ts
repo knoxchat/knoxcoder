@@ -22,11 +22,13 @@ import { wrapIdeForWorktree } from "../tools/worktree";
 
 import type { ToolExtras } from "..";
 import type { CoreRuntime } from "./runtime";
+import { runWithTurnScopeAsync } from "../context/turnScope";
 
 export function registerBrainLoopHandlers(core: CoreRuntime): void {
   const on = core.messenger.on.bind(core.messenger);
 
   on("brain/runAutonomousLoop", async (msg) => {
+    return runWithTurnScopeAsync(async () => {
     const { config } = await core.configHandler.loadConfig();
     let chatLlm = config?.selectedModelByRole?.chat ?? null;
     if (msg.data.modelTitle) {
@@ -184,6 +186,7 @@ export function registerBrainLoopHandlers(core: CoreRuntime): void {
                   ide: toolIde,
                   selectedModelTitle: loopLlm.title ?? loopLlm.model,
                   sessionId,
+                  abortSignal: extras.abortSignal,
                   execute: () =>
                     callTool(
                       tool,
@@ -238,6 +241,7 @@ export function registerBrainLoopHandlers(core: CoreRuntime): void {
         .catch(() => undefined);
     }
     return result;
+    });
   });
 
   on("brain/resolveAutonomousTool", async (msg) => {

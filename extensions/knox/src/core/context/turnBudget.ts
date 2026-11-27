@@ -1,9 +1,10 @@
 /**
  * One hard cap for every non-transcript inject (K-072).
  *
- * Priority, high to low: pinned memory → task plan → last oracle / restore
- * → turn context → codebase/rust/serial cards → retrieved memory → skill
- * names → recipe stub (protected) → recipe hint → hook context.
+ * Priority, high to low: pinned memory, task plan, last oracle / restore,
+ * turn context, codebase/rust cards, serial tail, retrieved memory, skill
+ * names, recipe stub (protected), recipe hint, hook context, other system
+ * notes.
  *
  * Override with `KNOX_TURN_INJECT_CAP` (minimum 500).
  */
@@ -30,11 +31,13 @@ export type TurnInjectKind =
   | "oracle"
   | "turn_context"
   | "cards"
+  | "serial"
   | "retrieved_memory"
   | "skill"
   | "recipe_stub"
   | "recipe"
-  | "hooks";
+  | "hooks"
+  | "other";
 
 export interface TurnInjectBlock {
   kind: TurnInjectKind;
@@ -47,11 +50,13 @@ const PRIORITY: Record<TurnInjectKind, number> = {
   oracle: 2,
   turn_context: 3,
   cards: 4,
-  retrieved_memory: 5,
-  skill: 6,
-  recipe_stub: 7,
-  recipe: 8,
-  hooks: 9,
+  serial: 5,
+  retrieved_memory: 6,
+  skill: 7,
+  recipe_stub: 8,
+  recipe: 9,
+  hooks: 10,
+  other: 11,
 };
 
 const PROTECTED_KINDS = new Set<TurnInjectKind>(["pinned_memory", "plan", "recipe_stub"]);
@@ -83,8 +88,10 @@ export function truncateToTurnInjectTokens(text: string, tokens: number): string
 }
 
 /**
- * Keep blocks that fit the cap. Pinned memory and the task plan are never
- * dropped before unpinned / lower-priority injects; they truncate last.
+ * Keep blocks that fit the cap. Protected kinds (pinned memory, plan,
+ * recipe stub) are reserved first so a large unpinned block cannot starve
+ * them. Remaining budget fills by priority; oversized non-protected blocks
+ * truncate instead of dropping wholesale.
  */
 export function applyTurnBudget(
   blocks: readonly TurnInjectBlock[],
@@ -103,23 +110,41 @@ export function applyTurnBudget(
 
   const selected: typeof nonempty = [];
   let used = 0;
-  for (const block of ranked) {
+
+  const take = (
+    block: (typeof nonempty)[number],
+    allowTruncate: boolean,
+  ): boolean => {
     const cost = estimateTurnInjectTokens(block.text);
     if (used + cost <= cap) {
       selected.push(block);
       used += cost;
-      continue;
+      return true;
+    }
+    if (!allowTruncate) {
+      return false;
     }
     const remaining = cap - used;
     if (remaining <= 0) {
-      continue;
+      return false;
     }
+    const text = truncateToTurnInjectTokens(block.text, remaining);
+    if (!text) {
+      return false;
+    }
+    selected.push({ ...block, text });
+    used = cap;
+    return true;
+  };
+
+  for (const block of ranked) {
     if (PROTECTED_KINDS.has(block.kind)) {
-      const text = truncateToTurnInjectTokens(block.text, remaining);
-      if (text) {
-        selected.push({ ...block, text });
-        used = cap;
-      }
+      take(block, true);
+    }
+  }
+  for (const block of ranked) {
+    if (!PROTECTED_KINDS.has(block.kind)) {
+      take(block, true);
     }
   }
 
@@ -184,10 +209,12 @@ export function classifyTurnInjectText(text: string): TurnInjectKind {
   if (trimmed.includes(TURN_CONTEXT_MARKER)) {
     return "turn_context";
   }
+  if (trimmed.includes(SERIAL_CONTEXT_MARKER)) {
+    return "serial";
+  }
   if (
     trimmed.includes(CODEBASE_CARD_MARKER) ||
-    trimmed.includes(RUST_POLICY_MARKER) ||
-    trimmed.includes(SERIAL_CONTEXT_MARKER)
+    trimmed.includes(RUST_POLICY_MARKER)
   ) {
     return "cards";
   }
@@ -219,7 +246,35 @@ export function classifyTurnInjectText(text: string): TurnInjectKind {
   if (/\[pinned\]/i.test(trimmed) && !/^\[[a-z_]+\]/m.test(trimmed.replace(/\[pinned\]/gi, ""))) {
     return "pinned_memory";
   }
-  return "retrieved_memory";
+  if (looksLikeMemoryText(trimmed)) {
+    return "retrieved_memory";
+  }
+  return "other";
+}
+
+/** Byte-stable prompt-prefix injects (codebase card + rust policy). */
+export function isStablePromptPrefixInject(text: string): boolean {
+  return (
+    text.includes(CODEBASE_CARD_MARKER) || text.includes(RUST_POLICY_MARKER)
+  );
+}
+
+/**
+ * Volatile system injects that must sit after the transcript so they do not
+ * invalidate the KV-cache prefix (turn context, plan, serial, holds, hooks).
+ */
+export function isVolatileSystemInject(text: string): boolean {
+  return (
+    text.includes(TURN_CONTEXT_MARKER) ||
+    text.includes(SERIAL_CONTEXT_MARKER) ||
+    text.includes(TASK_EXECUTION_PLAN_MARKER) ||
+    /<hook_context>/i.test(text) ||
+    text.includes("Oracle still red") ||
+    text.includes("[Task plan]") ||
+    text.includes("## Development Loop State") ||
+    text.includes("[Agent max steps]") ||
+    text.includes("[Agent doom loop]")
+  );
 }
 
 /** Split a GUI/host `injectedContext` blob into budgeted blocks. */
@@ -313,6 +368,10 @@ export function applyTurnInjectToMessages(
   const kept = applyTurnBudget([...existing, ...extra], cap);
   const memory = kept.filter(isMemoryBlock);
   const system = kept.filter((block) => !isMemoryBlock(block));
+  const systemCost = system.reduce(
+    (sum, block) => sum + estimateTurnInjectTokens(block.text),
+    0,
+  );
   const next: ChatMessage[] = [];
   if (prompt) {
     next.push(prompt);
@@ -321,19 +380,31 @@ export function applyTurnInjectToMessages(
     next.push({ role: "system", content: block.text });
   }
   if (memory.length > 0) {
-    const block: ChatMessage = {
-      role: "user",
-      content: formatMemoryUserMessage(memory.map((b) => b.text).join("\n\n")),
-    };
-    let at = -1;
-    for (let i = after.length - 1; i >= 0; i--) {
-      if (after[i].role === "user") {
-        at = i;
-        break;
-      }
+    const pinned = memory.filter((block) => block.kind === "pinned_memory");
+    const rest = memory.filter((block) => block.kind !== "pinned_memory");
+    const inner = [...pinned, ...rest].map((block) => block.text).join("\n\n");
+    let formatted = formatMemoryUserMessage(inner);
+    const remaining = cap - systemCost;
+    if (remaining <= 0) {
+      formatted = "";
+    } else if (estimateTurnInjectTokens(formatted) > remaining) {
+      formatted = truncateToTurnInjectTokens(formatted, remaining);
     }
-    if (at < 0) after.push(block);
-    else after.splice(at, 0, block);
+    if (formatted) {
+      const block: ChatMessage = {
+        role: "user",
+        content: formatted,
+      };
+      let at = -1;
+      for (let i = after.length - 1; i >= 0; i--) {
+        if (after[i].role === "user") {
+          at = i;
+          break;
+        }
+      }
+      if (at < 0) after.push(block);
+      else after.splice(at, 0, block);
+    }
   }
   next.push(...after);
   return next;

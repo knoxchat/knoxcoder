@@ -227,6 +227,7 @@ describe("worktree isolation + merge-back", () => {
       editIn(child, root, "fresh.txt", "x\n"),
     );
     expect(added.merge.status).toBe("applied");
+    expect(added.merge.patchPath).toBeUndefined();
     expect(readFileSync(path.join(root, "fresh.txt"), "utf-8")).toBe("x\n");
     const none = await runInWorktree(ide, "s", "none", async () => undefined);
     expect(none.merge.status).toBe("no-changes");

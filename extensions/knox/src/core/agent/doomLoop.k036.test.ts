@@ -22,6 +22,22 @@ const ask = (q: string): DoomLoopCall => ({
 });
 
 describe("K-036 stuck patterns", () => {
+  it("resets identical-args repeat counts after a successful file mutation", () => {
+    const read = (): DoomLoopCall => ({
+      name: BuiltInToolNames.ReadFile,
+      args: { filepath: "a.ts" },
+    });
+    expect(detectDoomLoop([read(), read(), read()], { threshold: 3 })?.kind).toBe(
+      "repeat",
+    );
+    expect(
+      detectDoomLoop(
+        [read(), read(), read(), edit("1"), read(), read()],
+        { threshold: 3 },
+      ),
+    ).toBeNull();
+  });
+
   it("flags A,B,A,B edits on one file", () => {
     const hit = detectDoomLoop([edit("A"), edit("B"), edit("A"), edit("B")], { threshold: 3 });
     expect(hit?.kind).toBe("oscillating_edit");
@@ -41,6 +57,17 @@ describe("K-036 stuck patterns", () => {
       { threshold: 3 },
     );
     expect(hit?.kind).toBe("oracle_stuck");
+  });
+
+  it("resets oracle_stuck after a green oracle", () => {
+    const err = "src/a.c:10:5: error: 'foo' undeclared";
+    const ok = "Build diagnostics: 0 error(s)\n";
+    expect(
+      detectDoomLoop(
+        [make(err), make(err), make(ok), make(err), make(err)],
+        { threshold: 3 },
+      ),
+    ).toBeNull();
   });
 
   it("does not flag changing oracle errors", () => {

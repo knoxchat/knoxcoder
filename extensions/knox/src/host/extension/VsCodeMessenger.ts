@@ -50,7 +50,6 @@ import { OpenRouterOAuthController } from "../oauth/OpenRouterOAuthController";
 import { openRouterKeySettingsUrl } from "core/protocol/openrouterOAuth";
 import {
   buildNativeAgentRequest,
-  checkNativeDoomLoop,
   evaluateNativeToolPolicy,
   hydrateNativeAssistant,
   resolveNativeDoomLoopThreshold,
@@ -59,6 +58,7 @@ import { getWorkspaceHookRunner } from "core/hooks/workspaceHooks";
 import {
   cancelSharedChatTurn,
   runSharedChatTurn,
+  updateSharedChatTurnPermissions,
   type SharedChatTurnDeps,
 } from "./sharedChatTurn";
 import { workspaceFsPath } from "./recipeCapture";
@@ -931,10 +931,6 @@ export class VsCodeMessenger {
             .get<boolean>("enableCompositeTools", false) === true,
       });
     });
-    this.onWebview("knox/checkDoomLoop", async (msg) => {
-      const { config } = await (await this.configHandlerPromise).loadConfig();
-      return checkNativeDoomLoop(msg.data, config?.experimental);
-    });
     this.onWebview("knox/evaluateToolPolicy", async (msg) => {
       const { config } = await (await this.configHandlerPromise).loadConfig();
       const dirs = await this.ide.getWorkspaceDirs().catch(() => []);
@@ -972,11 +968,12 @@ export class VsCodeMessenger {
       },
       callTool: (request) =>
         this.inProcessMessenger.externalRequest("tools/call", request),
-      cancelTools: () => {
-        void this.inProcessMessenger.externalRequest("tools/cancel", undefined);
-      },
-      emit: (sessionId, event) =>
-        this.webviewProtocol.send("knox/chatTurnEvent", { sessionId, event }),
+      cancelTools: (sessionId) =>
+        this.inProcessMessenger.externalRequest("tools/cancel", {
+          sessionId,
+        }),
+      emit: (sessionId, event, runId) =>
+        this.webviewProtocol.send("knox/chatTurnEvent", { sessionId, runId, event }),
       getPolicy: async () => {
         const { config } = await (await this.configHandlerPromise).loadConfig();
         const experimental = config?.experimental;
@@ -1000,6 +997,9 @@ export class VsCodeMessenger {
     );
     this.onWebview("knox/cancelChatTurn", async (msg) => ({
       cancelled: await cancelSharedChatTurn(msg.data.sessionId, sharedTurnDeps),
+    }));
+    this.onWebview("knox/updateTurnPermissions", (msg) => ({
+      updated: updateSharedChatTurnPermissions(msg.data),
     }));
     // Recipe replay (MC-30): every write runs through the same `tools/call` path as the model's.
     const recipeReplayHost = async (): Promise<import("./recipeReplay").RecipeReplayHost> => {

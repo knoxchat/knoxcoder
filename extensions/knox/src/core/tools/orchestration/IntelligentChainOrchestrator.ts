@@ -393,6 +393,10 @@ export class IntelligentChainOrchestrator {
     const results: ToolResult[] = [];
     const allOutput: ContextItem[] = [];
     let stepsCompleted = 0;
+    const retriesLeft = new Map<string, number>();
+    for (const chainStep of chain.steps) {
+      retriesLeft.set(chainStep.id, chainStep.retries ?? 0);
+    }
 
     for (let i = 0; i < chain.steps.length; i++) {
       const step = chain.steps[i];
@@ -451,10 +455,15 @@ export class IntelligentChainOrchestrator {
         if (step.onFailure) {
           const action = step.onFailure(err, chainContext);
 
-          if (action === 'retry' && (step.retries || 0) > 0) {
-            // Retry logic
-            log.debug(`Retrying step ${step.id}...`);
-            i--; // Retry this step
+          if (action === 'retry') {
+            const left = retriesLeft.get(step.id) ?? 0;
+            if (left > 0) {
+              retriesLeft.set(step.id, left - 1);
+              log.debug(`Retrying step ${step.id} (${left - 1} left)...`);
+              i--;
+              continue;
+            }
+            log.debug(`Retries exhausted for step ${step.id}`);
             continue;
           } else if (action === 'skip') {
             log.debug(`Skipping step ${step.id} after error`);

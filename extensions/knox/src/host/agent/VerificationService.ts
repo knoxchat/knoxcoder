@@ -1,6 +1,7 @@
 import { extractVerifiedFilePath } from 'core/tools/postEditVerification';
 import * as vscode from 'vscode';
 
+import { abortError } from './diagnostics';
 import { DiagnosticChecker, DiagnosticIssue, DiagnosticSeverity } from './DiagnosticChecker';
 import { DiagnosticFixManager } from './DiagnosticFixManager';
 
@@ -122,6 +123,7 @@ export class VerificationService implements vscode.Disposable {
   public async verifyAndFix(
     filePath: string,
     selectedModelTitle: string,
+    abortSignal?: AbortSignal,
   ): Promise<VerificationResult> {
     // Prevent reentry for same file
     if (this.activeVerifications.has(filePath)) {
@@ -140,12 +142,12 @@ export class VerificationService implements vscode.Disposable {
     this.activeVerifications.add(filePath);
     this._onVerificationStarted.fire(filePath);
 
-    // Reset the DiagnosticFixManager's attempt counter for a fresh loop
-    this.diagnosticFixManager.resetAttemptCounter(filePath);
-
     const uri = filePath.startsWith('file://') || filePath.includes('://')
       ? vscode.Uri.parse(filePath)
       : vscode.Uri.file(filePath);
+
+    // Reset with the same URI key `checkAndFixDiagnostics` uses
+    this.diagnosticFixManager.resetAttemptCounter(uri);
 
     let iterations = 0;
     let totalFixed = 0;
@@ -154,12 +156,18 @@ export class VerificationService implements vscode.Disposable {
     let result: VerificationResult | undefined;
 
     try {
-      while (iterations < this.config.maxIterations) {
-        // Wait for diagnostics to settle
-        await this.waitForDiagnostics(uri);
+      // One settle after the originating edit. Later iterations rely on the
+      // fix manager's post-write settle instead of stacking more sleeps.
+      await this.settle(uri, abortSignal);
 
-        // Get current diagnostics
-        const { issues } = await this.diagnosticChecker.checkFile(uri);
+      while (iterations < this.config.maxIterations) {
+        if (abortSignal?.aborted) {
+          throw abortError('Verification aborted');
+        }
+
+        const { issues } = await this.diagnosticChecker.checkFile(uri, {
+          skipCache: true,
+        });
 
         // Filter by severity if configured
         const relevantIssues = this.config.errorsOnly
@@ -214,6 +222,7 @@ export class VerificationService implements vscode.Disposable {
         const fixResult = await this.diagnosticFixManager.checkAndFixDiagnostics(
           uri,
           selectedModelTitle,
+          abortSignal,
         );
 
         totalFixed += fixResult.fixedIssues.length;
@@ -225,14 +234,10 @@ export class VerificationService implements vscode.Disposable {
           remainingCount: fixResult.remainingIssues.length,
         });
 
-        // If fix manager says success (no errors remain), verify once more
         if (fixResult.success) {
-          // Do a final check
-          await this.waitForDiagnostics(uri);
-          const { issues: finalIssues } = await this.diagnosticChecker.checkFile(uri);
           const finalRelevant = this.config.errorsOnly
-            ? finalIssues.filter((i) => i.severity === DiagnosticSeverity.ERROR)
-            : finalIssues;
+            ? fixResult.remainingIssues.filter((i) => i.severity === DiagnosticSeverity.ERROR)
+            : fixResult.remainingIssues;
 
           result = {
             filePath,
@@ -245,13 +250,12 @@ export class VerificationService implements vscode.Disposable {
           return result;
         }
 
-        // Reset the attempt counter so the fix manager can try again next iteration
-        this.diagnosticFixManager.resetAttemptCounter(filePath);
+        this.diagnosticFixManager.resetAttemptCounter(uri);
       }
 
-      // Reached max iterations
-      await this.waitForDiagnostics(uri);
-      const { issues: finalIssues } = await this.diagnosticChecker.checkFile(uri);
+      const { issues: finalIssues } = await this.diagnosticChecker.checkFile(uri, {
+        skipCache: true,
+      });
       const finalRelevant = this.config.errorsOnly
         ? finalIssues.filter((i) => i.severity === DiagnosticSeverity.ERROR)
         : finalIssues;
@@ -273,25 +277,14 @@ export class VerificationService implements vscode.Disposable {
     }
   }
 
-  /**
-   * Wait for diagnostics to settle after a file change.
-   */
-  private async waitForDiagnostics(uri: vscode.Uri): Promise<void> {
-    return new Promise<void>((resolve) => {
-      const timeout = setTimeout(() => {
-        listener.dispose();
-        resolve();
-      }, this.config.diagnosticSettleMs);
-
-      const listener = this.diagnosticChecker.onDiagnosticsUpdated((updatedUri) => {
-        if (updatedUri === uri.toString()) {
-          clearTimeout(timeout);
-          listener.dispose();
-          // Give a small extra buffer for all providers to report
-          setTimeout(resolve, 200);
-        }
-      });
+  private async settle(uri: vscode.Uri, abortSignal?: AbortSignal): Promise<void> {
+    const reason = await this.diagnosticChecker.waitForSettle(uri, {
+      timeoutMs: this.config.diagnosticSettleMs,
+      abortSignal,
     });
+    if (reason === 'aborted') {
+      throw abortError('Verification aborted');
+    }
   }
 
   public dispose(): void {

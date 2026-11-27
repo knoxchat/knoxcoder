@@ -6,6 +6,12 @@ import type { StagedEdits } from "../tools/stagedEdits";
 import type { AgentWorktreeState } from "../tools/worktree";
 import type { GlobalContext } from "../util/GlobalContext";
 
+export interface ActiveToolAbort {
+  controller: AbortController;
+  sessionId?: string;
+  toolCallId?: string;
+}
+
 /**
  * Mutable Core instance handed to messenger handler modules.
  * Fields that were private on the former monolithic class stay on Core
@@ -18,10 +24,11 @@ export interface CoreRuntime {
   configHandler: ConfigHandler;
   readonly globalContext: GlobalContext;
   readonly abortedMessageIds: Set<string>;
-  readonly activeToolAborts: Map<string, AbortController>;
+  readonly activeToolAborts: Map<string, ActiveToolAbort>;
   agentWorktree: AgentWorktreeState | null;
   readonly stagedReview: Map<string, StagedEdits>;
-  abortActiveTools(messageId?: string): void;
+  abortActiveTools(messageId?: string, sessionId?: string): void;
+  abortToolCall(toolCallId: string): void;
   send<T extends keyof FromCoreProtocol>(
     messageType: T,
     data: FromCoreProtocol[T][0],

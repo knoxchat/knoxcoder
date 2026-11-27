@@ -166,6 +166,6 @@ describe("postEditVerification helpers", () => {
     );
     expect(
       extractMutatingWritePaths("builtin_delete_file", { filepath: "src/old.ts" }),
-    ).toEqual([]);
+    ).toEqual(["src/old.ts"]);
   });
 });
