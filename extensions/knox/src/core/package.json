@@ -9,6 +9,8 @@
     "test:eval": "vitest run eval",
     "bench:memory": "KNOX_BENCH_WRITE=1 vitest run context/memory/bench",
     "test:live": "vitest run --config vitest.live.config.ts",
+    "test:live:org": "vitest run --config vitest.org-live.config.ts liveBench",
+    "bench:candidate": "vitest run --config vitest.org-live.config.ts candidateBench",
     "test:watch": "vitest"
   },
   "type": "module",

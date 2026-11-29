@@ -41,6 +41,7 @@ const knoxGuiCssFiles = [
 	'knoxGuiCheckpoints/details-compare.css',
 	'knoxGuiCheckpoints/details-actions.css',
 	'knoxGuiMemory.css',
+	'knoxGuiOrg.css',
 	'knoxGuiGraph.css',
 	'knoxGuiConfig.css',
 	'knoxGuiCheckpointDetails.css',

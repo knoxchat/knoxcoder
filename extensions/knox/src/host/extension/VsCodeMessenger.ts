@@ -1078,6 +1078,8 @@ export class VsCodeMessenger {
     this.onWebview("knox/recipeSettingsSet", async (msg) =>
       (await import("./recipeSettings")).writeRecipeSettings(msg.data ?? {}),
     );
+    this.onWebview("knox/orgSettings", async () => (await import("./orgSettings")).readOrgHostSettings());
+    this.onWebview("knox/orgSettingsSet", async (msg) => (await import("./orgSettings")).writeOrgHostSettings(msg.data ?? {}));
     this.onWebview("knox/memoryBrainSettings", async () =>
       (await import("./memoryBrainSettings")).readMemoryBrainSettings(),
     );

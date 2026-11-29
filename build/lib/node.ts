@@ -3,13 +3,14 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import fs from 'fs';
 import path from 'path';
+import { readNativeBuildConfig } from '../npm/nativeBuildEnv.ts';
 
 const root = path.dirname(path.dirname(import.meta.dirname));
 
 /**
- * The Node.js version of the server, from `remote/.npmrc` (`target` and `ms_build_id`).
+ * The Node.js version of the server, and its build in Microsoft's internal feeds: the `target` and
+ * `msBuildId` of the `nativeBuild` field of `remote/package.json`.
  */
 export interface ServerNodeVersion {
 	readonly nodeVersion: string;
@@ -17,14 +18,12 @@ export interface ServerNodeVersion {
 }
 
 export function getServerNodeVersion(rootDir: string = root): ServerNodeVersion {
-	const npmrcPath = path.join(rootDir, 'remote', '.npmrc');
-	const npmrc = fs.readFileSync(npmrcPath, 'utf8');
-	const nodeVersion = /^target="(.*)"$/m.exec(npmrc)?.[1];
-	const internalNodeVersion = /^ms_build_id="(.*)"$/m.exec(npmrc)?.[1];
-	if (!nodeVersion || !internalNodeVersion) {
-		throw new Error(`remote/.npmrc must set target and ms_build_id.`);
+	const remote = path.join(rootDir, 'remote');
+	const config = readNativeBuildConfig(remote);
+	if (config?.runtime !== 'node' || !config.target || !config.msBuildId) {
+		throw new Error(`The nativeBuild field of ${path.join(remote, 'package.json')} must have the runtime "node", a target and an msBuildId.`);
 	}
-	return { nodeVersion, internalNodeVersion };
+	return { nodeVersion: config.target, internalNodeVersion: config.msBuildId };
 }
 
 /**

@@ -761,6 +761,12 @@ export interface IdeSettings {
   rustAnalyzerAvailable?: boolean;
   /** `knoxchat.permissionDefault` overlay. Legacy `ask` is ignored (Auto). */
   permissionDefault?: "auto" | "edits";
+  /** `knoxchat.org.enabled` (ORG-010). Off unless exactly true. */
+  orgEnabled?: boolean;
+  /** `knoxchat.org.preset` (ORG-010). */
+  orgPreset?: string;
+  /** `knoxchat.org.gitHosted` (ORG-146): propose pull request mirrors; each push asks. */
+  orgGitHosted?: boolean;
 }
 
 export interface FileStats {
@@ -1461,6 +1467,11 @@ export interface ToolExtras {
     turnId?: string;
     readonlyMemory?: boolean;
   };
+  /**
+   * ORG-022: Knox Department seat context (`org/orgTools.ts` OrgToolContext).
+   * Set only inside seat sessions; `builtin_org_*` tools refuse without it.
+   */
+  org?: unknown;
   /** Nested `callTool` middleware forwarded to subagents. */
   middleware?: {
     agentPolicy?: unknown;

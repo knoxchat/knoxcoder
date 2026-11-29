@@ -54,6 +54,7 @@ export const enum KnoxGuiRoute {
 	BatchDiff = 'batch-diff',
 	Memory = 'memory',
 	CheckpointGraph = 'checkpoint-graph',
+	Department = 'department',
 }
 
 export const LUMP_OVERLAY_BY_PATH: Record<string, Exclude<KnoxGuiOverlay, null>> = {
@@ -71,6 +72,7 @@ export const KNOX_GUI_PATH_BY_ROUTE: Record<KnoxGuiRoute, string> = {
 	[KnoxGuiRoute.BatchDiff]: '/batch-diff',
 	[KnoxGuiRoute.Memory]: '/memory',
 	[KnoxGuiRoute.CheckpointGraph]: '/checkpoint-graph',
+	[KnoxGuiRoute.Department]: '/department',
 };
 
 export function lumpOverlaySectionForPath(path: string): Exclude<KnoxGuiOverlay, null> | undefined {
@@ -108,6 +110,9 @@ export function knoxGuiRouteFromPath(path: string): KnoxGuiRoute {
 	if (path === '/checkpoint-graph') {
 		return KnoxGuiRoute.CheckpointGraph;
 	}
+	if (path === '/department') {
+		return KnoxGuiRoute.Department;
+	}
 	return KnoxGuiRoute.Chat;
 }
 
@@ -137,6 +142,7 @@ export const KNOX_GUI_HOST_INBOUND = [
 	'refreshSubmenuItems',
 	'agentStreamingUpdate',
 	'agent/jobUpdate',
+	'org/update',
 	'tools/partialOutput',
 	'compaction/applied',
 	'knoxchat/oauth/update',
@@ -268,6 +274,18 @@ export const KNOX_GUI_HOST_OUTBOUND = [
 	'openGitChange',
 	'showStagedDiff',
 	'agent/jobs',
+	'org/board',
+	'org/artifact',
+	'org/ledger',
+	'org/action',
+	'org/run',
+	'org/config',
+	'org/configSet',
+	'org/charterCustomize',
+	'org/insights',
+	'org/auditExport',
+	'knox/orgSettings',
+	'knox/orgSettingsSet',
 	'getMemoryViewUiState',
 	'saveMemoryViewUiState',
 	'checkpointGraph',

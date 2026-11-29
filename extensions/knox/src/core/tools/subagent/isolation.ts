@@ -13,10 +13,13 @@
 import { randomBytes } from "node:crypto";
 import {
   copyFile,
+  lstat,
   mkdir,
   mkdtemp,
   readFile as readLocal,
+  readlink,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -81,6 +84,13 @@ export async function seedWorktreeWithLocalChanges(
     "--exclude-standard",
     "-z",
   ]);
+  if (!tracked.ok || !others.ok) {
+    // Never start from HEAD as if the user had no edits (ORG-150).
+    return {
+      seeded: 0,
+      warning: `could not read uncommitted edits: ${(tracked.ok ? others.stderr : tracked.stderr).trim().split("\n")[0]}`,
+    };
+  }
   const untracked = others.ok
     ? others.stdout.split("\0").filter((f) => f && !f.includes(".."))
     : [];
@@ -113,9 +123,19 @@ export async function seedWorktreeWithLocalChanges(
       }
     }
     for (const rel of untracked) {
+      const source = path.join(root, rel);
+      const stat = await lstat(source).catch(() => undefined);
+      // A nested repo is listed as `dir/`; sockets and fifos cannot be copied.
+      if (!stat || (!stat.isFile() && !stat.isSymbolicLink())) {
+        continue;
+      }
       const dest = path.join(state.worktreePath, rel);
       await mkdir(path.dirname(dest), { recursive: true });
-      await copyFile(path.join(root, rel), dest);
+      if (stat.isSymbolicLink()) {
+        await symlink(await readlink(source), dest);
+      } else {
+        await copyFile(source, dest);
+      }
     }
     await git(ide, state.worktreePath, ["add", "-A"]);
     const committed = await git(ide, state.worktreePath, [
@@ -150,34 +170,57 @@ export async function seedWorktreeWithLocalChanges(
   }
 }
 
-/** Capture everything the child changed (incl. new/deleted files) as a patch. */
+/**
+ * Capture everything the child changed (incl. new/deleted files) as a patch
+ * against `base` (default HEAD). With a base commit, work the child committed
+ * itself is captured too. `exclude` paths are never part of the change.
+ * Throws when git fails: an unreadable diff is not an empty change.
+ */
 export async function captureWorktreePatch(
   ide: IDE,
   state: AgentWorktreeState,
+  options: { base?: string; exclude?: readonly string[] } = {},
 ): Promise<{ patch: string; files: string[] }> {
-  await git(ide, state.worktreePath, ["add", "-A"]);
-  const names = await git(ide, state.worktreePath, [
+  const base = options.base ?? "HEAD";
+  const must = async (args: string[]): Promise<string> => {
+    const r = await git(ide, state.worktreePath, args);
+    if (!r.ok) {
+      throw new Error(`could not capture the worktree change (git ${args.find((a) => /^[a-z]/.test(a)) ?? ""}): ${r.stderr.trim().split("\n")[0]}`);
+    }
+    return r.stdout;
+  };
+  const spec = options.exclude?.length
+    ? ["--", ".", ...options.exclude.map((e) => q(`:(exclude,literal)${e}`))]
+    : [];
+  // `git add` refuses an exclude that names an ignored path; the diffs do not.
+  await must(["add", "-A"]);
+  const names = await must([
     "diff",
     "--cached",
     "--no-renames",
     "--name-only",
-    "HEAD",
+    "-z",
+    base,
+    ...spec,
   ]);
-  const files = names.stdout
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const files = names.split("\0").filter(Boolean);
   if (!files.length) {
     return { patch: "", files };
   }
-  const diff = await git(ide, state.worktreePath, [
+  const patch = await must([
+    "-c",
+    "core.quotePath=false",
     "diff",
     "--cached",
     "--no-renames",
     "--binary",
-    "HEAD",
+    base,
+    ...spec,
   ]);
-  return { patch: diff.ok ? diff.stdout : "", files };
+  if (!patch.trim()) {
+    throw new Error(`could not capture the worktree change: empty diff for ${files.length} changed file(s)`);
+  }
+  return { patch, files };
 }
 
 /**
@@ -343,6 +386,7 @@ export async function runInWorktree<T>(
     ide,
     `${unique}${sessionId ?? "session"}`,
   );
+  let keep = false;
   try {
     const seed = await seedWorktreeWithLocalChanges(ide, state, unique);
     const result = await run(wrapIdeForWorktree(ide, state));
@@ -352,7 +396,22 @@ export async function runInWorktree<T>(
         merge: { status: "skipped", files: [], message: "child did not complete" },
       };
     }
-    const { patch, files } = await captureWorktreePatch(ide, state);
+    let captured: { patch: string; files: string[] };
+    try {
+      captured = await captureWorktreePatch(ide, state);
+    } catch (error) {
+      // The work is still in the worktree; do not delete it.
+      keep = true;
+      return {
+        result,
+        merge: {
+          status: "error",
+          files: [],
+          message: `${error instanceof Error ? error.message : String(error)}. The worktree is kept at ${state.worktreePath}.`,
+        },
+      };
+    }
+    const { patch, files } = captured;
     const merge = await mergePatchIntoWorkspace(
       ide,
       state,
@@ -367,6 +426,8 @@ export async function runInWorktree<T>(
         : merge,
     };
   } finally {
-    await discardAgentWorktree(ide, state).catch(() => undefined);
+    if (!keep) {
+      await discardAgentWorktree(ide, state).catch(() => undefined);
+    }
   }
 }

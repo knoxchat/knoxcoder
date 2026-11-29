@@ -3,6 +3,7 @@
  *  Licensed under the GNU GPL-3.0 License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { handleOrgUpdate } from './org.js';
 import type { KnoxGuiController } from '../../knoxGuiController.js';
 import { asRecord, asArray, contextItemFromRaw } from './helpers.js';
 import { applyHistorySessions, applyHistorySessionTitle, parseHistorySessions } from './sessions.js';
@@ -324,6 +325,9 @@ export async function handleInbound(controller: KnoxGuiController, type: string,
 				controller.partialOutputCoalescer.enqueue(rec.toolCallId, rec.contextItems ?? rec.output);
 			}
 			return;
+		case 'org/update':
+			handleOrgUpdate(controller);
+			return;
 		case 'agent/jobUpdate':
 			if (rec) {
 				const listed = parseBackgroundJobs(rec.jobs);
@@ -447,6 +451,9 @@ export async function onNavigated(controller: KnoxGuiController, path: string): 
 	}
 	if (path === '/config' && knoxGuiSettingsTab(controller.store.state.settingsTab) === 'models') {
 		controller.loadAddModelCatalogs();
+	}
+	if (path === '/config' && knoxGuiSettingsTab(controller.store.state.settingsTab) === 'department') {
+		await controller.loadOrgSettings();
 	}
 	if (path === '/addModel' || path.startsWith('/addModel/provider/')) {
 		controller.loadAddModelCatalogs();

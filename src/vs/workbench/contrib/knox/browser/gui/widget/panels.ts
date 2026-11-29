@@ -933,7 +933,7 @@ export function renderJobRow(widget: KnoxGuiWidget, parent: HTMLElement, state: 
 	if (job.status === 'running') {
 		widget.appendSpinner(icon, 12);
 	} else {
-		const glyph = appendKnoxGuiSvg(icon, job.kind === 'task' ? 'bot' : 'terminal', 12);
+		const glyph = appendKnoxGuiSvg(icon, job.kind === 'task' ? 'bot' : job.kind === 'seat' ? 'user' : 'terminal', 12);
 		if (failed) {
 			glyph.style.color = '#f87171';
 		}

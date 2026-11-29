@@ -388,6 +388,8 @@ export interface StoreInput {
   parent_id?: number | null;
   /** MEM-47: provenance. Default `assistant`. `tool` / `external` are quoted data (MEM-48). */
   src?: "user" | "assistant" | "tool" | "external";
+  /** ORG-080: scope provenance (`project`, `team:<id>`, `role:<id>`, `file:<path>`, `ticket:<id>`). */
+  scopes?: string[];
 }
 
 /** In-place edit of an existing semantic row. Does not insert a new table. */
@@ -405,6 +407,12 @@ export interface RecallInput {
   session_id?: string;
   limit?: number;
   include_episodic?: boolean;
+  /**
+   * ORG-080: scopes to retrieve first (same syntax as `StoreInput.scopes`).
+   * Lexical hits with one of them rank first; up to 3 live rows with a
+   * ticket / file scope join even without a lexical hit.
+   */
+  scopes?: string[];
 }
 
 export interface SessionSummaryInput {

@@ -30,6 +30,10 @@ import * as knoxGuiTools from './gui/controller/tools.js';
 import * as knoxGuiSharedTurn from './gui/controller/sharedTurn.js';
 import * as knoxGuiPanels from './gui/controller/panels.js';
 import * as knoxGuiMemory from './gui/controller/memory.js';
+import * as knoxGuiOrg from './gui/controller/org.js';
+import type { KnoxOrgCeoAction, KnoxOrgTabId } from '../common/knoxGuiOrg.js';
+import * as knoxGuiOrgSettings from './gui/controller/orgSettings.js';
+import type { IKnoxOrgHostSettings, KnoxOrgConfigOp } from '../common/knoxGuiOrgSettings.js';
 import * as knoxGuiCheckpoints from './gui/controller/checkpoints.js';
 import * as knoxGuiRecipe from './gui/controller/recipe.js';
 import * as knoxGuiPersistence from './gui/controller/persistence.js';
@@ -823,6 +827,76 @@ export class KnoxGuiController extends Disposable {
 
 	async loadMemoryRecipes(): Promise<void> {
 		return knoxGuiMemory.loadMemoryRecipes(this);
+	}
+
+	/** ORG-043: the auxiliary bar sets this to badge the Knox icon with the CEO inbox count. */
+	onOrgInboxCount?: (count: number) => void;
+
+	async loadOrgBoard(options?: { quiet?: boolean }): Promise<void> {
+		return knoxGuiOrg.loadOrgBoard(this, options);
+	}
+
+	async loadOrgLedger(): Promise<void> {
+		return knoxGuiOrg.loadOrgLedger(this);
+	}
+
+	setOrgTab(tab: KnoxOrgTabId): void {
+		knoxGuiOrg.setOrgTab(this, tab);
+	}
+
+	async openOrgArtifact(id: string): Promise<void> {
+		return knoxGuiOrg.openOrgArtifact(this, id);
+	}
+
+	closeOrgArtifact(): void {
+		knoxGuiOrg.closeOrgArtifact(this);
+	}
+
+	setOrgEpicFilter(epicId: string | undefined): void {
+		knoxGuiOrg.setOrgEpicFilter(this, epicId);
+	}
+
+	async runOrgAction(action: KnoxOrgCeoAction): Promise<boolean> {
+		return knoxGuiOrg.runOrgAction(this, action);
+	}
+
+	/** ORG-170: org.yaml edits from the settings tab run one at a time. */
+	orgConfigQueue: Promise<boolean> = Promise.resolve(true);
+
+	async loadOrgSettings(): Promise<void> {
+		return knoxGuiOrgSettings.loadOrgSettings(this);
+	}
+
+	async setOrgHostSettings(patch: Partial<IKnoxOrgHostSettings>): Promise<boolean> {
+		return knoxGuiOrgSettings.setOrgHostSettings(this, patch);
+	}
+
+	async editOrgConfig(ops: KnoxOrgConfigOp[], field?: string): Promise<boolean> {
+		return knoxGuiOrgSettings.editOrgConfig(this, ops, field);
+	}
+
+	async customizeOrgCharter(name: string): Promise<void> {
+		return knoxGuiOrgSettings.customizeOrgCharter(this, name);
+	}
+
+	openOrgFile(uri: string): void {
+		knoxGuiOrgSettings.openOrgFile(this, uri);
+	}
+
+	async runOrgCommand(id: string): Promise<void> {
+		return knoxGuiOrgSettings.runOrgCommand(this, id);
+	}
+
+	async exportOrgAudit(range: string): Promise<void> {
+		return knoxGuiOrgSettings.exportOrgAudit(this, range);
+	}
+
+	toggleDepartmentMode(): void {
+		knoxGuiOrg.toggleDepartmentMode(this);
+	}
+
+	openDepartmentTicket(id: string): void {
+		knoxGuiOrg.openDepartmentTicket(this, id);
 	}
 
 	async setMemoryRecipeStatus(recipeId: string, status: 'retired' | 'quarantined' | 'candidate' | 'verified'): Promise<void> {

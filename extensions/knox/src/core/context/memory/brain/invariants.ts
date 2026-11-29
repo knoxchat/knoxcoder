@@ -106,7 +106,7 @@ export interface FreshnessInvariantResult {
 export interface ErasureLeak {
   type: MemoryLeafKind | "tree" | "snapshot" | "association";
   id: number;
-  reason: "content" | "fts" | "tree_text" | "snapshot" | "association";
+  reason: "content" | "fts" | "tree_text" | "snapshot" | "association" | "tags";
 }
 
 export interface ErasureInvariantResult {
@@ -781,6 +781,17 @@ export async function checkErasure(
       || (leaf.leaf_type === "episodic" && tombstonedEpisodic.has(leafId));
     if (erased && hasText(leaf.text)) {
       push({ type: "tree", id: Number(leaf.id), reason: "tree_text" });
+    }
+  }
+
+  // ORG-080: no tag (scope provenance or user tag) survives an erased memory.
+  const tagged = (await db.all(
+    `SELECT DISTINCT memory_type, memory_id FROM brain_tags WHERE memory_type IN ('semantic', 'episodic')`,
+  )) as Array<{ memory_type: string; memory_id: number }>;
+  for (const t of tagged) {
+    const id = Number(t.memory_id);
+    if ((t.memory_type === "semantic" && tombstonedSemantic.has(id)) || (t.memory_type === "episodic" && tombstonedEpisodic.has(id))) {
+      push({ type: t.memory_type as MemoryLeafKind, id, reason: "tags" });
     }
   }
 

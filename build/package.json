@@ -2,6 +2,12 @@
   "name": "code-oss-dev-build",
   "version": "1.0.0",
   "license": "MIT",
+  "nativeBuild": {
+    "runtime": "node",
+    "disturl": "https://nodejs.org/dist",
+    "buildFromSource": true,
+    "forceProcessConfig": true
+  },
   "devDependencies": {
     "@electron/asar": "3.2.1",
     "@electron/get": "^5.1.0",

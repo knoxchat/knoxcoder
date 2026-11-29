@@ -17,6 +17,7 @@ import {
   resolveSubagentConcurrency,
   runWithConcurrency,
 } from "../subagent/scheduler";
+import { globalWorkPool, WORK_RANK_INTERACTIVE } from "../subagent/workPool";
 import type {
   SubagentProgressEvent,
   SubagentRunResult,
@@ -204,7 +205,26 @@ export const taskImpl: ToolImpl = async (args, extras) => {
           readonlyMemory: unit.readonlyMemory,
         },
       };
-      return runSubagent({
+      // One process-wide budget for every agent session (ORG-060): chat
+      // children rank ahead of department seats; the user is waiting.
+      const pool = globalWorkPool();
+      let release: () => void;
+      try {
+        release = await pool.acquire({
+          kind: unit.profile === "explore" && !unit.agent ? "explore" : "task",
+          rank: WORK_RANK_INTERACTIVE,
+          label: unit.title,
+          signal: extras.abortSignal,
+        });
+      } catch {
+        return emptySubagentResult({
+          profile: String(unit.agent ?? unit.profile ?? "general"),
+          summary: "Cancelled before start.",
+          stoppedReason: "aborted",
+        });
+      }
+      try {
+        return await runSubagent({
         prompt: unit.prompt,
         profile: unit.profile,
         maxSteps: args.max_steps ?? args.maxSteps,
@@ -240,6 +260,9 @@ export const taskImpl: ToolImpl = async (args, extras) => {
         systems,
         jobTitle: unit.title,
       });
+      } finally {
+        release();
+      }
     };
 
     const withNote = (r: SubagentRunResult): SubagentRunResult =>

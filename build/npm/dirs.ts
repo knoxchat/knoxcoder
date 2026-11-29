@@ -88,8 +88,8 @@ export const layoutRoots = [
 /**
  * Separate pnpm install roots (each with its own `pnpm-workspace.yaml` and `pnpm-lock.yaml`) that
  * the root postinstall installs after the workspace, in this order. They build native modules for a
- * different runtime than the workspace (see the `nativeBuild` field of their `package.json`, and
- * their `.pnpmfile.mjs`): `build` for the Node.js that runs the build scripts, `remote` for the
+ * different runtime than the workspace (see the `nativeBuild` field of their `package.json`):
+ * `build` for the Node.js that runs the build scripts, `remote` for the
  * Node.js of the server.
  */
 export const separateRoots = [

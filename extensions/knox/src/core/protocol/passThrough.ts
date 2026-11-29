@@ -115,6 +115,19 @@ export const WEBVIEW_TO_CORE_PASS_THROUGH: (keyof ToCoreFromWebviewProtocol)[] =
     "agent/review",
     "agent/jobs",
     "agent/hooks",
+    "org/board",
+    "org/artifact",
+    "org/events",
+    "org/ledger",
+    "org/action",
+    "org/run",
+    "org/auditExport",
+    "org/roadmap",
+    "org/spec",
+    "org/config",
+    "org/configSet",
+    "org/charterCustomize",
+    "org/insights",
   ];
 
 export const CORE_TO_WEBVIEW_PASS_THROUGH: (keyof ToWebviewFromCoreProtocol)[] =
@@ -131,4 +144,5 @@ export const CORE_TO_WEBVIEW_PASS_THROUGH: (keyof ToWebviewFromCoreProtocol)[] =
     "compaction/applied",
     "tools/partialOutput",
     "agent/jobUpdate",
+    "org/update",
   ];

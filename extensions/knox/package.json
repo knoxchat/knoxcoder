@@ -32,6 +32,8 @@
 		"test:eval": "vitest run --config src/core/vitest.config.ts eval",
 		"test:live": "vitest run --config src/core/vitest.live.config.ts",
 		"test:live:recipes": "vitest run --config src/core/vitest.recipe-live.config.ts",
+		"test:live:org": "vitest run --config src/core/vitest.org-live.config.ts liveBench",
+		"bench:candidate": "vitest run --config src/core/vitest.org-live.config.ts candidateBench",
 		"test:host": "vitest run --config src/host/vitest.config.mts",
 		"test:host-tsc": "tsc -p src/host --noEmit",
 		"mc:gate": "node ./scripts/mc-gate.mts",
@@ -193,6 +195,41 @@
 					"type": "boolean",
 					"default": false,
 					"markdownDescription": "Experimental. Let Knox analyze its own memory and checkpoint history to propose memory fixes, skills, and local issue drafts. Proposals need your approval. Nothing is posted to the network automatically."
+				},
+				"knoxchat.org.enabled": {
+					"type": "boolean",
+					"default": false,
+					"tags": [
+						"experimental"
+					],
+					"markdownDescription": "Experimental. Run Knox as a Department: standing roles (engineers, reviewers, QA, release) work through tickets, code review by a different seat, and a merge queue that re-verifies your tree. Small requests still run as a single agent. Org state stays on this machine under `~/.knoxcoder/org/` and `.knoxcoder/org/`. Off by default."
+				},
+				"knoxchat.org.preset": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"solo",
+						"standard",
+						"systems",
+						"rust"
+					],
+					"enumDescriptions": [
+						"Pick from the workspace: kernel or QEMU trees use Systems, a root Cargo.toml uses Rust, everything else uses Standard.",
+						"Four seats: head of engineering, one engineer, one reviewer, release.",
+						"Product manager, architect, engineering manager, tech lead, engineers, QA, release, plus on-demand security, SRE, and docs.",
+						"Standard plus a bring-up engineer and a bisect specialist for kernel and firmware work.",
+						"Standard with a Rust reviewer, a borrow-checker specialist, and an API steward."
+					],
+					"default": "auto",
+					"markdownDescription": "Org preset used when the workspace has no `.knoxcoder/org/org.yaml`. Requires `#knoxchat.org.enabled#`."
+				},
+				"knoxchat.org.gitHosted": {
+					"type": "boolean",
+					"default": false,
+					"tags": [
+						"experimental"
+					],
+					"markdownDescription": "Experimental. Mirror reviewed Department change requests to GitHub pull requests with `git` and `gh`. Every push is a decision in the CEO inbox; nothing is pushed until you approve it. Only the change's own patch is pushed, on a branch from the remote's base. Requires `#knoxchat.org.enabled#`."
 				},
 				"knoxchat.networkMode": {
 					"type": "string",
@@ -1178,6 +1215,36 @@
 				"command": "knox.team.import",
 				"category": "Knox",
 				"title": "Import Team Bundle",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.pause",
+				"category": "Knox",
+				"title": "Pause Department",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.continue",
+				"category": "Knox",
+				"title": "Continue Department Work",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.setGoal",
+				"category": "Knox",
+				"title": "Set Department Goal (roadmap)",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.buildFromPrd",
+				"category": "Knox",
+				"title": "Build from PRD (Department)",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.standDown",
+				"category": "Knox",
+				"title": "Stand Down Department (discard in-flight work)",
 				"group": "Knox"
 			},
 			{

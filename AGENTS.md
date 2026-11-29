@@ -19,3 +19,7 @@ See `extensions/knox/docs/knox-memory-checkpoint.md`.
 ## Knox GUI tests must pass
 
 Default `./scripts/pre-commit.sh` runs the Knox GUI Electron suite (same glob as `.github/workflows/knox-ci.yml`) when `src/vs/workbench/contrib/knox/` or `extensions/knox/` changed. A green typecheck is not enough; do not pass `--no-tests` to skip it.
+
+## Knox Department (multi-role agents)
+
+Standing agent roles, tickets, review, and a merge queue keep the invariants in `extensions/knox/docs/org/contract.md`: code decides and oracles judge, no recursive spawning, roles only narrow permissions, the author never approves its own change, and retrieval stays lexical.

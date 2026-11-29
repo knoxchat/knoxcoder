@@ -34,6 +34,7 @@ import { clearHookLog, getHookLogEntries } from "../hooks/auditLog";
 import { HOOK_EVENTS } from "../hooks/hooks";
 import { getWorkspaceHookRunner } from "../hooks/workspaceHooks";
 import { subscribeShellJobs } from "../tools/shellJobs";
+import { subscribeSeatJobs } from "../org/jobs";
 import {
   subscribeSubagentJobs,
   toSubagentBackgroundJob,
@@ -156,6 +157,10 @@ export function registerAbortAndAgentHandlers(core: CoreRuntime): void {
 
   on("jev/gateTool", async () => {
     return gateToolCall();
+  });
+
+  subscribeSeatJobs((event, job) => {
+    core.send("agent/jobUpdate", { event, job, jobs: listAgentBackgroundJobs() });
   });
 
   subscribeSubagentJobs((event, record) => {

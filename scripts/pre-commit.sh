@@ -369,8 +369,16 @@ check_lockfile_consistency() {
 		else
 			diff="$(git diff -U0 -- "$pkg")"
 		fi
-		# versions, ranges, npm: aliases, file:/workspace: specs
-		if printf '%s\n' "$diff" | grep -Eq '^[+-][[:space:]]+"[^"]+":[[:space:]]+"(npm:|[~^>=<*]|file:|workspace:|[0-9])'; then
+		# versions, ranges, npm: aliases, file:/workspace: specs.
+		# nativeBuild.target / msBuildId look like versions but are not dependencies.
+		filtered="$(printf '%s\n' "$diff" | awk '
+			BEGIN { skip = 0 }
+			/^[+-][[:space:]]+"nativeBuild"/ { skip = 1; next }
+			skip && /^[+-][[:space:]]*\}[,]?[[:space:]]*$/ { skip = 0; next }
+			skip { next }
+			{ print }
+		')"
+		if printf '%s\n' "$filtered" | grep -Eq '^[+-][[:space:]]+"[^"]+":[[:space:]]+"(npm:|[~^>=<*]|file:|workspace:|[0-9])'; then
 			if ! printf '%s\n' "${CHANGED[@]}" | grep -Fx "$lock" >/dev/null; then
 				echo "$pkg dependency lines changed but $lock is not in the change set"
 				echo "  Run: npm install --package-lock-only && git add $lock"

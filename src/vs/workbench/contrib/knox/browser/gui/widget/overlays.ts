@@ -7,6 +7,7 @@ import { knoxGuiDecorateSessions, knoxGuiMergeContentHits } from '../../../commo
 import type { KnoxGuiWidget } from '../knoxGuiWidget.js';
 import { t } from './t.js';
 import { appendShortcut } from './controls.js';
+import { renderOrgSettings } from './org/settings.js';
 import * as DOM from '../../../../../../base/browser/dom.js';
 import { appendKnoxGuiSvg } from '../knoxGuiIcons.js';
 import { parseToolArgs, toolDisplayKind } from '../../../common/knoxGuiChat.js';
@@ -1001,6 +1002,11 @@ export function renderSettings(widget: KnoxGuiWidget, body: HTMLElement, state: 
 		if (tab === 'rules') {
 			renderSettingsHeading(main, t(state, 'rules'), t(state, 'rulesHint'));
 			widget.renderRules(main, state);
+			return;
+		}
+		if (tab === 'department') {
+			renderSettingsHeading(main, t(state, 'orgTitle'), t(state, 'orgSetHint'));
+			renderOrgSettings(widget, main, state);
 			return;
 		}
 		renderSettingsGeneral(widget, main, state, false);

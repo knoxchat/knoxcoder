@@ -6,6 +6,7 @@ import type {
   ContextProviderName,
 } from "../index.js";
 import type { AgentJobUpdate } from "./agentJobs";
+import type { OrgUpdate } from "./org";
 
 export type ToWebviewFromIdeOrCoreProtocol = {
   configUpdate: [
@@ -43,6 +44,9 @@ export type ToWebviewFromIdeOrCoreProtocol = {
 
   /** Background shell job started / updated / completed (panel + toast). */
   "agent/jobUpdate": [AgentJobUpdate, void];
+
+  /** The Department store changed (ORG-040); the view refetches `org/board`. */
+  "org/update": [OrgUpdate, void];
 
   /** Incremental tool output while tools/call is still running (terminal stdout). */
   "tools/partialOutput": [

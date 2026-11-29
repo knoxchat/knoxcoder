@@ -36,7 +36,7 @@ suite('Knox native GUI parity', () => {
 		assert.deepStrictEqual(KNOX_GUI_LUMP_TOOLBAR.map(entry => entry.id), []);
 		assert.ok(!(KNOX_GUI_LUMP_TOOLBAR as ReadonlyArray<{ id: string }>).some(entry => entry.id === 'context' || entry.id === 'history' || entry.id === 'settings' || entry.id === 'tools' || entry.id === 'prompts' || entry.id === 'rules' || entry.id === 'models'));
 		assert.deepStrictEqual(KNOX_GUI_LUMP_TOOLBAR.map(entry => entry.svg), []);
-		assert.deepStrictEqual(KNOX_GUI_SETTINGS_NAV.map(entry => entry.id), ['general', 'models', 'tools', 'prompts', 'rules']);
+		assert.deepStrictEqual(KNOX_GUI_SETTINGS_NAV.map(entry => entry.id), ['general', 'models', 'tools', 'prompts', 'rules', 'department']);
 		assert.strictEqual(knoxGuiSettingsTab(undefined), 'general');
 		assert.strictEqual(knoxGuiSettingsTab('models'), 'models');
 		assert.strictEqual(knoxGuiSettingsTab('tools'), 'tools');

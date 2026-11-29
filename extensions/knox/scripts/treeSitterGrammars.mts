@@ -229,7 +229,11 @@ function ensureTreeSitterCli(prefix: string): string {
 }
 
 function runTreeSitterBuild(grammarDir: string, cwd: string): void {
-	const cliJs = ensureTreeSitterCli(cwd);
+	// The CLI needs its own prefix: `npm install --no-save` prunes every package
+	// already installed under a prefix, which would delete the grammar sources.
+	const cliPrefix = path.join(cwd, 'cli');
+	fs.mkdirSync(cliPrefix, { recursive: true });
+	const cliJs = ensureTreeSitterCli(cliPrefix);
 	execFileSync(process.execPath, [cliJs, 'build', '--wasm', grammarDir], {
 		cwd,
 		stdio: 'inherit',

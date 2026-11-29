@@ -666,6 +666,9 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
   ];
   /** MC-72: current values of the recipe settings. */
   "knox/recipeSettings": [undefined, import("./nativeAgent").RecipeSettings];
+  /** ORG-170: the Department's VS Code settings. */
+  "knox/orgSettings": [undefined, import("./org").OrgHostSettings];
+  "knox/orgSettingsSet": [Partial<import("./org").OrgHostSettings>, import("./org").OrgHostSettings];
   "knox/memoryBrainSettings": [
     undefined,
     { enabled: boolean; workspaceEnabled: boolean },

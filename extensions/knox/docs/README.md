@@ -16,6 +16,7 @@ troubleshooting. Setting names are `knoxchat.*` in Settings.
 - [Network](network.md) — every outbound call and `knoxchat.networkMode`
 - [Privacy](privacy.md)
 - [Threat model](security/threat-model.md)
+- [Knox Department](org/README.md) — standing agent roles, tickets, review, merge queue; [contract](org/contract.md)
 - [Release](release.md) — version scheme, checksums, rollback
 - [Third-party notices](third-party-notices.md) — Knox bundled production licenses
 - [Testing policy](testing-policy.md)
@@ -87,10 +88,17 @@ runs with that folder as `cwd`). The Hooks panel can test a hook;
 ```
 
 Events: `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`,
-`SessionStart`. The hook receives JSON on stdin
-(`{event, cwd, toolName?, args?, result?, prompt?}`).
+`SessionStart`, and for the Department (`docs/org/README.md`) `TicketTransition`,
+`PreLand`, `PostLand`, `DecisionRequested`, `ReviewSubmitted`, `ReviewRequested`. The hook receives
+JSON on stdin (`{event, cwd, toolName?, args?, result?, prompt?, match?, org?}`).
+For Department events `matcher` is tested against `match`: the new state, the
+risk level (`L0`–`L3`, for `PreLand` / `PostLand`), the review verdict, the
+decision's effect kind, or the seat id (`ReviewRequested`, a person in a seat asked for a review or reminded
+past its SLA). `org` holds ids, states, paths, and hashes.
 
-- Exit 2: deny (`PreToolUse`, `UserPromptSubmit`); stderr is the reason.
+- Exit 2: deny (`PreToolUse`, `UserPromptSubmit`, `PreLand`); stderr is the
+  reason. A denied `PreLand` bounces the change to its author before anything
+  is integrated, so a team can plug in its own CI or policy script.
 - Exit 0 with JSON `{decision, reason, updatedArgs, additionalContext}`, or
   plain text, which becomes extra context.
 - Any other exit code, a crash or a timeout (default 10 s) never blocks; it is

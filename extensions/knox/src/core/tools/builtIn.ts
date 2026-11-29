@@ -43,6 +43,12 @@ export enum BuiltInToolNames {
   Maintainers = "builtin_maintainers",
   Plan = "builtin_plan",
   ToolSearch = "builtin_tool_search",
+  // Knox Department (ORG-022). Seat sessions only; not on the default catalog.
+  OrgTicket = "builtin_org_ticket",
+  OrgMemo = "builtin_org_memo",
+  OrgHandoff = "builtin_org_handoff",
+  OrgDecision = "builtin_org_decision",
+  OrgBoard = "builtin_org_board",
 }
 export const BUILT_IN_GROUP_NAME = t("permissions");
 

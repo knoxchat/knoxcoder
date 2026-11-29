@@ -1,3 +1,4 @@
+import { dismissFinishedSeatJobs, dismissSeatJob, killAllSeatJobs, killSeatJob, listSeatJobs } from "../org/jobs";
 import type {
   AgentBackgroundJob,
   AgentJobsRequest,
@@ -115,6 +116,7 @@ export function listAgentBackgroundJobs(): AgentBackgroundJob[] {
     ...listShellJobs().map(toAgentBackgroundJob),
     ...listSubagentJobs().map(toSubagentBackgroundJob),
     ...listJobs(bgRoot()).map(toBgAgentJob),
+    ...listSeatJobs(),
   ];
 }
 
@@ -131,6 +133,7 @@ export function cancelAllBackgroundJobs(): AgentBackgroundJob[] {
   killAllRunningShellJobs();
   killAllRunningSubagentJobs();
   abortAllRunningJobs(bgRoot());
+  killAllSeatJobs();
   return listAgentBackgroundJobs();
 }
 
@@ -138,6 +141,7 @@ export function cancelAllBackgroundJobs(): AgentBackgroundJob[] {
 export function shutdownAllBackgroundJobs(): void {
   killAllShellJobsNow();
   killAllRunningSubagentJobs();
+  killAllSeatJobs();
 }
 
 export function handleAgentJobsRequest(
@@ -155,6 +159,7 @@ export function handleAgentJobsRequest(
     const killed =
       killShellJob(jobId) ||
       killSubagentJob(jobId) ||
+      killSeatJob(jobId) ||
       abortJob(bgJobId(jobId) ?? "");
     if (!killed) {
       return {
@@ -170,7 +175,7 @@ export function handleAgentJobsRequest(
     if (!jobId) {
       return { ok: false, error: "Missing jobId", jobs: listAgentBackgroundJobs() };
     }
-    if (!dismissShellJob(jobId) && !dismissSubagentJob(jobId)) {
+    if (!dismissShellJob(jobId) && !dismissSubagentJob(jobId) && !dismissSeatJob(jobId)) {
       return {
         ok: false,
         error: `Cannot dismiss job: ${jobId}`,
@@ -182,6 +187,7 @@ export function handleAgentJobsRequest(
   if (action === "clear") {
     dismissCompletedShellJobs();
     dismissCompletedSubagentJobs();
+    dismissFinishedSeatJobs();
     return { ok: true, jobs: listAgentBackgroundJobs() };
   }
   if (action === "start") {

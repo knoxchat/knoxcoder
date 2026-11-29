@@ -9,7 +9,18 @@ import * as path from "node:path";
 
 import * as vscode from "vscode";
 
-import { exportTeamBundle, importTeamBundle, parseTeamBundle } from "core/config/teamBundle";
+import {
+  bundleKeyId,
+  exportTeamBundle,
+  generateBundleKeyPair,
+  importTeamBundle,
+  parseTeamBundle,
+  recipeSkillFiles,
+  signTeamBundle,
+  verifyTeamBundle,
+} from "core/config/teamBundle";
+import { getKnoxGlobalPath } from "core/util/paths";
+import { createBrainRecipePort } from "core/org/recipes";
 import {
   WORKSPACE_CUSTOM_AGENTS_DIR,
   loadCustomAgents,
@@ -134,6 +145,98 @@ export function registerKnoxProductCommands(
     );
   });
 
+  // ORG-106: the Department kill switch from the command palette.
+  register("knox.org.pause", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const r = await core.invoke("org/action", { action: "pause" });
+    if (!r.ok) {
+      throw new Error(r.error ?? "Could not pause the Department");
+    }
+    void vscode.window.showInformationMessage("Department paused. Running seats were stopped with handoffs; worktrees are kept.");
+  });
+
+  // ORG-160: after a restart or a kill, pick up what can move.
+  register("knox.org.continue", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const r = await core.invoke("org/action", { action: "continue" });
+    if (!r.ok) {
+      throw new Error(r.error ?? "Could not continue");
+    }
+    void vscode.window.showInformationMessage(`The Department is continuing ${r.changed.join(", ")}.`);
+  });
+
+  // ORG-140: the CEO's goal for a period; the Head of Engineering drafts a roadmap to adopt in the inbox.
+  register("knox.org.setGoal", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const goal = await vscode.window.showInputBox({
+      title: "Department goal",
+      prompt: "What should the Department deliver this period? The Head of Engineering drafts a roadmap; nothing runs until you adopt it in the CEO inbox.",
+      ignoreFocusOut: true,
+    });
+    if (!goal?.trim()) {
+      return;
+    }
+    const weeks = await vscode.window.showInputBox({ title: "Period (weeks)", value: "13", validateInput: (v) => (/^\d{1,2}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 52 ? undefined : "1 to 52") });
+    if (weeks === undefined) {
+      return;
+    }
+    const cap = await vscode.window.showInputBox({ title: "Token cap (empty = none)", value: "", validateInput: (v) => (!v.trim() || /^\d+$/.test(v.trim()) ? undefined : "a whole number of tokens") });
+    if (cap === undefined) {
+      return;
+    }
+    const r = await core.invoke("org/roadmap", { goal, weeks: Number(weeks), budgetTokens: cap.trim() ? Number(cap) : undefined });
+    if (!r.ok) {
+      throw new Error(r.error);
+    }
+    void vscode.window.showInformationMessage("The Head of Engineering is drafting the roadmap. Its adopt decision will appear in the CEO inbox.");
+  });
+
+  // ORG-147: a PRD (markdown file or the active editor) becomes a Department epic.
+  register("knox.org.buildFromPrd", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const active = vscode.window.activeTextEditor?.document;
+    let prd = active && active.languageId === "markdown" ? active.getText() : "";
+    if (!prd) {
+      const picked = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { Markdown: ["md", "markdown"] }, title: "Pick the PRD" });
+      if (!picked?.[0]) {
+        return;
+      }
+      prd = fs.readFileSync(picked[0].fsPath, "utf8");
+    }
+    const r = await core.invoke("org/spec", { prd, permissionMode: "acceptEdits" });
+    if (!r.ok) {
+      throw new Error(r.error);
+    }
+    void vscode.window.showInformationMessage(`The Department is building "${r.title}" (${r.requirements} requirements). Follow it on the board.`);
+  });
+
+  register("knox.org.standDown", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const choice = await vscode.window.showWarningMessage(
+      "Stand down the Department? Running seats stop, and the worktrees and change requests of every ticket in flight are discarded. Landed work is not touched.",
+      { modal: true },
+      "Stand Down",
+    );
+    if (choice !== "Stand Down") {
+      return;
+    }
+    const r = await core.invoke("org/action", { action: "standDown", confirm: true });
+    if (!r.ok) {
+      throw new Error(r.error ?? "Could not stand the Department down");
+    }
+    void vscode.window.showInformationMessage(`Department stood down (${r.changed.length} artifact(s) changed).`);
+  });
+
   register("knox.team.export", async () => {
     const dir = workspaceDir();
     if (!dir) {
@@ -146,11 +249,46 @@ export function registerKnoxProductCommands(
     if (!uri) {
       return;
     }
-    const { bundle, skipped } = exportTeamBundle(dir);
-    fs.writeFileSync(uri.fsPath, `${JSON.stringify(bundle, null, 2)}\n`);
+    // ORG-144: verified recipes travel as skill files (SOPs) only when the user says so.
+    const recipes = await createBrainRecipePort(dir).listVerified?.().catch(() => []) ?? [];
+    const sops = recipeSkillFiles(recipes);
+    let include = false;
+    if (sops.length) {
+      const pick = await vscode.window.showQuickPick(
+        [
+          { label: `Include ${sops.length} verified recipe(s) as skills`, id: "yes", detail: sops.map((f) => f.path).join(", ").slice(0, 300) },
+          { label: "Leave recipes out", id: "no" },
+        ],
+        { placeHolder: "Recipes are exported as step lists (paths and commands, redacted), never file contents" },
+      );
+      if (!pick) {
+        return;
+      }
+      include = pick.id === "yes";
+    }
+    const { bundle, skipped } = exportTeamBundle(dir, undefined, { recipes: include ? recipes : [] });
+    // ORG-144: sign with this machine's bundle key (created on first use, 0600, never in the bundle).
+    const sign = await vscode.window.showQuickPick(
+      [
+        { label: "Sign the bundle", id: "sign", detail: "Importers see your key id and can tell if the files were changed." },
+        { label: "Export unsigned", id: "plain" },
+      ],
+      { placeHolder: "Team bundle export" },
+    );
+    if (!sign) {
+      return;
+    }
+    let out = bundle;
+    let keyNote = "";
+    if (sign.id === "sign") {
+      const key = loadOrCreateBundleKey();
+      out = signTeamBundle(bundle, key.privateKeyPem);
+      keyNote = `, signed by key ${bundleKeyId(out.signature!.publicKey)}`;
+    }
+    fs.writeFileSync(uri.fsPath, `${JSON.stringify(out, null, 2)}\n`);
     const skip = skipped.length ? ` (${skipped.length} skipped)` : "";
     void vscode.window.showInformationMessage(
-      `Exported ${bundle.files.length} files${skip}`,
+      `Exported ${bundle.files.length} files${skip}${keyNote}`,
     );
   });
 
@@ -169,6 +307,32 @@ export function registerKnoxProductCommands(
     const parsed = parseTeamBundle(fs.readFileSync(picked[0].fsPath, "utf-8"));
     if ("error" in parsed) {
       throw new Error(parsed.error);
+    }
+    // ORG-144: say who signed it (or that nobody did) before anything is written.
+    const trust = verifyTeamBundle(parsed, trustedBundleKeys());
+    if (trust.status === "invalid") {
+      const go = await vscode.window.showWarningMessage(
+        `This bundle's signature does not match its files (${trust.reason}). It was changed after it was signed.`,
+        { modal: true },
+        "Import anyway",
+      );
+      if (go !== "Import anyway") {
+        return;
+      }
+    } else if (trust.status === "unsigned" || !trust.trusted) {
+      const who = trust.status === "unsigned" ? "This bundle is not signed." : `This bundle is signed by key ${trust.keyId}, which you have not trusted before.`;
+      const choices = trust.status === "valid" ? ["Continue", "Trust this key and continue"] : ["Continue"];
+      const go = await vscode.window.showWarningMessage(
+        `${who} Department charters in it are imported as candidates and are not staffed until they pass the bench and you promote them.`,
+        { modal: true },
+        ...choices,
+      );
+      if (!go) {
+        return;
+      }
+      if (go === "Trust this key and continue" && trust.status === "valid") {
+        trustBundleKey(trust.keyId);
+      }
     }
     const dry = await vscode.window.showQuickPick(
       [
@@ -198,8 +362,9 @@ export function registerKnoxProductCommands(
       dryRun: dry.id === "dry",
     });
     const prefix = dry.id === "dry" ? "Would write" : "Wrote";
+    const cand = res.candidates.length ? `; ${res.candidates.length} charter(s) as candidates` : "";
     void vscode.window.showInformationMessage(
-      `${prefix} ${res.written.length} files (${res.skipped.length} skipped)`,
+      `${prefix} ${res.written.length} files (${res.skipped.length} skipped)${cand}`,
     );
   });
 
@@ -413,4 +578,34 @@ export function registerKnoxProductCommands(
     const out = discardJob(bgRoot(), pick.label);
     void vscode.window.showInformationMessage(out.message);
   });
+}
+
+/** ORG-144: this machine's bundle signing key, `~/.knoxcoder/org/bundle-key.pem` (0600). */
+function loadOrCreateBundleKey(): { privateKeyPem: string } {
+  const file = path.join(getKnoxGlobalPath(), "org", "bundle-key.pem");
+  try {
+    return { privateKeyPem: fs.readFileSync(file, "utf8") };
+  } catch {
+    const keys = generateBundleKeyPair();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, keys.privateKeyPem, { mode: 0o600, flag: "wx" });
+    return { privateKeyPem: keys.privateKeyPem };
+  }
+}
+
+const trustedKeysFile = () => path.join(getKnoxGlobalPath(), "org", "trusted-bundle-keys.json");
+
+function trustedBundleKeys(): string[] {
+  try {
+    const raw = JSON.parse(fs.readFileSync(trustedKeysFile(), "utf8")) as unknown;
+    return Array.isArray(raw) ? raw.filter((k): k is string => typeof k === "string" && /^[0-9a-f]{16}$/.test(k)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function trustBundleKey(keyId: string): void {
+  const keys = [...new Set([...trustedBundleKeys(), keyId])];
+  fs.mkdirSync(path.dirname(trustedKeysFile()), { recursive: true });
+  fs.writeFileSync(trustedKeysFile(), `${JSON.stringify(keys, null, 2)}\n`, { mode: 0o600 });
 }

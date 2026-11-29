@@ -151,6 +151,9 @@ export function setSettingsTab(controller: KnoxGuiController, tab: string): void
 			loadAddModelCatalogs(controller);
 		}
 	}
+	if (next === 'department') {
+		void controller.loadOrgSettings();
+	}
 }
 
 export function openSettingsOverlay(controller: KnoxGuiController): void {

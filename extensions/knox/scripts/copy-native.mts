@@ -268,6 +268,18 @@ function copyBundledSkills(destDir: string): void {
 	console.log('Knox native: bundled skills →', path.relative(extensionDir, dest));
 }
 
+/** Built-in org charters (ORG-006), read by core/org/roles/charter.ts. */
+function copyBundledOrgRoles(destDir: string): void {
+	const source = path.join(extensionDir, 'src', 'core', 'org', 'roles', 'builtin');
+	if (!fs.existsSync(source)) {
+		throw new Error(`Knox native: org charters missing at ${source}`);
+	}
+	const dest = path.join(destDir, 'org-roles');
+	fs.rmSync(dest, { recursive: true, force: true });
+	copyDir(source, dest);
+	console.log('Knox native: org charters →', path.relative(extensionDir, dest));
+}
+
 export async function copyKnoxNativeAssets(destDir: string): Promise<void> {
 	fs.mkdirSync(destDir, { recursive: true });
 	try {
@@ -284,6 +296,7 @@ export async function copyKnoxNativeAssets(destDir: string): Promise<void> {
 	copyNodePty(destDir);
 	removeStaleEsbuild(destDir);
 	copyBundledSkills(destDir);
+	copyBundledOrgRoles(destDir);
 	removeWrongArchNativeFiles(destDir, { platform: process.platform, arch: process.arch });
 }
 
@@ -293,6 +306,7 @@ export function copyKnoxCliAssets(destDir: string): void {
 	fs.rmSync(path.join(destDir, 'node_modules'), { recursive: true, force: true });
 	copyTreeSitter(destDir);
 	copyBundledSkills(destDir);
+	copyBundledOrgRoles(destDir);
 	copyTreeSitterQueries(destDir);
 }
 

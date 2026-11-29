@@ -545,6 +545,22 @@ export class VsCodeExtension {
       ),
     );
 
+    // ORG-111: a red user build or test goes to Department on-call (core decides if it is an incident).
+    void import("../agent/TerminalMonitor")
+      .then(async ({ TerminalMonitor }) => {
+        const { createOrgRedBuildFilter } = await import("../agent/orgRedBuild");
+        const filter = createOrgRedBuildFilter();
+        context.subscriptions.push(
+          TerminalMonitor.getInstance().onCommandCompleted((record) => {
+            const req = filter(record);
+            if (req) {
+              void Promise.resolve(this.core.invoke("org/redBuild", req)).catch(() => undefined);
+            }
+          }),
+        );
+      })
+      .catch(() => undefined);
+
     vscode.workspace.onDidSaveTextDocument(async (event) => {
       this.ide.updateLastFileSaveTimestamp();
       this.core.invoke("files/changed", {
@@ -622,6 +638,10 @@ export class VsCodeExtension {
         void webviewProtocol.request("didChangeIdeSettings", {
           settings,
         });
+      }
+      // ORG-170: every Knox pane re-reads the Department when it is turned on, off, or reshaped.
+      if (event.affectsConfiguration("knoxchat.org") || event.affectsConfiguration("knoxchat.verifyCommand")) {
+        (await this.webviewProtocolPromise).send("org/update", { seq: 0, ids: [] });
       }
       if (
         event.affectsConfiguration("knoxchat.recipes.enabled") &&

@@ -132,3 +132,7 @@ MEM-38: workspace capture / pin upserts one episodic pointer leaf (`kind=checkpo
 4. **Restore is explicit.** `rewind_memory` defaults off; the user (or confirm) opts in.
 5. **Cite, do not dump.** A restore writes a soul `restore` event. The model sees a pointer or that episodic row, not snapshot JSON.
 6. **Lexical only.** Pairing does not add embeddings or a vector index over checkpoints.
+
+## Department
+
+The Knox Department ([`org/contract.md`](org/contract.md)) adds org-scoped memory tags (`team:`, `role:`, `file:`, `ticket:`) as provenance on existing Brain rows, not a new store. Every landing it makes is a non-auto workspace checkpoint, so it pins the brain under the rules above. Erasure scrubs those tags too (contract I-10).

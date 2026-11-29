@@ -34,6 +34,28 @@ import type {
   ToolCall,
 } from "../";
 import type { AgentJobsRequest, AgentJobsResponse } from "./agentJobs";
+import type {
+  OrgActionResult,
+  OrgArtifactDetail,
+  OrgAuditExportRequest,
+  OrgAuditExportResult,
+  OrgRedBuildRequest,
+  OrgRedBuildResult,
+  OrgRoadmapRequest,
+  OrgRoadmapResult,
+  OrgSpecRequest,
+  OrgSpecResult,
+  OrgBoardSnapshot,
+  OrgCeoAction,
+  OrgEventsResult,
+  OrgLedgerSummary,
+  OrgRunRequest,
+  OrgRunResult,
+  OrgConfigResult,
+  OrgConfigSetRequest,
+  OrgConfigSnapshot,
+  OrgInsights,
+} from "./org";
 
 
 
@@ -792,4 +814,32 @@ export type ToCoreFromIdeOrWebviewProtocol = {
     },
   ];
   "clipboardCache/add": [{ content: string }, void];
+  /** Department view (ORG-040): board, org chart, and CEO inbox. Read only. */
+  "org/board": [undefined, OrgBoardSnapshot];
+  /** One artifact by id; ticket ids return the full detail. `null` = unknown. */
+  "org/artifact": [{ id: string }, OrgArtifactDetail | null];
+  /** Event log after a seq (timeline refresh). */
+  "org/events": [{ afterSeq?: number; limit?: number }, OrgEventsResult];
+  /** Spend per epic / seat / model (ORG-047). */
+  "org/ledger": [undefined, OrgLedgerSummary];
+  /** One CEO action, checked by the workflow guards as the `ceo` actor. */
+  "org/action": [OrgCeoAction, OrgActionResult];
+  /** Department mode send: L0 answers fast_path; otherwise the epic runs in the background. */
+  "org/run": [OrgRunRequest, OrgRunResult];
+  /** Signed, redacted event-log export to `~/.knoxcoder/org/<project>/exports/` (ORG-105). */
+  "org/auditExport": [OrgAuditExportRequest, OrgAuditExportResult];
+  /** A red user build or test from the terminal (ORG-111): on-call bisects and reverts when a landing caused it. */
+  "org/redBuild": [OrgRedBuildRequest, OrgRedBuildResult];
+  /** ORG-140: draft a roadmap for the CEO's goal in the background; the adopt decision lands in the inbox. */
+  "org/roadmap": [OrgRoadmapRequest, OrgRoadmapResult];
+  /** ORG-147: a PRD becomes an epic (RFCs, contracts, tickets, tests, docs, release proposal) in the background. */
+  "org/spec": [OrgSpecRequest, OrgSpecResult];
+  /** ORG-170: the Department settings tab (org.yaml, charters, paths). Works with the Department off. */
+  "org/config": [undefined, OrgConfigSnapshot];
+  /** ORG-170: edit org.yaml; refused unless the result is a valid org. */
+  "org/configSet": [OrgConfigSetRequest, OrgConfigResult];
+  /** ORG-170: copy a shipped or global charter into the workspace as an override. */
+  "org/charterCustomize": [{ name: string }, OrgConfigResult & { uri?: string }];
+  /** ORG-170: active roadmap and scorecards. `null` = the Department is off or did not load. */
+  "org/insights": [undefined, OrgInsights | null];
 };

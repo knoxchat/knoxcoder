@@ -11,7 +11,8 @@
  * Writes `docs/self-improve/<date>-self-improve.md` with Rec vs N, epsilon_S,
  * false-inject, attribution coverage, and recipe wrongApplyRate. Git log is
  * commit churn. theta / w_s are fitted from brain_attribution when a brain sqlite
- * or `--history` dump is present. Local only: no network, no issue is opened.
+ * or `--history` dump is present. The Org section (ORG-087) reads this repo's
+ * org store when the Department has run here. Local only: no network, no issue is opened.
  */
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -70,6 +71,8 @@ try {
 		theoremErrors,
 		brainSqlitePath: fs.existsSync(brainSqlitePath) ? brainSqlitePath : undefined,
 		auditEventsPath: fs.existsSync(auditEventsPath) ? auditEventsPath : undefined,
+		orgWorkspaceDir: repoRoot,
+		orgChartersDir: path.join(root, 'src/core/org/roles/builtin'),
 	});
 	console.log(`[mc:self-improve] wrote ${path.relative(repoRoot, file)}`);
 } finally {

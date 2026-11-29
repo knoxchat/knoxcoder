@@ -10,6 +10,7 @@ import * as child_process from 'child_process';
 import { dirs } from './dirs.ts';
 import { root, stateFile, stateContentsFile, computeState, computeContents, isUpToDate } from './installStateHash.ts';
 import { ensureElectronTypes } from './electronTypes.ts';
+import { applyNativeBuildEnv, clearNativeBuildEnv, readNativeBuildConfig } from './nativeBuildEnv.ts';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const rootNpmrcConfigKeys = getNpmrcConfigKeys(path.join(root, '.npmrc'));
@@ -122,42 +123,22 @@ async function npmInstallAsync(dir: string, opts?: child_process.SpawnOptions): 
 	removeParcelWatcherPrebuild(dir);
 }
 
-function setNpmrcConfig(dir: string, env: NodeJS.ProcessEnv) {
-	const npmrcPath = path.join(root, dir, '.npmrc');
-	const lines = fs.readFileSync(npmrcPath, 'utf8').split('\n');
-
-	for (const line of lines) {
-		const trimmedLine = line.trim();
-		if (trimmedLine && !trimmedLine.startsWith('#')) {
-			const [key, value] = trimmedLine.split('=');
-			env[`npm_config_${key}`] = value.replace(/^"(.*)"$/, '$1');
-		}
+function setNativeBuildConfig(dir: 'build' | 'remote', env: NodeJS.ProcessEnv) {
+	const rootDir = path.join(root, dir);
+	if (!readNativeBuildConfig(rootDir)) {
+		throw new Error(`${path.join(rootDir, 'package.json')} must have a nativeBuild field.`);
 	}
+	applyNativeBuildEnv(
+		env,
+		rootDir,
+		dir === 'build' ? { hostArch: true, runningNodeTarget: true } : undefined,
+	);
 
 	// Use our bundled node-gyp version
 	env['npm_config_node_gyp'] =
 		process.platform === 'win32'
 			? path.join(import.meta.dirname, 'gyp', 'node_modules', '.bin', 'node-gyp.cmd')
 			: path.join(import.meta.dirname, 'gyp', 'node_modules', '.bin', 'node-gyp');
-
-	// Force node-gyp to use process.config on macOS
-	// which defines clang variable as expected. Otherwise we
-	// run into compilation errors due to incorrect compiler
-	// configuration.
-	// NOTE: This means the process.config should contain
-	// the correct clang variable. So keep the version check
-	// in preinstall sync with this logic.
-	// Change was first introduced in https://github.com/nodejs/node/commit/6e0a2bb54c5bbeff0e9e33e1a0c683ed980a8a0f
-	if ((dir === 'remote' || dir === 'build') && process.platform === 'darwin') {
-		env['npm_config_force_process_config'] = 'true';
-	} else {
-		delete env['npm_config_force_process_config'];
-	}
-
-	if (dir === 'build') {
-		env['npm_config_target'] = process.versions.node;
-		env['npm_config_arch'] = process.arch;
-	}
 }
 
 function removeParcelWatcherPrebuild(dir: string) {
@@ -184,7 +165,7 @@ function getNpmrcConfigKeys(npmrcPath: string): string[] {
 	const keys: string[] = [];
 	for (const line of lines) {
 		const trimmedLine = line.trim();
-		if (trimmedLine && !trimmedLine.startsWith('#')) {
+		if (trimmedLine && !trimmedLine.startsWith('#') && !trimmedLine.startsWith(';')) {
 			const eqIndex = trimmedLine.indexOf('=');
 			if (eqIndex > 0) {
 				keys.push(trimmedLine.substring(0, eqIndex).trim());
@@ -293,7 +274,7 @@ async function main() {
 				if (process.env['CXX']) { env['CXX'] = 'g++'; }
 				if (process.env['CXXFLAGS']) { env['CXXFLAGS'] = ''; }
 				if (process.env['LDFLAGS']) { env['LDFLAGS'] = ''; }
-				setNpmrcConfig('build', env);
+				setNativeBuildConfig('build', env);
 				return npmInstallAsync('build', { env });
 			});
 			continue;
@@ -319,7 +300,7 @@ async function main() {
 				if (process.env['VSCODE_REMOTE_CXXFLAGS']) { env['CXXFLAGS'] = process.env['VSCODE_REMOTE_CXXFLAGS']; }
 				if (process.env['VSCODE_REMOTE_LDFLAGS']) { env['LDFLAGS'] = process.env['VSCODE_REMOTE_LDFLAGS']; }
 				if (process.env['VSCODE_REMOTE_NODE_GYP']) { env['npm_config_node_gyp'] = process.env['VSCODE_REMOTE_NODE_GYP']; }
-				setNpmrcConfig('remote', env);
+				setNativeBuildConfig('remote', env);
 				return npmInstallAsync(remoteDir, { env });
 			});
 			continue;
@@ -328,6 +309,7 @@ async function main() {
 		const taskDir = dir;
 		parallelTasks.push(() => {
 			const env = { ...process.env };
+			clearNativeBuildEnv(env);
 			clearInheritedNpmrcConfig(taskDir, env);
 			return npmInstallAsync(taskDir, { env });
 		});

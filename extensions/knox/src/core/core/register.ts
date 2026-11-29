@@ -8,6 +8,7 @@ import { registerFileHandlers } from "./files";
 import { registerHistoryHandlers } from "./history";
 import { registerLlmHandlers } from "./llm";
 import { registerMemoryHandlers } from "./memory";
+import { registerOrgHandlers } from "./org";
 import { registerStatsHandlers } from "./stats";
 import { registerTerminalHandlers } from "./terminal";
 import { registerToolHandlers } from "./tools";
@@ -27,4 +28,5 @@ export function registerAllCoreHandlers(core: CoreRuntime): void {
   registerTerminalHandlers(core);
   registerFileHandlers(core);
   registerToolHandlers(core);
+  registerOrgHandlers(core);
 }

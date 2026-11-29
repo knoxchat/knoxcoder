@@ -60,6 +60,12 @@ export const KNOX_SETTING_GROUPS: KnoxSettingGroup[] = [
     ],
   },
   {
+    id: "department",
+    label: "Department",
+    description: "Experimental multi-role Knox Department: standing roles, tickets, review, merge queue",
+    match: ["knoxchat.org."],
+  },
+  {
     id: "network",
     label: "Network and privacy",
     description: "Network mode and allowlist",

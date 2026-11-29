@@ -45,6 +45,8 @@ export async function setup(controller: KnoxGuiController): Promise<void> {
 				await controller.refreshHistoryOnShow();
 			} else if (controller.store.state.lockedRoute === KnoxGuiRoute.Config && knoxGuiSettingsTab(controller.store.state.settingsTab) === 'models') {
 				controller.loadAddModelCatalogs();
+			} else if (controller.store.state.lockedRoute === KnoxGuiRoute.Config && knoxGuiSettingsTab(controller.store.state.settingsTab) === 'department') {
+				void controller.loadOrgSettings();
 			}
 			controller.startHeartbeat();
 		} else {

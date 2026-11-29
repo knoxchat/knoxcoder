@@ -1,6 +1,7 @@
 /** Shared wire types for the background agent jobs panel (P3.10). */
 
-export type AgentBackgroundJobKind = "shell" | "task" | "bg";
+/** `seat`: a Department seat session (ORG-046). */
+export type AgentBackgroundJobKind = "shell" | "task" | "bg" | "seat";
 export type AgentBackgroundJobStatus =
   | "running"
   | "exited"

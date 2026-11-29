@@ -33,6 +33,7 @@ import './media/knoxGuiCheckpoints/details-viewer.css';
 import './media/knoxGuiCheckpoints/details-compare.css';
 import './media/knoxGuiCheckpoints/details-actions.css';
 import './media/knoxGuiMemory.css';
+import './media/knoxGuiOrg.css';
 import './media/knoxGuiGraph.css';
 import './media/knoxGuiConfig.css';
 import './media/knoxGuiCheckpointDetails.css';
@@ -53,7 +54,7 @@ import { EditorExtensions, IEditorFactoryRegistry } from '../../../common/editor
 import './knoxGuiActions.js';
 import './knoxTitlebarActions.js';
 import './knoxGuiEditCommands.js';
-import { KnoxCheckpointGraphEditor, KnoxCheckpointGraphEditorInput, KnoxCheckpointGraphEditorInputSerializer, KnoxHistoryEditor, KnoxHistoryEditorInput, KnoxHistoryEditorInputSerializer, KnoxMemoryEditor, KnoxMemoryEditorInput, KnoxMemoryEditorInputSerializer, KnoxSettingsEditor, KnoxSettingsEditorInput, KnoxSettingsEditorInputSerializer } from './knoxGuiEditors.js';
+import { KnoxCheckpointGraphEditor, KnoxCheckpointGraphEditorInput, KnoxCheckpointGraphEditorInputSerializer, KnoxDepartmentEditor, KnoxDepartmentEditorInput, KnoxDepartmentEditorInputSerializer, KnoxHistoryEditor, KnoxHistoryEditorInput, KnoxHistoryEditorInputSerializer, KnoxMemoryEditor, KnoxMemoryEditorInput, KnoxMemoryEditorInputSerializer, KnoxSettingsEditor, KnoxSettingsEditorInput, KnoxSettingsEditorInputSerializer } from './knoxGuiEditors.js';
 import './knoxChatViewPane.js';
 
 registerSingleton(IKnoxService, KnoxService, InstantiationType.Delayed);
@@ -81,7 +82,13 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 	[new SyncDescriptor(KnoxSettingsEditorInput)]
 );
 
+Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane(
+	EditorPaneDescriptor.create(KnoxDepartmentEditor, KnoxDepartmentEditor.ID, localize('knox.departmentEditor', "Knox Department")),
+	[new SyncDescriptor(KnoxDepartmentEditorInput)]
+);
+
 Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(KnoxHistoryEditorInput.ID, KnoxHistoryEditorInputSerializer);
+Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(KnoxDepartmentEditorInput.ID, KnoxDepartmentEditorInputSerializer);
 Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(KnoxMemoryEditorInput.ID, KnoxMemoryEditorInputSerializer);
 Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(KnoxCheckpointGraphEditorInput.ID, KnoxCheckpointGraphEditorInputSerializer);
 Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEditorSerializer(KnoxSettingsEditorInput.ID, KnoxSettingsEditorInputSerializer);

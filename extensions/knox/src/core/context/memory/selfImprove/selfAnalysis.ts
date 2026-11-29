@@ -13,6 +13,7 @@
 import fs from "fs";
 import path from "path";
 
+import { formatOrgReport, loadOrgReportForWorkspace, type OrgReport } from "../../../org/orgReport";
 import { redactSecrets } from "../../../util/redactSecrets";
 import { loadTheoremErrors, type TheoremErrorReport } from "../bench/errors";
 import { loadAttributionFromBrain } from "./attributionLoad";
@@ -84,6 +85,12 @@ export interface SelfAnalysisOptions {
   brainSqlitePath?: string;
   /** Checkpoint `events.jsonl` for capture-skip / near-miss extras. */
   auditEventsPath?: string;
+  /** ORG-087: pre-computed org numbers. Takes precedence over `orgWorkspaceDir`. */
+  org?: OrgReport;
+  /** ORG-087: workspace whose org store (if one exists) feeds the Org section. Never creates a store. */
+  orgWorkspaceDir?: string;
+  /** Built-in charters dir for role attribution (the script passes the source dir). */
+  orgChartersDir?: string;
 }
 
 export { gatherRecipeHealth, loadRecipeHealthFromBrain };
@@ -116,7 +123,7 @@ function hasTuningHistory(history: SelfAnalysisHistory | undefined): history is 
 
 export function buildSelfAnalysisReport(
   health: HealthInputs,
-  extras: Pick<SelfAnalysisOptions, "history" | "baseline" | "theoremErrors" | "recallScale">,
+  extras: Pick<SelfAnalysisOptions, "history" | "baseline" | "theoremErrors" | "recallScale" | "org">,
 ): string {
   const theorem = loadTheoremErrors({
     baseline: extras.baseline,
@@ -163,6 +170,12 @@ export function buildSelfAnalysisReport(
     parts.push(formatTuningReport(proposeThresholds(extras.history), health.generatedAt).replace(/^# .*\n+/, ""));
   } else {
     parts.push("No recorded history or brain_attribution log was supplied, so no threshold proposal was made. Pass `--history <file.json>` with `{ relevance, replays, attribution }` or a live `--brain` sqlite.");
+  }
+  parts.push("");
+  if (extras.org) {
+    parts.push(formatOrgReport(extras.org).trimEnd());
+  } else {
+    parts.push("## Org (Knox Department)", "", "No org store for this workspace (the Department has not run here).");
   }
   parts.push("", "## Next steps", "", "- Read the theorem numbers, hot files, and flaky tests above; open issues by hand if they are real.", "- Nothing in this file was sent anywhere.", "");
   return redactSecrets(parts.join("\n"));
@@ -232,6 +245,12 @@ export async function runSelfAnalysis(options: SelfAnalysisOptions): Promise<str
     ...(recipes ? { recipes } : {}),
   };
 
+  const org =
+    options.org ??
+    (options.orgWorkspaceDir
+      ? await loadOrgReportForWorkspace(options.orgWorkspaceDir, { chartersDir: options.orgChartersDir, now: now.getTime() }).catch(() => undefined)
+      : undefined);
+
   fs.mkdirSync(options.outDir, { recursive: true });
   const file = path.join(options.outDir, `${now.toISOString().slice(0, 10)}-self-improve.md`);
   fs.writeFileSync(file, buildSelfAnalysisReport(health, {
@@ -239,6 +258,7 @@ export async function runSelfAnalysis(options: SelfAnalysisOptions): Promise<str
     baseline: options.baseline,
     theoremErrors: options.theoremErrors,
     recallScale: options.recallScale,
+    org,
   }));
   return file;
 }

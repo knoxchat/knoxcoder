@@ -7,15 +7,22 @@
  *       { "matcher": "run_terminal_command|edit_file", "command": "./check.sh", "timeoutMs": 5000 }
  *   ] } }
  *
- * Events: PreToolUse, PostToolUse, UserPromptSubmit, Stop, SessionStart.
+ * Events: PreToolUse, PostToolUse, UserPromptSubmit, Stop, SessionStart, and
+ * the Department's (ORG-104): TicketTransition, PreLand, PostLand,
+ * DecisionRequested, ReviewSubmitted, and ReviewRequested (ORG-145: a person
+ * holding a seat is asked for a review, or reminded past its SLA).
  * `matcher` is a regex tested against the tool name (with and without the
- * `builtin_` prefix); omit it or use "*" to match everything.
+ * `builtin_` prefix); omit it or use "*" to match everything. For Department
+ * events it is tested against the event's match key: the target state
+ * (TicketTransition), the risk level (PreLand / PostLand), the verdict
+ * (ReviewSubmitted), the effect kind or "decision" (DecisionRequested), or
+ * the seat id (ReviewRequested).
  *
  * Protocol: the hook command gets one JSON object on stdin
- * (`{event, cwd, toolName?, args?, result?, prompt?}`).
+ * (`{event, cwd, toolName?, args?, result?, prompt?, match?, org?}`).
  *  - exit 0, stdout is JSON `{decision?, reason?, updatedArgs?, additionalContext?}`
  *    (or plain text, treated as `additionalContext`)
- *  - exit 2: deny (PreToolUse / UserPromptSubmit); stderr is the reason
+ *  - exit 2: deny (PreToolUse / UserPromptSubmit / PreLand); stderr is the reason
  *  - any other exit code, a crash or a timeout: logged, never blocks
  * Hooks of one event run in config order; each PreToolUse hook sees the
  * arguments as modified by the previous one.
@@ -30,7 +37,13 @@ export type HookEvent =
   | "PostToolUse"
   | "UserPromptSubmit"
   | "Stop"
-  | "SessionStart";
+  | "SessionStart"
+  | "TicketTransition"
+  | "PreLand"
+  | "PostLand"
+  | "DecisionRequested"
+  | "ReviewSubmitted"
+  | "ReviewRequested";
 
 export const HOOK_EVENTS: readonly HookEvent[] = [
   "PreToolUse",
@@ -38,7 +51,16 @@ export const HOOK_EVENTS: readonly HookEvent[] = [
   "UserPromptSubmit",
   "Stop",
   "SessionStart",
+  "TicketTransition",
+  "PreLand",
+  "PostLand",
+  "DecisionRequested",
+  "ReviewSubmitted",
+  "ReviewRequested",
 ];
+
+/** Events a hook can deny (exit 2 or `{"decision":"deny"}`). */
+export const DENYING_HOOK_EVENTS: ReadonlySet<HookEvent> = new Set<HookEvent>(["PreToolUse", "UserPromptSubmit", "PreLand"]);
 
 export const DEFAULT_HOOK_TIMEOUT_MS = 10_000;
 
@@ -57,6 +79,10 @@ export interface HookPayload {
   args?: Record<string, unknown>;
   result?: string;
   prompt?: string;
+  /** What `matcher` is tested against when there is no tool name (Department events). */
+  match?: string;
+  /** Department event data (ticket, change request, decision, review ids and fields). */
+  org?: Record<string, unknown>;
 }
 
 export interface HookExecResult {
@@ -199,7 +225,7 @@ export class HookRunner {
     let args = payload.args;
 
     for (const def of this.config[event] ?? []) {
-      if (!hookMatches(def, payload.toolName)) {
+      if (!hookMatches(def, payload.toolName ?? payload.match)) {
         continue;
       }
       const started = Date.now();
@@ -237,7 +263,7 @@ export class HookRunner {
       if (res.code === 2) {
         const reason = res.stderr.trim() || res.stdout.trim() || "Blocked by hook";
         audit("deny", reason);
-        if (event === "PreToolUse" || event === "UserPromptSubmit") {
+        if (DENYING_HOOK_EVENTS.has(event)) {
           outcome.denied = { reason, command: def.command };
           return outcome;
         }
@@ -268,7 +294,7 @@ export class HookRunner {
       }
       if (
         parsed.decision === "deny" &&
-        (event === "PreToolUse" || event === "UserPromptSubmit")
+        DENYING_HOOK_EVENTS.has(event)
       ) {
         const reason =
           typeof parsed.reason === "string" ? parsed.reason : "Blocked by hook";

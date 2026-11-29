@@ -27,6 +27,14 @@ import { emit } from "./events.js";
 import { extractKeywords, invalidateMemoryCaches } from "./helpers.js";
 import { getActiveSessionId } from "./runtime.js";
 
+import {
+  addMemoryScopes,
+  isStrongScope,
+  liveSemanticIdsWithScopes,
+  memoryScopesOf,
+  normalizeMemoryScopes,
+} from "../store/scopeTags.js";
+
 // ── Semantic Memory (Knowledge Store) ──────────────────────────────────────
 
 /**
@@ -47,6 +55,10 @@ export async function store(input: StoreInput): Promise<number> {
 
   // Check for near-duplicates before storing
   const { id, deduplicated } = await BrainStore.storeSemanticDeduped(input);
+  // ORG-080: scope provenance; a deduplicated write adds its scopes to the kept row.
+  if (input.scopes?.length) {
+    await addMemoryScopes("semantic", id, input.scopes).catch(() => 0);
+  }
   invalidateMemoryCaches();
   emit("memory:stored", {
     id,
@@ -91,6 +103,37 @@ export async function updateMemory(input: UpdateSemanticInput): Promise<boolean>
   return ok;
 }
 
+/** Strong-scope rows that join a scoped recall without a lexical hit. */
+const SCOPE_ONLY_LIMIT = 3;
+
+async function rankByScopes(
+  semantic: any[],
+  scopes: string[],
+  limit: number,
+  projectSessionIds: string[] | undefined,
+): Promise<any[]> {
+  const wanted = new Set(scopes);
+  const tagsById = await memoryScopesOf("semantic", semantic.map((m) => Number(m.id)));
+  const inScope = (id: number) => (tagsById.get(id) ?? []).some((t) => wanted.has(t));
+  const scoped = semantic.filter((m) => inScope(Number(m.id))).map((m) => ({ ...m, scope_match: true }));
+  const rest = semantic.filter((m) => !inScope(Number(m.id)));
+  const strong = scopes.filter(isStrongScope);
+  const extra: any[] = [];
+  if (strong.length) {
+    const have = new Set(semantic.map((m) => Number(m.id)));
+    for (const id of await liveSemanticIdsWithScopes(strong, SCOPE_ONLY_LIMIT * 3)) {
+      if (have.has(id) || extra.length >= SCOPE_ONLY_LIMIT) {
+        continue;
+      }
+      const row = await BrainStore.getSemanticById(id);
+      if (row && filterSemanticByProjectScope([row], projectSessionIds).length) {
+        extra.push({ ...row, scope_match: true, scope_only: true });
+      }
+    }
+  }
+  return [...scoped, ...extra, ...rest].slice(0, Math.max(limit, scoped.length + extra.length));
+}
+
 /**
  * Recall memories relevant to a query.
  * Searches both semantic and optionally episodic memory.
@@ -111,6 +154,7 @@ export async function recall(input: RecallInput): Promise<RecallResult> {
     projectSessionIds?.join(",") ?? "global",
     input.include_episodic !== false ? "episodic" : "semantic-only",
     String(input.limit ?? 10),
+    normalizeMemoryScopes(input.scopes).join(","),
   ].join(":");
   const cached = brainRuntime.memoryCache.get(cacheKey);
   if (cached) {
@@ -146,6 +190,12 @@ export async function recall(input: RecallInput): Promise<RecallResult> {
       ),
       projectSessionIds,
     );
+  }
+
+  // ORG-080: the caller's scopes first, then the rest, fusion order kept inside each part.
+  const scopes = normalizeMemoryScopes(input.scopes);
+  if (scopes.length) {
+    semantic = await rankByScopes(semantic, scopes, input.limit ?? BrainStore.getConfig().retrieval_top_k, projectSessionIds ?? undefined);
   }
 
   // MC-17: surface the recipe a workflow memory describes.

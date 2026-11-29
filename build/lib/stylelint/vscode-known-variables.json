@@ -1053,6 +1053,7 @@
 		"--knox-composer-toggle-delay",
 		"--knox-donut-color",
 		"--knox-border-angle",
+		"--knox-org-columns",
 		"--knox-titlebar-toggle-active",
 		"--odp-green",
 		"--odp-red",

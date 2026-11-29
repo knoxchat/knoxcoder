@@ -8,6 +8,8 @@ import type { IKnoxGuiQueuedMessage } from './knoxGuiQueue.js';
 import { emptyInputDoc, IKnoxGuiInputBlock } from './knoxGuiInput.js';
 import { KnoxGuiOverlay, KnoxGuiRoute, lumpOverlaySectionForPath, knoxGuiRouteFromPath } from './knoxGuiProtocol.js';
 import type { IKnoxGuiCheckpointGraphUi } from './knoxGuiCheckpoints.js';
+import type { IKnoxOrgConfig, IKnoxOrgHostSettings, IKnoxOrgInsights } from './knoxGuiOrgSettings.js';
+import type { IKnoxOrgBoard, IKnoxOrgDetail, IKnoxOrgLedger, KnoxOrgTabId } from './knoxGuiOrg.js';
 
 export type KnoxChatMode = 'agent' | 'edit';
 export type KnoxGuiEditStatus = 'not-started' | 'streaming' | 'accepting' | 'accepting:full-diff' | 'done';
@@ -316,7 +318,8 @@ export interface IKnoxGuiGitDiffFile {
 
 export interface IKnoxGuiBackgroundJob {
 	id: string;
-	kind?: 'shell' | 'task' | 'bg';
+	/** `seat`: a Department seat session (ORG-046). */
+	kind?: 'shell' | 'task' | 'bg' | 'seat';
 	title: string;
 	status: 'running' | 'exited' | 'killed' | 'failed' | 'merged' | 'discarded';
 	startedAt?: number;
@@ -947,7 +950,8 @@ export function knoxGuiIsDedicatedEditor(state: { lockedRoute?: KnoxGuiRoute }):
 	return state.lockedRoute === KnoxGuiRoute.History
 		|| state.lockedRoute === KnoxGuiRoute.Memory
 		|| state.lockedRoute === KnoxGuiRoute.CheckpointGraph
-		|| state.lockedRoute === KnoxGuiRoute.Config;
+		|| state.lockedRoute === KnoxGuiRoute.Config
+		|| state.lockedRoute === KnoxGuiRoute.Department;
 }
 
 /** Session the "This session" checkpoint filter uses: the mirrored chat session in the Checkpoint Graph editor. */
@@ -1053,8 +1057,8 @@ export interface IKnoxGuiState {
 	profileType?: string;
 	yamlRules?: unknown[];
 	showSessionTabs: boolean;
-	/** Dedicated Settings page: General, Models, Tools, Prompts, or Rules. */
-	settingsTab: 'general' | 'models' | 'tools' | 'prompts' | 'rules';
+	/** Dedicated Settings page: General, Models, Tools, Prompts, Rules, or Department. */
+	settingsTab: 'general' | 'models' | 'tools' | 'prompts' | 'rules' | 'department';
 	fontSize: number;
 	/** Converted TextMate/Monaco theme from host `setTheme`. */
 	vscTheme?: IKnoxGuiVscTheme;
@@ -1108,6 +1112,28 @@ export interface IKnoxGuiState {
 	hooks: IKnoxGuiHooks;
 	backgroundJobs: IKnoxGuiBackgroundJob[];
 	jobsPanelOpen: boolean;
+	/** Department view (ORG-041 to ORG-047). `orgBoard` undefined = not loaded yet. */
+	orgTab: KnoxOrgTabId;
+	orgBoard?: IKnoxOrgBoard;
+	orgLoading: boolean;
+	orgSelectedId?: string;
+	orgDetail?: IKnoxOrgDetail;
+	orgDetailLoading: boolean;
+	orgLedger?: IKnoxOrgLedger;
+	orgEpicFilter?: string;
+	/** Last CEO action refusal (guard reason), shown as a banner until the next action. */
+	orgActionError?: string;
+	orgActionBusy: boolean;
+	/** Settings → Department (ORG-170). `undefined` = not loaded yet. */
+	orgSettings?: IKnoxOrgHostSettings;
+	orgConfig?: IKnoxOrgConfig;
+	orgInsights?: IKnoxOrgInsights;
+	orgConfigLoading: boolean;
+	/** Why the last edit was refused; `field` is the control it belongs to. */
+	orgConfigError?: { message: string; field?: string };
+	orgConfigNotice?: string;
+	/** Composer Department mode (ORG-045): the next send goes to intake, not a plain turn. */
+	departmentMode: boolean;
 	taskPlan: IKnoxGuiTaskPlanStep[];
 	autonomous?: IKnoxGuiAutonomous;
 	injectedMemories: IKnoxGuiInjectedMemory[];
@@ -1460,6 +1486,12 @@ export function createInitialKnoxGuiState(): IKnoxGuiState {
 		hooks: { open: false, events: [], entries: [] },
 		backgroundJobs: [],
 		jobsPanelOpen: true,
+		orgTab: 'board',
+		orgLoading: false,
+		orgDetailLoading: false,
+		orgActionBusy: false,
+		orgConfigLoading: false,
+		departmentMode: false,
 		taskPlan: [],
 		injectedMemories: [],
 		memoryMode: 'summarized',

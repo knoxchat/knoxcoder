@@ -3,6 +3,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
+# .npmrc node-options interpolates ${PWD}; Git Bash PWD is not a Win32 path.
+if command -v cygpath >/dev/null 2>&1; then
+	export PWD="$(cygpath -m "$PWD")"
+fi
 
 export VSCODE_ARCH="${VSCODE_ARCH:-x64}"
 export npm_config_arch="${npm_config_arch:-x64}"

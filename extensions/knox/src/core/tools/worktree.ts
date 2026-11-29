@@ -182,6 +182,12 @@ export async function listWorktreeChangedFiles(
 
 export interface EnterWorktreeOptions {
   sparsePaths?: string[];
+  /** ORG-021: fixed checkout path (ticket worktrees). Default: tmp per session. */
+  worktreePath?: string;
+  /** ORG-021: branch name (`knox/kx-12-slug`). Default: `knox/agent-<session>`. */
+  branch?: string;
+  /** ORG-141: repo to branch from. Default: the first workspace folder. */
+  root?: string;
 }
 
 export const WORKTREE_FILE_COUNT_WARN = 20_000;
@@ -209,14 +215,14 @@ export async function enterAgentWorktree(
   if (!dirs.length) {
     throw new Error(t("gitNoWorkspace"));
   }
-  const root = dirs[0];
+  const root = options?.root ? toFileUri(options.root) : dirs[0];
   const gitRoot = ide.getGitRootPath
     ? ((await ide.getGitRootPath(root)) ?? root)
     : root;
   const gitRootPath = localPathOrUriToPath(gitRoot);
   const workspaceUri = toFileUri(gitRootPath);
-  const worktreePath = suggestWorktreePath(gitRootPath, sessionId);
-  const branch = suggestWorktreeBranch(sessionId);
+  const worktreePath = options?.worktreePath ?? suggestWorktreePath(gitRootPath, sessionId);
+  const branch = options?.branch ?? suggestWorktreeBranch(sessionId);
 
   await rm(worktreePath, { recursive: true, force: true }).catch(() => undefined);
   await mkdir(path.dirname(worktreePath), { recursive: true });

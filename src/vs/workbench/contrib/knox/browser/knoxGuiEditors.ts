@@ -14,6 +14,7 @@ import { ITelemetryService } from '../../../../platform/telemetry/common/telemet
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
 import { IEditorGroup } from '../../../services/editor/common/editorGroupsService.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
+import { knoxGuiSettingsTab } from '../common/knoxGuiChrome.js';
 import { KnoxGuiRoute } from '../common/knoxGuiProtocol.js';
 import { KnoxGuiController } from './knoxGuiController.js';
 import { KnoxGuiMessenger } from './knoxGuiMessenger.js';
@@ -26,6 +27,7 @@ const historyIcon = ThemeIcon.fromId('knox-history');
 const memoryIcon = ThemeIcon.fromId('knox-memory');
 const checkpointIcon = ThemeIcon.fromId('knox-checkpoint-graph');
 const settingsIcon = ThemeIcon.fromId('knox-settings');
+const departmentIcon = ThemeIcon.fromId('organization');
 
 abstract class KnoxGuiEditorInputBase extends EditorInput {
 	override get capabilities(): EditorInputCapabilities {
@@ -78,6 +80,15 @@ export class KnoxMemoryEditorInput extends KnoxGuiEditorInputBase {
 	}
 }
 
+/** ORG-041: the Department view (board, org chart, CEO inbox, ledger). */
+export class KnoxDepartmentEditorInput extends KnoxGuiEditorInputBase {
+	static readonly ID = 'workbench.input.knoxDepartment';
+
+	constructor() {
+		super(KnoxDepartmentEditorInput.ID, localize('knox.department', "Department"), URI.from({ scheme: 'knox', path: '/department' }), departmentIcon);
+	}
+}
+
 export class KnoxCheckpointGraphEditorInput extends KnoxGuiEditorInputBase {
 	static readonly ID = 'workbench.input.knoxCheckpointGraph';
 
@@ -126,6 +137,13 @@ abstract class KnoxGuiEditorPane extends EditorPane {
 	protected override setEditorVisible(visible: boolean): void {
 		if (visible && this.route === KnoxGuiRoute.History) {
 			void this.controller?.refreshHistoryOnShow();
+		}
+		if (visible && this.route === KnoxGuiRoute.Department) {
+			void this.controller?.loadOrgBoard({ quiet: true });
+		}
+		// org.yaml may have been edited in another tab.
+		if (visible && this.route === KnoxGuiRoute.Config && this.controller && knoxGuiSettingsTab(this.controller.store.state.settingsTab) === 'department') {
+			void this.controller.loadOrgSettings();
 		}
 	}
 
@@ -194,6 +212,20 @@ export class KnoxMemoryEditorInputSerializer implements IEditorSerializer {
 	}
 }
 
+export class KnoxDepartmentEditorInputSerializer implements IEditorSerializer {
+	canSerialize(): boolean {
+		return true;
+	}
+
+	serialize(): string {
+		return '{}';
+	}
+
+	deserialize(): KnoxDepartmentEditorInput {
+		return new KnoxDepartmentEditorInput();
+	}
+}
+
 export class KnoxCheckpointGraphEditorInputSerializer implements IEditorSerializer {
 	canSerialize(): boolean {
 		return true;
@@ -247,5 +279,19 @@ export class KnoxSettingsEditor extends KnoxGuiEditorPane {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super(KnoxSettingsEditor.ID, group, KnoxGuiRoute.Config, telemetryService, themeService, storageService, instantiationService);
+	}
+}
+
+export class KnoxDepartmentEditor extends KnoxGuiEditorPane {
+	static readonly ID = 'workbench.editor.knoxDepartment';
+
+	constructor(
+		group: IEditorGroup,
+		@ITelemetryService telemetryService: ITelemetryService,
+		@IThemeService themeService: IThemeService,
+		@IStorageService storageService: IStorageService,
+		@IInstantiationService instantiationService: IInstantiationService,
+	) {
+		super(KnoxDepartmentEditor.ID, group, KnoxGuiRoute.Department, telemetryService, themeService, storageService, instantiationService);
 	}
 }

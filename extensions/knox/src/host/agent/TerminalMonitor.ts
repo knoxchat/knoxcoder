@@ -32,6 +32,8 @@ export interface TerminalCommandRecord {
   exitCode: number | null;
   timestamp: number;
   errors: TerminalError[];
+  /** `terminal`: the user's shell (shell integration). `agent`: an agent job fed in through `recordExternalCommand`. */
+  source?: 'terminal' | 'agent';
 }
 
 const OUTPUT_CAPTURE_CHARS = TERMINAL_OUTPUT_CAPTURE_CHARS;
@@ -116,6 +118,7 @@ export class TerminalMonitor implements vscode.Disposable {
       exitCode: exitCode ?? null,
       timestamp: Date.now(),
       errors,
+      source: 'terminal',
     };
 
     // Store in history
@@ -168,6 +171,7 @@ export class TerminalMonitor implements vscode.Disposable {
   recordExternalCommand(record: Omit<TerminalCommandRecord, "errors"> & { errors?: TerminalError[] }): void {
     const errors = record.errors ?? this.detectErrors(record.output);
     const full: TerminalCommandRecord = {
+      source: 'agent',
       ...record,
       errors,
     };

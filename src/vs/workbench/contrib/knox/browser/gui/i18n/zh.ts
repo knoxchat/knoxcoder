@@ -11,6 +11,7 @@ import { knoxGuiStringsZhErrors } from './zh/errors.js';
 import { knoxGuiStringsZhModels } from './zh/models.js';
 import { knoxGuiStringsZhStats } from './zh/stats.js';
 import { knoxGuiStringsZhTools } from './zh/tools.js';
+import { knoxGuiStringsZhOrg } from './zh/org.js';
 
 // Merge modules in the same order as the original knox gui-src i18n.
 export const knoxGuiStringsZh: Record<string, unknown> = {
@@ -22,4 +23,5 @@ export const knoxGuiStringsZh: Record<string, unknown> = {
 	...knoxGuiStringsZhModels,
 	...knoxGuiStringsZhStats,
 	...knoxGuiStringsZhTools,
+	...knoxGuiStringsZhOrg,
 };

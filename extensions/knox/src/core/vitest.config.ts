@@ -48,6 +48,7 @@ export default defineConfig({
       "auth/**/*.test.ts",
       "cli/**/*.test.ts",
       "commands/**/*.test.ts",
+      "org/**/*.test.ts",
     ],
     // `eval/live.eval.ts` is opt-in: `npm run test:live`.
     exclude: ["**/node_modules/**", "**/test-*.ts"],

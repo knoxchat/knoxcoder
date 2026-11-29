@@ -49,6 +49,7 @@ import { qemuImpl } from "./implementations/qemu";
 import { debugImpl } from "./implementations/debug";
 import { kconfigImpl } from "./implementations/kconfig";
 import { maintainersImpl } from "./implementations/maintainers";
+import { orgToolImpl } from "../org/orgTools";
 import { workspaceCheckpointImpl } from "./implementations/workspaceCheckpoint";
 import { planImpl } from "./implementations/plan";
 import { compositeImplementations } from "./implementations/composite";
@@ -230,6 +231,12 @@ function routeBuiltInTool(
       return workspaceCheckpointImpl(args, extras);
     case BuiltInToolNames.Plan:
       return planImpl(args, extras);
+    case BuiltInToolNames.OrgTicket:
+    case BuiltInToolNames.OrgMemo:
+    case BuiltInToolNames.OrgHandoff:
+    case BuiltInToolNames.OrgDecision:
+    case BuiltInToolNames.OrgBoard:
+      return orgToolImpl(uri, args, extras);
     default: {
       const compositeImpl = compositeImplementations[uri];
       if (compositeImpl) {

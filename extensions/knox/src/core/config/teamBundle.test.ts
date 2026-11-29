@@ -56,6 +56,53 @@ describe("team bundle", () => {
     expect(fs.readFileSync(path.join(b, ".knoxcoder/hooks.json"), "utf-8")).toBe('{"hooks":{}}');
   });
 
+  it("ships the Department definition but never org state or hooks (ORG-011)", () => {
+    const a = tmp();
+    put(a, ".knoxcoder/org/org.yaml", "version: 1\npreset: solo\n");
+    put(a, ".knoxcoder/org/roles/backend-lead.md", "---\nrole: tech-lead\n---\nlead\n");
+    put(a, ".knoxcoder/org/roles/notes.txt", "not a charter");
+    put(a, ".knoxcoder/org/adr/0001-use-sqlite.md", "# ADR 1\n");
+    put(a, ".knoxcoder/org/org.sqlite", "SQLite format 3");
+    put(a, ".knoxcoder/org/tickets/KX-1.json", "{}");
+    put(a, ".knoxcoder/hooks.json", '{"hooks":{}}');
+    const { bundle } = exportTeamBundle(a, "org");
+    expect(bundle.files.map((f) => f.path).sort()).toEqual([
+      ".knoxcoder/hooks.json",
+      ".knoxcoder/org/adr/0001-use-sqlite.md",
+      ".knoxcoder/org/org.yaml",
+      ".knoxcoder/org/roles/backend-lead.md",
+    ]);
+    const b = tmp();
+    const res = importTeamBundle(
+      {
+        ...bundle,
+        files: [
+          ...bundle.files,
+          { path: ".knoxcoder/org/org.sqlite", content: "x" },
+          { path: ".knoxcoder/org/roles/run.sh", content: "rm -rf /" },
+        ],
+      },
+      b,
+    );
+    expect(res.written.sort()).toEqual([
+      ".knoxcoder/org/adr/0001-use-sqlite.md",
+      ".knoxcoder/org/org.yaml",
+      ".knoxcoder/org/roles/backend-lead.md",
+    ]);
+    expect(res.skipped.map((s) => s.path).sort()).toEqual([
+      ".knoxcoder/hooks.json",
+      ".knoxcoder/org/org.sqlite",
+      ".knoxcoder/org/roles/run.sh",
+    ]);
+    // A dot-dot alias of hooks.json still needs allowHooks.
+    const sneaky = importTeamBundle(
+      { ...bundle, files: [{ path: ".knoxcoder/org/roles/../../hooks.json", content: "{}" }] },
+      tmp(),
+    );
+    expect(sneaky.written).toEqual([]);
+    expect(sneaky.skipped[0].reason).toMatch(/hooks run commands/);
+  });
+
   it("keeps existing files unless forced", () => {
     const a = tmp();
     put(a, ".knoxrules", "new\n");

@@ -15,7 +15,7 @@ import { KNOX_VIEW_ID } from '../../../common/knox.js';
 import { KNOX_OPEN_SETTINGS_COMMAND_ID } from '../common/knoxGuiChrome.js';
 import { IKnoxService } from '../common/knoxService.js';
 import { KnoxChatViewPane } from './knoxChatViewPane.js';
-import { KnoxCheckpointGraphEditorInput, KnoxHistoryEditorInput, KnoxMemoryEditorInput, KnoxSettingsEditorInput } from './knoxGuiEditors.js';
+import { KnoxCheckpointGraphEditorInput, KnoxDepartmentEditor, KnoxDepartmentEditorInput, KnoxHistoryEditorInput, KnoxMemoryEditorInput, KnoxSettingsEditorInput } from './knoxGuiEditors.js';
 
 async function knoxPane(accessor: ServicesAccessor): Promise<KnoxChatViewPane | undefined> {
 	const view = await accessor.get(IViewsService).openView<KnoxChatViewPane>(KNOX_VIEW_ID, true);
@@ -164,6 +164,26 @@ registerAction2(class extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		await editorService.openEditor(new KnoxMemoryEditorInput(), { pinned: true });
+	}
+});
+
+export const KNOX_OPEN_DEPARTMENT_COMMAND_ID = 'workbench.action.knox.openDepartment';
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: KNOX_OPEN_DEPARTMENT_COMMAND_ID,
+			title: localize2('knox.openDepartmentEditor', 'Knox: Open Department'),
+			category: localize2('knox.category', 'Knox'),
+			f1: true,
+		});
+	}
+	async run(accessor: ServicesAccessor, ticketId?: unknown): Promise<void> {
+		const editorService = accessor.get(IEditorService);
+		const pane = await editorService.openEditor(new KnoxDepartmentEditorInput(), { pinned: true });
+		if (typeof ticketId === 'string' && pane instanceof KnoxDepartmentEditor) {
+			await pane.getController()?.openOrgArtifact(ticketId);
+		}
 	}
 });
 

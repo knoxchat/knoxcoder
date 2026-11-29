@@ -1,0 +1,859 @@
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) KnoxStudio. All rights reserved.
+ *  Licensed under the GNU GPL-3.0 License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Department view (ORG-041 to ORG-047). Theme colours only (no hard-coded palette), so light, dark, and high
+ * contrast all work; state is never shown by colour alone (each badge also has an icon or text). */
+
+.knox-gui-org-page {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	height: 100%;
+	min-height: 0;
+	padding: 12px;
+	overflow: hidden;
+	box-sizing: border-box;
+	font-size: 13px;
+	color: var(--vscode-foreground);
+	container-type: inline-size;
+}
+
+.knox-gui-org-page *,
+.knox-gui-org-page ::before,
+.knox-gui-org-page ::after {
+	box-sizing: border-box;
+}
+
+.knox-gui-org-page :where(h2, h3, p, ul, ol, pre) {
+	margin: 0;
+	padding: 0;
+}
+
+.knox-gui-org-page :where(ul, ol) {
+	list-style: none;
+}
+
+.knox-gui-org-header,
+.knox-gui-org-row,
+.knox-gui-org-card-top,
+.knox-gui-org-card-meta,
+.knox-gui-org-inbox-head,
+.knox-gui-org-inbox-actions,
+.knox-gui-org-detail-bar,
+.knox-gui-org-ceo-controls,
+.knox-gui-org-filter {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.knox-gui-org-spacer {
+	flex: 1;
+}
+
+.knox-gui-org-title {
+	font-size: 1.2em;
+	font-weight: 600;
+}
+
+.knox-gui-org-muted {
+	color: var(--vscode-descriptionForeground);
+}
+
+.knox-gui-org-mono {
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: 0.92em;
+}
+
+.knox-gui-org-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
+	border-radius: 4px;
+	background: var(--vscode-button-secondaryBackground);
+	color: var(--vscode-button-secondaryForeground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.knox-gui-org-btn:hover:not(:disabled) {
+	background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.knox-gui-org-btn.is-primary {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.knox-gui-org-btn.is-primary:hover:not(:disabled) {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.knox-gui-org-btn.is-danger {
+	color: var(--vscode-errorForeground);
+}
+
+.knox-gui-org-btn.knox-gui-org-link {
+	padding: 0 2px;
+	border: 0;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	text-decoration: underline;
+}
+
+.knox-gui-org-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.knox-gui-org-page :focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.knox-gui-org-select,
+.knox-gui-org-input {
+	padding: 2px 6px;
+	border: 1px solid var(--vscode-input-border, var(--vscode-contrastBorder, transparent));
+	border-radius: 3px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	font: inherit;
+}
+
+.knox-gui-org-input {
+	flex: 1;
+	min-width: 0;
+}
+
+.knox-gui-org-banner {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 8px;
+	border-radius: 4px;
+	border: 1px solid var(--vscode-panel-border);
+}
+
+.knox-gui-org-banner.is-error {
+	border-color: var(--vscode-inputValidation-errorBorder);
+	background: var(--vscode-inputValidation-errorBackground);
+}
+
+.knox-gui-org-banner.is-warn {
+	border-color: var(--vscode-inputValidation-warningBorder);
+	background: var(--vscode-inputValidation-warningBackground);
+}
+
+.knox-gui-org-banner.is-notice {
+	border-color: var(--vscode-inputValidation-infoBorder);
+	background: var(--vscode-inputValidation-infoBackground);
+}
+
+.knox-gui-org-empty {
+	padding: 32px 12px;
+	text-align: center;
+	color: var(--vscode-descriptionForeground);
+}
+
+.knox-gui-org-empty-title {
+	font-weight: 600;
+	color: var(--vscode-foreground);
+	margin-bottom: 4px;
+}
+
+/* Tabs */
+.knox-gui-org-tabs {
+	display: flex;
+	gap: 2px;
+	border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.knox-gui-org-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: transparent;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.knox-gui-org-tab.is-selected {
+	border-bottom-color: var(--vscode-focusBorder);
+	color: var(--vscode-foreground);
+}
+
+.knox-gui-org-badge {
+	min-width: 16px;
+	padding: 0 4px;
+	border-radius: 8px;
+	background: var(--vscode-badge-background);
+	color: var(--vscode-badge-foreground);
+	font-size: 0.85em;
+	text-align: center;
+}
+
+/* Layout: tab panel + optional detail drawer */
+.knox-gui-org-layout {
+	display: flex;
+	gap: 8px;
+	flex: 1;
+	min-height: 0;
+}
+
+.knox-gui-org-tabpanel {
+	flex: 1;
+	min-width: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.knox-gui-org-detail {
+	width: min(48%, 560px);
+	flex-shrink: 0;
+	overflow: auto;
+	padding: 8px;
+	border-left: 1px solid var(--vscode-panel-border);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+@container (max-width: 720px) {
+	.knox-gui-org-layout.has-detail .knox-gui-org-tabpanel {
+		display: none;
+	}
+
+	.knox-gui-org-detail {
+		width: 100%;
+		border-left: 0;
+	}
+}
+
+/* Board */
+.knox-gui-org-board {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: calc(var(--knox-org-columns, 9) * 168px);
+}
+
+.knox-gui-org-board-row {
+	display: grid;
+	grid-template-columns: repeat(var(--knox-org-columns, 9), minmax(160px, 1fr));
+	gap: 6px;
+}
+
+.knox-gui-org-board-head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--vscode-editor-background);
+}
+
+.knox-gui-org-column-title {
+	padding: 2px 4px;
+	font-weight: 600;
+	color: var(--vscode-descriptionForeground);
+	text-transform: uppercase;
+	font-size: 0.82em;
+}
+
+.knox-gui-org-lane-title {
+	padding: 2px 4px;
+	font-weight: 600;
+}
+
+.knox-gui-org-column {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-height: 32px;
+	padding: 4px;
+	border-radius: 4px;
+	background: var(--vscode-sideBar-background, transparent);
+}
+
+.knox-gui-org-card {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 6px;
+	border: 1px solid var(--vscode-panel-border);
+	border-radius: 4px;
+	background: var(--vscode-editor-background);
+	cursor: pointer;
+}
+
+.knox-gui-org-card:hover,
+.knox-gui-org-card.is-selected {
+	border-color: var(--vscode-focusBorder);
+}
+
+.knox-gui-org-card-id {
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-weight: 600;
+}
+
+.knox-gui-org-card-title {
+	overflow-wrap: anywhere;
+}
+
+.knox-gui-org-chip {
+	padding: 0 5px;
+	border-radius: 3px;
+	border: 1px solid var(--vscode-panel-border);
+	font-size: 0.85em;
+	white-space: nowrap;
+}
+
+.knox-gui-org-prio.is-p0,
+.knox-gui-org-risk.is-l3,
+.knox-gui-org-flag.is-blocked,
+.knox-gui-org-flag.is-escalated {
+	border-color: var(--vscode-errorForeground);
+	color: var(--vscode-errorForeground);
+}
+
+.knox-gui-org-prio.is-p1,
+.knox-gui-org-risk.is-l2,
+.knox-gui-org-flag.is-changes_requested {
+	border-color: var(--vscode-editorWarning-foreground);
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.knox-gui-org-oracle.is-pass,
+.knox-gui-org-oracle-chip.is-pass,
+.knox-gui-org-ac.is-done {
+	color: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+}
+
+.knox-gui-org-oracle.is-fail,
+.knox-gui-org-oracle-chip.is-fail {
+	color: var(--vscode-testing-iconFailed, var(--vscode-errorForeground));
+}
+
+.knox-gui-org-oracle.is-unverified,
+.knox-gui-org-oracle-chip.is-unverified {
+	color: var(--vscode-editorWarning-foreground);
+}
+
+.knox-gui-org-oracle.is-none {
+	color: var(--vscode-descriptionForeground);
+}
+
+/* Budget bar */
+.knox-gui-org-budget {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.82em;
+	color: var(--vscode-descriptionForeground);
+}
+
+.knox-gui-org-budget-track {
+	flex: 1;
+	height: 4px;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--vscode-descriptionForeground) 25%, transparent);
+	overflow: hidden;
+}
+
+.knox-gui-org-budget-track.is-none {
+	visibility: hidden;
+}
+
+.knox-gui-org-budget-fill {
+	height: 100%;
+	background: var(--vscode-progressBar-background);
+}
+
+.knox-gui-org-budget-track.is-warn .knox-gui-org-budget-fill {
+	background: var(--vscode-editorWarning-foreground);
+}
+
+.knox-gui-org-budget-track.is-over .knox-gui-org-budget-fill {
+	background: var(--vscode-errorForeground);
+}
+
+/* Org chart */
+.knox-gui-org-section {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.knox-gui-org-section-title {
+	font-size: 1em;
+	font-weight: 600;
+	margin-top: 4px;
+}
+
+.knox-gui-org-seats {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.knox-gui-org-seat {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 3px 6px;
+	border-radius: 3px;
+}
+
+.knox-gui-org-seat:hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+.knox-gui-org-seat-id {
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-weight: 600;
+}
+
+.knox-gui-org-status-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--vscode-descriptionForeground);
+}
+
+.knox-gui-org-status-dot.is-working {
+	background: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+}
+
+.knox-gui-org-status-dot.is-waiting {
+	background: var(--vscode-editorWarning-foreground);
+}
+
+.knox-gui-org-status-dot.is-parked {
+	background: var(--vscode-errorForeground);
+}
+
+/* Inbox */
+.knox-gui-org-inbox {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.knox-gui-org-inbox-item {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px;
+	border: 1px solid var(--vscode-panel-border);
+	border-radius: 4px;
+}
+
+.knox-gui-org-inbox-title {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.knox-gui-org-inbox-blocking {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+}
+
+.knox-gui-org-inbox-answer,
+.knox-gui-org-comment {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+/* Detail */
+.knox-gui-org-detail-title {
+	font-size: 1.1em;
+	font-weight: 600;
+}
+
+.knox-gui-org-description,
+.knox-gui-org-memo-body {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.knox-gui-org-ac-item {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.knox-gui-org-ac-item.is-met .knox-gui-org-ac-box {
+	color: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+}
+
+.knox-gui-org-diff {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.knox-gui-org-diff-file {
+	border: 1px solid var(--vscode-panel-border);
+	border-radius: 3px;
+}
+
+.knox-gui-org-diff-file-head {
+	display: flex;
+	gap: 8px;
+	padding: 3px 6px;
+	cursor: pointer;
+}
+
+.knox-gui-org-diff-add {
+	color: var(--vscode-gitDecoration-addedResourceForeground);
+}
+
+.knox-gui-org-diff-del {
+	color: var(--vscode-gitDecoration-deletedResourceForeground);
+}
+
+.knox-gui-org-diff-body {
+	max-height: 360px;
+	overflow: auto;
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: var(--vscode-editor-font-size, 12px);
+}
+
+.knox-gui-org-diff-line {
+	white-space: pre;
+	padding: 0 6px;
+}
+
+.knox-gui-org-diff-line.is-add {
+	background: var(--vscode-diffEditor-insertedLineBackground, var(--vscode-diffEditor-insertedTextBackground));
+}
+
+.knox-gui-org-diff-line.is-del {
+	background: var(--vscode-diffEditor-removedLineBackground, var(--vscode-diffEditor-removedTextBackground));
+}
+
+.knox-gui-org-diff-line.is-hunk,
+.knox-gui-org-diff-line.is-meta {
+	color: var(--vscode-descriptionForeground);
+}
+
+.knox-gui-org-finding {
+	display: flex;
+	gap: 6px;
+	align-items: baseline;
+	flex-wrap: wrap;
+	margin: 2px 6px 6px;
+	padding: 4px 6px;
+	border-left: 3px solid var(--vscode-editorWarning-foreground);
+	background: var(--vscode-editorWidget-background);
+}
+
+.knox-gui-org-finding.is-blocker {
+	border-left-color: var(--vscode-errorForeground);
+}
+
+.knox-gui-org-finding.is-stale,
+.knox-gui-org-review.is-stale {
+	opacity: 0.7;
+}
+
+.knox-gui-org-review {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 4px 0;
+	border-top: 1px solid var(--vscode-panel-border);
+}
+
+.knox-gui-org-findings li.is-fail,
+.knox-gui-org-findings li.is-blocker {
+	color: var(--vscode-errorForeground);
+}
+
+.knox-gui-org-timeline-row {
+	padding: 1px 0;
+	font-size: 0.9em;
+	color: var(--vscode-descriptionForeground);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.knox-gui-org-json {
+	white-space: pre-wrap;
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: 0.9em;
+}
+
+/* Ledger */
+.knox-gui-org-totals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+
+.knox-gui-org-stat {
+	display: flex;
+	flex-direction: column;
+}
+
+.knox-gui-org-stat-value {
+	font-size: 1.3em;
+	font-weight: 600;
+}
+
+.knox-gui-org-table {
+	border-collapse: collapse;
+	width: 100%;
+	font-size: 0.92em;
+}
+
+.knox-gui-org-table th,
+.knox-gui-org-table td {
+	padding: 2px 6px;
+	border-bottom: 1px solid var(--vscode-panel-border);
+	text-align: left;
+}
+
+.knox-gui-org-table .knox-gui-org-num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.knox-gui-org-num.is-bad {
+	color: var(--vscode-errorForeground);
+}
+
+/* Composer Department toggle (ORG-045) */
+.knox-gui-org-mode-toggle[aria-pressed="true"] {
+	color: var(--vscode-button-foreground);
+	background: var(--vscode-button-background);
+}
+
+/* Ticket links under an assistant reply (ORG-045) */
+.knox-gui-org-ticket-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 4px;
+	font-size: 0.9em;
+	color: var(--vscode-descriptionForeground);
+}
+
+.knox-gui-org-ticket-links .knox-gui-org-btn.knox-gui-org-link {
+	padding: 0 2px;
+	border: 0;
+	background: transparent;
+	color: var(--vscode-textLink-foreground);
+	text-decoration: underline;
+	font: inherit;
+	cursor: pointer;
+}
+
+/* Settings → Department (ORG-170) */
+.knox-gui-org-set {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	max-width: 960px;
+}
+
+.knox-gui-org-set *,
+.knox-gui-org-set ::before,
+.knox-gui-org-set ::after {
+	box-sizing: border-box;
+}
+
+.knox-gui-org-set :where(p, ul) {
+	margin: 0;
+	padding: 0;
+}
+
+.knox-gui-org-set :where(ul) {
+	list-style: none;
+}
+
+.knox-gui-org-set :focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+.knox-gui-org-set-banners {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.knox-gui-org-set-banners:empty {
+	display: none;
+}
+
+.knox-gui-org-set .knox-gui-org-banner {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.knox-gui-org-set-card {
+	gap: 16px;
+}
+
+.knox-gui-org-set-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.knox-gui-org-set-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+}
+
+.knox-gui-org-set-labels {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 240px;
+	gap: 2px;
+	min-width: 0;
+}
+
+/* A list field stacks its labels, so the row basis must not become a height. */
+.knox-gui-org-set-field > .knox-gui-org-set-labels {
+	flex: none;
+}
+
+.knox-gui-org-set .knox-gui-org-muted {
+	font-size: 0.92em;
+}
+
+.knox-gui-org-set-control {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex: 0 1 320px;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+}
+
+.knox-gui-org-set .knox-gui-select {
+	max-width: 100%;
+}
+
+.knox-gui-org-set-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.knox-gui-org-set-chips:empty {
+	display: none;
+}
+
+.knox-gui-org-set-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 2px 1px 8px;
+	border: 1px solid var(--vscode-panel-border);
+	border-radius: 4px;
+	overflow-wrap: anywhere;
+}
+
+.knox-gui-org-btn.knox-gui-org-set-remove {
+	padding: 2px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+
+.knox-gui-org-set-add {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	max-width: 640px;
+}
+
+.knox-gui-org-set-add .knox-gui-org-input {
+	flex: 1 1 140px;
+}
+
+.knox-gui-org-set-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.knox-gui-org-set-item {
+	border: 1px solid var(--vscode-panel-border);
+	border-radius: 4px;
+}
+
+.knox-gui-org-set-item-head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	width: 100%;
+	padding: 6px 8px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.knox-gui-org-set-item-head:hover {
+	background: var(--vscode-list-hoverBackground);
+}
+
+.knox-gui-org-set-item-title {
+	font-weight: 600;
+}
+
+.knox-gui-org-set-item-body {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 12px;
+	padding: 8px 12px 12px 28px;
+}
+
+.knox-gui-org-set-item-body > .knox-gui-org-btn {
+	align-self: flex-start;
+}
+
+.knox-gui-org-set-fact {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	overflow-wrap: anywhere;
+}
+
+.knox-gui-org-set-fact > :first-child {
+	flex: 0 0 140px;
+}
+
+.knox-gui-org-set-scroll {
+	overflow-x: auto;
+}

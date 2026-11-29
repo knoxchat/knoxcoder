@@ -37,7 +37,13 @@ const helloLine = process.platform === "win32" ? "hello\r" : "hello\n";
 async function waitForReady(
   read: () => Promise<{ body: string }>,
 ): Promise<string> {
-  const { body } = await read();
+  // A read returns on the first new output, which can be shell startup noise
+  // (e.g. an nvm warning under `npm --prefix`), so keep reading until READY.
+  let body = "";
+  const deadline = Date.now() + 8_000;
+  while (!body.includes("READY") && Date.now() < deadline) {
+    body += (await read()).body;
+  }
   expect(body, `PTY never printed READY. Got:\n${body}`).toContain("READY");
   return body;
 }
@@ -64,7 +70,7 @@ describe("pty session (HL-13)", () => {
   it("spawns a stdin echo, send hello, read hello", async () => {
     const id = startPtyJob({ command: stdinEcho, cwd: process.cwd() });
     await waitForReady(() =>
-      readPty(id, { timeoutMs: 8_000, sinceByte: 0 }),
+      readPty(id, { timeoutMs: 2_000 }),
     );
     const sent = sendPty(id, helloLine);
     expect(sent.ok).toBe(true);
@@ -101,7 +107,7 @@ describe("pty tools", () => {
 
     await waitForReady(async () => {
       const read = await ptyReadImpl(
-        { job_id: jobId, timeout_ms: 8_000 },
+        { job_id: jobId, timeout_ms: 2_000 },
         extras(),
       );
       return { body: read[0]?.content ?? "" };

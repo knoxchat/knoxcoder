@@ -48,6 +48,7 @@ const packageJsonRelevantKeys = new Set([
 	'workspaces',
 	'bundledDependencies',
 	'bundleDependencies',
+	'nativeBuild',
 ]);
 
 const packageLockJsonIgnoredKeys = new Set(['version']);

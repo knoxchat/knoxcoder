@@ -35,6 +35,7 @@ import {
 import {
   assertToolPolicyAllowed,
   type AgentToolPolicy,
+  type ToolPolicyNarrowing,
 } from "./toolPolicy";
 import { recentTurnWrites } from "./turnWrites";
 import {
@@ -135,6 +136,11 @@ export interface ToolCallMiddlewareOptions {
   defaultMaxFiles?: number;
   /** K-023: PreToolUse / PostToolUse hooks. */
   hooks?: HookRunner | null;
+  /**
+   * ORG-020: a Department seat's charter / ticket-scope layer. Stricter only:
+   * its deny applies, its allow is ignored (`evaluateToolPolicy`).
+   */
+  policyNarrowing?: ToolPolicyNarrowing | null;
 }
 
 const DEFAULT_OPTIONS: Required<ToolCallMiddlewareOptions> = {
@@ -148,6 +154,7 @@ const DEFAULT_OPTIONS: Required<ToolCallMiddlewareOptions> = {
   workspaceDirs: [],
   defaultMaxFiles: DEFAULT_VIEW_SUBDIRECTORY_MAX_FILES,
   hooks: null,
+  policyNarrowing: null,
 };
 
 // --- File Write Lock ---------------------------------------------------------
@@ -932,6 +939,7 @@ export async function executeToolWithMiddleware(
       policy: options?.agentPolicy,
       workspaceDirs,
       recentWrites: recentTurnWrites(extras.soul?.sessionId),
+      narrowing: opts.policyNarrowing,
     });
   } catch (error) {
     metrics.failureCount++;
@@ -1095,6 +1103,7 @@ function mergeOptions(
     defaultMaxFiles:
       partial.defaultMaxFiles ?? DEFAULT_OPTIONS.defaultMaxFiles,
     hooks: partial.hooks ?? DEFAULT_OPTIONS.hooks,
+    policyNarrowing: partial.policyNarrowing ?? DEFAULT_OPTIONS.policyNarrowing,
   };
 }
 

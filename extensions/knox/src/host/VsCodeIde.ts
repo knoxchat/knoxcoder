@@ -45,6 +45,8 @@ import type {
   RecipeControlResult,
 } from "core";
 
+/** `git diff --binary` and `git ls-files` of real repos pass Node's 1 MiB default (ORG-150). */
+const SUBPROCESS_MAX_BUFFER = 128 * 1024 * 1024;
 const subprocessLog = createKnoxLogger("subprocess");
 
 function execCwd(cwd?: string): string | undefined {
@@ -1700,7 +1702,7 @@ class VsCodeIde implements IDE {
 
   async subprocess(command: string, cwd?: string): Promise<[string, string]> {
     return new Promise((resolve, reject) => {
-      exec(command, { cwd: execCwd(cwd) }, (error, stdout, stderr) => {
+      exec(command, { cwd: execCwd(cwd), maxBuffer: SUBPROCESS_MAX_BUFFER }, (error, stdout, stderr) => {
         if (error) {
           // Expected failures (not a git repo, command not found) belong in the
           // tool result. Do not dump Node's ExecException stack to DevTools.
@@ -1753,6 +1755,9 @@ class VsCodeIde implements IDE {
         vscode.extensions.getExtension("rust-lang.rust-analyzer")?.isActive,
       ),
       permissionDefault: knox.get<"auto" | "edits">("permissionDefault"),
+      orgEnabled: knox.get<boolean>("org.enabled") === true,
+      orgPreset: knox.get<string>("org.preset"),
+      orgGitHosted: knox.get<boolean>("org.gitHosted") === true,
       agentVerifyCommand: verifyCommand || undefined,
       agentVerifyMode: knox.get<"diagnostics" | "command" | "off">(
         "verifyMode",

@@ -11,6 +11,7 @@ import { knoxGuiStringsEnErrors } from './en/errors.js';
 import { knoxGuiStringsEnModels } from './en/models.js';
 import { knoxGuiStringsEnStats } from './en/stats.js';
 import { knoxGuiStringsEnTools } from './en/tools.js';
+import { knoxGuiStringsEnOrg } from './en/org.js';
 
 // Merge modules in the same order as the original knox gui-src i18n.
 export const knoxGuiStringsEn: Record<string, unknown> = {
@@ -22,4 +23,5 @@ export const knoxGuiStringsEn: Record<string, unknown> = {
 	...knoxGuiStringsEnModels,
 	...knoxGuiStringsEnStats,
 	...knoxGuiStringsEnTools,
+	...knoxGuiStringsEnOrg,
 };

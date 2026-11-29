@@ -20,6 +20,7 @@ import { knoxGuiDequeue, knoxGuiEnqueue, knoxGuiNextToDrain } from '../../../com
 import { knoxGuiT } from '../knoxGuiI18n.js';
 import { parseMemoryRecipeCapture } from '../../../common/knoxGuiMemory.js';
 import { cancelRecipeChoice, resolveRecipeDecision } from './recipe.js';
+import { routeToDepartment } from './org.js';
 import { isSharedTurnActive, runSharedTurn, sharedLoopEligible } from './sharedTurn.js';
 
 
@@ -132,6 +133,13 @@ export async function submit(controller: KnoxGuiController, starterPrompt?: stri
 	controller.store.setStreaming(true);
 	controller.store.appendHistory({ id: generateUuid(), role: 'assistant', content: '', createdAt: new Date().toISOString() });
 	try {
+		// ORG-045: Department mode hands the request to intake before any turn bookkeeping; L0 falls through.
+		if (controller.store.state.departmentMode && autonomousGoal === undefined && !legacySlash && !resubmitting) {
+			if (await routeToDepartment(controller, text)) {
+				await controller.saveCurrentSession({ generateTitle: true });
+				return;
+			}
+		}
 		const gathered = await controller.gatherContext(doc, text, noContext);
 		if (gathered.items.length) {
 			controller.patchHistoryItem(userItem.id, { contextItems: gathered.items });

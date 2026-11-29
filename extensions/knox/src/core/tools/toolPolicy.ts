@@ -50,6 +50,17 @@ export interface ToolPolicyTargets {
   cwd?: string;
 }
 
+/**
+ * Extra narrowing layer (ORG-009: a Department seat's charter and ticket
+ * scope). It can only make a decision stricter: its `deny` and `ask` apply,
+ * its `allow` is ignored, so no layer can grant what the session would deny.
+ */
+export type ToolPolicyNarrowing = (input: {
+  toolName: string;
+  args: unknown;
+  targets: ToolPolicyTargets;
+}) => PolicyDecision | null;
+
 export const DEFAULT_AGENT_TOOL_POLICY: Required<AgentToolPolicy> = {
   paths: [
     { pattern: "~/.ssh/**", action: "deny" },
@@ -122,6 +133,11 @@ const MUTATING_PATH_TOOLS = new Set<string>([
   BuiltInToolNames.ApplyPatch,
   BuiltInToolNames.CreateNewFile,
 ]);
+
+/** File tools whose path arguments are written, created, or deleted. */
+export function isMutatingPathTool(toolName: string): boolean {
+  return MUTATING_PATH_TOOLS.has(toolName);
+}
 
 const COMMAND_PREFIXES = [
   "git",
@@ -640,6 +656,49 @@ export function evaluateToolPolicy(params: {
    * stays ask so a user-approved Auto call is not hard-denied.
    */
   permissionMode?: "acceptEdits" | "fullAuto";
+  /** Stricter-only layer (org seat policy). Never widens. */
+  narrowing?: ToolPolicyNarrowing | null;
+}): PolicyDecision {
+  const decision = evaluateBaseToolPolicy(params);
+  if (!params.narrowing || decision.action === "deny") {
+    return decision;
+  }
+  let narrowed: PolicyDecision | null = null;
+  try {
+    narrowed = params.narrowing({
+      toolName: params.toolName,
+      args: params.args,
+      targets: extractToolPolicyTargets(params.toolName, params.args),
+    });
+  } catch (error) {
+    // A broken narrowing layer fails closed.
+    return {
+      action: "deny",
+      reason: `Policy narrowing failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+  if (!narrowed || narrowed.action === null || narrowed.action === "allow") {
+    return decision;
+  }
+  if (narrowed.action === "deny") {
+    return { action: "deny", reason: narrowed.reason };
+  }
+  const action = worstAction(decision.action, "ask");
+  return {
+    action,
+    reason: decision.action === "ask" ? decision.reason : narrowed.reason,
+    strictAsk: Boolean(decision.strictAsk || narrowed.strictAsk),
+  };
+}
+
+function evaluateBaseToolPolicy(params: {
+  toolName: string;
+  args: unknown;
+  policy?: AgentToolPolicy | null;
+  workspaceDirs?: string[];
+  home?: string;
+  recentWrites?: string[];
+  permissionMode?: "acceptEdits" | "fullAuto";
 }): PolicyDecision {
   const policy = mergeAgentToolPolicies(
     DEFAULT_AGENT_TOOL_POLICY,
@@ -858,6 +917,7 @@ export function assertToolPolicyAllowed(params: {
   workspaceDirs?: string[];
   recentWrites?: string[];
   permissionMode?: "acceptEdits" | "fullAuto";
+  narrowing?: ToolPolicyNarrowing | null;
 }): void {
   const decision = evaluateToolPolicy(params);
   if (decision.action === "deny") {

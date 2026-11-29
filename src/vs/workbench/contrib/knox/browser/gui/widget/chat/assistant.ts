@@ -3,6 +3,7 @@
  *  Licensed under the GNU GPL-3.0 License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { orgTicketIdsIn } from '../../../../common/knoxGuiOrg.js';
 import type { KnoxGuiWidget } from '../../knoxGuiWidget.js';
 import { t } from '../t.js';
 import * as DOM from '../../../../../../../base/browser/dom.js';
@@ -236,6 +237,7 @@ export function renderAssistantTurn(widget: KnoxGuiWidget,
 			streamBody.setAttribute('data-streaming', 'true');
 		}
 		widget.renderAssistantBody(streamBody, state, item, isLast);
+		renderOrgTicketLinks(widget, card, state, item, isLast);
 	}
 	renderHoldChip(card, state, item);
 	if (isLast) {
@@ -332,4 +334,26 @@ export function renderAssistantBody(widget: KnoxGuiWidget, card: HTMLElement, st
 		streamPrefix: item.id,
 		fileInfo: pastFileInfoFor(state, item),
 	});
+}
+
+/** ORG-045: ticket ids (`KX-n`) in a reply link to the Department view. Only when the Department is on. */
+function renderOrgTicketLinks(widget: KnoxGuiWidget, card: HTMLElement, state: IKnoxGuiState, item: IKnoxGuiHistoryItem, isLast: boolean): void {
+	if (!state.orgBoard?.enabled || (isLast && state.isStreaming)) {
+		return;
+	}
+	const ids = orgTicketIdsIn(assistantReplyText(item)).slice(0, 12);
+	if (!ids.length) {
+		return;
+	}
+	const row = DOM.append(card, DOM.$('.knox-gui-org-ticket-links'));
+	row.setAttribute('data-testid', 'knox-gui-org-ticket-links');
+	DOM.append(row, DOM.$('span', undefined, t(state, 'orgTicketLinks')));
+	for (const id of ids) {
+		const link = DOM.append(row, DOM.$('button.knox-gui-org-btn.knox-gui-org-link', { type: 'button' }, id)) as HTMLButtonElement;
+		link.setAttribute('aria-label', t(state, 'orgOpenTicket', { id }));
+		widget.renderStore.add(DOM.addDisposableListener(link, 'click', e => {
+			e.stopPropagation();
+			widget.controller.openDepartmentTicket(id);
+		}));
+	}
 }

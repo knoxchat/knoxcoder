@@ -8,6 +8,7 @@ import * as child_process from 'child_process';
 import * as os from 'os';
 import { isUpToDate, forceInstallMessage } from './installStateHash.ts';
 import { getNodeGypHeadersDirectory } from './nodeGypHeaders.ts';
+import { readNativeBuildConfig } from './nativeBuildEnv.ts';
 
 if (!process.env['VSCODE_SKIP_NODE_VERSION_CHECK']) {
 	// Get the running Node.js version
@@ -135,16 +136,16 @@ function installHeaders() {
 		? path.join(import.meta.dirname, 'gyp', 'node_modules', '.bin', 'node-gyp.cmd')
 		: path.join(import.meta.dirname, 'gyp', 'node_modules', '.bin', 'node-gyp');
 
-	const local = getHeaderInfo(path.join(import.meta.dirname, '..', '..', '.npmrc'));
-	const remote = getHeaderInfo(path.join(import.meta.dirname, '..', '..', 'remote', '.npmrc'));
+	const local = getHeaderInfo(path.join(import.meta.dirname, '..', '..'));
+	const remote = getHeaderInfo(path.join(import.meta.dirname, '..', '..', 'remote'));
 
 	if (local !== undefined) {
-		// Both disturl and target come from a file checked into our repository
+		// Both disturl and target come from package.json#nativeBuild
 		child_process.execFileSync(node_gyp, ['install', '--dist-url', local.disturl, local.target], { shell: true });
 	}
 
 	if (remote !== undefined) {
-		// Both disturl and target come from a file checked into our repository
+		// Both disturl and target come from package.json#nativeBuild
 		child_process.execFileSync(node_gyp, ['install', '--dist-url', remote.disturl, remote.target], { shell: true });
 	}
 
@@ -176,21 +177,14 @@ function copyCustomHeaders(sourceDir: string, targetDir: string): void {
 	}
 }
 
-function getHeaderInfo(rcFile: string): { disturl: string; target: string } | undefined {
-	const lines = fs.readFileSync(rcFile, 'utf8').split(/\r\n|\n/g);
-	let disturl: string | undefined;
-	let target: string | undefined;
-	for (const line of lines) {
-		let match = line.match(/\s*disturl=*\"(.*)\"\s*$/);
-		if (match !== null && match.length >= 1) {
-			disturl = match[1];
-		}
-		match = line.match(/\s*target=*\"(.*)\"\s*$/);
-		if (match !== null && match.length >= 1) {
-			target = match[1];
-		}
+/**
+ * Returns where to download the headers of the runtime that the install root `rootDir` builds
+ * native modules for, from the `nativeBuild` field of its `package.json`.
+ */
+function getHeaderInfo(rootDir: string): { disturl: string; target: string } | undefined {
+	const config = readNativeBuildConfig(rootDir);
+	if (config?.target === undefined) {
+		return undefined;
 	}
-	return disturl !== undefined && target !== undefined
-		? { disturl, target }
-		: undefined;
+	return { disturl: config.disturl, target: config.target };
 }

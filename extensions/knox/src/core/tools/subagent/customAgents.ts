@@ -50,24 +50,39 @@ export function globalCustomAgentsDir(): string {
   return path.join(root, "agents");
 }
 
+/**
+ * Split `---` YAML frontmatter from the markdown body. No frontmatter = empty
+ * meta and the whole text as body. Unparseable YAML = null. Shared with org
+ * charters (ORG-005), which are a superset of this format.
+ */
+export function splitAgentFrontmatter(
+  text: string,
+): { meta: Record<string, unknown>; body: string } | null {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+  if (!match) {
+    return { meta: {}, body: text };
+  }
+  try {
+    const parsed = YAML.parse(match[1]);
+    const meta =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    return { meta, body: match[2] };
+  } catch {
+    return null;
+  }
+}
+
 export function parseCustomAgent(
   text: string,
   source: string,
 ): CustomAgentDef | null {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
-  let meta: Record<string, unknown> = {};
-  let body = text;
-  if (match) {
-    try {
-      const parsed = YAML.parse(match[1]);
-      if (parsed && typeof parsed === "object") {
-        meta = parsed as Record<string, unknown>;
-      }
-    } catch {
-      return null;
-    }
-    body = match[2];
+  const split = splitAgentFrontmatter(text);
+  if (!split) {
+    return null;
   }
+  const { meta, body } = split;
   const fallbackName = source
     .replace(/^.*[\\/]/, "")
     .replace(/\.md$/i, "");

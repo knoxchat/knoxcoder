@@ -3,6 +3,7 @@
  *  Licensed under the GNU GPL-3.0 License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { renderDepartment } from './org/page.js';
 import type { KnoxGuiWidget } from '../knoxGuiWidget.js';
 import { t } from './t.js';
 import * as DOM from '../../../../../../base/browser/dom.js';
@@ -282,6 +283,32 @@ export function renderAgentMenu(widget: KnoxGuiWidget, trigger: HTMLElement, sta
 		widget.closeMenus();
 		widget.controller.toggleJobsPanel();
 	}));
+	// ORG-045: Department mode, offered only when knoxchat.org.enabled is on.
+	if (state.orgBoard === undefined && !state.orgLoading) {
+		void widget.controller.loadOrgBoard({ quiet: true });
+	}
+	if (state.orgBoard?.enabled) {
+		const department = DOM.append(menu, DOM.$('button.knox-gui-popover-item')) as HTMLButtonElement;
+		department.type = 'button';
+		department.setAttribute('role', 'menuitemcheckbox');
+		department.setAttribute('aria-checked', String(state.departmentMode));
+		department.setAttribute('data-testid', 'knox-gui-department-mode');
+		department.disabled = state.isStreaming;
+		rows.push(department);
+		if (state.departmentMode) {
+			department.classList.add('knox-gui-popover-active');
+			appendKnoxGuiSvg(department, 'check', 12);
+		} else {
+			DOM.append(department, DOM.$('span.knox-gui-popover-check-slot'));
+		}
+		department.append(t(state, 'orgDepartmentMode'));
+		widget.hover(department, t(state, 'orgDepartmentModeHint'));
+		widget.renderStore.add(DOM.addDisposableListener(department, 'click', e => {
+			e.stopPropagation();
+			widget.closeMenus();
+			widget.controller.toggleDepartmentMode();
+		}));
+	}
 	const background = DOM.append(menu, DOM.$('button.knox-gui-popover-item')) as HTMLButtonElement;
 	background.type = 'button';
 	background.setAttribute('data-testid', 'knox-gui-run-background');
@@ -482,6 +509,9 @@ export function renderRoute(widget: KnoxGuiWidget, body: HTMLElement, state: IKn
 			return;
 		case KnoxGuiRoute.CheckpointGraph:
 			widget.renderCheckpoints(body, state);
+			return;
+		case KnoxGuiRoute.Department:
+			renderDepartment(widget, body, state);
 			return;
 		default:
 			widget.renderChat(body, state);

@@ -262,7 +262,9 @@ suite('K-101 Knox GUI DOM event soak', () => {
 		return { widget, store, controller };
 	}
 
-	test('folds 40 shared-loop turns into the widget without unbounded DOM growth', async () => {
+	test('folds 40 shared-loop turns into the widget without unbounded DOM growth', async function () {
+		// Asserts bounded DOM growth, not speed: software rendering needs more than the 5s default.
+		this.timeout(30_000);
 		const { widget, store, controller } = await mount();
 		const sessionId = store.state.sessionId;
 		controller.sharedTurn = { sessionId, runId: 'a11y-run', acc: knoxGuiEmptyStreamText(), toolCalls: [], awaitingUser: false };

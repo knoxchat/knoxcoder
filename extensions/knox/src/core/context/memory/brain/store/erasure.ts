@@ -16,6 +16,7 @@ import { get } from "./connection.js";
 import { auditLog } from "./runtime.js";
 import { collectBindChunks, forBindChunks, sqlPlaceholders } from "./sqlChunks.js";
 import { dropFrozenFts } from "./frozenSegment.js";
+import { dropMemoryTags } from "./scopeTags.js";
 import {
   AUDIT_FORGET,
   SEMANTIC_NOT_PINNED_SQL,
@@ -273,6 +274,8 @@ export async function eraseMemories(
   // Live FTS is content=; the UPDATE trigger keeps postings in sync (empty docs).
   await blankContent(kind, fresh, reason);
   steps.content = fresh.length;
+  // ORG-080: tags (scope:file:<path>, user tags) are content too.
+  await dropMemoryTags(kind, fresh);
 
   // Step 2: drop Frozen postings. Ripgrep reads content; blanking drops it.
   steps.postings = await dropPostings(kind, rows);

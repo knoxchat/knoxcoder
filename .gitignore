@@ -59,5 +59,3 @@ extensions/knox/build/
 .v[0-9]*/
 # Local agent validation evidence
 .agent-validation/
-# Local Knox agent audit backlog (keep off the public tree)
-/knox-dev.md
