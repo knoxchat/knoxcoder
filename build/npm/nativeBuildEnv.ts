@@ -23,7 +23,7 @@ import path from 'path';
  * The fields are the node-gyp and prebuild-install settings that npm used to read from `.npmrc`.
  * npm 11+ warns that those keys are unknown project config and will stop working, so Knox keeps
  * only real npm settings in `.npmrc` and copies this field onto `npm_config_*` for install
- * scripts (see `nativeBuildRegister.ts`, loaded via `.npmrc` `node-options --import ${PWD}/...`,
+ * scripts (see `nativeBuildRegister.ts`, loaded via `.npmrc` `node-options --import data:...`,
  * and {@link applyNativeBuildEnv}).
  *
  * The root `package.json` has the Electron version (read with `getElectronVersion()` of
