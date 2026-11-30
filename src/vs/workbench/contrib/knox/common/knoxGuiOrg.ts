@@ -175,7 +175,39 @@ export interface IKnoxOrgTicketDetail {
 	testReports: { id: string; seat: string; current: boolean; runs: { command: string; passed: boolean; durationMs?: number }[]; newTests: string[]; createdAt: number }[];
 	ledger: IKnoxOrgLedgerRow[];
 	handoffs: { id: string; from: string; to?: string; reason: string; nextStep: string; createdAt: number }[];
+	/** ORG-194: kept rounds and the landing. */
+	history?: IKnoxOrgTicketHistory;
 	memos: { id: string; from: string; subject: string; body: string; createdAt: number }[];
+}
+
+export interface IKnoxOrgTicketHistory {
+	rounds: { n: number; at: number; seat: string; files: number; passed?: boolean; attempt?: number; reviews: string[] }[];
+	landing?: { changeRequestId: string; checkpointId: string; at: number; status: string; reason?: string; cited: number; learned: number; recipe?: string };
+}
+
+/** The diff between two rounds that is on screen (0 = the base). */
+export interface IKnoxOrgTicketDiff {
+	ticketId: string;
+	from: number;
+	to: number;
+	diff?: string;
+	truncated?: boolean;
+	error?: string;
+}
+
+function parseHistory(value: unknown): IKnoxOrgTicketHistory | undefined {
+	const r = rec(value);
+	if (!r) {
+		return undefined;
+	}
+	const landing = rec(r.landing);
+	return {
+		rounds: arr(r.rounds).flatMap(x => {
+			const o = rec(x);
+			return o && typeof o.n === 'number' ? [{ n: o.n, at: num(o.at), seat: str(o.seat), files: num(o.files), passed: typeof o.passed === 'boolean' ? o.passed : undefined, attempt: optNum(o.attempt), reviews: strs(o.reviews) }] : [];
+		}),
+		landing: landing ? { changeRequestId: str(landing.changeRequestId), checkpointId: str(landing.checkpointId), at: num(landing.at), status: str(landing.status, 'live'), reason: typeof landing.reason === 'string' ? landing.reason : undefined, cited: num(landing.cited), learned: num(landing.learned), recipe: typeof landing.recipe === 'string' ? landing.recipe : undefined } : undefined,
+	};
 }
 
 export interface IKnoxOrgGenericDetail {
@@ -221,10 +253,11 @@ export type KnoxOrgCeoAction =
 	| { action: 'approveRfc'; id: string }
 	| { action: 'rejectRfc'; id: string }
 	| { action: 'standDown'; confirm: boolean }
+	| { action: 'undoEpic'; epicId: string; confirm: boolean }
 	| { action: 'submitReview'; seat: string; changeRequestId: string; diffHash: string; verdict: 'approve' | 'request_changes' | 'comment'; summary?: string };
 
 /** Host messages the view uses (contract test: each is a core handler and a pass-through). */
-export const ORG_REQUEST_MESSAGES = ['org/board', 'org/artifact', 'org/ledger', 'org/action', 'org/run', 'org/config', 'org/configSet', 'org/charterCustomize', 'org/insights', 'org/auditExport'] as const;
+export const ORG_REQUEST_MESSAGES = ['org/board', 'org/artifact', 'org/ledger', 'org/action', 'org/run', 'org/config', 'org/configSet', 'org/charterCustomize', 'org/insights', 'org/auditExport', 'org/ticketDiff'] as const;
 export const ORG_PUSH_MESSAGE = 'org/update';
 
 // ---------------------------------------------------------------------------
@@ -389,6 +422,7 @@ export function parseOrgDetail(value: unknown): IKnoxOrgDetail | undefined {
 			ledger: arr(r.ledger) as IKnoxOrgLedgerRow[],
 			handoffs: arr(r.handoffs) as IKnoxOrgTicketDetail['handoffs'],
 			memos: arr(r.memos) as IKnoxOrgTicketDetail['memos'],
+			history: parseHistory(r.history),
 			ticket: { ...d.ticket, acceptance: arr(d.ticket.acceptance) as IKnoxOrgTicketDetail['ticket']['acceptance'], scope: strs(d.ticket.scope), deps: strs(d.ticket.deps) },
 		};
 	}

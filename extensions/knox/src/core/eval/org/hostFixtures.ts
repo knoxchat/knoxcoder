@@ -37,7 +37,7 @@ export interface HostRepo {
 }
 
 /** `npm test` = `node test.js`, which needs the untracked dependency `dep`. */
-export function makeRepo(extra: Record<string, string> = {}): HostRepo {
+export function makeRepo(extra: Record<string, string> = {}, options: { git?: boolean } = {}): HostRepo {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "knox-host-org-")));
   const root = path.join(tmp, "repo");
   const write = (rel: string, text: string) => {
@@ -55,9 +55,11 @@ export function makeRepo(extra: Record<string, string> = {}): HostRepo {
   for (const [rel, text] of Object.entries(files)) {
     write(rel, text);
   }
-  git(tmp, "init", "-q", "-b", "main", "repo");
-  git(root, "add", "-A");
-  git(root, "commit", "-q", "-m", "init");
+  if (options.git !== false) {
+    git(tmp, "init", "-q", "-b", "main", "repo");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "init");
+  }
   write("node_modules/dep/package.json", '{"name":"dep","version":"1.0.0","main":"index.js"}');
   write("node_modules/dep/index.js", "exports.hello = 'hi';\n");
   return { tmp, root, globalDir: path.join(tmp, "global"), write, read: (rel) => fs.readFileSync(path.join(root, rel), "utf8") };
@@ -65,7 +67,7 @@ export function makeRepo(extra: Record<string, string> = {}): HostRepo {
 
 /** The host IDE's git / file behaviour (`VsCodeIde.subprocess`, same buffer cap). */
 export function realIde(root: string, options: { maxBuffer?: number; settings?: Record<string, unknown>; toasts?: string[]; roots?: string[] } = {}): IDE {
-  const snapshots = new Map<string, Map<string, string>>();
+  const snapshots = new Map<string, Map<string, Buffer | undefined>>();
   const p = localPathOrUriToPath;
   return {
     getWorkspaceDirs: async () => (options.roots ?? [root]).map((r) => localPathToUri(r)),
@@ -93,20 +95,23 @@ export function realIde(root: string, options: { maxBuffer?: number; settings?: 
     fileExists: async (uri: string) => fs.existsSync(p(uri)),
     removeFile: async (uri: string) => fs.rmSync(p(uri), { force: true }),
     listDir: async (uri: string) => fs.readdirSync(p(uri), { withFileTypes: true }).map((e) => [e.name, e.isDirectory() ? 2 : 1]),
-    createWorkspaceCheckpoint: async () => {
-      const snap = new Map<string, string>();
-      for (const rel of git(root, "ls-files", "--cached", "--others", "--exclude-standard").split("\n").filter(Boolean)) {
-        if (fs.existsSync(path.join(root, rel))) {
-          snap.set(rel, fs.readFileSync(path.join(root, rel), "utf8"));
-        }
+    createLandingCheckpoint: async ({ root, paths }: { root: string; paths: readonly string[] }) => {
+      const snap = new Map<string, Buffer | undefined>();
+      for (const rel of paths) {
+        snap.set(rel, fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel)) : undefined);
       }
       const id = `cp-${snapshots.size + 1}`;
       snapshots.set(id, snap);
-      return id;
+      return { id };
     },
-    restoreWorkspaceCheckpoint: async ({ checkpointId }: { checkpointId: string }) => {
-      for (const [rel, text] of snapshots.get(checkpointId) ?? []) {
-        fs.writeFileSync(path.join(root, rel), text);
+    restoreLandingCheckpoint: async ({ root, checkpointId, paths }: { root: string; checkpointId: string; paths: readonly string[] }) => {
+      for (const rel of paths) {
+        const bytes = snapshots.get(checkpointId)?.get(rel);
+        if (bytes === undefined) {
+          fs.rmSync(path.join(root, rel), { force: true });
+        } else {
+          fs.writeFileSync(path.join(root, rel), bytes);
+        }
       }
       return { success: snapshots.has(checkpointId) };
     },

@@ -310,12 +310,24 @@ export async function hydrateCheckpointSnapshots(
     return hydrateSnapshotContents(getStoragePath(host), snapshots, await readBlobOptions(host));
 }
 
+/** Every blob a manifest names: its snapshots and its landing files (ORG-181). */
+export function checkpointBlobHashes(checkpoint: {
+    fileSnapshots?: Array<{ hash?: string; deleted?: boolean; changeType?: string }>;
+    landingFiles?: Array<{ hash?: string }>;
+}): string[] {
+    return [
+        ...referencedBlobHashes(checkpoint.fileSnapshots),
+        ...referencedBlobHashes(checkpoint.landingFiles),
+    ];
+}
+
 async function collectBlobHashesFromManifestFile(filePath: string): Promise<string[]> {
     try {
         const data = JSON.parse(await fs.promises.readFile(filePath, 'utf8')) as {
             fileSnapshots?: Array<{ hash?: string; deleted?: boolean; changeType?: string }>;
+            landingFiles?: Array<{ hash?: string }>;
         };
-        return referencedBlobHashes(data.fileSnapshots);
+        return checkpointBlobHashes(data);
     } catch {
         return [];
     }
@@ -324,7 +336,7 @@ async function collectBlobHashesFromManifestFile(filePath: string): Promise<stri
 export async function collectReferencedBlobHashes(host: CheckpointEngineHost): Promise<Set<string>> {
     const hashes = new Set<string>();
     for (const checkpoint of host.checkpointHistory) {
-        for (const hash of referencedBlobHashes(checkpoint.fileSnapshots)) {
+        for (const hash of checkpointBlobHashes(checkpoint)) {
             hashes.add(hash);
         }
     }
@@ -344,7 +356,7 @@ export async function collectReferencedBlobHashes(host: CheckpointEngineHost): P
         const checkpointId = entry.slice(0, -'.json'.length);
         const result = await readCheckpointRecord(host, checkpointId);
         if (result.status === 'ok') {
-            for (const hash of referencedBlobHashes(result.checkpoint.fileSnapshots)) {
+            for (const hash of checkpointBlobHashes(result.checkpoint)) {
                 hashes.add(hash);
             }
             continue;
@@ -779,7 +791,7 @@ export async function maybeMigrateLegacyGlobalStore(host: CheckpointEngineHost):
     for (const checkpoint of matching) {
         const result = await readCheckpointRecord(host, checkpoint.id);
         if (result.status === 'ok') {
-            for (const hash of referencedBlobHashes(result.checkpoint.fileSnapshots)) {
+            for (const hash of checkpointBlobHashes(result.checkpoint)) {
                 referenced.add(hash);
             }
         }

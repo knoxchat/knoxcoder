@@ -30,6 +30,7 @@ export const KNOX_CHAT_SETTING_IDS = [
   "knoxchat.org.enabled",
   "knoxchat.org.preset",
   "knoxchat.org.gitHosted",
+  "knoxchat.org.recipeReplay",
   "knoxchat.networkMode",
   "knoxchat.networkAllowlist",
   "knoxchat.compatInstructions",

@@ -5,6 +5,7 @@
  */
 
 import { forRepo, repoIds, seatsWithRole, type Department } from "./department";
+import { recordEpicUndo } from "./epicUndo";
 import { finishLinkedRevert } from "./multiRepo";
 import { finishOnCallRevert } from "./oncall";
 import { clearRevertJournal, hasRevertJournal, readRevertJournal, settleRevert, type RevertJournal } from "./revertJournal";
@@ -74,6 +75,8 @@ async function recoverRepo(root: Department, dep: Department): Promise<RevertRec
         reason:
           journal.cause.kind === "oncall"
             ? `no file was reverted; ${journal.cause.incidentId} stays open and ${journal.ticketId} is still on the tree`
+            : journal.cause.kind === "epic"
+            ? `no file was reverted; ${journal.cause.epicId} is still on the tree`
             : `no file was reverted; ${journal.ticketId} is still on the tree without ${journal.cause.culprit}, which it was to land with`,
       };
     default:
@@ -84,12 +87,16 @@ async function recoverRepo(root: Department, dep: Department): Promise<RevertRec
 }
 
 async function rowsStarted(dep: Department, journal: RevertJournal): Promise<boolean> {
-  return (await dep.store.list("incident")).rows.some((i) => i.revertCheckpointId === journal.checkpointId && i.culprit === journal.ticketId);
+  return (await dep.store.list("incident")).rows.some((i) => i.revertCheckpointId === journal.checkpointId && (i.culprit === journal.ticketId || (journal.cause.kind === "epic" && journal.cause.landings.some((l) => l.ticketId === i.culprit))));
 }
 
 async function finishRows(root: Department, dep: Department, journal: RevertJournal): Promise<void> {
   if (journal.cause.kind === "oncall") {
     await finishOnCallRevert(dep, journal);
+    return;
+  }
+  if (journal.cause.kind === "epic") {
+    await recordEpicUndo(root, journal);
     return;
   }
   await finishLinkedRevert(root, dep, journal);

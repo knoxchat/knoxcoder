@@ -2,9 +2,10 @@ import * as fs from 'node:fs/promises';
 
 import { createKnoxLogger } from 'core/util/knoxLog';
 
-import { blobExists, referencedBlobHashes, summarizeUnreferencedBlobs } from '../store/blobStore';
+import { blobExists, summarizeUnreferencedBlobs } from '../store/blobStore';
 import type { CheckpointEngineHost } from './host';
 import {
+    checkpointBlobHashes,
     collectReferencedBlobHashes,
     gcUnreferencedCheckpointBlobs,
     getStoragePath,
@@ -88,7 +89,7 @@ export async function inspectStoreHealth(host: CheckpointEngineHost): Promise<St
         validDiskIds.add(checkpointId);
         report.validManifestCount++;
 
-        const hashes = referencedBlobHashes(result.checkpoint.fileSnapshots);
+        const hashes = checkpointBlobHashes(result.checkpoint);
         let missing = 0;
         for (const hash of hashes) {
             if (!(await blobExists(storageRoot, hash))) {

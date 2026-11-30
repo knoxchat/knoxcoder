@@ -75,7 +75,7 @@ export async function writeCodeHandoff(
   const cr = await currentChangeRequest(dep.store, ticket.id);
   const lastOracle = cr?.oracles.at(-1);
   const crLine = cr
-    ? `Change request ${cr.id} (${cr.state}) head ${cr.headDiffHash.slice(0, 12)} touches ${Object.keys(cr.diffstat).join(", ") || "no files"}; last oracle ${lastOracle ? (lastOracle.passed ? "green" : "red") : "none"}${lastOracle?.command ? ` (${lastOracle.command})` : ""}.`
+    ? `Change request ${cr.id} (${cr.state}) head ${cr.headDiffHash.slice(0, 12)}${cr.round ? ` (round ${cr.round})` : ""} touches ${Object.keys(cr.diffstat).join(", ") || "no files"}; last oracle ${lastOracle ? (lastOracle.passed ? "green" : "red") : "none"}${lastOracle?.command ? ` (${lastOracle.command})` : ""}.`
     : "No change request yet.";
   const handoff: Handoff = {
     schemaVersion: ORG_SCHEMA_VERSIONS.handoff as 1,
@@ -87,6 +87,7 @@ export async function writeCodeHandoff(
     stateOfWork: describe(ticket, crLine, input).slice(0, 8_000),
     nextStep: (NEXT_STEP[ticket.state] ?? `Pick ${ticket.id} up from ${ticket.state}.`).slice(0, 2_000),
     gotchas: (input.gotchas ?? []).map((g) => g.slice(0, 1_000)).slice(0, 20),
+    ...(cr?.round ? { round: cr.round } : {}),
     createdAt: dep.now(),
   };
   return dep.store.put("handoff", handoff, { actor: from, reason: `handoff (${input.reason})` });

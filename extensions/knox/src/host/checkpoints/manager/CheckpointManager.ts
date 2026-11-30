@@ -69,6 +69,7 @@ import { cherryPick as cherryPickCheckpoint, revertCheckpoint as revertCheckpoin
 import { loadMergeState, mergeAbort as abortCheckpointMerge, mergeContinue as continueCheckpointMerge } from './mergeState';
 import { applyRuntimeConfig, loadRuntimeConfiguration, registerCheckpointConfigurationWatcher } from './config';
 import { createAgentCheckpoint as createBoundAgentCheckpoint, createCheckpointForMessage as createMessageCheckpoint, createIncrementalCheckpoint as createIncrementalCheckpointRecord, createManualCheckpoint as createManualCheckpointRecord } from './create';
+import { createLandingCheckpointRecord, restoreLandingCheckpointFiles } from './landing';
 import { computeCheckpointDiff, computeCheckpointDiffAgainstWorkspace } from './diff';
 import { previewRestore as computeRestorePreview } from './restorePreview';
 import { listFileCheckpointHistory as listFileVersions } from './fileHistory';
@@ -80,6 +81,8 @@ import { getPerformanceDashboard as buildPerformanceDashboard } from './dashboar
 import { inspectStoreHealth as inspectBoundStoreHealth, repairStoreHealth as repairBoundStoreHealth, type StoreRepairOptions } from './storeHealth';
 import { appendAuditEvent as persistAuditEvent, getAuditTrail as readAuditTrail, recordAISessionMetrics as persistAISessionMetrics, recordRestorationEvent as persistRestorationEvent, recordStorageSnapshot as persistStorageSnapshot } from './events';
 import { getBlob, putBlob, summarizeObjectStore } from '../store/blobStore';
+import { withStoreLock } from '../store/storeLock';
+import { decryptBlobPayload, encryptBlobPayload } from '../store/blobEncryption';
 import { readBlobOptions, writeBlobOptions } from './blobCrypto';
 import { formatFileSize } from './format';
 import type { CheckpointEngineHost } from './host';
@@ -137,6 +140,8 @@ import type {
     ExportCheckpointsOptions,
     ImportCheckpointsOptions,
     IncrementalCheckpointOptions,
+    LandingCheckpointOptions,
+    LandingCheckpointResult,
     ManualCheckpointOptions,
     MessageCheckpointMap,
     RestoreCheckpointOptions,
@@ -548,6 +553,23 @@ export class CheckpointManager implements CheckpointEngineHost {
             await this.switchWorkspaceFolder(active);
         }
         return result;
+    }
+
+    /** Run `fn` with `root` as the active folder, then go back. Undefined = not a workspace folder. */
+    private async withWorkspaceFolder<T>(root: string, fn: () => Promise<T>): Promise<T | undefined> {
+        const folder = checkpointWorkspaceFolders(this).find((entry) => workspacePathsEqual(entry, root));
+        if (!folder) {
+            return undefined;
+        }
+        const active = this.currentWorkspacePath;
+        await this.switchWorkspaceFolder(folder);
+        try {
+            return await fn();
+        } finally {
+            if (active) {
+                await this.switchWorkspaceFolder(active);
+            }
+        }
     }
 
     private async getCheckpointAffectedFiles(
@@ -1149,6 +1171,65 @@ export class CheckpointManager implements CheckpointEngineHost {
             options.includeFiles ?? [],
             () => createBoundAgentCheckpoint(this, options, this.boundAgentSessionId),
         );
+    }
+
+    /** ORG-181: the undo of one Department landing, for whichever folder it writes to. */
+    async createLandingCheckpoint(options: LandingCheckpointOptions): Promise<LandingCheckpointResult> {
+        return this.withConflictGuard('create', [], async () =>
+            (await this.withWorkspaceFolder(options.root, () => createLandingCheckpointRecord(this, options)))
+            ?? { problem: `${options.root} is not an open workspace folder` });
+    }
+
+    /** The checkpoint encryption for content the Department stores itself (ORG-190). Undefined when there is no key. */
+    async treeCipher(): Promise<{ seal?: (bytes: Uint8Array) => Buffer; open: (bytes: Uint8Array) => Buffer } | undefined> {
+        const write = await writeBlobOptions(this as never);
+        const key = write.encryptionKey ?? (await readBlobOptions(this as never)).encryptionKey;
+        if (!key) {
+            return undefined;
+        }
+        return {
+            ...(write.encrypt ? { seal: (bytes: Uint8Array) => encryptBlobPayload(Buffer.from(bytes), key, false) } : {}),
+            open: (bytes) => decryptBlobPayload(Buffer.from(bytes), key).payload,
+        };
+    }
+
+    /** Keep texts as blobs of `root`'s store (ORG-186). Throws when the folder is not open. */
+    async putLandingBlobs(options: { root: string; contents: readonly string[] }): Promise<void> {
+        const done = await this.withConflictGuard('create', [], async () =>
+            this.withWorkspaceFolder(options.root, async () => {
+                const write = await writeBlobOptions(this as never);
+                await withStoreLock(this.getStoragePath(), async () => {
+                    for (const text of options.contents) {
+                        await putBlob(this.getStoragePath(), Buffer.from(text, 'utf8'), write);
+                    }
+                });
+                return true;
+            }));
+        if (!done) {
+            throw new Error(`${options.root} is not an open workspace folder`);
+        }
+    }
+
+    /** One blob of `root`'s store, or undefined when it is gone (ORG-187). */
+    async readLandingBlob(options: { root: string; hash: string }): Promise<Buffer | undefined> {
+        return this.withConflictGuard('create', [], () =>
+            this.withWorkspaceFolder(options.root, () => this.readBlobBytes(options.hash)));
+    }
+
+    /** Restore only these paths of a landing checkpoint (never a whole-tree restore). */
+    async restoreLandingCheckpoint(options: {
+        root: string;
+        checkpointId: string;
+        paths: readonly string[];
+    }): Promise<RestoreFilesResult> {
+        return this.withConflictGuard('restore', [], async () =>
+            (await this.withWorkspaceFolder(options.root, () =>
+                restoreLandingCheckpointFiles(this, options.checkpointId, options.paths)))
+            ?? {
+                success: false,
+                restoredFiles: [],
+                failedFiles: [{ path: '*', error: `${options.root} is not an open workspace folder` }],
+            });
     }
 
     async hasAIChanges(): Promise<boolean> {

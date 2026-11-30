@@ -18,6 +18,7 @@ import { bytesFromSnapshotContent, getBlob, hashBlobBytes } from '../store/blobS
 import { BlobEncryptionError } from '../store/blobEncryption';
 import { readBlobOptions } from './blobCrypto';
 import type { CheckpointEngineHost } from './host';
+import { writeLandingFile } from './landing';
 import { getStoragePath, recordHealthIssue } from './persistence';
 import {
     clearRestoreJournal,
@@ -349,6 +350,11 @@ export async function restoreCheckpoint(
             throw new Error(t('checkpoint.error.reconstruct', { id: checkpointId }));
         }
 
+        // ORG-181: paths a landing wrote that a normal capture may not cover.
+        const landingFiles = (checkpointData.landingFiles ?? []).filter((state) =>
+            (!options?.includeFiles || options.includeFiles.includes(state.path))
+            && !options?.excludeFiles?.includes(state.path));
+
         const restoredFiles: string[] = [];
         const failedFiles: Array<{ path: string; error: string }> = [];
         const conflicts: Array<{ path: string; type: string }> = [];
@@ -370,6 +376,7 @@ export async function restoreCheckpoint(
                     description: `Pre-restore backup for ${checkpointId}`,
                     allowEmpty: true,
                     forceBaseline: true,
+                    landingPaths: landingFiles.map((state) => state.path),
                 });
             }
 
@@ -496,12 +503,26 @@ export async function restoreCheckpoint(
                 });
             }
 
+            if (!cancelled && options?.conflictResolution !== 'skip') {
+                for (const state of landingFiles) {
+                    try {
+                        await writeLandingFile(host, state);
+                    } catch (error) {
+                        failedFiles.push({
+                            path: state.path,
+                            error: error instanceof Error ? error.message : String(error),
+                        });
+                    }
+                }
+            }
+
             const writesSucceeded = failedFiles.length === 0 && !cancelled;
             if (writesSucceeded && options?.cleanupExtraFiles !== false && checkpointData.fileInventory) {
                 progress.report({ increment: 90, message: t('checkpoint.removingExtraFiles') });
                 const keepPaths = [
                     ...checkpointData.fileInventory,
                     ...(checkpointData.skippedFiles?.map((skipped) => skipped.path) ?? []),
+                    ...landingFiles.filter((state) => !state.absent).map((state) => state.path),
                 ];
                 await host.cleanupFilesNotInInventory(keepPaths, removedFiles, failedFiles);
             } else if (writesSucceeded && options?.cleanupExtraFiles !== false) {

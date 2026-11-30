@@ -84,13 +84,14 @@ export function resetPreflight(): void {
   green.clear();
 }
 
-export async function runPreflight(input: { root: string; lander: OrgLander; verifier: OrgVerifier; config?: string }): Promise<PreflightResult> {
-  const problem = await repoProblem(input.root);
+export async function runPreflight(input: { root: string; lander: OrgLander; verifier: OrgVerifier; config?: string; checkpointTrees?: { fingerprint: () => Promise<string> } }): Promise<PreflightResult> {
+  // ORG-191: checkpoint trees need a folder, not a repository.
+  const problem = input.checkpointTrees ? undefined : await repoProblem(input.root);
   if (problem) {
     return { ok: false, red: false, reason: problem };
   }
   const key = `${realpath(input.root)}\0${input.config ?? ""}`;
-  const print = await fingerprint(input.root);
+  const print = input.checkpointTrees ? await input.checkpointTrees.fingerprint() : await fingerprint(input.root);
   if (print && green.get(key) === print) {
     return { ok: true };
   }

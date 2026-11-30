@@ -22,6 +22,7 @@ import path from "node:path";
 import { merge3 } from "../context/memory/recipes/merge3";
 import type { SoulOracle } from "../context/soul/oracleVerdict";
 import type { Department } from "./department";
+import { writeJsonDurable } from "./durableJson";
 
 export const MAX_RECORDED_BYTES = 2 * 1024 * 1024;
 /** Records kept per store; on-call only ever looks at the newest few (`MAX_SUSPECTS`). */
@@ -51,6 +52,42 @@ export interface LandingRecord {
   files: Record<string, LandedFile>;
   /** The user-tree verify right after the land, when one ran (ORG-113). */
   postLand?: { passed: boolean; command?: string; at: number };
+  /** ORG-183. Absent on records written before it. */
+  work?: LandingWork;
+}
+
+/** Whether what a landing taught is about code as it is now, or stays true without it (ORG-185). */
+export type LandingMemoryKind = "state" | "lesson";
+
+export interface LandingMemory {
+  id: string;
+  kind: LandingMemoryKind;
+  scope: string;
+  /** The earlier fact it superseded. */
+  replaces?: string;
+  /** Set while this landing's undo keeps the row closed. */
+  closed?: { at: string; by: "reverted" | "off_tree" };
+}
+
+/**
+ * The work record (ORG-183): ids and hashes that join a landing to who made
+ * it, the check that passed, the memories it used and produced, and its
+ * recipe. Written by code only. `steps` makes every follow-up idempotent, so
+ * a crash between the landing and the Brain is finished by the next run.
+ */
+export interface LandingWork {
+  epicId?: string;
+  author: string;
+  reviewers: string[];
+  base: string;
+  oracle?: { kind: string; command?: string; at: number };
+  memoriesUsed: { injected: string[]; cited: string[] };
+  memoriesMade: LandingMemory[];
+  recipe?: { id: string; how: "captured" | "repeated" | "replayed" };
+  /** `live`: on the tree. `reverted`: the Department undid it. `off_tree`: the user restored an older state. */
+  status: "live" | "reverted" | "off_tree";
+  reason?: string;
+  steps: { indexed?: true; credited?: true; recipe?: "started" | "done"; librarian?: true; undone?: true };
 }
 
 /** Per repo (ORG-141): the primary repo keeps `landings/`, another repo `landings-<id>/`. */
@@ -93,7 +130,8 @@ export function writeLandingRecord(
   for (const f of [...input.files].sort((a, b) => a.path.localeCompare(b.path))) {
     files[f.path] = fileEntry(f.before, f.after, f.binary === true);
   }
-  const record: LandingRecord = { version: 1, seq, crId: input.crId, ticketId: input.ticketId, checkpointId: input.checkpointId, at: input.at, batch: input.batch, files, postLand: input.postLand };
+  const { crId, ticketId, checkpointId, at, batch, postLand, work } = input;
+  const record: LandingRecord = { version: 1, seq, crId, ticketId, checkpointId, at, batch, files, postLand, ...(work ? { work } : {}) };
   fs.writeFileSync(path.join(dir, `${seq}-${input.crId}.json`), JSON.stringify(record), { mode: 0o600, flag: "wx" });
   for (const old of recordFiles(dir).slice(0, -MAX_LANDING_RECORDS)) {
     fs.rmSync(path.join(dir, old), { force: true });
@@ -101,10 +139,31 @@ export function writeLandingRecord(
   return record;
 }
 
-export function updateLandingPostLand(dep: Pick<Department, "store"> & { repo?: string }, record: LandingRecord, oracle: SoulOracle | undefined, at: number): LandingRecord {
-  const next: LandingRecord = { ...record, postLand: { passed: oracle?.passed === true, command: oracle?.command, at } };
-  fs.writeFileSync(path.join(landingsDir(dep), `${record.seq}-${record.crId}.json`), JSON.stringify(next), { mode: 0o600 });
+/**
+ * Read-modify-write of one record, whole or not at all. Reads the file again,
+ * so a caller holding an older copy cannot drop what another step recorded.
+ * Undefined when the record is gone (trimmed) or unreadable.
+ */
+export function updateLandingRecord(
+  dep: Pick<Department, "store"> & { repo?: string },
+  record: Pick<LandingRecord, "seq" | "crId">,
+  change: (current: LandingRecord) => LandingRecord,
+): LandingRecord | undefined {
+  const file = path.join(landingsDir(dep), `${record.seq}-${record.crId}.json`);
+  let current: LandingRecord;
+  try {
+    current = JSON.parse(fs.readFileSync(file, "utf8")) as LandingRecord;
+  } catch {
+    return undefined;
+  }
+  const next = change(current);
+  writeJsonDurable(file, next);
   return next;
+}
+
+export function updateLandingPostLand(dep: Pick<Department, "store"> & { repo?: string }, record: LandingRecord, oracle: SoulOracle | undefined, at: number): LandingRecord {
+  const postLand = { passed: oracle?.passed === true, command: oracle?.command, at };
+  return updateLandingRecord(dep, record, (r) => ({ ...r, postLand })) ?? { ...record, postLand };
 }
 
 /** Every readable record, oldest first. A corrupt file is skipped, never trusted. */

@@ -257,7 +257,7 @@ export async function applyLeafOutcome(
  * MEM-57: injected but not cited adds fractional ω to u. No FSRS change, no tier
  * recompute — an uncited injection is weak evidence, not a harmful use.
  */
-async function applyUncitedInjection(cite: MemoryCite): Promise<void> {
+export async function applyUncitedInjection(cite: MemoryCite): Promise<void> {
   let omega = 0.1;
   try {
     omega = getTheoremParamsV2().utilityOmega;

@@ -43,12 +43,14 @@ import { preLandHook } from "./hooks";
 import { isSeatProtectedPath } from "./policy";
 import { clearJournal, readJournal, recoverRepo, writeJournal } from "./landingJournal";
 import { hasRevertJournal } from "./revertJournal";
-import { writeLandingRecord, updateLandingPostLand, type LandingRecord } from "./landings";
+import { listLandingRecords, writeLandingRecord, updateLandingPostLand, type LandingRecord } from "./landings";
 import { runOnCallLocked, type OnCallResult } from "./oncall";
-import type { VerifyResult } from "./ports";
+import { binaryToken } from "./checkpointTrees";
+import type { VerifyResult, WrittenFile } from "./ports";
 import { withTreeLock } from "./treeLock";
 import { actorFor, mustTicket, readPatch, setChangeRequestState, type StageOutcome } from "./stages/common";
 import { PRIORITIES, type ChangeRequest, type Ticket } from "./types";
+import { buildWork, settleLanding } from "./work";
 import { checkTransition, currentChangeRequest, loadWorkflowFacts, transitionTicket } from "./workflow";
 import type { FileVersions, TicketWorktree } from "./worktrees";
 
@@ -403,11 +405,43 @@ async function prepare(dep: Department, entry: QueueEntry): Promise<Prepared | L
   return { entry, ticket, cr, patch, worktree, paths, versions, binary };
 }
 
+/** A path on the user's tree now, as the change's versions name it (a hash token for exact binary files). */
+async function readCurrent(dep: Department, f: { path: string; binary: boolean; bytes?: true }): Promise<string | undefined> {
+  return f.binary && f.bytes && dep.lander.hash ? binaryToken(await dep.lander.hash(f.path)) : dep.lander.read(f.path);
+}
+
+/** Every file of the change is known byte for byte (a checkpoint tree). */
+const isExact = (c: Prepared) => [...c.versions.values()].every((v) => v.bytes);
+
+/** ORG-189: what an integrated change puts on a tree: text, bytes, and executable bits. */
+export function changeWrites(c: { versions: ReadonlyMap<string, FileVersions>; files: ReadonlyMap<string, string | undefined> }) {
+  const text = new Map<string, string | undefined>();
+  const bytes = new Map<string, Uint8Array | undefined>();
+  const modes = new Map<string, boolean>();
+  for (const [p, value] of c.files) {
+    const v = c.versions.get(p);
+    if (!v?.binary) {
+      text.set(p, value);
+    } else if (value === v.result) {
+      bytes.set(p, v.resultBytes);
+    }
+    if (v?.exec !== undefined && value !== undefined) {
+      modes.set(p, v.exec);
+    }
+  }
+  return { text, bytes, modes };
+}
+
+/** Executable bits of a prefix of the batch, later changes on top. */
+function combinedModes(batch: readonly Integrated[]): Map<string, boolean> {
+  return new Map(batch.flatMap((c) => [...changeWrites(c).modes]));
+}
+
 async function rebaseOnto(dep: Department, p: Prepared, overlay: ReadonlyMap<string, string | undefined>): Promise<{ inputs: RebaseInput[]; outcome: RebaseOutcome }> {
   const inputs: RebaseInput[] = [];
   for (const path of p.paths) {
     const v = p.versions.get(path) ?? { binary: false };
-    inputs.push({ path, ...v, current: overlay.has(path) ? overlay.get(path) : await dep.lander.read(path) });
+    inputs.push({ path, ...v, current: overlay.has(path) ? overlay.get(path) : await readCurrent(dep, { path, ...v }) });
   }
   return { inputs, outcome: rebaseChange(inputs) };
 }
@@ -433,13 +467,17 @@ async function verifyPrefix(dep: Department, batch: readonly Integrated[], stats
   stats.verifies++;
   const tree = await dep.lander.queueTree(batch.map((c) => c.cr.id).join("+"));
   try {
-    if (batch.length === 1 && batch[0].binary) {
+    if (batch.length === 1 && batch[0].binary && isExact(batch[0]) && tree.writeBytes) {
+      const w = changeWrites(batch[0]);
+      await tree.write(w.text, w.modes);
+      await tree.writeBytes(w.bytes);
+    } else if (batch.length === 1 && batch[0].binary) {
       const applied = await tree.apply(batch[0].patch, batch[0].paths);
       if (applied.status !== "applied") {
         return { runs: [], output: `could not apply ${batch[0].cr.id} to the integration tree: ${applied.message ?? applied.status}` };
       }
     } else {
-      await tree.write(combined(batch));
+      await tree.write(combined(batch), combinedModes(batch));
     }
     const verify = await dep.verifier.verify(tree.target);
     const runs = verify.oracle ? [verify.oracle] : [];
@@ -571,20 +609,49 @@ const MAX_TREE_MOVES = 3;
 
 /** First path whose tree content differs from what the batch was rebased on. */
 async function movedPath(dep: Department, batch: readonly Integrated[]): Promise<string | undefined> {
-  const firstSeen = new Map<string, string | undefined>();
+  const firstSeen = new Map<string, RebaseInput>();
   for (const c of batch) {
     for (const f of c.inputs) {
       if (!firstSeen.has(f.path)) {
-        firstSeen.set(f.path, f.current);
+        firstSeen.set(f.path, f);
       }
     }
   }
   for (const [path, seen] of firstSeen) {
-    if ((await dep.lander.read(path)) !== seen) {
+    if ((await readCurrent(dep, seen)) !== seen.current) {
       return path;
     }
   }
   return undefined;
+}
+
+async function landText(dep: Department, batch: readonly Integrated[]): Promise<{ ok: boolean; message?: string }> {
+  const written = await dep.lander.write(combined(batch));
+  const modes = combinedModes(batch);
+  return written.ok && modes.size && dep.lander.setModes ? dep.lander.setModes(modes) : written;
+}
+
+async function landExact(dep: Department, c: Integrated): Promise<{ ok: boolean; message?: string }> {
+  const w = changeWrites(c);
+  for (const step of [() => dep.lander.write(w.text), () => dep.lander.writeBytes!(w.bytes), () => (w.modes.size && dep.lander.setModes ? dep.lander.setModes(w.modes) : Promise.resolve({ ok: true }))]) {
+    const r = await step();
+    if (!r.ok) {
+      return r;
+    }
+  }
+  return { ok: true };
+}
+
+/** What a batch writes: per path, the text under the first change and the final text. */
+function writtenFiles(batch: readonly Integrated[]): WrittenFile[] {
+  const out = new Map<string, WrittenFile>();
+  for (const c of batch) {
+    for (const f of c.inputs) {
+      const first = out.get(f.path);
+      out.set(f.path, { path: f.path, before: first ? first.before : f.current, after: c.files.get(f.path), binary: Boolean(f.binary || first?.binary) });
+    }
+  }
+  return [...out.values()];
 }
 
 /** Put a verified prefix on the user's tree under one checkpoint. */
@@ -639,13 +706,17 @@ async function landVerified(
     }
     return out;
   }
-  const checkpointId = await dep.lander.checkpoint(`Knox Department: land ${batch.map((c) => c.cr.id).join(", ")} (${ids.join(", ")})`);
-  if (!checkpointId) {
+  const checkpoint = await dep.lander.checkpoint(`Knox Department: land ${batch.map((c) => c.cr.id).join(", ")} (${ids.join(", ")})`, {
+    paths: batch.flatMap((c) => [...c.paths, ...c.inputs.map((f) => f.path)]),
+    tags: batch.flatMap((c) => [`ticket:${c.ticket.id}`, `cr:${c.cr.id}`, ...(c.ticket.epicId ? [`epic:${c.ticket.epicId}`] : [])]),
+  });
+  if (checkpoint.problem !== undefined) {
     for (const c of batch) {
-      out.set(c.entry, { ok: false, ticket: c.ticket, outcome: "not_started", reason: "could not take a workspace checkpoint; not landing" });
+      out.set(c.entry, { ok: false, ticket: c.ticket, outcome: "not_started", reason: `${checkpoint.problem}; not landing` });
     }
     return out;
   }
+  const checkpointId = checkpoint.id;
   // ORG-158: the intent is on disk before the first row or file changes.
   writeJournal(dep, {
     version: 1,
@@ -662,11 +733,13 @@ async function landVerified(
   const binary = batch.length === 1 && batch[0].binary;
   const written = changed
     ? { ok: false, message: `${changed} changed on the tree during the land` }
+    : binary && isExact(batch[0]) && dep.lander.writeBytes
+      ? await landExact(dep, batch[0])
     : binary
       ? await dep.lander.apply(batch[0].patch, batch[0].paths, `org-${batch[0].cr.id}`).then((m) => ({ ok: m.status === "applied", message: m.message ?? m.status }))
-      : await dep.lander.write(combined(batch));
+      : await landText(dep, batch);
   if (!written.ok) {
-    const restored = changed ? { ok: true } : await dep.lander.restore(checkpointId);
+    const restored = changed ? { ok: true } : await dep.lander.restore(checkpointId, writtenFiles(batch));
     const reason = changed
       ? `${written.message}; re-queue after review`
       : `could not write the change to the tree (${written.message ?? "error"}); ${restored.ok ? `restored checkpoint ${checkpointId}` : `RESTORE FAILED: ${"message" in restored ? (restored.message ?? "") : ""}`}`;
@@ -683,6 +756,7 @@ async function landVerified(
   for (const c of batch) {
     // ORG-111: what this land put on the tree, so on-call can bisect and revert it.
     try {
+      const work = await buildWork(dep, { crId: c.cr.id, ticketId: c.ticket.id, runs: verify.runs, at: dep.now() }).catch(() => undefined);
       records.push(
         writeLandingRecord(dep, {
           crId: c.cr.id,
@@ -691,6 +765,7 @@ async function landVerified(
           at: dep.now(),
           batch: ids,
           files: c.inputs.map((f) => ({ path: f.path, before: f.current, after: c.files.get(f.path), binary: f.binary })),
+          work,
         }),
       );
     } catch (error) {
@@ -720,6 +795,11 @@ async function landVerified(
   }
   clearJournal(dep);
   await postLand(dep, batch, records, out, stats);
+  // ORG-183: after the post-land verify, so a landing it reverted earns nothing. Never a gate.
+  const landedCrs = new Set(records.map((r) => r.crId));
+  for (const r of listLandingRecords(dep).filter((x) => landedCrs.has(x.crId))) {
+    await settleLanding(dep, r).catch(() => undefined);
+  }
   return out;
 }
 

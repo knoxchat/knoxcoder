@@ -27,10 +27,14 @@
 import { forRepo, seatsWithRole, type Department } from "./department";
 import { revertLandings, listLandingRecords } from "./landings";
 import { clearRevertJournal, hasRevertJournal, writeRevertJournal, type RevertJournal } from "./revertJournal";
+import { findRecord, landingReverted } from "./work";
+import { binaryToken } from "./checkpointTrees";
+import { changeWrites, rebaseChange } from "./mergeQueue";
+import type { QueueTree } from "./ports";
 import { runLandStage, type LandStageResult } from "./stages/land";
 import { readPatch } from "./stages/common";
 import { withTreeLock } from "./treeLock";
-import { ORG_SCHEMA_VERSIONS, type Incident, type Ticket } from "./types";
+import { ORG_SCHEMA_VERSIONS, type Incident, type Ticket, type ChangeRequest } from "./types";
 import { currentChangeRequest, transitionTicket } from "./workflow";
 
 const SLUG = /[^a-z0-9-]+/g;
@@ -154,7 +158,7 @@ async function landGroup(root: Department, ticket: Ticket): Promise<LinkedLandOu
     const tree = await dep.lander.queueTree(`linked-${m.id}`);
     let reason: string | undefined;
     try {
-      const applied = await tree.apply(patch, Object.keys(cr.diffstat));
+      const applied = cr.source === "checkpoint" ? await integrateExact(dep, m, cr, tree) : await tree.apply(patch, Object.keys(cr.diffstat));
       if (applied.status !== "applied") {
         reason = `does not apply on ${m.repo ?? "primary"} (${applied.status}${applied.message ? `: ${applied.message}` : ""})`;
       } else {
@@ -190,6 +194,27 @@ async function landGroup(root: Department, ticket: Ticket): Promise<LinkedLandOu
   return { kind: "landed", members: ids, results };
 }
 
+/** ORG-190: a checkpoint-tree change goes on as its files, merged onto the tree as it is now. */
+async function integrateExact(dep: Department, m: Ticket, cr: ChangeRequest, tree: QueueTree): Promise<{ status: string; message?: string }> {
+  const worktree = await dep.worktrees.open(m);
+  if ((await dep.worktrees.capture(worktree)).diffHash !== cr.headDiffHash) {
+    return { status: "conflict", message: `the worktree no longer matches the approved head of ${cr.id}` };
+  }
+  const versions = await dep.worktrees.versions(worktree, Object.keys(cr.diffstat));
+  const inputs = [];
+  for (const [path, v] of versions) {
+    inputs.push({ path, ...v, current: v.binary && dep.lander.hash ? binaryToken(await dep.lander.hash(path)) : await dep.lander.read(path) });
+  }
+  const rebased = rebaseChange(inputs);
+  if (!rebased.ok) {
+    return { status: "conflict", message: rebased.conflicts.map((c) => `${c.path}: ${c.reason}`).join("; ") };
+  }
+  const w = changeWrites({ versions, files: rebased.files });
+  await tree.write(w.text, w.modes);
+  await tree.writeBytes?.(w.bytes);
+  return { status: "applied" };
+}
+
 async function revertGroup(root: Department, landed: readonly Ticket[], ids: readonly string[], culprit: string, reason: string): Promise<{ reverted: string[]; incidentId?: string }> {
   if (!landed.length) {
     return { reverted: [] };
@@ -214,17 +239,21 @@ async function revertGroup(root: Department, landed: readonly Ticket[], ids: rea
           if (!undo.ok) {
             return `cannot undo: ${undo.reason}`;
           }
-          const cp = await dep.lander.checkpoint(`Knox Department: undo linked landing of ${m.id} (${culprit} bounced)`);
-          if (!cp) {
-            return "no checkpoint";
+          const taken = await dep.lander.checkpoint(`Knox Department: undo linked landing of ${m.id} (${culprit} bounced)`, {
+            paths: [...undo.files.keys()],
+            tags: [`ticket:${m.id}`],
+          });
+          if (taken.problem !== undefined) {
+            return taken.problem;
           }
+          const cp = taken.id;
           // ORG-163: the intent is on disk before the first file changes.
           writeRevertJournal(dep, { checkpointId: cp, at: root.now(), ticketId: m.id, crId: record.crId, cause: { kind: "linked", ids: [...ids], culprit, reason } }, current, undo.files);
           const written = await dep.lander.write(undo.files);
           if (!written.ok) {
-            await dep.lander.restore(cp);
+            const restored = await dep.lander.restore(cp, [...undo.files].map(([p, after]) => ({ path: p, before: current.get(p), after })));
             clearRevertJournal(dep);
-            return `write failed (${written.message ?? ""}); restored`;
+            return `write failed (${written.message ?? ""}); ${restored.ok ? "restored" : `RESTORE FAILED: ${restored.message ?? ""}`}`;
           }
           checkpoint = cp;
           return undefined;
@@ -269,6 +298,10 @@ async function recordUndone(
   }
   if (problem) {
     return incident;
+  }
+  const crId = findRecord(root, (r) => r.ticketId === m.id)?.record.crId;
+  if (crId) {
+    await landingReverted(root, crId, `reverted by ${incident.id}`);
   }
   // The reverted ticket closes; a redo ticket carries its work and takes its place in the group.
   if (sre) {

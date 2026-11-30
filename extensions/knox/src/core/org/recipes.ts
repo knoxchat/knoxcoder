@@ -14,16 +14,19 @@
  * approve answer.
  */
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import type { IDE } from "..";
 import type { RecipeMatch } from "../context/memory/recipes/RecipeMatcher";
 import type { Recipe } from "../context/memory/recipes/types";
+import type { SoulOracle } from "../context/soul/oracleVerdict";
 import { buildSkillFromRecipe, isSkillEligible } from "../context/memory/recipes/skillFromRecipe";
 import { writeSkillProposal } from "../context/memory/recipes/skillWrite";
 import type { Department } from "./department";
 import { registerDecisionEffect } from "./decisionEffects";
-import { literalScopeFiles, ticketMemoryQuery } from "./memory";
+import { literalScopeFiles, orgBrainSessionId, ticketMemoryQuery } from "./memory";
 import { ORG_SCHEMA_VERSIONS, type DecisionRequest, type Ticket } from "./types";
 
 export interface OrgRecipePort {
@@ -31,6 +34,19 @@ export interface OrgRecipePort {
   match(input: { message: string; paths: readonly string[] }): Promise<RecipeMatch[]>;
   /** One recipe by id (skill promotion). */
   get?(id: string): Promise<Recipe | undefined>;
+  /** ORG-186: a candidate from a green landing. `repeated` = the same bytes were captured before (a second pass). */
+  capture?(input: {
+    intent: string;
+    checkpointId: string;
+    files: { path: string; before?: string; after?: string }[];
+    oracle: SoulOracle;
+  }): Promise<{ id: string; how: "captured" | "repeated" } | { skipped: string }>;
+  /** ORG-185: the landing behind it was reverted. Idempotent for captures. */
+  undo?(recipe: { id: string; how: "captured" | "repeated" | "replayed" }): Promise<void>;
+  /** ORG-187: bytes of a recipe step. */
+  readBlob?(hash: string): Promise<string | Uint8Array | undefined>;
+  /** ORG-187: how a replay in a ticket tree went. */
+  recordReplay?(id: string, outcome: "ok" | "failedVerify"): Promise<void>;
   /** This project's verified recipes (ORG-144 team bundle export). */
   listVerified?(): Promise<Recipe[]>;
 }
@@ -129,8 +145,19 @@ export function registerSkillPromotion(options: { recipes: Pick<OrgRecipePort, "
   });
 }
 
-/** The recipe store in the Memory Brain, loaded lazily. */
-export function createBrainRecipePort(workspaceDir: string): OrgRecipePort {
+const textHash = (text: string) => createHash("sha256").update(text).digest("hex");
+
+export interface BrainRecipePortOptions {
+  /** ORG-186 / ORG-187: the repo whose landings become recipes, and the editor that holds its blobs. */
+  landing?: { ide: IDE; root: string };
+}
+
+/**
+ * The recipe store in the Memory Brain, loaded lazily. `workspaceDir` is the
+ * folder as chat turns name it to the Brain, so both see the same recipes.
+ */
+export function createBrainRecipePort(workspaceDir: string, options: BrainRecipePortOptions = {}): OrgRecipePort {
+  const { landing } = options;
   const store = async () => {
     const [{ BrainStore }, { RecipeStore }] = await Promise.all([
       import("../context/memory/brain/BrainStore.js"),
@@ -146,6 +173,59 @@ export function createBrainRecipePort(workspaceDir: string): OrgRecipePort {
     },
     async get(id) {
       return (await (await store()).get(id)) ?? undefined;
+    },
+    async capture({ intent, checkpointId, files, oracle }) {
+      if (!landing?.ide.putLandingBlobs) {
+        return { skipped: "this editor cannot keep recipe contents" };
+      }
+      const [{ buildCandidateInput, storeCandidate }, { containsSecret }] = await Promise.all([
+        import("../context/memory/recipes/capture.js"),
+        import("../util/redactSecrets.js"),
+      ]);
+      const changes = files
+        .filter((f) => f.before !== f.after)
+        .map((f) => ({
+          path: f.path,
+          ...(f.after === undefined ? { deleted: true } : { hash: textHash(f.after), content: f.after, byteLength: Buffer.byteLength(f.after) }),
+          ...(f.before === undefined ? {} : { baseHash: textHash(f.before) }),
+          hasSecret: f.after !== undefined && containsSecret(f.after),
+          binary: Boolean(f.after?.includes("\0") || f.before?.includes("\0")),
+        }));
+      const candidate = buildCandidateInput({
+        projectId: await projectId(),
+        sessionId: orgBrainSessionId(workspaceDir),
+        userMessage: intent,
+        afterCheckpointId: checkpointId,
+        changes,
+        oracle,
+      });
+      if (typeof candidate === "string") {
+        return { skipped: candidate };
+      }
+      const kept = new Set(candidate.steps.map((s) => s.blobHash).filter(Boolean));
+      const { recipe, created } = await storeCandidate({ store: await store(), readBlob: (hash) => this.readBlob!(hash) }, candidate);
+      // The row first: it is what pins the bytes against checkpoint GC.
+      const contents = files.flatMap((f) => (f.after !== undefined && kept.has(textHash(f.after)) ? [f.after] : []));
+      await landing.ide.putLandingBlobs({ root: landing.root, contents });
+      return { id: recipe.id, how: created ? "captured" : "repeated" };
+    },
+    async undo({ id, how }) {
+      const s = await store();
+      const recipe = await s.get(id);
+      if (!recipe) {
+        return;
+      }
+      if (how === "replayed") {
+        await s.recordRevert(id);
+      } else if (recipe.status === "candidate" || recipe.status === "verified") {
+        await s.quarantine(id);
+      }
+    },
+    async readBlob(hash) {
+      return landing?.ide.readLandingBlob?.({ root: landing.root, hash });
+    },
+    async recordReplay(id, outcome) {
+      await (await store()).recordReplay(id, outcome);
     },
     async listVerified() {
       return (await store()).list({ projectId: await projectId(), status: "verified", limit: 500 });

@@ -14,6 +14,7 @@
  */
 
 import { get } from "./connection.js";
+import { scopeKeyForSession } from "../reconcile.js";
 import { forBindChunks, sqlPlaceholders } from "./sqlChunks.js";
 import type { MemoryLeafKind } from "./tombstone.js";
 
@@ -120,11 +121,29 @@ export async function memoryScopesOf(kind: MemoryLeafKind, ids: readonly number[
   return out;
 }
 
+/** Owning project (`scope_key`) per memory id; '' = none recorded. */
+export async function memoryScopeKeys(ids: readonly number[]): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  const unique = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))];
+  const db = await get();
+  await forBindChunks(unique, 0, async (chunk) => {
+    const rows = (await db.all(`SELECT id, scope_key FROM brain_semantic WHERE id IN (${sqlPlaceholders(chunk.length)})`, [...chunk])) as Array<{
+      id: number;
+      scope_key: string | null;
+    }>;
+    for (const r of rows) {
+      out.set(Number(r.id), r.scope_key ?? "");
+    }
+  });
+  return out;
+}
+
 /**
  * Live semantic rows tagged with any of `scopes`, newest first. Live = not
- * tombstoned, not archived away, not expired, still valid.
+ * tombstoned, not archived away, not expired, still valid. `projectKey` keeps
+ * out rows another project owns (ORG-182).
  */
-export async function liveSemanticIdsWithScopes(scopes: readonly string[], limit = 10): Promise<number[]> {
+export async function liveSemanticIdsWithScopes(scopes: readonly string[], limit = 10, projectKey = ""): Promise<number[]> {
   const tags = normalizeMemoryScopes(scopes);
   if (!tags.length) {
     return [];
@@ -137,11 +156,45 @@ export async function liveSemanticIdsWithScopes(scopes: readonly string[], limit
         AND s.tombstoned_at IS NULL
         AND (s.expires_at IS NULL OR s.expires_at > datetime('now'))
         AND (s.valid_to IS NULL OR s.valid_to > datetime('now'))
+        ${projectKey ? "AND (s.scope_key IS NULL OR s.scope_key = '' OR s.scope_key = ?)" : ""}
       ORDER BY s.created_at DESC, s.id DESC
       LIMIT ?`,
-    [...tags, Math.max(1, Math.min(limit, 100))],
+    [...tags, ...(projectKey ? [projectKey] : []), Math.max(1, Math.min(limit, 100))],
   )) as Array<{ id: number }>;
   return rows.map((r) => Number(r.id));
+}
+
+/**
+ * ORG-182: give rows stored without a session to `sessionId`'s project. Only
+ * rows that still have no session and still carry the named scope tag are
+ * touched, so an id reused after a wipe is never taken. A row whose fact the
+ * project already holds stays where it is.
+ */
+export async function adoptScopedMemories(sessionId: string, rows: readonly { id: number; scope: string }[]): Promise<number> {
+  const db = await get();
+  const scopeKey = await scopeKeyForSession(db, sessionId);
+  if (!scopeKey) {
+    return 0;
+  }
+  let adopted = 0;
+  for (const row of rows) {
+    const tag = normalizeMemoryScope(row.scope);
+    if (!tag || !Number.isInteger(row.id) || row.id <= 0) {
+      continue;
+    }
+    try {
+      const r = await db.run(
+        `UPDATE brain_semantic SET source_session_id = ?, scope_key = ?
+          WHERE id = ? AND (source_session_id IS NULL OR source_session_id = '') AND tombstoned_at IS NULL
+            AND EXISTS (SELECT 1 FROM brain_tags t WHERE t.memory_type = 'semantic' AND t.memory_id = brain_semantic.id AND t.tag = ?)`,
+        [sessionId, scopeKey, row.id, tag],
+      );
+      adopted += r.changes ?? 0;
+    } catch {
+      // The project already holds this fact (unique scope + content hash).
+    }
+  }
+  return adopted;
 }
 
 /** MEM-73: an erased memory keeps no tags. Returns rows removed. */

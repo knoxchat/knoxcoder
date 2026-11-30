@@ -27,10 +27,12 @@ import { emit } from "./events.js";
 import { extractKeywords, invalidateMemoryCaches } from "./helpers.js";
 import { getActiveSessionId } from "./runtime.js";
 
+import { scopeKeyForSession } from "../reconcile.js";
 import {
   addMemoryScopes,
   isStrongScope,
   liveSemanticIdsWithScopes,
+  memoryScopeKeys,
   memoryScopesOf,
   normalizeMemoryScopes,
 } from "../store/scopeTags.js";
@@ -111,17 +113,22 @@ async function rankByScopes(
   scopes: string[],
   limit: number,
   projectSessionIds: string[] | undefined,
+  projectKey = "",
 ): Promise<any[]> {
   const wanted = new Set(scopes);
   const tagsById = await memoryScopesOf("semantic", semantic.map((m) => Number(m.id)));
-  const inScope = (id: number) => (tagsById.get(id) ?? []).some((t) => wanted.has(t));
-  const scoped = semantic.filter((m) => inScope(Number(m.id))).map((m) => ({ ...m, scope_match: true }));
-  const rest = semantic.filter((m) => !inScope(Number(m.id)));
+  // ORG-182: tags are not project-qualified (`ticket:KX-1`), so under global
+  // scope another project's row must not count as a scope match.
+  const keys = projectKey ? await memoryScopeKeys(semantic.map((m) => Number(m.id))) : new Map<number, string>();
+  const ours = (m: any) => !projectKey || !keys.get(Number(m.id)) || keys.get(Number(m.id)) === projectKey;
+  const inScope = (m: any) => ours(m) && (tagsById.get(Number(m.id)) ?? []).some((t) => wanted.has(t));
+  const scoped = semantic.filter((m) => inScope(m)).map((m) => ({ ...m, scope_match: true }));
+  const rest = semantic.filter((m) => !inScope(m));
   const strong = scopes.filter(isStrongScope);
   const extra: any[] = [];
   if (strong.length) {
     const have = new Set(semantic.map((m) => Number(m.id)));
-    for (const id of await liveSemanticIdsWithScopes(strong, SCOPE_ONLY_LIMIT * 3)) {
+    for (const id of await liveSemanticIdsWithScopes(strong, SCOPE_ONLY_LIMIT * 3, projectKey)) {
       if (have.has(id) || extra.length >= SCOPE_ONLY_LIMIT) {
         continue;
       }
@@ -195,7 +202,8 @@ export async function recall(input: RecallInput): Promise<RecallResult> {
   // ORG-080: the caller's scopes first, then the rest, fusion order kept inside each part.
   const scopes = normalizeMemoryScopes(input.scopes);
   if (scopes.length) {
-    semantic = await rankByScopes(semantic, scopes, input.limit ?? BrainStore.getConfig().retrieval_top_k, projectSessionIds ?? undefined);
+    const projectKey = await scopeKeyForSession(await BrainStore.get(), input.session_id ?? getActiveSessionId());
+    semantic = await rankByScopes(semantic, scopes, input.limit ?? BrainStore.getConfig().retrieval_top_k, projectSessionIds ?? undefined, projectKey);
   }
 
   // MC-17: surface the recipe a workflow memory describes.

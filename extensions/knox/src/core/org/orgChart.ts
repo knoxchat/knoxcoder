@@ -151,6 +151,8 @@ const worktreeSchema = z
       .optional(),
     /** Mirror `node_modules` next to each tracked package.json. Default true. */
     linkDependencies: z.boolean().optional(),
+    /** ORG-190: what ticket and queue trees are made from. */
+    trees: z.enum(["git", "checkpoint"]).optional(),
   })
   .strict();
 

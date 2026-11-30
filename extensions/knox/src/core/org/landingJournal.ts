@@ -20,10 +20,12 @@ import path from "node:path";
 
 import type { SoulOracle } from "../context/soul/oracleVerdict";
 import { forRepo, repoIds, seatsWithRole, type Department } from "./department";
+import { writeJsonDurable } from "./durableJson";
 import { writeLandingRecord, listLandingRecords } from "./landings";
 import { actorFor, setChangeRequestState } from "./stages/common";
 import { withTreeLock } from "./treeLock";
 import { CEO_SEAT_ID, ORG_SCHEMA_VERSIONS, type Memo } from "./types";
+import { buildWork } from "./work";
 import { transitionTicket } from "./workflow";
 
 export interface JournalFile {
@@ -50,19 +52,6 @@ export function journalPath(dep: JournalDep): string {
 /** Durable before the first write. */
 export function writeJournal(dep: JournalDep, journal: LandingJournal): void {
   writeJsonDurable(journalPath(dep), journal);
-}
-
-/** fsynced, then renamed into place (0600). */
-export function writeJsonDurable(file: string, value: unknown): void {
-  const tmp = `${file}.tmp`;
-  const fd = fs.openSync(tmp, "w", 0o600);
-  try {
-    fs.writeSync(fd, JSON.stringify(value));
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-  fs.renameSync(tmp, file);
 }
 
 export function clearJournal(dep: JournalDep): void {
@@ -189,7 +178,8 @@ async function finish(dep: Department, journal: LandingJournal): Promise<void> {
       continue;
     }
     if (!recorded.has(c.crId)) {
-      writeLandingRecord(dep, { crId: c.crId, ticketId: c.ticketId, checkpointId: journal.checkpointId, at: journal.at, batch: journal.changes.map((x) => x.ticketId), files: c.files });
+      const work = await buildWork(dep, { crId: c.crId, ticketId: c.ticketId, runs: journal.runs, at: journal.at });
+      writeLandingRecord(dep, { crId: c.crId, ticketId: c.ticketId, checkpointId: journal.checkpointId, at: journal.at, batch: journal.changes.map((x) => x.ticketId), files: c.files, work });
     }
     if (cr.state !== "landed") {
       await setChangeRequestState(dep, cr, "landed", actor.seat, { oracles: [...cr.oracles, ...journal.runs].slice(-20) });

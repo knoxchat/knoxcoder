@@ -545,6 +545,18 @@ export class VsCodeExtension {
       ),
     );
 
+    // ORG-185: what Department landings recorded about the code follows a restored tree.
+    void import("../checkpoints/notifyRestore")
+      .then(({ onCheckpointRestored }) => {
+        const dispose = onCheckpointRestored(() => {
+          if (vscode.workspace.getConfiguration("knoxchat").get<boolean>("org.enabled", false)) {
+            void Promise.resolve(this.core.invoke("org/treeRestored", undefined)).catch(() => undefined);
+          }
+        });
+        context.subscriptions.push({ dispose });
+      })
+      .catch(() => undefined);
+
     // ORG-111: a red user build or test goes to Department on-call (core decides if it is an incident).
     void import("../agent/TerminalMonitor")
       .then(async ({ TerminalMonitor }) => {
@@ -672,6 +684,13 @@ export class VsCodeExtension {
    */
   private async initializeCheckpointSystem(context: vscode.ExtensionContext): Promise<void> {
     try {
+      // ORG-181: before the first retention pass.
+      const { registerOrgCheckpointPins } = await import("../checkpoints/orgCheckpointPins");
+      registerOrgCheckpointPins();
+    } catch (error) {
+      console.warn("⚠️ Department checkpoint pins were not registered:", error);
+    }
+    try {
       await this.checkpointManager.initialize(context);
       try {
         await CheckpointSessionManager.getInstance().initialize();
@@ -688,7 +707,9 @@ export class VsCodeExtension {
     } catch (error) {
       console.warn('⚠️ Checkpoint system initialization failed, continuing without checkpoints:', error);
     }
-    if (vscode.workspace.getConfiguration("knoxchat").get<boolean>("recipes.enabled", false)) {
+    const knoxchat = vscode.workspace.getConfiguration("knoxchat");
+    // ORG-186: the Department captures recipes too.
+    if (knoxchat.get<boolean>("recipes.enabled", false) || knoxchat.get<boolean>("org.enabled", false)) {
       try {
         const { registerRecipeBlobPins } = await import("../checkpoints/recipeBlobPins");
         registerRecipeBlobPins();

@@ -201,7 +201,17 @@ const docsChangeOutputSchema = z.object({ summary: text(4_000).min(1), files: li
 
 const memoryEntriesOutputSchema = z.object({
   entries: z
-    .array(z.object({ scope: line(256), text: line(4_000), cites: lines(10, 64) }))
+    .array(
+      z.object({
+        scope: line(256),
+        text: line(4_000),
+        cites: lines(10, 64),
+        /** ORG-185: about the code as it is now, or true without it. Code decides in doubt. */
+        kind: z.enum(["state", "lesson"]).optional(),
+        /** An earlier fact this one replaces ([mem:semantic:<id>], from the offered list). */
+        supersedes: z.string().max(64).optional(),
+      }),
+    )
     .max(50),
 });
 
@@ -336,7 +346,7 @@ export const SEAT_OUTPUT_HINTS: Record<SeatOutputName, string> = {
   land_report: `{"summary": string}`,
   incident: `{"summary": string, "suspects"?: string[], "rootCause"?: string}`,
   docs_change: `{"summary": string, "files"?: string[]}`,
-  memory_entries: `{"entries": [{"scope": string, "text": string, "cites": string[]}]}`,
+  memory_entries: `{"entries": [{"scope": string, "text": string, "cites": string[], "kind"?: "state"|"lesson", "supersedes"?: string (a listed [mem:semantic:<id>])}]}`,
   findings: `{"summary": string, "findings": string[]}`,
   intake: `{"title": string, "successMetric"?: string, "notes"?: string}`,
   staffing: `{"tickets": [{"index": number, "estimate": 1|2|3|5|8|13, "assignee"?: string, "deps"?: number[]}]}`,

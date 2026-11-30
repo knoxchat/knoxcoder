@@ -363,6 +363,7 @@ function renderGeneral(page: IPage, parent: HTMLElement, settings: IKnoxOrgHostS
 	const verify = row(page, c, 'verify', t(state, 'orgSetVerify'), t(state, 'orgSetVerifyHint'));
 	textInput(page, verify, 'verify', settings.verifyCommand, t(state, 'orgSetVerify'), { placeholder: 'npm test', save: value => save({ verifyCommand: value }) });
 	toggle(page, c, 'git-hosted', t(state, 'orgSetGitHosted'), t(state, 'orgSetGitHostedHint'), settings.gitHosted, value => void save({ gitHosted: value }));
+	toggle(page, c, 'recipe-replay', t(state, 'orgSetRecipeReplay'), t(state, 'orgSetRecipeReplayHint'), settings.recipeReplay, value => void save({ recipeReplay: value }));
 }
 
 function renderActions(page: IPage, parent: HTMLElement, settings: IKnoxOrgHostSettings): void {
@@ -413,6 +414,7 @@ function renderCheckouts(page: IPage, parent: HTMLElement): void {
 	textInput(page, setup, 'setup', config.worktree.setup ?? '', t(state, 'orgSetSetup'), { placeholder: 'npm run codegen', save: value => edit(page, 'setup', setOrUnset(['worktree', 'setup'], value)) });
 	list(page, c, 'link', t(state, 'orgSetLink'), t(state, 'orgSetLinkHint'), config.worktree.link, ['worktree', 'link'], { placeholder: '.venv' });
 	toggle(page, c, 'link-deps', t(state, 'orgSetLinkDeps'), t(state, 'orgSetLinkDepsHint'), config.worktree.linkDependencies, value => void edit(page, 'link-deps', { op: 'set', path: ['worktree', 'linkDependencies'], value }));
+	toggle(page, c, 'checkpoint-trees', t(state, 'orgSetTrees'), t(state, 'orgSetTreesHint'), config.worktree.trees === 'checkpoint', value => void edit(page, 'checkpoint-trees', value ? { op: 'set', path: ['worktree', 'trees'], value: 'checkpoint' } : { op: 'unset', path: ['worktree', 'trees'] }));
 }
 
 function builtin(page: IPage, parent: HTMLElement, id: string, values: readonly string[]): void {

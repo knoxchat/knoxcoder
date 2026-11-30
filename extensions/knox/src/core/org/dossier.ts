@@ -16,7 +16,7 @@
  */
 
 import type { Department } from "./department";
-import { literalScopeFiles } from "./memory";
+import { literalScopeFiles, memoryToken } from "./memory";
 import { pathMatchesGlob } from "./ownership";
 import type { ChangeRequest, Incident, Rfc, Ticket } from "./types";
 
@@ -110,7 +110,7 @@ export function formatDossier(d: FileDossier): string {
     lines.push("Past incidents:", ...d.incidents.map((i) => `- ${i.id} ${i.severity} ${i.state}: ${i.trigger}`));
   }
   if (d.gotchas.length) {
-    lines.push("Known gotchas:", ...d.gotchas.map((g) => `- ${g.text} (memory ${g.id})`));
+    lines.push("Known gotchas:", ...d.gotchas.map((g) => `- ${memoryToken(g.id)} ${g.text}`));
   }
   if (d.adrs.length) {
     lines.push("Design records:", ...d.adrs.map((a) => `- ${a.adrNumber ? `ADR-${a.adrNumber} ` : ""}${a.id} ${a.title}`));
@@ -141,18 +141,25 @@ export function ticketFiles(ticket: Pick<Ticket, "scope">, cache: DossierCache):
   return [...out].slice(0, MAX_FILES * 2);
 }
 
+export interface DossierSection {
+  title: string;
+  body: string;
+  /** Ids of the memories it shows (ORG-184). */
+  memories: string[];
+}
+
 /** Dossier sections for a seat session on `ticket` (non-empty dossiers only, at most 5). */
-export async function dossierSections(dep: DossierDepartment, ticket: Pick<Ticket, "scope">): Promise<{ title: string; body: string }[]> {
+export async function dossierSections(dep: DossierDepartment, ticket: Pick<Ticket, "scope">): Promise<DossierSection[]> {
   try {
     const cache = await loadDossierCache(dep);
-    const out: { title: string; body: string }[] = [];
+    const out: DossierSection[] = [];
     for (const file of ticketFiles(ticket, cache)) {
       if (out.length >= MAX_FILES) {
         break;
       }
       const d = await buildFileDossier(dep, file, cache);
       if (!isEmptyDossier(d)) {
-        out.push({ title: `Dossier: ${file}`, body: formatDossier(d) });
+        out.push({ title: `Dossier: ${file}`, body: formatDossier(d), memories: d.gotchas.map((g) => g.id) });
       }
     }
     return out;

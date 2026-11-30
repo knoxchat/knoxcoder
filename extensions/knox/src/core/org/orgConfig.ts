@@ -217,6 +217,7 @@ export async function readOrgConfig(ide: IDE, opts: { preset?: unknown; globalDi
       setup: data?.worktree?.setup,
       link: [...(data?.worktree?.link ?? [])],
       linkDependencies: data?.worktree?.linkDependencies !== false,
+      ...(data?.worktree?.trees ? { trees: data.worktree.trees } : {}),
     },
     riskyPaths: [...(data?.riskyPaths ?? [])],
     builtinRiskyPaths: [...PRESETS[effective].riskyPaths],

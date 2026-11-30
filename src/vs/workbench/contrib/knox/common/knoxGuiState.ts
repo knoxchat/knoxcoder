@@ -9,7 +9,7 @@ import { emptyInputDoc, IKnoxGuiInputBlock } from './knoxGuiInput.js';
 import { KnoxGuiOverlay, KnoxGuiRoute, lumpOverlaySectionForPath, knoxGuiRouteFromPath } from './knoxGuiProtocol.js';
 import type { IKnoxGuiCheckpointGraphUi } from './knoxGuiCheckpoints.js';
 import type { IKnoxOrgConfig, IKnoxOrgHostSettings, IKnoxOrgInsights } from './knoxGuiOrgSettings.js';
-import type { IKnoxOrgBoard, IKnoxOrgDetail, IKnoxOrgLedger, KnoxOrgTabId } from './knoxGuiOrg.js';
+import type { IKnoxOrgBoard, IKnoxOrgDetail, IKnoxOrgTicketDiff, IKnoxOrgLedger, KnoxOrgTabId } from './knoxGuiOrg.js';
 
 export type KnoxChatMode = 'agent' | 'edit';
 export type KnoxGuiEditStatus = 'not-started' | 'streaming' | 'accepting' | 'accepting:full-diff' | 'done';
@@ -1118,6 +1118,8 @@ export interface IKnoxGuiState {
 	orgLoading: boolean;
 	orgSelectedId?: string;
 	orgDetail?: IKnoxOrgDetail;
+	/** ORG-194: the round diff on screen. */
+	orgTicketDiff?: IKnoxOrgTicketDiff;
 	orgDetailLoading: boolean;
 	orgLedger?: IKnoxOrgLedger;
 	orgEpicFilter?: string;

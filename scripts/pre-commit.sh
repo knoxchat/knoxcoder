@@ -566,15 +566,20 @@ knox_gui_out_stale() {
 }
 
 run_knox_gui_electron_tests() {
+	# Electron refuses to start sandboxed as root (containers, root dev machines).
+	local args=(--glob "$KNOX_GUI_TEST_GLOB")
+	if [ "$(uname -s)" = Linux ] && [ "$(id -u)" -eq 0 ]; then
+		args=(--no-sandbox "${args[@]}")
+	fi
 	if [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}" ]; then
 		if command -v xvfb-run >/dev/null 2>&1; then
-			xvfb-run -a ./scripts/test.sh --glob "$KNOX_GUI_TEST_GLOB"
+			xvfb-run -a ./scripts/test.sh "${args[@]}"
 			return
 		fi
 		echo "Knox GUI Electron tests need a display. Install xvfb or set DISPLAY."
 		return 1
 	fi
-	./scripts/test.sh --glob "$KNOX_GUI_TEST_GLOB"
+	./scripts/test.sh "${args[@]}"
 }
 
 # ================================================================= 5. tests ====

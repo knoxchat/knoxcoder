@@ -55,8 +55,9 @@ risk level never changes tool permissions).
 - Approval happens in a read-only profile.
 - A review is bound to the change request's diff hash. A new diff voids it.
 - Only the Release seat lands onto the user's working tree, only from the merge queue, under the
-  merge mutex, with a non-auto workspace checkpoint (which pins the brain) and a green re-verify of the
-  integrated tree. A red re-verify restores the checkpoint.
+  merge mutex, with a green re-verify of the integrated tree and a non-auto workspace checkpoint (which pins
+  the brain) of that root, covering every path it writes. A path that cannot be covered refuses the land. A
+  failed write is undone on those paths only, and only where the tree still holds what the land wrote.
 - The department never edits `org.yaml` or charters. It proposes a diff; the CEO applies it. No seat
   writes `.knoxcoder/**` or `.git/**`, and the merge queue never lands a change that touches them.
 - A change a security rule flags needs a Security sign-off on its current head; a critical or high
@@ -66,7 +67,8 @@ Enforced by: ORG-023 (guards), ORG-027 (review stage; `eval/org/golden.test.ts`)
 checkpoint, hash-checked patch, restore on red; golden "restores and bounces"), ORG-061
 (`eval/org/mergeQueue.test.ts`), ORG-086 (`org/retro.test.ts`: a charter change cannot touch anything but
 the text), ORG-100 (`org/security.test.ts`, golden "Security … forces to block"), ORG-102
-(`org/threatModel.test.ts`, queue "merge-queue poisoning").
+(`org/threatModel.test.ts`, queue "merge-queue poisoning"), ORG-181 (`org/lander.test.ts`,
+`host/checkpoints/manager/landing.vitest.ts`).
 
 ### I-6 Artifacts are data
 
@@ -97,21 +99,44 @@ lane of the epic on one `budget.extend` decision: `org/budget.ts`, `org/threatMo
 
 Global state is under `~/.knoxcoder/org/` (`KNOX_GLOBAL_DIR` overrides the root); workspace state is
 under `.knoxcoder/org/`. Never `.knox/` or `~/.knox`. Nothing leaves the machine except configured model
-calls and explicit, secret-scanned exports. Team bundles never import hooks without `allowHooks`.
+calls and explicit, secret-scanned exports. Tree content and manifests (`<org dir>/trees`) are 0600, use the
+checkpoint encryption when it is on, and are dropped once no open ticket needs them. Team bundles never import hooks without `allowHooks`.
 Enforced by: ORG-003, ORG-011, ORG-105.
 
 ### I-10 Auditable and reversible
 
 Every org mutation is an append-only event (actor seat, artifact id, before / after hash). State is a
-projection of events. Landings are undone by checkpoint restore, logged as an incident. Memory erasure
+projection of events. Landings are undone by checkpoint restore, logged as an incident. Retention
+never removes a checkpoint that a landing record or an open journal names. An epic is undone as one step,
+proven on queue trees first, behind the same journal as on-call; a conflict changes nothing. Memory erasure
 (tombstones) also scrubs org-scoped memory tags.
-Enforced by: ORG-004, ORG-080, ORG-111.
+Enforced by: ORG-004, ORG-080, ORG-111, ORG-181 (`org/checkpointPins.test.ts`, `landing.vitest.ts`).
 
 ### I-11 Off by default
 
 `knoxchat.org.enabled` defaults to `false`. New settings go through the frozen catalog
 (`config/settingIds.ts`) and the KN-382 host contract test.
 Enforced by: ORG-010.
+
+### I-12 Git is not required (checkpoint trees)
+
+With `worktree.trees: checkpoint`, no base, gate, undo, or history needs git: an epic lands in a folder with no
+repository and no `git` on `PATH`. Git trees are still the default, and the PR mirror and release tag need git.
+Enforced by: ORG-190 (`eval/org/checkpointTrees.test.ts`, `org/trees/treeStore.test.ts`).
+
+### I-13 Memory follows the tree
+
+An undone landing (reverted by the Department, or taken off the tree by a restore) leaves no valid `state`
+memory; lessons stay. Going forward again reopens exactly the rows that rule closed. Closing uses the
+validity columns and touches only rows the Department's own session filed for tickets with no landing left
+on the tree: never a `user` fact, never another project's row. Undo never rolls back the Brain.
+Enforced by: ORG-185 (`org/workBrain.test.ts`).
+
+### I-14 Memory is never a gate
+
+A failing or missing Brain or recipe store changes no ticket's state. Steps it could not do stay open on the
+work record and are finished by a later run.
+Enforced by: ORG-183 (`org/workBrain.test.ts`).
 
 ## Out of scope
 

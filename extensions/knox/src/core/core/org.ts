@@ -16,16 +16,18 @@ import path from "node:path";
 
 import { localPathOrUriToPath } from "../util/pathToUri";
 import { ORG_BOARD_COLUMNS, type OrgBoardSnapshot } from "../protocol/org";
-import { applyCeoAction, artifactDetail, buildBoardSnapshot, eventsSince, ledgerSummary, type BoardContext } from "../org/board";
+import { applyCeoAction, artifactDetail,
+  ORG_DETAIL_PATCH_CAP, buildBoardSnapshot, eventsSince, ledgerSummary, type BoardContext } from "../org/board";
 import { getWorkspaceHookRunner } from "../hooks/workspaceHooks";
 import { writeAuditExport } from "../org/auditExport";
 import { attachOrgHooks, type OrgHookRunner } from "../org/hooks";
-import { createHostDepartment } from "../org/host";
+import { createHostDepartment, createReconcileDepartment } from "../org/host";
 import { createBrainRecipePort, registerSkillPromotion } from "../org/recipes";
 import { getKnoxGlobalPath } from "../util/paths";
 import { endSeatRun, killAllSeatJobs, startSeatRun } from "../org/jobs";
 import { pauseDepartment, standDown } from "../org/killSwitch";
-import { createGitTicketWorktreeManager } from "../org/worktrees";
+import { createTicketWorktreeManager, DEFAULT_TREES } from "../org/ticketTrees";
+import { redactSecrets } from "../util/redactSecrets";
 import { classifyIntake } from "../org/rituals/intake";
 import { beforeRun, continueEpic, runEpic } from "../org/runEpic";
 import { dispatchTickets } from "../org/dispatcher";
@@ -39,6 +41,12 @@ import { remindHumanSeats } from "../org/humanSeats";
 import { listLandingRecords } from "../org/landings";
 import { reportRedTree } from "../org/oncall";
 import { recoverReverts } from "../org/revertRecovery";
+import { treeStoreAt } from "../org/checkpointTrees";
+import { undoEpic } from "../org/epicUndo";
+import { createBrainMemoryPort } from "../org/memory";
+import { createTicketRounds } from "../org/rounds";
+import { formatWhyFile, whyFile } from "../org/whyFile";
+import { reconcileWork } from "../org/workReconcile";
 import { runPostmortem } from "../org/rituals/postmortem";
 import type { Department } from "../org/department";
 import { workflowEnvFor } from "../org/department";
@@ -373,6 +381,40 @@ export function registerOrgHandlers(core: CoreRuntime): OrgViewRuntime {
     return (await artifactDetail(loaded.ctx, msg.data.id)) ?? null;
   });
 
+  // ORG-194: any two kept rounds of a ticket (0 = where it started).
+  on("org/ticketDiff", async (msg) => {
+    const loaded = await runtime.load();
+    const { ticketId, from, to } = msg.data ?? {};
+    if (!loaded.ok || typeof ticketId !== "string" || !Number.isInteger(from) || !Number.isInteger(to)) {
+      return { error: "not available" };
+    }
+    const rounds = createTicketRounds(treeStoreAt(path.join(path.dirname(loaded.ctx.store.info.path), "trees"), core.ide));
+    const diff = await rounds.diff(ticketId, from!, to!).catch(() => undefined);
+    if (diff === undefined) {
+      return { error: "this round is not kept any more" };
+    }
+    return { diff: redactSecrets(diff.slice(0, ORG_DETAIL_PATCH_CAP)), ...(diff.length > ORG_DETAIL_PATCH_CAP ? { truncated: true } : {}) };
+  });
+
+  on("org/whyFile", async (msg) => {
+    const loaded = await runtime.load();
+    if (!loaded.ok || typeof msg.data?.path !== "string") {
+      return { error: loaded.ok ? "no file" : (loaded.error ?? "The Department is off (knoxchat.org.enabled).") };
+    }
+    const dirs = await core.ide.getWorkspaceDirs().catch(() => [] as string[]);
+    const roots = rootPaths(dirs);
+    const abs = localPathOrUriToPath(msg.data.path);
+    // The innermost root that holds it; a relative path is the primary repo's.
+    const at = roots.map((r, i) => ({ r, i, rel: path.relative(r, abs) })).filter((x) => path.isAbsolute(abs) && x.rel && !x.rel.startsWith("..") && !path.isAbsolute(x.rel)).sort((a, b) => a.rel.length - b.rel.length)[0];
+    if (path.isAbsolute(abs) && !at) {
+      return { error: "this file is not in an open folder" };
+    }
+    const repo = at && at.i > 0 ? repoIdsFor(roots).find((x) => x.dir === at.r)?.id : undefined;
+    const memory = createBrainMemoryPort({ workspaceDir: dirs[0] ?? (await runtime.workspaceDir()) });
+    const why = await whyFile(loaded.ctx, at ? at.rel : abs, { memory, repo });
+    return { why, markdown: formatWhyFile(why) };
+  });
+
   on("org/events", async (msg) => {
     const loaded = await runtime.load();
     if (!loaded.ok) {
@@ -403,6 +445,9 @@ export function registerOrgHandlers(core: CoreRuntime): OrgViewRuntime {
     const elsewhere = action?.action === "standDown" ? foreignLeaseHolder(loaded.ctx.store.info.path) : undefined;
     if (elsewhere) {
       return { ok: false, error: `The Department is working in another window (process ${elsewhere.pid} on ${elsewhere.host}). Stand it down there.`, changed: [] };
+    }
+    if (action?.action === "undoEpic") {
+      return handleUndoEpic(core, runtime, action);
     }
     // ORG-106: a department-wide pause also aborts running seats (Handoffs, worktrees kept);
     // stand down discards in-flight worktrees after the GUI or command confirmed.
@@ -452,6 +497,9 @@ export function registerOrgHandlers(core: CoreRuntime): OrgViewRuntime {
     })().catch((error) => console.log(`[org] tick: ${error instanceof Error ? error.message : String(error)}`));
   runtime.timers.push(setTimeout(tick, ROADMAP_FIRST_TICK_MS), setInterval(tick, ROADMAP_TICK_MS));
   runtime.timers.forEach((t) => (t as { unref?: () => void }).unref?.());
+
+  // ORG-185: the user restored a checkpoint; what landings recorded about the code follows the tree.
+  on("org/treeRestored", async () => handleTreeRestored(core, runtime));
 
   on("org/redBuild", async (msg) => handleRedBuild(core, runtime, msg.data));
 
@@ -865,7 +913,7 @@ async function releaseTicket(core: CoreRuntime, ctx: BoardContext, ticketId: str
   if (!dir) {
     throw new Error(`no open folder for ${ticket?.repo ?? ticketId}`);
   }
-  await createGitTicketWorktreeManager({ ide: core.ide, workspaceDir: dir }).release(ticketId);
+  await createTicketWorktreeManager(DEFAULT_TREES, { ide: core.ide, workspaceDir: dir }).release(ticketId);
 }
 
 /** The live Department for this window's workspace (shared by `org/run` and on-call). */
@@ -884,6 +932,7 @@ async function hostDepartmentFor(
       return { ok: false, error: "No chat model is available." };
     }
     const settings = await core.ide.getIdeSettings().catch(() => ({}) as Awaited<ReturnType<IDE["getIdeSettings"]>>);
+    const dirs = await core.ide.getWorkspaceDirs().catch(() => [] as string[]);
     const dep = await createHostDepartment({
       ide: core.ide,
       workspaceDir,
@@ -897,7 +946,9 @@ async function hostDepartmentFor(
       signal: options.signal,
       verifyCommand: settings.agentVerifyCommand,
       hooks: runtime.hooks,
-      otherRoots: rootPaths(await core.ide.getWorkspaceDirs().catch(() => [] as string[])).slice(1),
+      memoryWorkspaceDir: dirs[0],
+      recipeReplay: resolveOrgSettings({ enabled: settings.orgEnabled, recipeReplay: settings.orgRecipeReplay }).recipeReplay,
+      otherRoots: rootPaths(dirs).slice(1),
       gitHosted: resolveOrgSettings({ enabled: settings.orgEnabled, gitHosted: settings.orgGitHosted }).gitHosted ? {} : undefined,
       confirmRedBaseline: options.attended ? (reason) => confirmRedBaseline(core, reason, options.signal) : undefined,
     });
@@ -914,6 +965,62 @@ async function hostDepartmentFor(
  * verify reproduces the red (`reportRedTree`). A mitigated incident gets its
  * postmortem at once (ORG-112). The fix ticket waits `ready` on the board.
  */
+/** ORG-195: only with `confirm`, only while nothing else drives the org. */
+export async function handleUndoEpic(core: CoreRuntime, runtime: OrgViewRuntime, action: { epicId: string; confirm: boolean }): Promise<OrgActionResult> {
+  const loaded = await runtime.load();
+  if (!loaded.ok) {
+    return { ok: false, error: loaded.error ?? "the Department is off", changed: [] };
+  }
+  if (action.confirm !== true) {
+    return { ok: false, error: "undoing an epic needs confirmation", changed: [] };
+  }
+  const runId = `undo${Date.now().toString(36)}${++runCounter}`;
+  const controller = startSeatRun(runId);
+  let lease: RunLease | undefined;
+  try {
+    const taken = await acquireRunLease(loaded.ctx.store.info.path, () => controller.abort());
+    if (!taken.ok) {
+      return { ok: false, error: taken.error, changed: [] };
+    }
+    lease = taken.lease;
+    const built = await hostDepartmentFor(core, runtime, loaded.ctx, { runId, signal: controller.signal });
+    if (!built.ok) {
+      return { ok: false, error: built.error, changed: [] };
+    }
+    await recoverReverts(built.dep);
+    const r = await undoEpic(built.dep, String(action.epicId));
+    await runtime.notify(loaded.ctx.store);
+    return { ok: r.ok, ...(r.reason ? { error: r.reason } : {}), changed: r.reverted.length ? [String(action.epicId), ...r.reverted] : [] };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error), changed: [] };
+  } finally {
+    await lease?.release();
+    endSeatRun(runId);
+  }
+}
+
+/** Skipped while a run holds the lease: the next run starts with the same check. */
+export async function handleTreeRestored(core: CoreRuntime, runtime: OrgViewRuntime): Promise<{ offTree: string[]; backOnTree: string[] }> {
+  const none = { offTree: [], backOnTree: [] };
+  const loaded = await runtime.load();
+  const workspaceDir = await runtime.workspaceDir();
+  if (!loaded.ok || !workspaceDir || !listLandingRecords({ store: loaded.ctx.store }).length) {
+    return none;
+  }
+  const taken = await acquireRunLease(loaded.ctx.store.info.path, () => {});
+  if (!taken.ok) {
+    return none;
+  }
+  try {
+    const dirs = await core.ide.getWorkspaceDirs().catch(() => [] as string[]);
+    const dep = createReconcileDepartment({ ide: core.ide, workspaceDir, board: loaded.ctx, memoryWorkspaceDir: dirs[0], otherRoots: rootPaths(dirs).slice(1) });
+    const { offTree, backOnTree } = await reconcileWork(dep);
+    return { offTree, backOnTree };
+  } finally {
+    await taken.lease.release();
+  }
+}
+
 export async function handleRedBuild(core: CoreRuntime, runtime: OrgViewRuntime, data: OrgRedBuildRequest | undefined): Promise<OrgRedBuildResult> {
   const command = typeof data?.command === "string" ? data.command.trim() : "";
   if (!command || (data?.category && data.category !== "build" && data.category !== "test")) {
@@ -945,6 +1052,7 @@ export async function handleRedBuild(core: CoreRuntime, runtime: OrgViewRuntime,
     }
     const exit = typeof data?.exitCode === "number" ? ` (exit ${data.exitCode})` : "";
     await recoverReverts(built.dep);
+    await reconcileWork(built.dep);
     const oc = await reportRedTree(built.dep, {
       trigger: `\`${command.slice(0, 300)}\` failed in the terminal${exit}`,
       source: "user_build",

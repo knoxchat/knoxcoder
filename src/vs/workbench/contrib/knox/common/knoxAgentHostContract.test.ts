@@ -1153,7 +1153,7 @@ suite('Knox agent host contract (KN-382)', () => {
 			.map(match => match[1])
 			.sort();
 		assert.deepStrictEqual(contributed, frozen);
-		assert.strictEqual(contributed.length, 72);
+		assert.strictEqual(contributed.length, 73);
 		assert.ok(contributed.includes('knoxchat.org.enabled'));
 		assert.ok(contributed.includes('knoxchat.org.preset'));
 		assert.ok(contributed.includes('knoxchat.jev.enabled'));

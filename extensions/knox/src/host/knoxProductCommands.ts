@@ -218,6 +218,50 @@ export function registerKnoxProductCommands(
     void vscode.window.showInformationMessage(`The Department is building "${r.title}" (${r.requirements} requirements). Follow it on the board.`);
   });
 
+  // ORG-194: what the Department's records say about the open file.
+  register("knox.org.whyFile", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const uri = vscode.window.activeTextEditor?.document.uri;
+    if (!uri || uri.scheme !== "file") {
+      throw new Error("Open a file first");
+    }
+    const r = await core.invoke("org/whyFile", { path: uri.toString() });
+    if (r.error || !r.markdown) {
+      throw new Error(r.error ?? "Nothing on record");
+    }
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: "markdown", content: r.markdown }), { preview: true });
+  });
+
+  // ORG-195: take a whole epic off the tree.
+  register("knox.org.undoEpic", async () => {
+    if (!core) {
+      throw new Error("Knox core is not running");
+    }
+    const board = await core.invoke("org/board", undefined);
+    const picked = await vscode.window.showQuickPick(
+      board.epics.filter((e) => e.state !== "cancelled").map((e) => ({ label: e.id, description: e.title })),
+      { title: "Undo which epic?" },
+    );
+    if (!picked) {
+      return;
+    }
+    const choice = await vscode.window.showWarningMessage(
+      `Undo ${picked.label}? Every change it landed is taken off your files. Your own later edits stay; a conflict stops the undo with nothing changed.`,
+      { modal: true },
+      "Undo Epic",
+    );
+    if (choice !== "Undo Epic") {
+      return;
+    }
+    const r = await core.invoke("org/action", { action: "undoEpic", epicId: picked.label, confirm: true });
+    if (!r.ok) {
+      throw new Error(r.error ?? "Could not undo the epic");
+    }
+    void vscode.window.showInformationMessage(`${picked.label} undone: ${r.changed.filter((id) => id.startsWith("KX-")).join(", ")}. Restore the checkpoint to put it back.`);
+  });
+
   register("knox.org.standDown", async () => {
     if (!core) {
       throw new Error("Knox core is not running");

@@ -49,7 +49,10 @@ describe("seat memory (ORG-080)", () => {
       },
     };
     const block = await seatMemoryBlock(port, { seat, charter }, ticket);
-    expect(block).toBe("- [scoped] Parser gotcha: argv after -- is passed through (memory 41)\n- General: prefer small diffs (memory 7)");
+    expect(block).toEqual({
+      text: "- [mem:semantic:41] [scoped] Parser gotcha: argv after -- is passed through\n- [mem:semantic:7] General: prefer small diffs",
+      ids: ["41", "7"],
+    });
     expect(asked).toHaveLength(1);
     expect(await seatMemoryBlock({ recall: async () => Promise.reject(new Error("db locked")) }, { seat, charter }, ticket)).toBeUndefined();
     expect(await seatMemoryBlock(undefined, { seat, charter }, ticket)).toBeUndefined();

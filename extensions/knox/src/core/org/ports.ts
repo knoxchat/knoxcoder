@@ -14,6 +14,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -30,6 +31,7 @@ import {
   wrapIdeForWorktree,
   type AgentWorktreeState,
 } from "../tools/worktree";
+import { openCheckpointQueueTree } from "./checkpointTrees";
 import { prepareTree, runTreeSetup, touchesManifest, unlinkTree, type TreeSetupConfig } from "./treeSetup";
 import { liveQueueTrees, orgWorktreesDir } from "./worktrees";
 
@@ -55,6 +57,9 @@ export interface OrgVerifier {
   verify(target: VerifyTarget): Promise<VerifyResult>;
 }
 
+/** ORG-190: what ticket and queue trees are made from. */
+export type TreeKind = "git" | "checkpoint";
+
 /** Whole-file contents keyed by workspace-relative path; undefined = delete. */
 export type FileContents = ReadonlyMap<string, string | undefined>;
 
@@ -65,23 +70,55 @@ export type FileContents = ReadonlyMap<string, string | undefined>;
  */
 export interface QueueTree {
   target: VerifyTarget;
-  write(files: FileContents): Promise<void>;
+  /** `modes`: executable bits to set or clear. */
+  write(files: FileContents, modes?: ReadonlyMap<string, boolean>): Promise<void>;
+  /** ORG-189: checkpoint trees take bytes; git trees take the patch (`apply`). */
+  writeBytes?(files: FileBytes): Promise<void>;
   apply(patch: string, files: string[]): Promise<SubagentMergeResult>;
   dispose(): Promise<void>;
 }
 
+export interface LandingCheckpointRequest {
+  /** Every path the write touches; a path the checkpoint cannot cover is a `problem`. */
+  paths: readonly string[];
+  tags?: readonly string[];
+}
+
+/** `problem` says why there is none; then nothing may be written. */
+export type LandingCheckpoint = { id: string; problem?: undefined } | { id?: undefined; problem: string };
+
+/** One path of a write: text before and after (undefined = absent). Binary content is not in text. */
+export interface WrittenFile {
+  path: string;
+  before?: string;
+  after?: string;
+  binary?: boolean;
+}
+
+/** Whole files as bytes (undefined = delete), for what text cannot carry. */
+export type FileBytes = ReadonlyMap<string, Uint8Array | undefined>;
+
 export interface OrgLander {
-  /** Non-auto workspace checkpoint (the host pins the brain on it). Undefined = could not. */
-  checkpoint(description: string): Promise<string | undefined>;
+  /** Non-auto workspace checkpoint (the host pins the brain on it) that can undo a write to `paths`. */
+  checkpoint(description: string, options: LandingCheckpointRequest): Promise<LandingCheckpoint>;
   /** Apply a patch to the user's tree atomically (all files or none). */
   apply(patch: string, files: string[], label: string): Promise<SubagentMergeResult>;
   /** Current text of a workspace-relative path on the user's tree; undefined = absent. */
   read(rel: string): Promise<string | undefined>;
   /** Write whole files to the user's tree. The caller holds a checkpoint and restores on failure. */
   write(files: FileContents): Promise<{ ok: boolean; message?: string }>;
+  /** ORG-189: sha-256 of a file's bytes; undefined = absent. */
+  hash?(rel: string): Promise<string | undefined>;
+  writeBytes?(files: FileBytes): Promise<{ ok: boolean; message?: string }>;
+  /** Set or clear the executable bit. */
+  setModes?(modes: ReadonlyMap<string, boolean>): Promise<{ ok: boolean; message?: string }>;
   /** A fresh integration tree = the user's tree as it is now. */
   queueTree(label: string): Promise<QueueTree>;
-  restore(checkpointId: string): Promise<{ ok: boolean; message?: string }>;
+  /**
+   * Undo a write that failed half way: only `files`, and only where the tree
+   * holds what this write put there. Anything else is left and reported.
+   */
+  restore(checkpointId: string, files: readonly WrittenFile[]): Promise<{ ok: boolean; message?: string }>;
   /** The user's tree, for the integrated re-verify. */
   target(): Promise<VerifyTarget>;
 }
@@ -254,8 +291,16 @@ export function createCommandVerifier(options: CommandVerifierOptions = {}): Org
   };
 }
 
+/** The tree holds what this write put there, whole or cut short (a full disk). */
+function isOwnWrite(now: string | undefined, f: WrittenFile): boolean {
+  if (now === f.before) {
+    return false;
+  }
+  return now === f.after || (now !== undefined && f.after !== undefined && f.after.startsWith(now));
+}
+
 /** The user's IDE as the landing target: checkpoint API + `mergePatchIntoWorkspace`. */
-export function createIdeLander(ide: IDE, workspaceRoot: string, options: { globalDir?: string; setup?: TreeSetupConfig; run?: CommandRunner; signal?: AbortSignal } = {}): OrgLander {
+export function createIdeLander(ide: IDE, workspaceRoot: string, options: { globalDir?: string; setup?: TreeSetupConfig; run?: CommandRunner; signal?: AbortSignal; trees?: TreeKind } = {}): OrgLander {
   const state: AgentWorktreeState = {
     enabled: true,
     sessionId: "org-land",
@@ -266,14 +311,15 @@ export function createIdeLander(ide: IDE, workspaceRoot: string, options: { glob
     createdAt: Date.now(),
   };
   return {
-    async checkpoint(description) {
-      if (typeof ide.createWorkspaceCheckpoint !== "function") {
-        return undefined;
+    async checkpoint(description, { paths, tags }) {
+      if (typeof ide.createLandingCheckpoint !== "function") {
+        return { problem: "this editor cannot take landing checkpoints" };
       }
       try {
-        return await ide.createWorkspaceCheckpoint({ description });
-      } catch {
-        return undefined;
+        const r = await ide.createLandingCheckpoint({ root: workspaceRoot, description, paths: [...new Set(paths)], tags: ["org", ...(tags ?? [])] });
+        return r.id ? { id: r.id } : { problem: r.problem ?? "could not take a workspace checkpoint" };
+      } catch (error) {
+        return { problem: `could not take a workspace checkpoint (${error instanceof Error ? error.message : String(error)})` };
       }
     },
     apply(patch, files, label) {
@@ -303,16 +349,72 @@ export function createIdeLander(ide: IDE, workspaceRoot: string, options: { glob
         return { ok: false, message: error instanceof Error ? error.message : String(error) };
       }
     },
+    async hash(rel) {
+      try {
+        return createHash("sha256").update(await fs.promises.readFile(path.join(workspaceRoot, rel))).digest("hex");
+      } catch {
+        return undefined;
+      }
+    },
+    async writeBytes(files) {
+      try {
+        for (const [rel, bytes] of files) {
+          const at = path.join(workspaceRoot, rel);
+          if (bytes === undefined) {
+            await fs.promises.rm(at, { force: true });
+            continue;
+          }
+          await fs.promises.mkdir(path.dirname(at), { recursive: true });
+          const tmp = `${at}.knox-${process.pid}.tmp`;
+          const mode = (await fs.promises.stat(at).catch(() => undefined))?.mode;
+          await fs.promises.writeFile(tmp, bytes, mode === undefined ? {} : { mode: mode & 0o777 });
+          await fs.promises.rename(tmp, at);
+        }
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    async setModes(modes) {
+      try {
+        for (const [rel, exec] of modes) {
+          const at = path.join(workspaceRoot, rel);
+          const mode = (await fs.promises.stat(at)).mode & 0o777;
+          await fs.promises.chmod(at, exec ? mode | 0o111 : mode & ~0o111);
+        }
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : String(error) };
+      }
+    },
     async queueTree(label) {
+      if (options.trees === "checkpoint") {
+        return openCheckpointQueueTree({ ide, workspaceDir: workspaceRoot, ...options }, label);
+      }
       return openGitQueueTree(ide, workspaceRoot, label, options);
     },
-    async restore(checkpointId) {
-      if (typeof ide.restoreWorkspaceCheckpoint !== "function") {
-        return { ok: false, message: "this IDE cannot restore workspace checkpoints" };
+    async restore(checkpointId, files) {
+      if (typeof ide.restoreLandingCheckpoint !== "function") {
+        return { ok: false, message: "this editor cannot restore landing checkpoints" };
+      }
+      const undo: string[] = [];
+      const foreign: string[] = [];
+      for (const f of files) {
+        const now = f.binary ? undefined : await this.read(f.path);
+        if (f.binary || isOwnWrite(now, f)) {
+          undo.push(f.path);
+        } else if (now !== f.before) {
+          foreign.push(f.path);
+        }
+      }
+      const left = foreign.length ? `changed since and left alone: ${foreign.join(", ")}` : undefined;
+      if (!undo.length) {
+        return { ok: !left, message: left };
       }
       try {
-        const r = await ide.restoreWorkspaceCheckpoint({ checkpointId, rewindMemory: false });
-        return { ok: r.success, message: r.message };
+        const r = await ide.restoreLandingCheckpoint({ root: workspaceRoot, checkpointId, paths: undo });
+        const message = [left, r.message].filter(Boolean).join("; ");
+        return { ok: r.success && !left, ...(message ? { message } : {}) };
       } catch (error) {
         return { ok: false, message: error instanceof Error ? error.message : String(error) };
       }

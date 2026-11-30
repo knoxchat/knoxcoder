@@ -1,6 +1,7 @@
 import { createKnoxLogger } from 'core/util/knoxLog';
 
 import { foldSnapshotsIntoSuccessor } from '../checkpointReplay';
+import { isCheckpointReferenced } from '../store/checkpointPins';
 import { withStoreLock } from '../store/storeLock';
 import { formatFileSize } from './format';
 import type { CheckpointEngineHost } from './host';
@@ -123,6 +124,7 @@ export async function foldCheckpointIntoSuccessor(
     if (current.captureMode === 'baseline' || index === 0) {
         successor.captureMode = 'baseline';
     }
+    successor.landingFiles = successorRecord.checkpoint.landingFiles;
     successor.schemaVersion = successorRecord.checkpoint.schemaVersion;
     successor.contentSha256 = successorRecord.checkpoint.contentSha256;
     successor.fileStats = computeCheckpointFileStats(successor);
@@ -166,6 +168,11 @@ export async function removeFromHistoryAndDisk(
             log.info(`📦 Skipping stash-base checkpoint ${checkpointId.substring(0, 8)} during retention`);
             return false;
         }
+    }
+
+    if (options?.retention && await isCheckpointReferenced(checkpointId)) {
+        log.info(`📎 Skipping referenced checkpoint ${checkpointId.substring(0, 8)} during retention`);
+        return false;
     }
 
     if (options?.retention) {

@@ -31,6 +31,8 @@ import { evaluateToolPolicy } from "../tools/toolPolicy";
 import type { CommandRunner } from "./ports";
 
 export interface TreeSetupConfig {
+  /** ORG-190: `checkpoint` trees need no repository (org.yaml `worktree.trees`). */
+  trees?: "git" | "checkpoint";
   /** Command run in a fresh checkout (org.yaml `worktree.setup`). */
   setup?: string;
   /** Extra workspace-relative paths to symlink (org.yaml `worktree.link`). */
@@ -144,44 +146,51 @@ function mirrorEntries(sourceDir: string, destDir: string, userRoot: string, tre
 }
 
 /** Directories of tracked `package.json` files, shallowest first ("" = root). */
-function packageDirs(userRoot: string): Promise<string[]> {
+function packageDirs(userRoot: string, treePaths?: readonly string[]): Promise<string[]> {
+  const dirsOf = (files: readonly string[]) =>
+    [...new Set(files.filter((f) => f && !f.split("/").includes("node_modules")).map((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "")))].sort(
+      (a, b) => a.length - b.length || a.localeCompare(b),
+    );
+  if (treePaths) {
+    return Promise.resolve(dirsOf(treePaths.filter((f) => f === "package.json" || f.endsWith("/package.json"))));
+  }
   return new Promise((resolve) => {
     execFile("git", ["ls-files", "-z", "--", "package.json", "*/package.json"], { cwd: userRoot, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
       if (error) {
         resolve([]);
         return;
       }
-      const dirs = new Set(
-        String(stdout)
-          .split("\0")
-          .filter((f) => f && !f.split("/").includes("node_modules"))
-          .map((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "")),
-      );
-      resolve([...dirs].sort((a, b) => a.length - b.length || a.localeCompare(b)));
+      resolve(dirsOf(String(stdout).split("\0")));
     });
   });
 }
 
 /** Paths `git` tracks under `rel` mean it is content, not an install: never linked. */
-function isTracked(userRoot: string, rel: string): Promise<boolean> {
+function isTracked(userRoot: string, rel: string, treePaths?: readonly string[]): Promise<boolean> {
+  if (treePaths) {
+    return Promise.resolve(treePaths.some((f) => f === rel || f.startsWith(`${rel}/`)));
+  }
   return new Promise((resolve) => {
     execFile("git", ["ls-files", "--", `:(literal)${rel}`], { cwd: userRoot, maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => resolve(Boolean(error) || String(stdout).trim() !== ""));
   });
 }
 
-/** Link dependencies into the checkout, and run the setup command. Never throws. */
-export async function prepareTree(userRoot: string, treeRoot: string, config: TreeSetupConfig, run: CommandRunner, signal?: AbortSignal): Promise<PreparedTree> {
+/**
+ * Link dependencies into the checkout, and run the setup command. Never throws.
+ * `treePaths` = what the tree holds (checkpoint trees); absent, git is asked.
+ */
+export async function prepareTree(userRoot: string, treeRoot: string, config: TreeSetupConfig, run: CommandRunner, signal?: AbortSignal, treePaths?: readonly string[]): Promise<PreparedTree> {
   const linked: string[] = [];
   const problems: string[] = [];
   const user = real(userRoot) ?? userRoot;
   const tree = real(treeRoot) ?? treeRoot;
   if (config.linkDependencies !== false) {
-    for (const dir of await packageDirs(user)) {
+    for (const dir of await packageDirs(user, treePaths)) {
       const rel = dir ? `${dir}/node_modules` : "node_modules";
       const source = path.join(user, rel);
       try {
         // A sparse checkout may not have this package; a symlinked or tracked node_modules is the repo's own business.
-        if (!fs.existsSync(path.join(tree, dir)) || !fs.existsSync(source) || !fs.lstatSync(source).isDirectory() || (await isTracked(user, rel))) {
+        if (!fs.existsSync(path.join(tree, dir)) || !fs.existsSync(source) || !fs.lstatSync(source).isDirectory() || (await isTracked(user, rel, treePaths))) {
           continue;
         }
         mirrorEntries(source, path.join(tree, rel), user, tree);
@@ -195,7 +204,7 @@ export async function prepareTree(userRoot: string, treeRoot: string, config: Tr
     const source = path.join(user, rel);
     const dest = path.join(tree, rel);
     try {
-      if (!under(path.resolve(source), user) || !fs.existsSync(source) || lexists(dest) || (await isTracked(user, rel))) {
+      if (!under(path.resolve(source), user) || !fs.existsSync(source) || lexists(dest) || (await isTracked(user, rel, treePaths))) {
         continue;
       }
       fs.mkdirSync(path.dirname(dest), { recursive: true });

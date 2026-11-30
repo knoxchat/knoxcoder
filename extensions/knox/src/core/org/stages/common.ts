@@ -72,6 +72,10 @@ export async function upsertChangeRequest(
     change: CapturedChange;
     oracle?: SoulOracle;
     actor: string;
+    /** ORG-187: the change is a replay of this recipe. */
+    recipeId?: string;
+    /** ORG-196. */
+    attempt?: number;
   },
 ): Promise<ChangeRequest> {
   const now = dep.now();
@@ -83,6 +87,8 @@ export async function upsertChangeRequest(
   const patchPath = patchFilePath(dep, id, hash);
   writePatch(patchPath, input.change.patch);
   const oracles = [...(sameHead ? existing.oracles : []), ...(input.oracle ? [input.oracle] : [])].slice(-20);
+  const attempt = input.attempt ?? (reusable ? existing.attempt : undefined);
+  const round = await saveRound(dep, { ...input, crId: id, attempt });
   const cr: ChangeRequest = {
     schemaVersion: ORG_SCHEMA_VERSIONS.changeRequest as 1,
     id,
@@ -91,10 +97,15 @@ export async function upsertChangeRequest(
     branch: input.worktree.branch,
     worktree: input.worktree.path,
     baseCommit: input.worktree.baseCommit,
+    ...(input.worktree.source === "checkpoint" ? { source: "checkpoint" as const } : {}),
     headDiffHash: hash,
     diffstat: diffstatFor(input.change),
     patchPath,
     oracles,
+    // A later head is the engineer's own work, not the recipe's.
+    ...((input.recipeId ?? (sameHead ? existing.recipeId : undefined)) ? { recipeId: input.recipeId ?? existing?.recipeId } : {}),
+    ...(round ? { round } : {}),
+    ...(attempt ? { attempt } : {}),
     state: "open",
     createdAt: reusable ? existing.createdAt : now,
     updatedAt: now,
@@ -103,6 +114,20 @@ export async function upsertChangeRequest(
     actor: input.actor,
     reason: sameHead ? "re-verified head" : `new head ${hash.slice(0, 12)}`,
   });
+}
+
+/** ORG-193: never a gate; a round that cannot be kept is only missing. */
+async function saveRound(dep: Department, input: { ticket: Ticket; actor: string; worktree: TicketWorktree; change: CapturedChange; oracle?: SoulOracle; crId: string; attempt?: number }): Promise<number | undefined> {
+  if (!dep.rounds) {
+    return undefined;
+  }
+  try {
+    const versions = await dep.worktrees.versions(input.worktree, input.change.files);
+    return (await dep.rounds.save({ ticketId: input.ticket.id, crId: input.crId, seat: input.actor, worktree: input.worktree, change: input.change, versions, oracle: input.oracle, attempt: input.attempt, at: dep.now() }))?.n;
+  } catch (error) {
+    dep.log(`${input.ticket.id}: round not kept (${error instanceof Error ? error.message : String(error)})`);
+    return undefined;
+  }
 }
 
 export async function setChangeRequestState(

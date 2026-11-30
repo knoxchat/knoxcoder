@@ -22,6 +22,14 @@ export function setCheckpointRestoreListener(fn: RestoreListener | undefined): v
   listener = fn;
 }
 
+const observers = new Set<() => void>();
+
+/** Told after every restore, whatever surface it came from. Returns an unsubscribe. */
+export function onCheckpointRestored(fn: () => void): () => void {
+  observers.add(fn);
+  return () => observers.delete(fn);
+}
+
 export async function notifyCheckpointRestored(
   checkpointId: string,
   restoredFiles: string[] = [],
@@ -76,6 +84,9 @@ export async function notifyCheckpointRestored(
   };
 
   listener?.(payload);
+  for (const observer of observers) {
+    observer();
+  }
   // MC-34: undoing a recent recipe replay counts as a revert.
   void import("../extension/recipeFeedback").then((m) => m.recordRestoreFeedback(files)).catch(() => {});
 

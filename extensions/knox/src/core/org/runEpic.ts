@@ -20,6 +20,7 @@ import { gcDepartment } from "./gc";
 import { proposePrMirrors } from "./gitHosted";
 import { recoverLandings } from "./landingJournal";
 import { recoverReverts } from "./revertRecovery";
+import { reconcileWork } from "./workReconcile";
 import { type DriveTicketOptions, type TicketRun } from "./driveTicket";
 import { runDesignReviews, type DesignReviewResult } from "./rituals/designReview";
 import { runIntake, type IntakeHintSource, type IntakeResult } from "./rituals/intake";
@@ -98,6 +99,8 @@ export function dependencyOrder(tickets: readonly Ticket[]): Ticket[] {
 export async function beforeRun(dep: Department): Promise<void> {
   await recoverLandings(dep);
   await recoverReverts(dep);
+  // ORG-185: the Brain follows the tree (the user may have restored a checkpoint).
+  await reconcileWork(dep, { librarian: true });
   await dep.preflight?.();
 }
 

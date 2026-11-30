@@ -16,6 +16,7 @@ export interface IKnoxOrgHostSettings {
 	enabled: boolean;
 	preset: string;
 	gitHosted: boolean;
+	recipeReplay: boolean;
 	verifyCommand: string;
 }
 
@@ -79,7 +80,7 @@ export interface IKnoxOrgConfig {
 	headcount: IKnoxOrgHeadcount;
 	headcountCaps: IKnoxOrgHeadcount;
 	epicTokens: number;
-	worktree: { setup?: string; link: string[]; linkDependencies: boolean };
+	worktree: { setup?: string; link: string[]; linkDependencies: boolean; trees?: 'git' | 'checkpoint' };
 	riskyPaths: string[];
 	builtinRiskyPaths: string[];
 	dependencies: { allowLicenses: string[]; denyLicenses: string[]; builtinAllow: string[]; builtinDeny: string[]; auditNpm: boolean; auditCargo: boolean };
@@ -162,6 +163,7 @@ export function parseOrgHostSettings(value: unknown): IKnoxOrgHostSettings {
 		enabled: r.enabled === true,
 		preset: (ORG_PRESET_SETTINGS as readonly string[]).includes(preset) ? preset : 'auto',
 		gitHosted: r.gitHosted === true,
+		recipeReplay: r.recipeReplay === true,
 		verifyCommand: str(r.verifyCommand),
 	};
 }
@@ -197,7 +199,7 @@ export function parseOrgConfig(value: unknown): IKnoxOrgConfig | undefined {
 		headcount: headcount(r.headcount, { seatsInFlight: 3, worktrees: 6, background: 2 }),
 		headcountCaps: headcount(r.headcountCaps, { seatsInFlight: 8, worktrees: 32, background: 2 }),
 		epicTokens: num(r.epicTokens),
-		worktree: { setup: optStr(worktree.setup), link: strs(worktree.link), linkDependencies: worktree.linkDependencies !== false },
+		worktree: { setup: optStr(worktree.setup), link: strs(worktree.link), linkDependencies: worktree.linkDependencies !== false, trees: worktree.trees === 'checkpoint' || worktree.trees === 'git' ? worktree.trees : undefined },
 		riskyPaths: strs(r.riskyPaths),
 		builtinRiskyPaths: strs(r.builtinRiskyPaths),
 		dependencies: {

@@ -62,6 +62,19 @@ function ownershipNotes(dep: Department, cr: ChangeRequest): string {
     .join("\n");
 }
 
+/** ORG-193: what changed since the last head anyone reviewed on this change request. */
+async function sinceLastReview(dep: Department, ticketId: string, cr: ChangeRequest): Promise<{ title: string; body: string }[]> {
+  if (!dep.rounds || !cr.round) {
+    return [];
+  }
+  const reviewed = new Set((await dep.store.list("review")).rows.filter((r) => r.changeRequestId === cr.id).map((r) => r.diffHash));
+  const before = dep.rounds.list(ticketId).filter((r) => r.n < cr.round! && reviewed.has(r.diffHash)).at(-1);
+  const diff = before ? await dep.rounds.diff(ticketId, before.n, cr.round).catch(() => undefined) : undefined;
+  return before && diff !== undefined
+    ? [{ title: `Since the last review (round ${before.n} to ${cr.round})`, body: diff === "" ? "(no difference)" : diff.length > DIFF_SECTION_CHARS ? `${diff.slice(0, DIFF_SECTION_CHARS)}\n… [cut]` : diff }]
+    : [];
+}
+
 export async function runReviewStage(dep: Department, ticketId: string): Promise<ReviewStageResult> {
   const ticket = await mustTicket(dep, ticketId, ["in_review"]);
   const cr = await currentChangeRequest(dep.store, ticketId);
@@ -94,6 +107,7 @@ export async function runReviewStage(dep: Department, ticketId: string): Promise
         title: `Change request ${cr.id} by ${cr.author} (diff ${head.slice(0, 12)})`,
         body: patch.length > DIFF_SECTION_CHARS ? `${patch.slice(0, DIFF_SECTION_CHARS)}\n… [diff cut; read the files]` : patch,
       },
+      ...(await sinceLastReview(dep, ticket.id, cr)),
       { title: "Ownership", body: ownershipNotes(dep, cr) },
       {
         title: "Oracle on the worktree",

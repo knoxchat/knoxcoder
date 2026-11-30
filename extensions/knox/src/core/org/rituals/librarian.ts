@@ -23,7 +23,9 @@
  */
 
 import { seatsWithRole, type Department } from "../department";
-import { literalScopeFiles } from "../memory";
+import { findRecord, recordMade } from "../work";
+import { listLandingRecords, type LandingMemoryKind } from "../landings";
+import { literalScopeFiles, memoryToken } from "../memory";
 import { ORG_ROLES, ORG_SCHEMA_VERSIONS, type Memo, type Ticket } from "../types";
 import { currentChangeRequest } from "../workflow";
 
@@ -39,7 +41,7 @@ export interface LibrarianInput {
 }
 
 export interface LibrarianResult {
-  stored: { id: string; scope: string; text: string; cites: string[] }[];
+  stored: { id: string; scope: string; text: string; cites: string[]; kind: LandingMemoryKind; replaces?: string }[];
   dropped: { text: string; reason: string }[];
   skipped?: string;
 }
@@ -82,8 +84,10 @@ export function allowedLibrarianScopes(dep: Pick<Department, "ownership">, ticke
 }
 
 /** Code-built facts about the ticket's life, for the Librarian to read. */
-async function lessons(dep: Department, ticket: Ticket): Promise<{ sections: { title: string; body: string }[]; cites: Set<string>; files: string[] }> {
+async function lessons(dep: Department, ticket: Ticket): Promise<{ sections: { title: string; body: string }[]; cites: Set<string>; evidence: Set<string>; files: string[] }> {
   const cites = new Set<string>([ticket.id]);
+  // Artifacts that show something happened, beyond the change itself.
+  const evidence = new Set<string>();
   const sections: { title: string; body: string }[] = [];
   const cr = await currentChangeRequest(dep.store, ticket.id);
   const files = cr ? Object.keys(cr.diffstat).sort() : [];
@@ -94,6 +98,7 @@ async function lessons(dep: Department, ticket: Ticket): Promise<{ sections: { t
   const reviews = (await dep.store.list("review")).rows.filter((r) => cr && r.changeRequestId === cr.id && r.findings.length);
   for (const r of reviews) {
     cites.add(r.id);
+    evidence.add(r.id);
     sections.push({
       title: `Review ${r.id} (${r.verdict}) by ${r.reviewer}`,
       body: r.findings.map((f) => `- [${f.severity}] ${f.file}${f.line ? `:${f.line}` : ""} ${f.message}`).join("\n"),
@@ -102,6 +107,7 @@ async function lessons(dep: Department, ticket: Ticket): Promise<{ sections: { t
   const history = await dep.store.history("ticket", ticket.id);
   const bounces = history.filter((e) => e.actor && (e.row as { state?: string } | null)?.state === "in_progress" && e.reason && /bounce|red|conflict|changed on the tree/i.test(e.reason));
   if (bounces.length) {
+    evidence.add(ticket.id);
     sections.push({ title: "Bounced by the merge queue", body: bounces.map((e) => `- ${e.reason}`).join("\n") });
   }
   for (const e of history) {
@@ -112,13 +118,46 @@ async function lessons(dep: Department, ticket: Ticket): Promise<{ sections: { t
   }
   const handoffs = (await dep.store.list("handoff")).rows.filter((h) => h.ticketId === ticket.id && h.gotchas.length);
   if (handoffs.length) {
-    sections.push({ title: "Handoff gotchas", body: handoffs.flatMap((h) => h.gotchas.map((g) => `- ${g}`)).join("\n") });
+    for (const h of handoffs) {
+      cites.add(h.id);
+      evidence.add(h.id);
+    }
+    sections.push({ title: "Handoff gotchas", body: handoffs.flatMap((h) => h.gotchas.map((g) => `- ${h.id} ${g}`)).join("\n") });
   }
   const scopes = (await dep.store.list("scopeChange")).rows.filter((r) => r.ticketId === ticket.id && r.state !== "open");
   if (scopes.length) {
+    for (const r of scopes) {
+      cites.add(r.id);
+      evidence.add(r.id);
+    }
     sections.push({ title: "Scope decisions", body: scopes.map((r) => `- ${r.id} ${r.state}: ${r.paths.join(", ")}${r.note ? ` (${r.note})` : ""}`).join("\n") });
   }
-  return { sections, cites, files };
+  return { sections, cites, evidence, files };
+}
+
+/**
+ * ORG-185: undoing the landing closes `state` rows and keeps lessons, so
+ * doubt goes to `state`. A lesson from a landing must cite something that
+ * happened besides the change; retros and postmortems only teach lessons.
+ */
+export function entryKind(trigger: LibrarianInput["trigger"], asked: LandingMemoryKind | undefined, cites: readonly string[], evidence: ReadonlySet<string>): LandingMemoryKind {
+  if (trigger !== "landed") {
+    return "lesson";
+  }
+  return asked === "lesson" && cites.some((c) => evidence.has(c)) ? "lesson" : "state";
+}
+
+/** Open `state` rows earlier landings filed about the files this one changed. */
+async function earlierFacts(dep: Department, ticketId: string, files: readonly string[]): Promise<Map<string, string>> {
+  const scopes = new Set(files.map((f) => `file:${f}`.toLowerCase()));
+  const here = findRecord(dep, (r) => r.ticketId === ticketId);
+  if (!here || !dep.memory?.titles) {
+    return new Map();
+  }
+  const ids = listLandingRecords(here.dep)
+    .filter((r) => r.seq < here.record.seq && r.work?.status === "live")
+    .flatMap((r) => r.work!.memoriesMade.filter((m) => m.kind === "state" && !m.closed && scopes.has(m.scope.toLowerCase())).map((m) => m.id));
+  return ids.length ? dep.memory.titles([...new Set(ids)].slice(-20)).catch(() => new Map()) : new Map();
 }
 
 export async function runLibrarian(dep: Department, input: LibrarianInput): Promise<LibrarianResult> {
@@ -140,7 +179,9 @@ export async function runLibrarian(dep: Department, input: LibrarianInput): Prom
   }
   for (const c of input.cites ?? []) {
     facts.cites.add(c);
+    facts.evidence.add(c);
   }
+  const earlier = input.trigger === "landed" ? await earlierFacts(dep, ticket.id, facts.files) : new Map<string, string>();
   const allowed = allowedLibrarianScopes(dep, ticket, facts.files);
   const scopeHint = [
     `ticket:${ticket.id}`,
@@ -158,6 +199,7 @@ export async function runLibrarian(dep: Department, input: LibrarianInput): Prom
       sections: [
         ...facts.sections,
         ...(input.notes ?? []),
+        ...(earlier.size ? [{ title: "Earlier facts about these files", body: [...earlier].map(([id, title]) => `- ${memoryToken(id)} ${title}`).join("\n") }] : []),
         { title: "Scopes you may use", body: scopeHint.join("\n") },
         { title: "Citations you may use", body: [...facts.cites].join("\n") },
       ],
@@ -166,7 +208,7 @@ export async function runLibrarian(dep: Department, input: LibrarianInput): Prom
           ? `Record what the department must remember from this postmortem on ${ticket.id}: the failure mode, the check that would have caught it, and where it bites. Prefer the owning team's scope (team:<id>) or the files involved. One fact per entry, each with a scope and at least one citation.`
           : input.trigger === "retro"
           ? `Record what the department should remember from this retro on ${ticket.id}: gotchas, decisions, and patterns that will matter again. One fact per entry, each with a scope and at least one citation. Skip anything obvious.`
-          : `Record what the department should remember from ${ticket.id}: gotchas, decisions, and patterns that will matter again. One fact per entry, each with a scope and at least one citation. Skip anything obvious.`,
+          : `Record what the department should remember from ${ticket.id}: gotchas, decisions, and patterns that will matter again. One fact per entry, each with a scope and at least one citation. Skip anything obvious. Mark each entry "state" (how the code is now; wrong once this change is undone) or "lesson" (true even then; cite the review, handoff, or scope decision that showed it). If an entry makes one of the earlier facts untrue, name it in "supersedes".`,
       maxSteps: 6,
     })
     .catch((error) => ({ ok: false as const, error: error instanceof Error ? error.message : String(error) }));
@@ -193,6 +235,7 @@ export async function runLibrarian(dep: Department, input: LibrarianInput): Prom
       result.dropped.push({ text, reason: "not a single fact of a useful length" });
       continue;
     }
+    const kind = entryKind(input.trigger, entry.kind, cites, facts.evidence);
     const id = await dep.memory
       .write({
         title: text.slice(0, 80),
@@ -202,10 +245,18 @@ export async function runLibrarian(dep: Department, input: LibrarianInput): Prom
       })
       .catch(() => undefined);
     if (id) {
-      result.stored.push({ id, scope, text, cites });
+      result.stored.push({ id, scope, text, cites, kind });
+      const old = [...earlier.keys()].find((x) => entry.supersedes === memoryToken(x) || entry.supersedes === x);
+      if (old && (await dep.memory.supersede?.(old, id, `${ticket.id}: ${text.slice(0, 120)}`).catch(() => false))) {
+        result.stored.at(-1)!.replaces = old;
+        earlier.delete(old);
+      }
     } else {
       result.dropped.push({ text, reason: "the memory gate did not admit it" });
     }
+  }
+  if (input.trigger === "landed") {
+    await recordMade(dep, ticket.id, result.stored.map(({ id, kind, scope, replaces }) => ({ id, kind, scope, ...(replaces ? { replaces } : {}) })));
   }
   const em = seatsWithRole(dep.chart, "engineering-manager")[0];
   if (result.stored.length && em) {

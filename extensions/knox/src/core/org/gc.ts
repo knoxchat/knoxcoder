@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { Department } from "./department";
+import { LANDED_ROUNDS_KEPT } from "./rounds";
 
 export interface OrgGcResult {
   worktrees: string[];
@@ -38,8 +39,15 @@ export function orgStoreBytes(storePath: string): number {
   return fileSize(storePath) + fileSize(`${storePath}-wal`);
 }
 
-export async function gcDepartment(dep: Pick<Department, "store" | "worktrees">): Promise<OrgGcResult> {
+export async function gcDepartment(dep: Pick<Department, "store" | "worktrees" | "rounds">): Promise<OrgGcResult> {
   const bytesBefore = orgStoreBytes(dep.store.info.path);
+  // ORG-193: before the trees, so the content only old rounds named goes with them.
+  if (dep.rounds) {
+    const landed = new Set((await dep.store.list("changeRequest", { states: ["landed"] })).rows.map((c) => c.ticketId));
+    for (const t of (await dep.store.list("ticket", { states: ["landed", "accepted", "done", "cancelled"] })).rows) {
+      dep.rounds.trim(t.id, landed.has(t.id) ? LANDED_ROUNDS_KEPT : t.state === "cancelled" ? 0 : Infinity);
+    }
+  }
   const worktrees = await dep.worktrees.gc(dep.store);
   const dir = path.join(path.dirname(dep.store.info.path), "patches");
   const live = new Set(

@@ -11,6 +11,7 @@ import { createKnoxLogger } from 'core/util/knoxLog';
 import { isSafeWorktreeApplyPath } from 'core/tools/worktree';
 
 import { writeFileAtomic } from '../store/atomicWrite';
+import { bytesFromSnapshotContent } from '../store/blobStore';
 import { generateCheckpointId } from '../checkpointId';
 import type { CheckpointEngineHost } from './host';
 import { getStoragePath, initializeStorageDirectories } from './persistence';
@@ -88,7 +89,7 @@ async function writeReconstructedTree(
         }
         const target = path.join(destDir, relativePath);
         await fs.mkdir(path.dirname(target), { recursive: true });
-        const payload = Buffer.from(file.content, file.encoding === 'utf16le' ? 'utf16le' : 'utf8');
+        const payload = bytesFromSnapshotContent(file.content, file.encoding || 'utf8');
         bytes += payload.length;
         if (bytes > MAX_WORKTREE_BYTES) {
             throw new Error(`Worktree exceeds ${MAX_WORKTREE_BYTES} bytes`);

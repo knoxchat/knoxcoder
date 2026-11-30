@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import type { Department } from "./department";
-import { writeJsonDurable } from "./landingJournal";
+import { writeJsonDurable } from "./durableJson";
 import type { RedTreeReport } from "./oncall";
 
 export interface RevertJournal {
@@ -35,7 +35,9 @@ export interface RevertJournal {
   files: { path: string; before?: string; after?: string }[];
   cause:
     | { kind: "oncall"; incidentId: string; report: RedTreeReport; probes: number }
-    | { kind: "linked"; ids: string[]; culprit: string; reason: string };
+    | { kind: "linked"; ids: string[]; culprit: string; reason: string }
+    /** ORG-195. `ticketId` / `crId` name the newest landing. */
+    | { kind: "epic"; epicId: string; landings: { crId: string; ticketId: string }[] };
 }
 
 type JournalDep = Pick<Department, "store"> & { repo?: string };
@@ -67,7 +69,7 @@ export function hasRevertJournal(dep: JournalDep): boolean {
 export function readRevertJournal(dep: JournalDep): RevertJournal | undefined {
   try {
     const j = JSON.parse(fs.readFileSync(revertJournalPath(dep), "utf8")) as RevertJournal;
-    return j.version === 1 && Array.isArray(j.files) && typeof j.ticketId === "string" && typeof j.checkpointId === "string" && (j.cause?.kind === "oncall" || j.cause?.kind === "linked")
+    return j.version === 1 && Array.isArray(j.files) && typeof j.ticketId === "string" && typeof j.checkpointId === "string" && (j.cause?.kind === "oncall" || j.cause?.kind === "linked" || j.cause?.kind === "epic")
       ? j
       : undefined;
   } catch {

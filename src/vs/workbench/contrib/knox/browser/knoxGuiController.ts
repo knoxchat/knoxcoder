@@ -848,6 +848,10 @@ export class KnoxGuiController extends Disposable {
 		return knoxGuiOrg.openOrgArtifact(this, id);
 	}
 
+	showOrgTicketDiff(ticketId: string, from: number, to: number): Promise<void> {
+		return knoxGuiOrg.showOrgTicketDiff(this, ticketId, from, to);
+	}
+
 	closeOrgArtifact(): void {
 		knoxGuiOrg.closeOrgArtifact(this);
 	}

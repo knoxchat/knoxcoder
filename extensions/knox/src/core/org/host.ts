@@ -10,6 +10,8 @@
  * (Department mode never bypasses Edits / Auto).
  */
 
+import path from "node:path";
+
 import type { GitHostedSettings } from "./gitHosted";
 import { repoIdsFor } from "./multiRepo";
 import type { ILLM, IDE, Tool, ToolExtras } from "..";
@@ -26,14 +28,16 @@ import { ToolCallError, ToolCallErrorCode } from "../tools/errors";
 import type { BoardContext } from "./board";
 import { callToolGate, createSeatRunner, type Department, type RepoPorts, type SeatGate } from "./department";
 import { seatJobFinished, seatJobProgress, seatJobStarted } from "./jobs";
-import { createBrainMemoryPort, type OrgMemoryPort } from "./memory";
+import { createBrainMemoryPort, filedMemories, type OrgMemoryPort } from "./memory";
 import { createBrainRecipePort, type OrgRecipePort } from "./recipes";
 import { createStaffing } from "./staffing";
 import { createCommandDependencyAuditor } from "./dependencies";
 import type { OrgHookRunner } from "./hooks";
-import { createCommandVerifier, createIdeLander, type CommandRunner } from "./ports";
+import { createCommandVerifier, createIdeLander, type CommandRunner, type TreeKind } from "./ports";
 import { PreflightError, runPreflight } from "./preflight";
-import { createGitTicketWorktreeManager } from "./worktrees";
+import { createTicketWorktreeManager, DEFAULT_TREES } from "./ticketTrees";
+import { freezeWorkspace, treeStoreAt, treeStoreFor } from "./checkpointTrees";
+import { createTicketRounds } from "./rounds";
 
 export interface HostDepartmentOptions {
   ide: IDE;
@@ -56,10 +60,14 @@ export interface HostDepartmentOptions {
   gate?: SeatGate;
   /** Institutional memory. Default: the Memory Brain (ORG-080). `false` = none. */
   memory?: OrgMemoryPort | false;
+  /** ORG-182: the workspace folder as chat turns name it to the Brain, so both share a project. Default: `workspaceDir`. */
+  memoryWorkspaceDir?: string;
   /** Staffing draws (ORG-085). Default `Math.random`; tests pass a seeded RNG. */
   rng?: () => number;
   /** Verified recipes as playbooks. Default: the Brain's recipe store (ORG-083). `false` = none. */
   recipes?: OrgRecipePort | false;
+  /** ORG-187: replay exact verified recipes in ticket trees. */
+  recipeReplay?: boolean;
   /** ORG-146: git-hosted mode is on. */
   gitHosted?: GitHostedSettings;
   /** ORG-141: the other workspace roots (after `workspaceDir`); each becomes a repo the org spans. */
@@ -114,6 +122,30 @@ export function permissionCheckedGate(inner: SeatGate, mode: PermissionMode, too
   };
 }
 
+/**
+ * ORG-185: enough of a department to bring the Brain in line with the tree
+ * after the user restored a checkpoint. No seats, no model.
+ */
+export function createReconcileDepartment(options: Pick<HostDepartmentOptions, "ide" | "workspaceDir" | "board" | "memoryWorkspaceDir" | "otherRoots" | "globalDir" | "log">): Department {
+  const { store, chart, ownership, env } = options.board;
+  const portsFor = (dir: string) => ({ lander: createIdeLander(options.ide, dir, { globalDir: options.globalDir }), workspaceDir: dir });
+  const repos = options.otherRoots?.length
+    ? Object.fromEntries(repoIdsFor([options.workspaceDir, ...options.otherRoots]).map(({ id, dir }) => [id, portsFor(dir)]))
+    : undefined;
+  return {
+    store,
+    chart,
+    ownership,
+    env,
+    ...portsFor(options.workspaceDir),
+    repos,
+    now: Date.now,
+    log: options.log ?? (() => {}),
+    memory: createBrainMemoryPort({ workspaceDir: options.memoryWorkspaceDir ?? options.workspaceDir }),
+    recipes: createBrainRecipePort(options.memoryWorkspaceDir ?? options.workspaceDir, { landing: { ide: options.ide, root: options.workspaceDir } }),
+  } as unknown as Department;
+}
+
 /** Async because pinned seat models (`model:` in org.yaml) resolve once, up front. */
 export async function createHostDepartment(options: HostDepartmentOptions): Promise<Department> {
   const mode = normalizePermissionMode(options.permissionMode);
@@ -140,7 +172,11 @@ export async function createHostDepartment(options: HostDepartmentOptions): Prom
   }
   const staffing = createStaffing({ store, chart, rng: options.rng ?? Math.random });
   const activeJob = new Map<string, string>();
-  const memory = options.memory === false ? undefined : (options.memory ?? createBrainMemoryPort());
+  const memory = options.memory === false ? undefined : (options.memory ??
+    createBrainMemoryPort({
+      workspaceDir: options.memoryWorkspaceDir ?? options.workspaceDir,
+      filed: async () => filedMemories((await store.list("memo")).rows),
+    }));
   const runner = createSeatRunner({
     memory,
     ownership,
@@ -189,11 +225,12 @@ export async function createHostDepartment(options: HostDepartmentOptions): Prom
     }
   };
   const setup = chart.worktree ?? {};
+  const trees: TreeKind = setup.trees ?? DEFAULT_TREES;
   const common = { setup, globalDir: options.globalDir, run: options.run, signal: options.signal };
   const portsFor = (dir: string, command?: string): RepoPorts => ({
-    worktrees: createGitTicketWorktreeManager({ ide: options.ide, workspaceDir: dir, ...common }),
+    worktrees: createTicketWorktreeManager(trees, { ide: options.ide, workspaceDir: dir, ...common }),
     verifier: createCommandVerifier({ command, run: options.run, signal: options.signal }),
-    lander: createIdeLander(options.ide, dir, common),
+    lander: createIdeLander(options.ide, dir, { ...common, trees }),
     workspaceDir: dir,
   });
   const primary = portsFor(options.workspaceDir, options.verifyCommand);
@@ -203,7 +240,7 @@ export async function createHostDepartment(options: HostDepartmentOptions): Prom
     : undefined;
   const preflight = async () => {
     for (const ports of [primary, ...Object.values(repos ?? {})]) {
-      const r = await runPreflight({ root: ports.workspaceDir!, lander: ports.lander, verifier: ports.verifier, config: JSON.stringify([options.verifyCommand, setup]) });
+      const r = await runPreflight({ root: ports.workspaceDir!, lander: ports.lander, verifier: ports.verifier, config: JSON.stringify([options.verifyCommand, setup]), checkpointTrees: trees === "checkpoint" ? { fingerprint: async () => (await freezeWorkspace(treeStoreFor({ ide: options.ide, workspaceDir: ports.workspaceDir!, globalDir: options.globalDir }), ports.workspaceDir!)).hash } : undefined });
       if (options.signal.aborted) {
         throw new Error("the department run was stopped");
       }
@@ -230,6 +267,9 @@ export async function createHostDepartment(options: HostDepartmentOptions): Prom
     now: Date.now,
     log,
     memory,
-    recipes: options.recipes === false ? undefined : (options.recipes ?? createBrainRecipePort(options.workspaceDir)),
+    recipes: options.recipes === false ? undefined : (options.recipes ??
+      createBrainRecipePort(options.memoryWorkspaceDir ?? options.workspaceDir, { landing: { ide: options.ide, root: options.workspaceDir } })),
+    recipeReplay: options.recipeReplay,
+    rounds: createTicketRounds(treeStoreAt(path.join(path.dirname(store.info.path), "trees"), options.ide)),
   };
 }

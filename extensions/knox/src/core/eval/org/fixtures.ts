@@ -309,20 +309,24 @@ export function createMemoryLander(user: Files, userIde: IDE, userRoot: string =
     async checkpoint() {
       const id = `cp-${checkpoints.size + 1}`;
       checkpoints.set(id, new Map(user));
-      return id;
+      return { id };
     },
     async apply(patch, files): Promise<SubagentMergeResult> {
       const r = applyFullFilePatch(user, patch);
       return r.ok ? { status: "applied", files: r.files } : { status: "conflict", files, message: r.message };
     },
-    async restore(id) {
+    async restore(id, files) {
       const snap = checkpoints.get(id);
       if (!snap) {
         return { ok: false, message: `no checkpoint ${id}` };
       }
-      user.clear();
-      for (const [k, v] of snap) {
-        user.set(k, v);
+      for (const { path: k } of files) {
+        const v = snap.get(k);
+        if (v === undefined) {
+          user.delete(k);
+        } else {
+          user.set(k, v);
+        }
       }
       restores.push(id);
       return { ok: true };

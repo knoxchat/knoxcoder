@@ -767,6 +767,8 @@ export interface IdeSettings {
   orgPreset?: string;
   /** `knoxchat.org.gitHosted` (ORG-146): propose pull request mirrors; each push asks. */
   orgGitHosted?: boolean;
+  /** `knoxchat.org.recipeReplay` (ORG-187): replay an exact verified recipe in the ticket tree before any engineer session. */
+  orgRecipeReplay?: boolean;
 }
 
 export interface FileStats {
@@ -936,6 +938,33 @@ export interface IDE {
       label?: string;
     }>
   >;
+
+  /**
+   * ORG-181: checkpoint of `root` that covers every one of `paths` exactly,
+   * or the reason it cannot. Never deduplicated, never filtered.
+   */
+  createLandingCheckpoint?(params: {
+    root: string;
+    description: string;
+    tags?: string[];
+    paths: readonly string[];
+  }): Promise<{ id?: string; problem?: string }>;
+
+  /** ORG-190: the checkpoint encryption. `seal` only when it is on; throws when it is on and the key is missing. */
+  checkpointCipher?(): Promise<{ seal?(bytes: Uint8Array): Uint8Array; open(bytes: Uint8Array): Uint8Array } | undefined>;
+
+  /** ORG-186: keep these texts as checkpoint blobs of `root` (recipe steps point at them by sha-256). */
+  putLandingBlobs?(params: { root: string; contents: readonly string[] }): Promise<void>;
+
+  /** ORG-187: bytes of a checkpoint blob of `root`, or undefined when it is gone. */
+  readLandingBlob?(params: { root: string; hash: string }): Promise<Uint8Array | undefined>;
+
+  /** Put only `paths` back from a landing checkpoint; the rest of the tree is untouched. */
+  restoreLandingCheckpoint?(params: {
+    root: string;
+    checkpointId: string;
+    paths: readonly string[];
+  }): Promise<{ success: boolean; message?: string }>;
 
   createWorkspaceCheckpoint?(params: {
     description?: string;

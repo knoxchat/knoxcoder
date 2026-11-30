@@ -115,6 +115,7 @@ export async function runIntake(
   const session = await dep.runSeat({
     seatId: hoe.seat.id,
     output: "intake",
+    memoryQuery: message,
     task: [
       "The CEO sent the request below. Name the epic: a short title and, if the request implies one, a measurable success metric.",
       `Risk level by rule: ${classification.level} (${classification.reasons.join("; ")}).`,

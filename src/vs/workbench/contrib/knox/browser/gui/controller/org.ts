@@ -9,7 +9,7 @@
  * refusal, which the view shows as a banner. The view never moves a ticket itself.
  */
 
-import { emptyOrgBoard, isOrgTabId, KnoxOrgCeoAction, KnoxOrgTabId, parseOrgBoard, parseOrgDetail, parseOrgLedger } from '../../../common/knoxGuiOrg.js';
+import { emptyOrgBoard, IKnoxOrgTicketDiff, isOrgTabId, KnoxOrgCeoAction, KnoxOrgTabId, parseOrgBoard, parseOrgDetail, parseOrgLedger } from '../../../common/knoxGuiOrg.js';
 import { KnoxGuiRoute } from '../../../common/knoxGuiProtocol.js';
 import type { KnoxGuiController } from '../../knoxGuiController.js';
 import { asRecord } from './helpers.js';
@@ -52,7 +52,7 @@ export function setOrgTab(controller: KnoxGuiController, tab: KnoxOrgTabId): voi
 }
 
 export async function openOrgArtifact(controller: KnoxGuiController, id: string): Promise<void> {
-	controller.store.patch({ orgSelectedId: id, orgDetailLoading: true, orgActionError: undefined });
+	controller.store.patch({ orgTicketDiff: undefined, orgSelectedId: id, orgDetailLoading: true, orgActionError: undefined });
 	try {
 		const detail = parseOrgDetail(await controller.messenger.request<unknown>('org/artifact', { id }));
 		if (controller.store.state.orgSelectedId === id) {
@@ -65,8 +65,24 @@ export async function openOrgArtifact(controller: KnoxGuiController, id: string)
 	}
 }
 
+/** ORG-194: two kept rounds of the open ticket side by side (0 = where it started). */
+export async function showOrgTicketDiff(controller: KnoxGuiController, ticketId: string, from: number, to: number): Promise<void> {
+	let shown: IKnoxOrgTicketDiff = { ticketId, from, to };
+	controller.store.patch({ orgTicketDiff: shown });
+	try {
+		const r = asRecord(await controller.messenger.request<unknown>('org/ticketDiff', { ticketId, from, to }));
+		shown = { ...shown, diff: typeof r?.diff === 'string' ? r.diff : undefined, truncated: r?.truncated === true, error: typeof r?.error === 'string' ? r.error : undefined };
+	} catch (error) {
+		shown = { ...shown, error: error instanceof Error ? error.message : String(error) };
+	}
+	const now = controller.store.state.orgTicketDiff;
+	if (now && now.ticketId === ticketId && now.from === from && now.to === to) {
+		controller.store.patch({ orgTicketDiff: shown });
+	}
+}
+
 export function closeOrgArtifact(controller: KnoxGuiController): void {
-	controller.store.patch({ orgSelectedId: undefined, orgDetail: undefined, orgDetailLoading: false, orgActionError: undefined });
+	controller.store.patch({ orgTicketDiff: undefined, orgSelectedId: undefined, orgDetail: undefined, orgDetailLoading: false, orgActionError: undefined });
 }
 
 export function setOrgEpicFilter(controller: KnoxGuiController, epicId: string | undefined): void {

@@ -458,6 +458,31 @@ export type CaptureResult =
   | { captured: true; created: boolean; recipe: Recipe; promoted: boolean }
   | { captured: false; reason: CaptureSkipReason };
 
+/** Store a candidate, count a repeat as a pass, link its family, and promote what that proves. */
+export async function storeCandidate(
+  deps: Pick<CaptureDeps, "store" | "readBlob">,
+  candidate: NewRecipeInput,
+): Promise<{ recipe: Recipe; created: boolean; promoted: boolean }> {
+  const { recipe: stored, created } = await deps.store.create(candidate);
+  // Identical work seen again after a passing oracle is a second success (MC-15).
+  if (!created && candidate.oracle && (stored.status === "candidate" || stored.status === "verified")) {
+    await deps.store.recordCapture(stored.id, candidate.oracle);
+  }
+  const linked = await linkRecipeFamily(deps.store, (await deps.store.get(stored.id)) ?? stored, {
+    readBlob: deps.readBlob,
+  }).catch(() => stored);
+  let { recipe, promoted } = await promoteIfEligible(deps.store, linked.id);
+  if (created && recipe.familyId) {
+    const family = await deps.store.list({ projectId: recipe.projectId, familyId: recipe.familyId, status: ["candidate", "verified"] });
+    for (const member of family) {
+      if (member.id === recipe.id) continue;
+      await promoteIfEligible(deps.store, member.id).catch(() => undefined);
+    }
+    recipe = (await deps.store.get(recipe.id)) ?? recipe;
+  }
+  return { recipe, created, promoted };
+}
+
 export async function captureRecipeFromTurn(
   deps: CaptureDeps,
   input: {
@@ -504,26 +529,11 @@ export async function captureRecipeFromTurn(
   });
   if (typeof candidate === "string") return { captured: false, reason: candidate };
 
-  const { recipe: stored, created } = await deps.store.create(candidate);
-  // Identical work seen again after a passing oracle is a second success (MC-15).
-  if (!created && candidate.oracle && (stored.status === "candidate" || stored.status === "verified")) {
-    await deps.store.recordCapture(stored.id, candidate.oracle);
-  }
-  const linked = await linkRecipeFamily(deps.store, (await deps.store.get(stored.id)) ?? stored, {
-    readBlob: deps.readBlob,
-  }).catch(() => stored);
-  let { recipe, promoted } = await promoteIfEligible(deps.store, linked.id);
-  if (created && recipe.familyId) {
-    const family = await deps.store.list({ projectId: recipe.projectId, familyId: recipe.familyId, status: ["candidate", "verified"] });
-    for (const member of family) {
-      if (member.id === recipe.id) continue;
-      await promoteIfEligible(deps.store, member.id).catch(() => undefined);
-    }
-    recipe = (await deps.store.get(recipe.id)) ?? recipe;
-  }
+  const stored = await storeCandidate(deps, candidate);
+  let recipe = stored.recipe;
   if (deps.storeMemory && recipe.status === "verified") {
     // Linking is best-effort: a memory failure must not lose the capture.
     recipe = await linkRecipeMemory(deps.store, recipe, deps.storeMemory, deps.memoryExists).catch(() => recipe);
   }
-  return { captured: true, created, recipe, promoted };
+  return { captured: true, created: stored.created, recipe, promoted: stored.promoted };
 }

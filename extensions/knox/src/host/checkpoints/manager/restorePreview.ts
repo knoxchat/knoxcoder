@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 
-import { isBinaryCheckpointEncoding, snapshotContentFromBytes } from '../store/blobStore';
+import { hashBlobBytes, isBinaryCheckpointEncoding, snapshotContentFromBytes } from '../store/blobStore';
 import { captureCompleteFileInventory } from './capture';
 import type { CheckpointEngineHost } from './host';
 import { reconstructStateAtCheckpoint } from './restore';
@@ -122,9 +122,33 @@ export async function previewRestore(
         });
     }
 
+    // ORG-181: a landing checkpoint also puts back paths the scan never sees.
+    const listed = new Set(files.map((file) => file.relativePath));
+    for (const state of fromDisk?.landingFiles ?? []) {
+        const sandboxed = resolveWorkspaceRelativePath(host, state.path);
+        if (!sandboxed.ok || listed.has(state.path)) {
+            continue;
+        }
+        if (!state.absent) {
+            keepPaths.add(state.path);
+        }
+        const current = await fs.promises.readFile(sandboxed.fullPath).catch(() => null);
+        if (state.absent ? current === null : current !== null && hashBlobBytes(current) === state.hash) {
+            continue;
+        }
+        files.push({
+            relativePath: state.path,
+            action: state.absent ? 'delete' : current === null ? 'create' : 'overwrite',
+            additions: 0,
+            deletions: 0,
+            hunkCount: 1,
+        });
+        listed.add(state.path);
+    }
+
     const currentFiles = await captureCompleteFileInventory(host);
     for (const relativePath of currentFiles) {
-        if (keepPaths.has(relativePath) || stateAtCheckpoint.has(relativePath)) {
+        if (keepPaths.has(relativePath) || stateAtCheckpoint.has(relativePath) || listed.has(relativePath)) {
             continue;
         }
         const sandboxed = resolveWorkspaceRelativePath(host, relativePath);

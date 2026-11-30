@@ -47,6 +47,8 @@ export interface CheckpointInfo {
      * search without sending file contents (CP-32).
      */
     changedPaths?: string[];
+    /** ORG-181: exact state of every path a Department landing is about to write. */
+    landingFiles?: LandingFileState[];
     /**
      * Bound chat/agent/manual session for grouping after reload (CP-31).
      * Kept off conversationContext so manual checkpoints are not classified as AI.
@@ -369,6 +371,32 @@ export interface MaterializeWorktreeResult {
     message?: string;
 }
 
+/** One path before a landing wrote it. */
+export interface LandingFileState {
+    path: string;
+    /** SHA-256 of the raw bytes in the blob store; unset when `absent`. */
+    hash?: string;
+    size?: number;
+    /** Permission bits. */
+    mode?: number;
+    absent?: true;
+}
+
+export interface LandingCheckpointOptions {
+    /** Absolute workspace folder the landing writes to. */
+    root: string;
+    description: string;
+    tags?: string[];
+    /** Workspace-relative paths the landing writes. All must be captured. */
+    paths: readonly string[];
+}
+
+/** Exactly one of the two is set. */
+export interface LandingCheckpointResult {
+    id?: string;
+    problem?: string;
+}
+
 export interface ManualCheckpointOptions {
     description?: string;
     /** MC-61: user intent to record on the manifest. */
@@ -380,6 +408,8 @@ export interface ManualCheckpointOptions {
     forceBaseline?: boolean;
     /** Prefer a delta manifest even when no baseline exists yet (incremental). */
     forceDelta?: boolean;
+    /** ORG-181: also record the exact state of these paths in `landingFiles`. */
+    landingPaths?: string[];
 }
 
 export interface AgentCheckpointOptions {

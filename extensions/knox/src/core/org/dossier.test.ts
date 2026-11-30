@@ -137,7 +137,7 @@ describe("file dossiers (ORG-082)", () => {
     expect(d.gotchas).toEqual([{ id: "9", text: "argv is mutated by the parser; copy it first" }]);
     expect(d.adrs).toEqual([{ id: "RFC-1", title: "Argument grammar", adrNumber: 4 }]);
     const text = formatDossier(d);
-    expect(text).toContain("Known gotchas:\n- argv is mutated by the parser; copy it first (memory 9)");
+    expect(text).toContain("Known gotchas:\n- [mem:semantic:9] argv is mutated by the parser; copy it first");
     expect(text).toContain("- ADR-4 RFC-1 Argument grammar");
   });
 

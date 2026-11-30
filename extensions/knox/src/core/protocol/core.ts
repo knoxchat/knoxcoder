@@ -55,6 +55,9 @@ import type {
   OrgConfigSetRequest,
   OrgConfigSnapshot,
   OrgInsights,
+  OrgTicketDiff,
+  OrgTicketDiffRequest,
+  OrgWhyFile,
 } from "./org";
 
 
@@ -829,6 +832,9 @@ export type ToCoreFromIdeOrWebviewProtocol = {
   /** Signed, redacted event-log export to `~/.knoxcoder/org/<project>/exports/` (ORG-105). */
   "org/auditExport": [OrgAuditExportRequest, OrgAuditExportResult];
   /** A red user build or test from the terminal (ORG-111): on-call bisects and reverts when a landing caused it. */
+  "org/ticketDiff": [OrgTicketDiffRequest, OrgTicketDiff];
+  "org/whyFile": [{ path: string }, { why?: OrgWhyFile; markdown?: string; error?: string }];
+  "org/treeRestored": [undefined, { offTree: string[]; backOnTree: string[] }];
   "org/redBuild": [OrgRedBuildRequest, OrgRedBuildResult];
   /** ORG-140: draft a roadmap for the CEO's goal in the background; the adopt decision lands in the inbox. */
   "org/roadmap": [OrgRoadmapRequest, OrgRoadmapResult];

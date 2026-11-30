@@ -5,6 +5,7 @@ import { bindCheckpointToActiveLine } from './branches';
 import { applySnapshotHashes, captureWorkspaceState } from './capture';
 import { annotateCaptureSnapshots } from './renameDetect';
 import type { CheckpointEngineHost } from './host';
+import { captureLandingFiles } from './landing';
 import { captureFilterIsActive, normalizeCapturePath, type CaptureFilter } from './pathFilter';
 import {
     initializeStorageDirectories,
@@ -72,7 +73,7 @@ function buildCaptureFilter(
     };
 }
 
-async function createCheckpointRecord(
+export async function createCheckpointRecord(
     host: CheckpointEngineHost,
     options: CreateCheckpointRecordOptions = {},
 ): Promise<string | undefined> {
@@ -126,6 +127,10 @@ async function createCheckpointRecord(
         const renamedCount = fileSnapshots.filter((snapshot) => snapshot.renamedFrom).length;
         const copiedCount = fileSnapshots.filter((snapshot) => snapshot.copiedFrom && !snapshot.renamedFrom).length;
 
+        const landingFiles = options.landingPaths
+            ? await captureLandingFiles(host, options.landingPaths)
+            : undefined;
+
         const isContextOnly = options.conversationContext?.role === 'user';
         const allowEmpty =
             options.allowEmpty === true
@@ -175,6 +180,7 @@ async function createCheckpointRecord(
             changedPaths: changedPathsFromSnapshots(fileSnapshots),
             conversationContext,
             ...(tags ? { tags } : {}),
+            ...(landingFiles ? { landingFiles } : {}),
         };
         bindCheckpointToActiveLine(host, checkpointInfo);
 

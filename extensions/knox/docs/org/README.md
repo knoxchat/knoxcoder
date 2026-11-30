@@ -10,6 +10,8 @@ GUI test suite have not been run yet.
 
 The rules every implementation must keep are in [contract.md](contract.md).
 How the Department is measured, and the latest results, are in [bench.md](bench.md).
+The proposed design for running on Memory and Checkpoint, with git optional, is in
+[memory-checkpoint.md](memory-checkpoint.md) (phases A to C, dependable undo, the knowledge loop, and trees without git, are built).
 
 ## The idea
 
@@ -61,8 +63,9 @@ dependencies, public API changes, and security-sensitive code.
 - **Nobody approves their own work.** A reviewer is a different seat, runs read-only, and its approval
   covers one exact diff. Any later change voids it.
 - **Your tree stays green.** Changes reach your working tree only through a merge queue that applies
-  each change on top of the current tree and re-runs your check first. Every landing takes a checkpoint,
-  so one restore undoes it.
+  each change on top of the current tree and re-runs your check first. Every landing takes a checkpoint
+  that covers each file it writes, so one restore undoes it. If a file cannot be covered, the change does
+  not land. Those checkpoints are kept while the landing is on record (the last 200 per repo).
 - **A red tree is someone's job.** If your tree goes red after a landing (or your own build fails and
   the Department's check reproduces it), the SRE bisects the recent landings on throwaway copies,
   reverts only the one that broke it under a new checkpoint, files a fix ticket, and writes a blameless
@@ -146,6 +149,7 @@ worktree:
   setup: npm run codegen        # run in each fresh checkout, and after a dependency change
   link: [.venv, testdata]       # untracked paths to symlink from your workspace
   linkDependencies: true        # default: mirror node_modules next to each tracked package.json
+  trees: git                    # default; checkpoint = no repository needed (see below)
 budget:
   epicTokens: 2000000           # default; 0 = no cap
 ```
@@ -153,6 +157,24 @@ budget:
 Seats and self-proposed changes cannot edit these keys. Links point into your own tree: a tool that writes
 inside a linked package changes your copy. If tickets change dependencies, set `worktree.setup` to your
 install command.
+
+With `trees: checkpoint` (or **Work without git** in Settings → Department) the folder does not have to be a
+git repository: tickets work in byte-exact copies made from the folder as it is, following its `.gitignore`
+files. Each copy uses disk space, up to 2 GB per project while tickets are open. It is slower than git on very
+large folders, which is why it is not the default. Tickets that are already open keep the kind they started with.
+
+What the Department learns follows your files. Facts the Librarian files about the code are closed when the
+change behind them is reverted or you restore an older checkpoint, and reopened if you go forward again.
+Lessons stay. With **Reuse verified work** on (`knoxchat.org.recipeReplay`, off by default), a ticket that repeats
+a request word for word starts from the bytes that were verified before; review, QA, security, and the merge
+queue still run.
+
+Each head of a change is kept as a **round**. The ticket's **History** shows every round with its check and
+reviews, the landing, and the difference between rounds. A reviewer sees what moved since the last review,
+and a lost checkout gets its last round back. An L2 or L3 ticket that stays red twice is started over once
+from a clean checkout, on the same budget. `Knox: Why Is This Here?` shows the Department's history of the
+open file. `Knox: Undo Department Epic` takes everything an epic landed off your files and keeps your later
+edits; if it cannot, it changes nothing.
 
 One window drives a folder's Department at a time. If Knox stops in the middle of a run,
 `Knox: Continue Department Work`, or **Continue work** in the Department view, picks it up. An interrupted land

@@ -284,6 +284,7 @@ export const KNOX_GUI_HOST_OUTBOUND = [
 	'org/charterCustomize',
 	'org/insights',
 	'org/auditExport',
+	'org/ticketDiff',
 	'knox/orgSettings',
 	'knox/orgSettingsSet',
 	'getMemoryViewUiState',

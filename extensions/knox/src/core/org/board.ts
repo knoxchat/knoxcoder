@@ -8,10 +8,14 @@
  * the list of moves it offers comes from `checkTransition`.
  */
 
+import fs from "node:fs";
+import path from "node:path";
+
 import { redactSecrets } from "../util/redactSecrets";
 import {
   ORG_BOARD_COLUMNS,
   orgColumnOf,
+  type OrgTicketHistory,
   type OrgActionResult,
   type OrgArtifactDetail,
   type OrgBoardCard,
@@ -34,6 +38,8 @@ import { applyDecisionEffect } from "./decisionEffects";
 import { pendingHumanReviews, slaHoursOf, submitHumanReview } from "./humanSeats";
 import type { OrgChart } from "./orgChart";
 import type { OwnershipMap } from "./ownership";
+import { listLandingRecords } from "./landings";
+import { readRounds } from "./rounds";
 import { readPatch } from "./stages/common";
 import type { OrgEvent } from "./store/events";
 import type { OrgStore } from "./store/orgStore";
@@ -438,10 +444,54 @@ async function ticketDetail(ctx: BoardContext, ticket: Ticket): Promise<OrgTicke
     handoffs: handoffs
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((h) => ({ id: h.id, from: h.from, to: h.to, reason: h.reason, nextStep: redactSecrets(h.nextStep), createdAt: h.createdAt })),
+    history: ticketHistory(ctx, ticket.id, reviews),
     memos: memos
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((m) => ({ id: m.id, from: m.from, subject: redactSecrets(m.subject), body: redactSecrets(m.body), createdAt: m.createdAt })),
   };
+}
+
+/** ORG-194: rounds and the landing, from the lane and the landing record. */
+function ticketHistory(ctx: Pick<BoardContext, "store">, ticketId: string, reviews: readonly { id: string; diffHash: string; verdict: string }[]): OrgTicketHistory | undefined {
+  const rounds = readRounds(path.join(path.dirname(ctx.store.info.path), "trees"), ticketId);
+  const landing = landingDirs(ctx).flatMap((repo) => listLandingRecords({ store: ctx.store, repo })).filter((r) => r.ticketId === ticketId).at(-1);
+  if (!rounds.length && !landing) {
+    return undefined;
+  }
+  return {
+    rounds: rounds.map((r) => ({
+      n: r.n,
+      at: r.at,
+      seat: r.seat,
+      files: Object.keys(r.files).length,
+      passed: r.oracle?.passed,
+      attempt: r.attempt,
+      reviews: reviews.filter((v) => v.diffHash === r.diffHash).map((v) => `${v.id} ${v.verdict}`),
+    })),
+    ...(landing
+      ? {
+          landing: {
+            changeRequestId: landing.crId,
+            checkpointId: landing.checkpointId,
+            at: landing.at,
+            status: landing.work?.status ?? "live",
+            reason: landing.work?.reason,
+            cited: landing.work?.memoriesUsed.cited.length ?? 0,
+            learned: landing.work?.memoriesMade.filter((m) => !m.closed).length ?? 0,
+            recipe: landing.work?.recipe?.how,
+          },
+        }
+      : {}),
+  };
+}
+
+/** Every repo's landings live beside the store: `landings`, `landings-<repo>`. */
+function landingDirs(ctx: Pick<BoardContext, "store">): (string | undefined)[] {
+  try {
+    return fs.readdirSync(path.dirname(ctx.store.info.path)).flatMap((n) => (n === "landings" ? [undefined] : n.startsWith("landings-") ? [n.slice("landings-".length)] : []));
+  } catch {
+    return [];
+  }
 }
 
 function redactRow(value: unknown): unknown {
@@ -745,6 +795,8 @@ export async function applyCeoAction(ctx: BoardContext, action: OrgCeoAction): P
       }
       case "submitReview":
         return await submitHumanReview(ctx, action);
+      case "undoEpic":
+        return fail("an epic is undone by the running Department, not here");
       case "standDown":
         // Needs the host's worktrees and run control (org/killSwitch.ts via core/org.ts).
         return fail("stand down is run by the host, not the board");

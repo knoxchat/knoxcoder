@@ -1149,6 +1149,47 @@ class VsCodeIde implements IDE {
       });
   }
 
+  async createLandingCheckpoint(params: {
+    root: string;
+    description: string;
+    tags?: string[];
+    paths: readonly string[];
+  }): Promise<{ id?: string; problem?: string }> {
+    const { CheckpointManager } = await import("./checkpoints/CheckpointManager");
+    return CheckpointManager.getInstance().createLandingCheckpoint(params);
+  }
+
+  async checkpointCipher(): Promise<{ seal?(bytes: Uint8Array): Uint8Array; open(bytes: Uint8Array): Uint8Array } | undefined> {
+    const { CheckpointManager } = await import("./checkpoints/CheckpointManager");
+    return CheckpointManager.getInstance().treeCipher();
+  }
+
+  async putLandingBlobs(params: { root: string; contents: readonly string[] }): Promise<void> {
+    const [{ CheckpointManager }, { registerRecipeBlobPins }] = await Promise.all([
+      import("./checkpoints/CheckpointManager"),
+      import("./checkpoints/recipeBlobPins"),
+    ]);
+    // The recipe naming these bytes is already stored, so the pin covers them.
+    registerRecipeBlobPins();
+    await CheckpointManager.getInstance().putLandingBlobs(params);
+  }
+
+  async readLandingBlob(params: { root: string; hash: string }): Promise<Uint8Array | undefined> {
+    const { CheckpointManager } = await import("./checkpoints/CheckpointManager");
+    return CheckpointManager.getInstance().readLandingBlob(params);
+  }
+
+  async restoreLandingCheckpoint(params: {
+    root: string;
+    checkpointId: string;
+    paths: readonly string[];
+  }): Promise<{ success: boolean; message?: string }> {
+    const { CheckpointManager } = await import("./checkpoints/CheckpointManager");
+    const result = await CheckpointManager.getInstance().restoreLandingCheckpoint(params);
+    const failed = result.failedFiles.map((file) => `${file.path}: ${file.error}`).join("; ");
+    return { success: result.success, ...(failed ? { message: failed } : {}) };
+  }
+
   async createWorkspaceCheckpoint(params: {
     description?: string;
     sessionId?: string;
@@ -1758,6 +1799,7 @@ class VsCodeIde implements IDE {
       orgEnabled: knox.get<boolean>("org.enabled") === true,
       orgPreset: knox.get<string>("org.preset"),
       orgGitHosted: knox.get<boolean>("org.gitHosted") === true,
+      orgRecipeReplay: knox.get<boolean>("org.recipeReplay") === true,
       agentVerifyCommand: verifyCommand || undefined,
       agentVerifyMode: knox.get<"diagnostics" | "command" | "off">(
         "verifyMode",

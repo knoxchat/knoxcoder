@@ -38,6 +38,7 @@ import { clearRevertJournal, hasRevertJournal, writeRevertJournal, type RevertJo
 import { readPatch } from "./stages/common";
 import { withTreeLock } from "./treeLock";
 import { CEO_SEAT_ID, ORG_SCHEMA_VERSIONS, PRIORITIES, type Incident, type Memo, type Ticket } from "./types";
+import { landingReverted } from "./work";
 import { checkTransition, loadWorkflowFacts, transitionTicket } from "./workflow";
 
 export const MAX_SUSPECTS = 8;
@@ -262,10 +263,14 @@ export async function runOnCallLocked(dep: Department, report: RedTreeReport): P
       probes,
     );
   }
-  const checkpointId = await dep.lander.checkpoint(`Knox Department: ${incident.id} revert ${culprit.crId} (${culprit.ticketId})`);
-  if (!checkpointId) {
-    return finish("revert_refused", "could not take a workspace checkpoint; not reverting", { culprit: culprit.ticketId }, probes);
+  const checkpoint = await dep.lander.checkpoint(`Knox Department: ${incident.id} revert ${culprit.crId} (${culprit.ticketId})`, {
+    paths: [...undo.files.keys()],
+    tags: [`incident:${incident.id}`, `ticket:${culprit.ticketId}`],
+  });
+  if (checkpoint.problem !== undefined) {
+    return finish("revert_refused", `${checkpoint.problem}; not reverting`, { culprit: culprit.ticketId }, probes);
   }
+  const checkpointId = checkpoint.id;
   for (const [p, text] of current) {
     if ((await dep.lander.read(p)) !== text) {
       return finish("revert_refused", `${p} changed on the tree during the bisect; run on-call again`, { culprit: culprit.ticketId }, probes);
@@ -281,7 +286,7 @@ export async function runOnCallLocked(dep: Department, report: RedTreeReport): P
   );
   const written = await dep.lander.write(undo.files);
   if (!written.ok) {
-    const restored = await dep.lander.restore(checkpointId);
+    const restored = await dep.lander.restore(checkpointId, [...undo.files].map(([p, after]) => ({ path: p, before: current.get(p), after })));
     clearRevertJournal(dep);
     return finish(
       "revert_refused",
@@ -332,6 +337,8 @@ async function recordRevert(dep: Department, r: RevertOnTree): Promise<OnCallRes
     incident = await saveIncident(dep, incident, actor, passed ? "mitigated" : "reverted, not green");
   }
   const green = incident.state !== "open";
+  // ORG-185: what the landing recorded about the code no longer holds.
+  await landingReverted(dep, culprit.crId, `reverted by ${incident.id}`);
 
   // 4. Close the culprit, file the fix.
   const sre = seatsWithRole(dep.chart, "sre")[0];

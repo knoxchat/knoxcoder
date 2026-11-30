@@ -15,6 +15,7 @@ export function readOrgHostSettings(): OrgHostSettings {
     enabled: cfg.get<boolean>("org.enabled", false) === true,
     preset: isOrgPresetSetting(preset) ? preset : "auto",
     gitHosted: cfg.get<boolean>("org.gitHosted", false) === true,
+    recipeReplay: cfg.get<boolean>("org.recipeReplay", false) === true,
     verifyCommand: cfg.get<string>("verifyCommand", "") ?? "",
   };
 }
@@ -32,6 +33,9 @@ export async function writeOrgHostSettings(patch: Partial<OrgHostSettings>): Pro
   }
   if (typeof patch.gitHosted === "boolean") {
     await cfg.update("org.gitHosted", patch.gitHosted, target("org.gitHosted"));
+  }
+  if (typeof patch.recipeReplay === "boolean") {
+    await cfg.update("org.recipeReplay", patch.recipeReplay, target("org.recipeReplay"));
   }
   if (typeof patch.verifyCommand === "string") {
     // The check belongs to this project; a user-wide one would run in every folder.

@@ -231,6 +231,14 @@
 					],
 					"markdownDescription": "Experimental. Mirror reviewed Department change requests to GitHub pull requests with `git` and `gh`. Every push is a decision in the CEO inbox; nothing is pushed until you approve it. Only the change's own patch is pushed, on a branch from the remote's base. Requires `#knoxchat.org.enabled#`."
 				},
+				"knoxchat.org.recipeReplay": {
+					"type": "boolean",
+					"default": false,
+					"tags": [
+						"experimental"
+					],
+					"markdownDescription": "Experimental. When a Department ticket repeats work that was verified before, write the verified result into the ticket's own copy of the code before any engineer session. Review, QA, security, and the merge queue run as usual. Requires `#knoxchat.org.enabled#`."
+				},
 				"knoxchat.networkMode": {
 					"type": "string",
 					"enum": [
@@ -1239,6 +1247,18 @@
 				"command": "knox.org.buildFromPrd",
 				"category": "Knox",
 				"title": "Build from PRD (Department)",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.whyFile",
+				"category": "Knox",
+				"title": "Why Is This Here? (Department history of this file)",
+				"group": "Knox"
+			},
+			{
+				"command": "knox.org.undoEpic",
+				"category": "Knox",
+				"title": "Undo Department Epic",
 				"group": "Knox"
 			},
 			{

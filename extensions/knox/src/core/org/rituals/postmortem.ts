@@ -22,6 +22,8 @@
 
 import { seatsWithRole, type Department } from "../department";
 import { CEO_SEAT_ID, ORG_SCHEMA_VERSIONS, scopePathSchema, type Incident, type Memo, type Ticket, type TicketState } from "../types";
+import { citedMemories, memoryToken } from "../memory";
+import { findRecord } from "../work";
 import { runLibrarian, type LibrarianResult } from "./librarian";
 
 export interface PostmortemFact {
@@ -121,14 +123,19 @@ export async function runPostmortem(dep: Department, incidentId: string): Promis
   const facts = await postmortemFacts(dep, incident);
   result.facts = facts;
   const ids = new Set(facts.map((f) => f.id));
+  const culprit = incident.culprit ? findRecord(dep, (r) => r.ticketId === incident.culprit) : undefined;
+  const used = culprit?.record.work?.memoriesUsed.cited.length
+    ? ((await dep.memory?.titles?.(culprit.record.work.memoriesUsed.cited).catch(() => undefined)) ?? new Map<string, string>())
+    : new Map<string, string>();
   const session = await dep
     .runSeat({
       seatId: seat.seat.id,
       output: "postmortem",
-      task: `Write the blameless postmortem for ${incident.id}. Explain what in the system let the regression reach the user's tree (tests, review focus, gates), never who. Cite fact ids for every factor and action item. Action items must change the system (a test, a check, a rule), with checkable acceptance and workspace-relative scope.`,
+      task: `Write the blameless postmortem for ${incident.id}. Explain what in the system let the regression reach the user's tree (tests, review focus, gates), never who. Cite fact ids for every factor and action item. Action items must change the system (a test, a check, a rule), with checkable acceptance and workspace-relative scope.${used.size ? " If a listed memory was wrong and misled the change, include its token in the root cause." : ""}`,
       sections: [
         { title: "Incident", body: `${incident.id} ${incident.severity}: ${incident.trigger}` },
         { title: "Facts you may cite", body: facts.map((f) => `${f.id}: ${f.text}`).join("\n") },
+        ...(used.size ? [{ title: "Memories the change was made with", body: [...used].map(([id, title]) => `- ${memoryToken(id)} ${title}`).join("\n") }] : []),
       ],
       maxSteps: 6,
     })
@@ -138,6 +145,11 @@ export async function runPostmortem(dep: Department, incidentId: string): Promis
     ? `Bisect named ${incident.culprit} as the landing that turned the tree red; the analysis session did not complete${session.ok ? "" : ` (${session.error})`}.`
     : "Not established.";
   const out = session.ok ? session.output : { summary: `Incident ${incident.id} was mitigated by reverting ${incident.culprit ?? "a landing"}.`, rootCause: fallbackCause, contributingFactors: [], actionItems: [] };
+  // ORG-184: a reverted landing only loses its credit; a memory is marked harmful when the postmortem names it.
+  const misleading = session.ok && culprit ? citedMemories(`${session.output.rootCause}\n${session.output.contributingFactors.map((f) => f.text).join("\n")}`, [...used.keys()]) : [];
+  if (misleading.length) {
+    await dep.memory?.markHarmful?.(culprit!.record.crId, misleading).catch(() => undefined);
+  }
   const factors: string[] = [];
   for (const f of out.contributingFactors) {
     const cites = f.cites.filter((c) => ids.has(c));

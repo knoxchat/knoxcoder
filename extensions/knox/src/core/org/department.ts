@@ -27,6 +27,7 @@ import { changeSecurityTriggers } from "./security";
 import type { SeatOutputName } from "./outputs";
 import { carriedHandoff, sessionHandoffReason, writeCodeHandoff } from "./handoff";
 import { runSeatSession, type SeatSessionInput, type SeatSessionResult } from "./seat";
+import type { TicketRounds } from "./rounds";
 import type { OrgStore } from "./store/orgStore";
 import type { Handoff, OrgRole, Rfc, Ticket } from "./types";
 import type { WorkflowEnv } from "./workflow";
@@ -43,6 +44,8 @@ export interface SeatRunRequest<N extends SeatOutputName> {
   adrs?: Rfc[];
   handoff?: Handoff;
   memory?: string;
+  /** ORG-184: what to recall for a session without a ticket (the request text). */
+  memoryQuery?: string;
   epicId?: string;
   maxSteps?: number;
 }
@@ -67,6 +70,10 @@ export interface Department {
   memory?: OrgMemoryPort;
   /** Verified recipes as playbooks (ORG-083). Absent = none. */
   recipes?: OrgRecipePort;
+  /** ORG-187: `knoxchat.org.recipeReplay` is on. */
+  recipeReplay?: boolean;
+  /** ORG-193: what each ticket's checkout held at every head. Absent = not kept. */
+  rounds?: TicketRounds;
   /** Dependency audits for the security review (ORG-101). Absent = not audited (licenses still checked). */
   dependencyAuditor?: DependencyAuditor;
   /** Workspace hooks for PreLand (ORG-104). Notifications attach to the store instead (`attachOrgHooks`). */
@@ -240,7 +247,7 @@ export interface SeatRunnerOptions {
 }
 
 /** Sessions that work on code get file dossiers. */
-const DOSSIER_OUTPUTS: ReadonlySet<SeatOutputName> = new Set<SeatOutputName>(["change_request", "review", "test_report", "security_review"]);
+const DOSSIER_OUTPUTS: ReadonlySet<SeatOutputName> = new Set<SeatOutputName>(["rfc", "change_request", "review", "test_report", "security_review"]);
 
 export function createSeatRunner(options: SeatRunnerOptions): SeatRunner {
   const gate = options.gate ?? callToolGate();
@@ -270,7 +277,7 @@ export function createSeatRunner(options: SeatRunnerOptions): SeatRunner {
     });
     // ORG-066: a session starts from its predecessor's Handoff, not a transcript.
     const handoff = req.handoff ?? (req.ticket ? await carriedHandoff(options.store, req.ticket.id, req.seatId).catch(() => undefined) : undefined);
-    const memory = req.memory ?? (await seatMemoryBlock(options.memory, staffed, req.ticket));
+    const recalled = req.memory === undefined ? await seatMemoryBlock(options.memory, staffed, req.ticket, { query: req.memoryQuery }) : undefined;
     // ORG-082: what the department knows about the files this ticket touches.
     const dossiers =
       req.ticket && options.ownership && DOSSIER_OUTPUTS.has(req.output)
@@ -286,7 +293,8 @@ export function createSeatRunner(options: SeatRunnerOptions): SeatRunner {
       adrs: req.adrs,
       handoff,
       sections: [...(req.sections ?? []), ...dossiers],
-      memory,
+      memory: req.memory ?? recalled?.text,
+      memoryIds: [...(recalled?.ids ?? []), ...dossiers.flatMap((d) => d.memories)],
       catalog: options.catalog,
       extras,
       roots,

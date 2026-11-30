@@ -398,11 +398,19 @@ export const changeRequestSchema = z.object({
   branch: line(255),
   worktree: line(4_096),
   baseCommit: commitSchema,
+  /** ORG-190: `baseCommit` is a tree manifest. Absent = a git commit. */
+  source: z.enum(["git", "checkpoint"]).optional(),
   /** sha-256 of the current patch. Reviews bind to this (contract I-5). */
   headDiffHash: diffHashSchema,
   diffstat: z.record(scopePathSchema, diffstatEntrySchema),
   patchPath: text(4_096).optional(),
   oracles: z.array(soulOracleSchema).max(20),
+  /** ORG-187: the verified recipe replayed into the worktree, when the change came from one. */
+  recipeId: z.string().max(128).optional(),
+  /** ORG-193: the round this head is. */
+  round: z.number().int().positive().optional(),
+  /** ORG-196: 2 after the ticket was started over. */
+  attempt: z.number().int().positive().max(2).optional(),
   state: z.enum([
     "open",
     "changes_requested",
@@ -609,6 +617,8 @@ export const handoffSchema = z.object({
   nextStep: line(2_000),
   gotchas: z.array(line(1_000)).max(20),
   workspaceCheckpointId: z.string().max(128).optional(),
+  /** ORG-193: the round the work stopped at. */
+  round: z.number().int().positive().optional(),
   createdAt: timestampSchema,
 });
 export type Handoff = z.infer<typeof handoffSchema>;
@@ -715,6 +725,8 @@ export const ledgerEntrySchema = z.object({
   wallMs: z.number().int().nonnegative(),
   steps: z.number().int().nonnegative(),
   oracle: z.enum(["pass", "fail", "unverified"]).optional(),
+  /** ORG-184: memories the session was shown, and those its result cited. */
+  memory: z.object({ injected: z.array(z.string().max(32)).max(100), cited: z.array(z.string().max(32)).max(100) }).optional(),
   at: timestampSchema,
 });
 export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;

@@ -305,6 +305,41 @@ suite('Knox Department view (ORG-041 – ORG-048)', () => {
 		assert.strictEqual(store.state.orgSelectedId, undefined);
 	});
 
+	test('ORG-194: the ticket history lists rounds and the landing, and shows the diff between two rounds', async () => {
+		const asked: unknown[] = [];
+		const { widget, store } = await department(message => {
+			switch (message.messageType) {
+				case 'org/artifact':
+					return {
+						...detail(),
+						history: {
+							rounds: [{ n: 1, at: T, seat: 'engineer-1', files: 1, passed: false, reviews: [] }, { n: 2, at: T, seat: 'engineer-1', files: 2, passed: true, attempt: 2, reviews: ['RV-1 approve'] }, { bad: true }],
+							landing: { changeRequestId: 'CR-1', checkpointId: 'cp_1', at: T, status: 'reverted', reason: 'reverted by INC-1', cited: 1, learned: 2, recipe: 'captured' },
+						},
+					};
+				case 'org/ticketDiff':
+					asked.push(message.data);
+					return { diff: '+second\n' };
+				default:
+					return undefined;
+			}
+		});
+		await widget.controller.openOrgArtifact('KX-1');
+		const q = (id: string) => widget.root.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+		assert.strictEqual(widget.root.querySelectorAll('[data-testid="knox-gui-org-round"]').length, 2);
+		assert.ok(q('knox-gui-org-landing')?.textContent?.includes('Reverted'));
+		assert.ok(q('knox-gui-org-history')?.textContent?.includes('reverted by INC-1'));
+		assert.strictEqual(q('knox-gui-org-round-diff'), null);
+		q('knox-gui-org-diff-1-2')!.click();
+		for (let i = 0; i < 20 && store.state.orgTicketDiff?.diff === undefined; i++) {
+			await timeout(0);
+		}
+		assert.deepStrictEqual(asked, [{ ticketId: 'KX-1', from: 1, to: 2 }]);
+		assert.ok(q('knox-gui-org-round-diff')?.textContent?.includes('+second'));
+		widget.controller.closeOrgArtifact();
+		assert.strictEqual(store.state.orgTicketDiff, undefined);
+	});
+
 	test('ORG-047: the ledger tab renders totals and groups', async () => {
 		const { widget, store } = await department(message => message.messageType === 'org/ledger' ? {
 			total: { key: 'total', tokensIn: 1000, tokensOut: 500, costUsd: 0.25, wallMs: 60_000, steps: 9, sessions: 3, redOracles: 1 },
@@ -426,11 +461,11 @@ suite('Knox Department view (ORG-041 – ORG-048)', () => {
 			}
 			switch (message.messageType) {
 				case 'knox/orgSettings':
-					return { enabled, preset: 'auto', gitHosted: false, verifyCommand: 'npm test' };
+					return { enabled, preset: 'auto', gitHosted: false, recipeReplay: false, verifyCommand: 'npm test' };
 				case 'knox/orgSettingsSet': {
 					const patch = message.data as { enabled?: boolean };
 					enabled = patch.enabled ?? enabled;
-					return { enabled, preset: 'auto', gitHosted: false, verifyCommand: 'npm test', ...patch };
+					return { enabled, preset: 'auto', gitHosted: false, recipeReplay: false, verifyCommand: 'npm test', ...patch };
 				}
 				case 'org/board':
 					return board({ enabled, ok: enabled });

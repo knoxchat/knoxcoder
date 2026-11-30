@@ -18,6 +18,7 @@
  *     L3 tickets go to `needs_design` instead (RFC first).
  */
 
+import { pastWorkSection } from "../pastWork";
 import { pickSeat, repoIds, seatsWithRole, type Department } from "../department";
 import type { PlanOutput, StaffingOutput } from "../outputs";
 import { assessRisk, maxRisk } from "../risk";
@@ -100,12 +101,15 @@ export async function runPlanning(
         ].join("\n"),
       }
     : undefined;
-  const sections = [planStepsSection(input.plan), repoSection, ...(input.sections ?? [])].filter((s): s is { title: string; body: string } => Boolean(s));
+  // ORG-184: what was done before, and what went wrong there.
+  const past = await pastWorkSection(dep, `${input.epic.title}\n${input.epic.intent}`).catch(() => undefined);
+  const sections = [planStepsSection(input.plan), repoSection, past, ...(input.sections ?? [])].filter((s): s is { title: string; body: string } => Boolean(s));
   const planned = await dep.runSeat({
     seatId: pm.seat.id,
     output: "plan",
     epicId: input.epic.id,
     sections,
+    memoryQuery: `${input.epic.title}\n${input.epic.intent}`,
     task: [
       `Plan epic ${input.epic.id}: ${input.epic.title}.`,
       "Break it into the fewest tickets that can each be built, reviewed, tested, and landed on their own.",

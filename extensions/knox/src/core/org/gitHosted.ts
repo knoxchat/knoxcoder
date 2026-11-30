@@ -160,6 +160,10 @@ export async function mirrorChangeRequest(ctx: BoardContext, effect: NonNullable
   if (patch === undefined || !cr.patchPath) {
     return { ok: false, message: `${cr.id} patch is missing or does not match its hash` };
   }
+  if (cr.source === "checkpoint" && /^Binary files .* differ$/m.test(patch)) {
+    // ORG-197: the change text of a checkpoint tree names binary files by hash; git could not apply it.
+    return { ok: false, message: `${cr.id} changes a binary file; commit it yourself, it is not mirrored` };
+  }
   if (containsSecret(patch)) {
     return { ok: false, message: `${cr.id} patch contains what looks like a secret; not pushed` };
   }

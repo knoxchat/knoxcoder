@@ -156,6 +156,58 @@ function renderChangeRequest(parent: HTMLElement, state: IKnoxGuiState, d: IKnox
 	}
 }
 
+/** ORG-194: every kept round, its check and reviews, the landing, and a diff between any two. */
+function renderHistory(widget: KnoxGuiWidget, parent: HTMLElement, state: IKnoxGuiState, d: IKnoxOrgTicketDetail): void {
+	const h = d.history;
+	if (!h) {
+		return;
+	}
+	const s = section(parent, t(state, 'orgHistory'), 'knox-gui-org-history');
+	const id = d.ticket.id;
+	h.rounds.forEach((r, i) => {
+		const row = el(s, 'div', 'row');
+		row.setAttribute('data-testid', 'knox-gui-org-round');
+		el(row, 'span', 'card-id', t(state, 'orgRound', { n: r.n }));
+		el(row, 'span', 'mono', r.seat);
+		if (r.passed !== undefined) {
+			chip(row, t(state, r.passed ? 'orgPass' : 'orgFail'), r.passed ? 'tag is-pass' : 'tag is-fail');
+		}
+		if (r.attempt) {
+			chip(row, t(state, 'orgStartedOver'), 'tag');
+		}
+		for (const review of r.reviews) {
+			chip(row, review, 'tag');
+		}
+		el(row, 'span', 'muted', `${t(state, 'orgFiles', { count: r.files })} · ${formatOrgTime(r.at)}`);
+		const before = h.rounds[i - 1];
+		if (before) {
+			button(widget, row, { label: t(state, 'orgDiffRounds', { from: before.n, to: r.n }), tokens: 'link', testId: `knox-gui-org-diff-${before.n}-${r.n}`, onClick: () => void widget.controller.showOrgTicketDiff(id, before.n, r.n) });
+		}
+		button(widget, row, { label: t(state, 'orgDiffBase'), tokens: 'link', testId: `knox-gui-org-diff-0-${r.n}`, onClick: () => void widget.controller.showOrgTicketDiff(id, 0, r.n) });
+	});
+	if (h.landing) {
+		const l = h.landing;
+		const row = el(s, 'div', 'row');
+		row.setAttribute('data-testid', 'knox-gui-org-landing');
+		chip(row, t(state, `orgLanding_${l.status === 'reverted' || l.status === 'off_tree' ? l.status : 'live'}`), 'tag');
+		el(row, 'span', 'mono', `${l.changeRequestId} · ${l.checkpointId}`);
+		el(row, 'span', 'muted', `${formatOrgTime(l.at)} · ${t(state, 'orgLandingMemory', { cited: l.cited, learned: l.learned })}${l.recipe ? ` · ${t(state, `orgRecipe_${l.recipe === 'replayed' ? 'replayed' : 'captured'}`)}` : ''}`);
+		if (l.reason) {
+			el(s, 'p', 'muted', l.reason);
+		}
+	}
+	const diff = state.orgTicketDiff;
+	if (diff?.ticketId === id) {
+		const box = el(s, 'div', 'diff-box');
+		box.setAttribute('data-testid', 'knox-gui-org-round-diff');
+		el(box, 'p', 'mono muted', diff.from === 0 ? t(state, 'orgDiffBaseTitle', { to: diff.to }) : t(state, 'orgDiffRounds', { from: diff.from, to: diff.to }));
+		el(box, 'pre', 'json', diff.error ?? (diff.diff === undefined ? t(state, 'orgLoading') : diff.diff || t(state, 'orgNoDifference')));
+		if (diff.truncated) {
+			el(box, 'p', 'muted', t(state, 'orgPatchTruncated'));
+		}
+	}
+}
+
 function renderReviews(parent: HTMLElement, state: IKnoxGuiState, d: IKnoxOrgTicketDetail): void {
 	const s = section(parent, t(state, 'orgReviews'), 'knox-gui-org-reviews');
 	if (!d.reviews.length) {
@@ -295,6 +347,7 @@ export function renderOrgDetail(widget: KnoxGuiWidget, parent: HTMLElement, stat
 	renderCeoControls(widget, drawer, state, d);
 	renderAcceptance(drawer, state, d);
 	renderChangeRequest(drawer, state, d);
+	renderHistory(widget, drawer, state, d);
 	renderReviews(drawer, state, d);
 	renderTests(drawer, state, d);
 	renderLedger(drawer, state, d);

@@ -243,7 +243,50 @@ export interface OrgTicketDetail {
   testReports: OrgTestReportView[];
   ledger: OrgLedgerRow[];
   handoffs: { id: string; from: string; to?: string; reason: string; nextStep: string; createdAt: number }[];
+  /** ORG-194: kept rounds and the landing, oldest first. Absent = nothing kept. */
+  history?: OrgTicketHistory;
   memos: { id: string; from: string; subject: string; body: string; createdAt: number }[];
+}
+
+export interface OrgTicketHistory {
+  rounds: { n: number; at: number; seat: string; files: number; passed?: boolean; attempt?: number; reviews: string[] }[];
+  landing?: { changeRequestId: string; checkpointId: string; at: number; status: string; reason?: string; cited: number; learned: number; recipe?: string };
+}
+
+/** `from` / `to`: a round, or 0 for the state the ticket started from. */
+export interface OrgTicketDiffRequest {
+  ticketId: string;
+  from: number;
+  to: number;
+}
+
+export interface OrgTicketDiff {
+  diff?: string;
+  truncated?: boolean;
+  error?: string;
+}
+
+/** ORG-194: what the records say about one file. */
+export interface OrgWhyFile {
+  path: string;
+  owners: string[];
+  landings: {
+    ticketId: string;
+    title: string;
+    epicId?: string;
+    changeRequestId: string;
+    checkpointId: string;
+    at: number;
+    status: string;
+    reason?: string;
+    author?: string;
+    reviewers: string[];
+    check?: string;
+    recipeId?: string;
+    learned: { kind: string; text: string; closed: boolean }[];
+  }[];
+  incidents: { id: string; severity: string; trigger: string }[];
+  decisions: { id: string; title: string; adrNumber?: number }[];
 }
 
 export interface OrgGenericDetail {
@@ -293,6 +336,8 @@ export type OrgCeoAction =
   | { action: "rejectRfc"; id: string }
   /** ORG-106: pause, abort seats, discard in-flight worktrees. Needs `confirm: true`. */
   | { action: "standDown"; confirm: boolean }
+  /** ORG-195: take every landing of an epic off the tree. Needs `confirm: true`. */
+  | { action: "undoEpic"; epicId: string; confirm: boolean }
   /**
    * ORG-145: a review by the person holding `seat`, bound to the head they read.
    * The same rules as a seat's review: the rule-picked reviewer only, never the author.
@@ -443,7 +488,7 @@ export interface OrgConfigSnapshot {
   headcount: { seatsInFlight: number; worktrees: number; background: number };
   headcountCaps: { seatsInFlight: number; worktrees: number; background: number };
   epicTokens: number;
-  worktree: { setup?: string; link: string[]; linkDependencies: boolean };
+  worktree: { setup?: string; link: string[]; linkDependencies: boolean; trees?: "git" | "checkpoint" };
   riskyPaths: string[];
   builtinRiskyPaths: string[];
   dependencies: {
@@ -504,5 +549,6 @@ export interface OrgHostSettings {
   enabled: boolean;
   preset: string;
   gitHosted: boolean;
+  recipeReplay: boolean;
   verifyCommand: string;
 }

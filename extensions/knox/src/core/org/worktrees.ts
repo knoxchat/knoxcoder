@@ -55,6 +55,8 @@ export interface TicketWorktree {
   warning?: string;
   /** Paths that are links into the user's tree (ORG-151); never part of the change. */
   linked?: readonly string[];
+  /** ORG-190: what the checkout is made from. Absent = git. */
+  source?: "git" | "checkpoint";
 }
 
 export interface CapturedChange {
@@ -71,6 +73,14 @@ export interface FileVersions {
   result?: string;
   /** NUL byte on either side: never merged as text. */
   binary: boolean;
+  /**
+   * ORG-189: `base` and `result` are exact. For a binary file they are hash
+   * tokens, and `resultBytes` (undefined = deleted) is what lands.
+   */
+  bytes?: true;
+  resultBytes?: Buffer;
+  /** The change sets (or clears) the executable bit. */
+  exec?: boolean;
 }
 
 export interface TicketWorktreeManager {
