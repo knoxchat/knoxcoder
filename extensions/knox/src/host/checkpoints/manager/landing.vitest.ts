@@ -140,7 +140,10 @@ describe("createLandingCheckpoint (ORG-181)", () => {
       await write("big.txt", "x".repeat(50));
       await write("node_modules/x.js", "dep");
       await write("run.sh", "#!/bin/sh\n");
-      await fs.chmod(path.join(ws, "run.sh"), 0o755);
+      const run = path.join(ws, "run.sh");
+      // Windows only honors the write bit; 0755 comes back as 0666.
+      await fs.chmod(run, process.platform === "win32" ? 0o444 : 0o755);
+      const runMode = (await fs.stat(run)).mode & 0o777;
       await write("other.txt", "v1");
       const paths = ["a.zip", "big.txt", "node_modules/x.js", "run.sh", "new/deep.jar"];
       const cp = await manager.createLandingCheckpoint({ root: ws, description: "land", paths });
@@ -149,7 +152,7 @@ describe("createLandingCheckpoint (ORG-181)", () => {
       await write("a.zip", "changed");
       await fs.rm(path.join(ws, "big.txt"));
       await write("node_modules/x.js", "changed");
-      await fs.rm(path.join(ws, "run.sh"));
+      await fs.rm(run);
       await write("run.sh", "echo no\n");
       await write("new/deep.jar", "jar");
       await write("other.txt", "user edit");
@@ -159,7 +162,7 @@ describe("createLandingCheckpoint (ORG-181)", () => {
       expect(await fs.readFile(path.join(ws, "a.zip"))).toEqual(zip);
       expect(await read("big.txt")).toBe("x".repeat(50));
       expect(await read("node_modules/x.js")).toBe("dep");
-      expect((await fs.stat(path.join(ws, "run.sh"))).mode & 0o777).toBe(0o755);
+      expect((await fs.stat(run)).mode & 0o777).toBe(runMode);
       expect(await exists("new")).toBe(false);
       expect(await read("other.txt")).toBe("user edit"); // G5: nothing else is touched
     }));
