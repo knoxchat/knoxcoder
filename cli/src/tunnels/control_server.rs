@@ -95,11 +95,6 @@ struct HandlerContext {
 	http: Arc<FallbackSimpleHttp>,
 	/// requests being served by the client
 	http_requests: HttpRequestsMap,
-	/// Shared `ensure_supervisor_running` future, awaited in `handle_serve`
-	/// so the spawned server can discover the supervisor via the shared
-	/// local agent-host endpoint registry. `None` for `command-shell`, whose
-	/// server starts its own agent host when no shared one is running.
-	active_agent_host: Option<SharedActiveAgentHost>,
 }
 
 /// Handler auth state.
@@ -189,33 +184,6 @@ pub async fn serve(
 	let mut forwarding = PortForwardingProcessor::new();
 	let (tx, mut rx) = mpsc::channel::<ServerSignal>(4);
 	let (exit_barrier, signal_exit) = new_barrier();
-
-	// The supervisor is the only process that binds the user-facing TCP
-	// listener and publishes the canonical registry entry; we never spawn
-	// an in-process sidecar here. This future is genuinely lazy: nothing
-	// drives it until a consumer needs the supervisor — currently
-	// `handle_serve`, so the spawned server discovers it via the registry,
-	// and the legacy (v5) root/default route of the `agent-host` port
-	// forwarder below. A tunnel that nobody connects to must not spawn a
-	// standalone supervisor by itself; the protocol-v6 selection route
-	// (also below) consults the registry directly and never touches this
-	// future.
-	let active_agent_host: SharedActiveAgentHost = {
-		let launcher_paths = launcher_paths.clone();
-		let log = log.clone();
-		async move {
-			ensure_supervisor_running(&launcher_paths, &log)
-				.await
-				.map(Arc::new)
-				.map_err(Arc::new)
-		}
-		.boxed()
-		.shared()
-	};
-	// Resolve once and pass the result to every agent-host connection so the
-	// selection gateway consults the same registry as the editor.
-	let agent_host_user_data_path =
-		super::user_data_path::resolve_user_data_path(user_data_dir.as_deref());
 
 	let code_server_args = code_server_args.clone();
 
@@ -759,24 +727,6 @@ async fn handle_serve(
 	let mut csa = c.code_server_args.clone();
 	csa.connection_token = params.connection_token.or(csa.connection_token);
 	csa.install_extensions.extend(params.extensions);
-
-	// Ensure the supervisor is running before spawning the VS Code server
-	// so the server can discover it via the shared local agent-host endpoint
-	// registry. `active_agent_host` is genuinely lazy (see `serve()`), so
-	// awaiting it here first drives the supervisor to start. The bridge
-	// arguments are only for servers that predate registry discovery, since
-	// the client may request an older server commit; newer servers ignore
-	// them. On failure, the server will start its own agent host.
-	if let Some(ah_fut) = c.active_agent_host.clone() {
-		match ah_fut.await {
-			Ok(a) => a.apply_to_bridge(&mut csa),
-			Err(e) => warning!(
-				c.log,
-				"Agent host supervisor unavailable; server will start its own agent host: {}",
-				e
-			),
-		}
-	}
 
 	let params_raw = ServerParamsRaw {
 		commit_id: params.commit_id,

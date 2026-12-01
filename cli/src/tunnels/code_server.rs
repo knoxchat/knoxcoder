@@ -164,11 +164,20 @@ impl CodeServerArgs {
 		if self.start_server {
 			args.push(String::from("--start-server"));
 		}
+		if let Some(port) = self.agent_host_bridge_port {
+			args.push(format!("--agent-host-bridge-port={port}"));
+		}
+		if let Some(host) = &self.agent_host_bridge_host {
+			args.push(format!("--agent-host-bridge-host={host}"));
+		}
 		args
 	}
 
 	fn apply_to_command(&self, command: &mut Command) {
 		command.args(self.command_arguments());
+		if let Some(token) = &self.agent_host_bridge_connection_token {
+			command.env(AGENT_HOST_BRIDGE_CONNECTION_TOKEN_ENV, token);
+		}
 	}
 }
 
@@ -575,6 +584,7 @@ impl<'a> ServerBuilder<'a> {
 	}
 
 	/// Runs one certificate operation without a server listener or persistent supervisor.
+	#[allow(dead_code)]
 	pub async fn run_agent_certificate(&self, operation: &str) -> Result<i32, AnyError> {
 		let mut cmd = self.get_base_command();
 		cmd.arg("--agent-host-ca").arg(operation);
