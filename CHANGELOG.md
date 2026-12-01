@@ -3,6 +3,8 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+## [2.3.4] - 2026-12-01
+
 ### Added
 
 - **Knox Department (experimental, off by default).** Turns Knox into a small software organisation inside the editor. You are the CEO. Chat in Department mode is the Head of Engineering (it files work and reports back; it does not write code). Standing roles do the work: product manager, architect, engineering manager, tech lead, engineers, QA, security, release, SRE, tech writer, librarian, and scouts. Work moves through tickets. Seats pass typed records (tickets, design records, change requests, reviews, test reports, memos, handoffs, decision requests), not free-text chat. Ticket states, staffing, budgets, merge order, and gate results are code. A step passes only on a build, a test run, LSP diagnostics, or you, never a model's opinion. Off until `knoxchat.org.enabled`. How to use it: [Knox Department](extensions/knox/docs/org/README.md). Rules: [contract](extensions/knox/docs/org/contract.md). Bench: [bench.md](extensions/knox/docs/org/bench.md).

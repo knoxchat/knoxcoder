@@ -2,6 +2,14 @@
 
 Full detail is in `CHANGELOG.md`; upgrade steps in [upgrade.md](upgrade.md); caveats in [known-issues.md](known-issues.md).
 
+## 2.3.4
+
+- **Knox Department (experimental, off by default).** Turns Knox into a small software organisation inside the editor. Head of Engineering files work; standing seats ship through tickets, reviews, and a merge queue. Off until `knoxchat.org.enabled`.
+- **Editor host VS Code 1.148.0.** Electron 43.8.10, npm (not pnpm), no Copilot, chat, or telemetry. Knox Agent stays isolated from upstream AI.
+- **Settings > Models Connect.** Connect appears on the hovered catalog row, not as a toolbar button.
+- **npm 11 project config.** Native node-gyp pins live in `package.json#nativeBuild`.
+- **Packaging and CI.** Darwin ARM64 minify skips npm `.bin` shims; macOS signing uses the login keychain; Windows npm ci uses Electron header overlays; tree-sitter wasm tests fetch binaries under `ignore-scripts`.
+
 ## 2.3.3
 
 - **Agent-only Knox Agent.** Chat session mode and Ask permission are gone. The permission bar is Edits / Auto. The composer model is used for every action.
