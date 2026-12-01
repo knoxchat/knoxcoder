@@ -3,6 +3,10 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+### Fixed
+
+- **Linux desktop CI tree-sitter wasm.** gulp `vscode-linux-*-min` rebuilt elisp, elm, ql, and systemrdl with `tree-sitter-cli@0.27.2`, which downloads a GitHub release binary. Ubuntu 22.04 runners cannot run that binary (`GLIBC_2.39`), and the x64 fetch hit Fastly HTTP 618. Those four `dylink.0` wasm files are now vendored so packaging does not need the CLI.
+
 ## [2.3.4] - 2026-12-01
 
 ### Added

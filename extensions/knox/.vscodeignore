@@ -1,6 +1,10 @@
 src/**
 scripts/**
 .cache/**
+# Build-time dylink.0 wasm for grammars that do not ship one. copy-native
+# copies them into dist/tree-sitter-wasms; do not also package this folder.
+/vendor/**
+
 test/**
 tsconfig*.json
 **/*.tsbuildinfo

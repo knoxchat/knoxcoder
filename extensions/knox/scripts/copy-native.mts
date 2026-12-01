@@ -176,6 +176,7 @@ function copyTreeSitter(destDir: string): void {
 
 	// Official grammar packages (dylink.0). tree-sitter-wasms 0.1.13 is tree-sitter 0.20
 	// and Language.load throws in getDylinkMetadata under web-tree-sitter 0.27.
+	// CLI-built grammars are seeded from vendor/tree-sitter-wasms (Ubuntu 22.04 CI).
 	const wasmsSrc = ensureTreeSitterWasms();
 	const wasmsDest = path.join(destDir, 'tree-sitter-wasms');
 	fs.rmSync(wasmsDest, { recursive: true, force: true });

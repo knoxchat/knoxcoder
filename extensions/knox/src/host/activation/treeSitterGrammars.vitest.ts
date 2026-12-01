@@ -4,18 +4,24 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { SHIPPED_TREE_SITTER_LANGUAGES } from "../../../scripts/nativeFilters.mts";
+import { SHIPPED_TREE_SITTER_LANGUAGES, treeSitterWasmFileName } from "../../../scripts/nativeFilters.mts";
 import {
   TREE_SITTER_CLI_SPEC,
+  TREE_SITTER_CLI_VERSION,
   TREE_SITTER_GRAMMAR_PACKAGES,
+  TREE_SITTER_WASM_VENDOR_DIR,
+  cliBuiltGrammarLanguages,
   grammarLanguages,
   npmCliJsPath,
   npmExecFile,
+  seedTreeSitterWasmCacheFromVendor,
+  treeSitterCliAssetUrl,
   wasmHasDylink0,
 } from "../../../scripts/treeSitterGrammars.mts";
 
@@ -60,10 +66,57 @@ describe("tree-sitter grammar sources", () => {
   it("runs tree-sitter-cli install.js itself instead of npx with ignore-scripts", () => {
     const script = readFileSync(repoFile("extensions/knox/scripts/treeSitterGrammars.mts"), "utf8");
     expect(TREE_SITTER_CLI_SPEC).toMatch(/^tree-sitter-cli@\d+\.\d+\.\d+$/);
+    expect(TREE_SITTER_CLI_SPEC).toBe(`tree-sitter-cli@${TREE_SITTER_CLI_VERSION}`);
     expect(script).toContain("execFileSync(process.execPath, [installJs]");
     expect(script).toContain("execFileSync(process.execPath, [cliJs, 'build', '--wasm', grammarDir]");
     expect(script).toContain("install.js");
+    expect(script).toContain("--retry-all-errors");
+    expect(script).toContain("seedTreeSitterWasmCacheFromVendor");
     expect(script).not.toContain("npx");
+  });
+
+  it("maps tree-sitter-cli GitHub assets the same way install.js does", () => {
+    const version = TREE_SITTER_CLI_VERSION;
+    expect(treeSitterCliAssetUrl("linux", "x64")).toBe(
+      `https://github.com/tree-sitter/tree-sitter/releases/download/v${version}/tree-sitter-linux-x64.gz`,
+    );
+    expect(treeSitterCliAssetUrl("linux", "arm64")).toBe(
+      `https://github.com/tree-sitter/tree-sitter/releases/download/v${version}/tree-sitter-linux-arm64.gz`,
+    );
+    expect(treeSitterCliAssetUrl("darwin", "arm64")).toBe(
+      `https://github.com/tree-sitter/tree-sitter/releases/download/v${version}/tree-sitter-macos-arm64.gz`,
+    );
+    expect(treeSitterCliAssetUrl("win32", "x64")).toBe(
+      `https://github.com/tree-sitter/tree-sitter/releases/download/v${version}/tree-sitter-windows-x64.gz`,
+    );
+    expect(() => treeSitterCliAssetUrl("sunos", "x64")).toThrow(/no tree-sitter-cli GitHub asset/);
+  });
+
+  it("seeds the wasm cache from vendored CLI-built grammars", () => {
+    const cache = mkdtempSync(join(tmpdir(), "knox-ts-cache-"));
+    const vendor = mkdtempSync(join(tmpdir(), "knox-ts-vendor-"));
+    try {
+      writeFileSync(join(vendor, "tree-sitter-elisp.wasm"), Buffer.from("xxdylink.0yy"));
+      const { seeded, missing } = seedTreeSitterWasmCacheFromVendor(cache, vendor, ["elisp", "elm"]);
+      expect(seeded).toEqual(["elisp"]);
+      expect(missing).toEqual(["elm"]);
+      expect(wasmHasDylink0(readFileSync(join(cache, "tree-sitter-elisp.wasm")))).toBe(true);
+    } finally {
+      rmSync(cache, { recursive: true, force: true });
+      rmSync(vendor, { recursive: true, force: true });
+    }
+  });
+
+  it("vendors a dylink.0 wasm for every grammar that needs tree-sitter-cli", () => {
+    const languages = cliBuiltGrammarLanguages();
+    expect(languages.sort()).toEqual(["elisp", "elm", "ql", "systemrdl"]);
+    for (const language of languages) {
+      const file = join(TREE_SITTER_WASM_VENDOR_DIR, treeSitterWasmFileName(language));
+      expect(existsSync(file), file).toBe(true);
+      expect(wasmHasDylink0(readFileSync(file)), file).toBe(true);
+    }
+    const ignore = readFileSync(repoFile("extensions/knox/.vscodeignore"), "utf8");
+    expect(ignore).toMatch(/^\/vendor\/\*\*/m);
   });
 
   it("invokes npm through node npm-cli.js, never bare npm.cmd", () => {

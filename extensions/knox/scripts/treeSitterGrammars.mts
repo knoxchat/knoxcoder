@@ -10,18 +10,25 @@
  *
  * Official grammar packages (and a CLI rebuild for the rest) ship compatible
  * files. `ensureTreeSitterWasms` writes them to `.cache/tree-sitter-wasms`.
+ * Grammars marked `build: true` are also checked in under
+ * `vendor/tree-sitter-wasms` so Linux CI (Ubuntu 22.04, glibc 2.35) does not
+ * download the CLI GitHub binary (glibc 2.39, and Fastly HTTP 618).
  */
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as zlib from 'node:zlib';
 import { SHIPPED_TREE_SITTER_LANGUAGES, treeSitterWasmFileName } from './nativeFilters.mts';
 
 const extensionDir = path.dirname(import.meta.dirname);
-export const TREE_SITTER_CLI_SPEC = 'tree-sitter-cli@0.27.2';
+export const TREE_SITTER_CLI_VERSION = '0.27.2';
+export const TREE_SITTER_CLI_SPEC = `tree-sitter-cli@${TREE_SITTER_CLI_VERSION}`;
 
 export const TREE_SITTER_WASM_CACHE_DIR = path.join(extensionDir, '.cache', 'tree-sitter-wasms');
+/** Grammars marked `build: true`. Avoids tree-sitter-cli on Ubuntu 22.04 CI. */
+export const TREE_SITTER_WASM_VENDOR_DIR = path.join(extensionDir, 'vendor', 'tree-sitter-wasms');
 
 export interface TreeSitterGrammarLanguage {
 	readonly language: string;
@@ -87,6 +94,12 @@ export function grammarLanguages(): string[] {
 	return TREE_SITTER_GRAMMAR_PACKAGES.flatMap((pkg) => pkg.languages.map((language) => language.language));
 }
 
+export function cliBuiltGrammarLanguages(): string[] {
+	return TREE_SITTER_GRAMMAR_PACKAGES.flatMap((pkg) =>
+		pkg.build ? pkg.languages.map((language) => language.language) : [],
+	);
+}
+
 function cachedWasmPath(cacheDir: string, language: string): string {
 	return path.join(cacheDir, treeSitterWasmFileName(language));
 }
@@ -97,6 +110,56 @@ function cacheHasValidWasm(cacheDir: string, language: string): boolean {
 		return false;
 	}
 	return wasmHasDylink0(fs.readFileSync(file));
+}
+
+export function seedTreeSitterWasmCacheFromVendor(
+	cacheDir: string,
+	vendorDir = TREE_SITTER_WASM_VENDOR_DIR,
+	languages: readonly string[] = SHIPPED_TREE_SITTER_LANGUAGES,
+): { seeded: string[]; missing: string[] } {
+	const seeded: string[] = [];
+	const missing: string[] = [];
+	for (const language of languages) {
+		if (cacheHasValidWasm(cacheDir, language)) {
+			continue;
+		}
+		const vendorFile = cachedWasmPath(vendorDir, language);
+		if (fs.existsSync(vendorFile) && wasmHasDylink0(fs.readFileSync(vendorFile))) {
+			fs.mkdirSync(cacheDir, { recursive: true });
+			fs.copyFileSync(vendorFile, cachedWasmPath(cacheDir, language));
+			seeded.push(language);
+			continue;
+		}
+		missing.push(language);
+	}
+	return { seeded, missing };
+}
+
+/** Matches tree-sitter-cli install.js GitHub asset names (macos, not darwin). */
+export function treeSitterCliAssetUrl(
+	platform: NodeJS.Platform | string = process.platform,
+	arch: string = process.arch,
+	version = TREE_SITTER_CLI_VERSION,
+): string {
+	const platforms: Record<string, string> = {
+		darwin: 'macos',
+		linux: 'linux',
+		win32: 'windows',
+	};
+	const arches: Record<string, string> = {
+		arm64: 'arm64',
+		x64: 'x64',
+		arm: 'arm',
+		ia32: 'x86',
+		x86: 'x86',
+		ppc64: 'powerpc64',
+	};
+	const plat = platforms[platform];
+	const cpu = arches[arch];
+	if (!plat || !cpu) {
+		throw new Error(`Knox native: no tree-sitter-cli GitHub asset for ${platform}-${arch}`);
+	}
+	return `https://github.com/tree-sitter/tree-sitter/releases/download/v${version}/tree-sitter-${plat}-${cpu}.gz`;
 }
 
 function packageNameFromSpec(spec: string, explicit?: string): string {
@@ -197,10 +260,118 @@ function runNpm(args: string[], cwd: string): void {
 	});
 }
 
+function waitMs(ms: number): void {
+	execFileSync(process.execPath, ['-e', `setTimeout(() => {}, ${Math.max(0, ms)})`], { stdio: 'ignore' });
+}
+
+function execErrorText(error: unknown): string {
+	if (error && typeof error === 'object') {
+		const err = error as { stderr?: Buffer | string; stdout?: Buffer | string; message?: string };
+		const stderr = err.stderr ? String(err.stderr) : '';
+		const stdout = err.stdout ? String(err.stdout) : '';
+		return `${stderr}\n${stdout}\n${err.message ?? ''}`.trim();
+	}
+	return String(error);
+}
+
+function nativeLooksLikeBinary(file: string): boolean {
+	try {
+		return fs.existsSync(file) && fs.statSync(file).size > 1024;
+	} catch {
+		return false;
+	}
+}
+
+function downloadTreeSitterBinaryWithCurl(native: string): boolean {
+	const url = treeSitterCliAssetUrl();
+	const gz = `${native}.gz`;
+	const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+	const args = [
+		'--fail',
+		'--location',
+		'--show-error',
+		'--retry',
+		'8',
+		'--retry-all-errors',
+		'--retry-delay',
+		'2',
+		'--connect-timeout',
+		'20',
+		'-A',
+		'knoxcoder',
+		'-o',
+		gz,
+	];
+	if (token) {
+		args.push('-H', `Authorization: Bearer ${token}`);
+	}
+	args.push(url);
+	console.log(`Knox native: downloading ${url}`);
+	try {
+		execFileSync('curl', args, { stdio: 'inherit' });
+	} catch {
+		return false;
+	}
+	if (!nativeLooksLikeBinary(gz)) {
+		return false;
+	}
+	try {
+		fs.writeFileSync(native, zlib.gunzipSync(fs.readFileSync(gz)), { mode: 0o755 });
+		return nativeLooksLikeBinary(native);
+	} catch {
+		return false;
+	} finally {
+		fs.rmSync(gz, { force: true });
+	}
+}
+
+function runInstallJsWithRetries(installJs: string): void {
+	const attempts = 5;
+	let lastError: unknown;
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		try {
+			console.log(`Knox native: downloading tree-sitter binary via install.js (attempt ${attempt}/${attempts})`);
+			execFileSync(process.execPath, [installJs], {
+				cwd: path.dirname(installJs),
+				stdio: 'inherit',
+				env: isolatedNpmEnv({ ignoreScripts: false }),
+			});
+			return;
+		} catch (error) {
+			lastError = error;
+			console.log(`Knox native: tree-sitter-cli install.js failed (attempt ${attempt}/${attempts})`);
+			if (attempt < attempts) {
+				waitMs(2000 * attempt);
+			}
+		}
+	}
+	throw lastError;
+}
+
+function assertTreeSitterCliRuns(native: string): void {
+	try {
+		execFileSync(native, ['--version'], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'pipe'],
+			timeout: 15_000,
+		});
+	} catch (error) {
+		const text = execErrorText(error);
+		if (text.includes('GLIBC_')) {
+			throw new Error(
+				`Knox native: ${TREE_SITTER_CLI_SPEC} at ${native} needs a newer glibc than this OS (${text.split('\n')[0]}). ` +
+					`Ubuntu 22.04 (glibc 2.35) cannot run the GitHub linux binaries (glibc 2.39). ` +
+					`Vendor a dylink.0 wasm under ${TREE_SITTER_WASM_VENDOR_DIR} so packaging does not need the CLI.`,
+			);
+		}
+		throw error;
+	}
+}
+
 function ensureTreeSitterCli(prefix: string): string {
 	const native = treeSitterNativePath(prefix);
 	const cliJs = treeSitterCliJs(prefix);
-	if (!fs.existsSync(native)) {
+	if (!nativeLooksLikeBinary(native)) {
 		console.log(`Knox native: installing ${TREE_SITTER_CLI_SPEC}`);
 		runNpm(
 			['install', '--ignore-scripts', '--legacy-peer-deps', '--no-save', '--prefix', prefix, TREE_SITTER_CLI_SPEC],
@@ -210,18 +381,21 @@ function ensureTreeSitterCli(prefix: string): string {
 		if (!fs.existsSync(installJs)) {
 			throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} is missing install.js`);
 		}
-		// Do not rely on npm lifecycle scripts: ignore-scripts and npm 11
-		// allowScripts both skip install.js, and cli.js then spawns a missing binary.
-		console.log(`Knox native: downloading tree-sitter binary via install.js`);
-		execFileSync(process.execPath, [installJs], {
-			cwd: path.dirname(installJs),
-			stdio: 'inherit',
-			env: isolatedNpmEnv({ ignoreScripts: false }),
-		});
+		fs.mkdirSync(path.dirname(native), { recursive: true });
+		fs.rmSync(native, { force: true });
+		// GitHub Actions ubuntu-22.04: install.js hits Fastly HTTP 618 and the
+		// binary needs glibc 2.39. Prefer curl retries + GITHUB_TOKEN, then install.js.
+		if (!downloadTreeSitterBinaryWithCurl(native)) {
+			runInstallJsWithRetries(installJs);
+		}
 	}
-	if (!fs.existsSync(native)) {
-		throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} install.js did not download ${native}`);
+	if (!nativeLooksLikeBinary(native)) {
+		throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} did not download ${native}`);
 	}
+	if (process.platform !== 'win32') {
+		fs.chmodSync(native, 0o755);
+	}
+	assertTreeSitterCliRuns(native);
 	if (!fs.existsSync(cliJs)) {
 		throw new Error(`Knox native: ${TREE_SITTER_CLI_SPEC} is missing cli.js`);
 	}
@@ -310,6 +484,10 @@ export function ensureTreeSitterWasms(
 		}
 	}
 	fs.mkdirSync(cacheDir, { recursive: true });
+	const fromVendor = seedTreeSitterWasmCacheFromVendor(cacheDir, TREE_SITTER_WASM_VENDOR_DIR, wanted);
+	if (fromVendor.seeded.length > 0) {
+		console.log(`Knox native: seeded tree-sitter wasm from vendor (${fromVendor.seeded.join(', ')})`);
+	}
 	const missing = wanted.filter((language) => !cacheHasValidWasm(cacheDir, language));
 	if (missing.length === 0) {
 		return cacheDir;
