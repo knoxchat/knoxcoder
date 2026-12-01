@@ -1,5 +1,7 @@
 import fs from "node:fs";
 
+import { renameRetrySync } from "../util/renameRetry";
+
 /** fsynced, then renamed into place (0600). */
 export function writeJsonDurable(file: string, value: unknown): void {
   const tmp = `${file}.tmp`;
@@ -10,5 +12,5 @@ export function writeJsonDurable(file: string, value: unknown): void {
   } finally {
     fs.closeSync(fd);
   }
-  fs.renameSync(tmp, file);
+  renameRetrySync(tmp, file);
 }

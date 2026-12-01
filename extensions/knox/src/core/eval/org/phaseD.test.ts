@@ -148,7 +148,9 @@ describe.each(KINDS)("rounds (ORG-193) on %s trees", (kind) => {
     }]);
     expect((await runEngineerStage(again.dep, "KX-1")).ok).toBe(true);
     expect(seen).toMatch(/^\/\/ theirs\n[\s\S]*\/\/ mine\n$/);
-    expect(mode).not.toBe(0);
+    if (process.platform !== "win32") {
+      expect(mode).not.toBe(0);
+    }
   }, 60_000);
 
   it("is never a gate, and is trimmed: three rounds of a landed ticket, none of a cancelled one", async () => {

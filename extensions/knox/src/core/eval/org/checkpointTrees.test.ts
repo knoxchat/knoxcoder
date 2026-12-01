@@ -23,21 +23,33 @@ import type { Ticket } from "../../org/types";
 import { orgWorktreesDir } from "../../org/worktrees";
 import { editFileTool, readFileTool } from "../../tools/index";
 import { localPathToUri } from "../../util/pathToUri";
-import { call, git, json, makeRepo, openHost, realIde, seatModel, type HostRepo } from "./hostFixtures";
+import { call, git, json, makeRepo, openHost, realIde, removeRepo, seatModel, type HostRepo } from "./hostFixtures";
 
+const posix = process.platform !== "win32";
 const realPath = process.env.PATH;
 let bin: string;
 const ORG = { version: 1, worktree: { trees: "checkpoint" } };
 
-/** PATH with node, npm, and sh, and nothing else. */
+/** PATH with node, npm, and sh, and nothing else. On Windows, where a link to npm.cmd cannot work: PATH less every folder with a git. */
 beforeAll(() => {
+  if (!posix) {
+    bin = realPath!
+      .split(path.delimiter)
+      .filter((d) => d && !["git.exe", "git.cmd", "git.bat", "git.com"].some((g) => fs.existsSync(path.join(d, g))))
+      .join(path.delimiter);
+    return;
+  }
   bin = fs.mkdtempSync(path.join(os.tmpdir(), "knox-nogit-"));
   for (const name of ["node", "npm", "sh", "env"]) {
     const at = execFileSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" }).trim();
     fs.symlinkSync(fs.realpathSync(at), path.join(bin, name));
   }
 });
-afterAll(() => fs.rmSync(bin, { recursive: true, force: true }));
+afterAll(() => {
+  if (posix) {
+    fs.rmSync(bin, { recursive: true, force: true });
+  }
+});
 
 let repo: HostRepo;
 let stores: OrgStore[] = [];
@@ -47,7 +59,7 @@ afterEach(async () => {
   stores = [];
   resetPreflight();
   resetMergeQueues();
-  fs.rmSync(repo.tmp, { recursive: true, force: true });
+  await removeRepo(repo);
 });
 
 const withoutGit = () => {
@@ -134,9 +146,11 @@ describe("an epic on checkpoint trees", () => {
     for (const where of ["no commit", "subfolder"]) {
       repo = makeRepo({}, { git: false });
       git(where === "subfolder" ? repo.tmp : repo.root, "init", "-q");
-      const { dep } = await host(repo, seatModel({}));
+      const { dep, store } = await host(repo, seatModel({}));
       await dep.preflight!();
-      fs.rmSync(repo.tmp, { recursive: true, force: true });
+      await store.close();
+      stores = [];
+      await removeRepo(repo);
       resetPreflight();
     }
   }, 60_000);
@@ -192,7 +206,10 @@ describe("what text cannot carry (ORG-189)", () => {
     expect(fs.readFileSync(path.join(repo.root, "i.png"))).toEqual(NEXT);
     expect(fs.readFileSync(path.join(repo.root, "new.bin"))).toEqual(PNG);
     expect(fs.existsSync(path.join(repo.root, "gone.bin"))).toBe(false);
-    expect(fs.statSync(path.join(repo.root, "run.sh")).mode & 0o111).not.toBe(0);
+    expect(fs.readFileSync(path.join(repo.root, "run.sh"), "utf8")).toBe("#!/bin/sh\n");
+    if (posix) {
+      expect(fs.statSync(path.join(repo.root, "run.sh")).mode & 0o111).not.toBe(0);
+    }
     expect(repo.read("src/greet.js")).toContain("// more");
     expect(repo.read("user.txt")).toBe("mine");
   }, 60_000);
@@ -316,7 +333,10 @@ describe("checkouts", () => {
     const lander = createIdeLander(realIde(repo.root), repo.root, { globalDir: repo.globalDir, trees: "checkpoint" });
     fs.chmodSync(path.join(repo.root, "test.js"), 0o755);
     await lander.writeBytes!(new Map([["test.js", Buffer.from([0, 1])], ["package.json", undefined]]));
-    expect(fs.statSync(path.join(repo.root, "test.js")).mode & 0o777).toBe(0o755);
+    expect(fs.readFileSync(path.join(repo.root, "test.js"))).toEqual(Buffer.from([0, 1]));
+    if (posix) {
+      expect(fs.statSync(path.join(repo.root, "test.js")).mode & 0o777).toBe(0o755);
+    }
     expect(fs.existsSync(path.join(repo.root, "package.json"))).toBe(false);
     expect(await lander.hash!("package.json")).toBeUndefined();
     await lander.setModes!(new Map([["test.js", false]]));

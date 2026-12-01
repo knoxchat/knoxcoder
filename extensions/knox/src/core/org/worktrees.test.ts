@@ -73,8 +73,8 @@ describe("worktree naming", () => {
 
   it("keeps worktrees under the org dir, never .knox", () => {
     const p = ticketWorktreePath("/ws/repo", "KX-3", "/home/u/.knoxcoder");
-    expect(p.startsWith("/home/u/.knoxcoder/org/")).toBe(true);
-    expect(p.endsWith("/worktrees/kx-3")).toBe(true);
+    expect(p.startsWith(path.join("/home/u/.knoxcoder/org/"))).toBe(true);
+    expect(p.endsWith(path.join("/worktrees/kx-3"))).toBe(true);
   });
 
   it("derives sparse cones only from literal directories", () => {

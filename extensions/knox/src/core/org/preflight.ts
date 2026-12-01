@@ -34,9 +34,10 @@ function git(cwd: string, args: string[]): Promise<string | undefined> {
   });
 }
 
+/** Native: on Windows it also undoes 8.3 short names, drive letter case, and `subst`, as git does. */
 const realpath = (p: string) => {
   try {
-    return fs.realpathSync(p);
+    return fs.realpathSync.native(p);
   } catch {
     return path.resolve(p);
   }

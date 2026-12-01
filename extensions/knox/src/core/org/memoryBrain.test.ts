@@ -26,7 +26,11 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  fs.rmSync(testDir, { recursive: true, force: true });
+  try {
+    fs.rmSync(testDir, { recursive: true, force: true });
+  } catch {
+    // Windows: the Brain keeps its database open until the process ends.
+  }
 });
 
 beforeEach(async () => {

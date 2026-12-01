@@ -17,7 +17,7 @@ import type { OrgStore } from "../../org/store/orgStore";
 import { orgWorktreesDir } from "../../org/worktrees";
 import { editFileTool, readFileTool } from "../../tools/index";
 import type { ScriptedTurn } from "../harness";
-import { call, git, json, makeRepo, openHost, seatModel, type HostRepo } from "./hostFixtures";
+import { call, git, json, makeRepo, openHost, removeRepo, seatModel, type HostRepo } from "./hostFixtures";
 
 const pmPlan = json({
   tickets: [{ title: "Add bye", type: "feature", description: "greet.js gains bye().", acceptance: ["bye() returns 'bye'"], scope: ["src/**", "test.js"] }],
@@ -50,7 +50,7 @@ afterEach(async () => {
   await Promise.all(stores.map((s) => s.close().catch(() => undefined)));
   stores = [];
   resetPreflight();
-  fs.rmSync(repo.tmp, { recursive: true, force: true });
+  await removeRepo(repo);
 });
 
 async function host(...args: Parameters<typeof openHost>) {

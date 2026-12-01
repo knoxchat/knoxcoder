@@ -2,10 +2,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exactText, treePatch } from "./treeDiff";
 import { inSparse, isTreePath, manifestHash, TreeStore, type TreeCipher } from "./treeStore";
@@ -201,14 +202,31 @@ describe("round trip (ORG-188)", () => {
     const sha = base.manifest.files["a.txt"].sha;
     const blob = path.join(tmp, "sealed/objects", sha.slice(0, 2), sha);
     expect(fs.readFileSync(blob).includes("plain words")).toBe(false);
-    expect(fs.statSync(blob).mode & 0o777).toBe(0o600);
-    expect(fs.statSync(path.join(tmp, "sealed/manifests", `${base.hash}.json`)).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") {
+      expect(fs.statSync(blob).mode & 0o777).toBe(0o600);
+      expect(fs.statSync(path.join(tmp, "sealed/manifests", `${base.hash}.json`)).mode & 0o777).toBe(0o600);
+    }
     cipher = { open };
     expect((await sealed.read(sha)).toString()).toBe("plain words");
     cipher = undefined;
     await expect(sealed.read(sha)).rejects.toThrow(/corrupt/);
     cipher = { open };
     expect((await sealed.read(sha)).toString()).toBe("plain words");
+  });
+
+  it("writes content that many files share once", async () => {
+    for (let i = 0; i < 64; i++) {
+      put(user, `f${i}.txt`, "the same bytes");
+    }
+    const rename = vi.spyOn(fsp, "rename");
+    try {
+      const base = await store.freeze(user);
+      const blobs = rename.mock.calls.filter(([, to]) => String(to).endsWith(base.manifest.files["f0.txt"].sha));
+      expect(blobs).toHaveLength(1);
+      await store.checkout(base, path.join(tmp, "d"), { folder: user });
+    } finally {
+      rename.mockRestore();
+    }
   });
 
   it("stops at the storage cap", async () => {

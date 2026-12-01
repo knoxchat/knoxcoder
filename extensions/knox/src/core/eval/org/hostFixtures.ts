@@ -38,7 +38,7 @@ export interface HostRepo {
 
 /** `npm test` = `node test.js`, which needs the untracked dependency `dep`. */
 export function makeRepo(extra: Record<string, string> = {}, options: { git?: boolean } = {}): HostRepo {
-  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "knox-host-org-")));
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "knox-host-org-")));
   const root = path.join(tmp, "repo");
   const write = (rel: string, text: string) => {
     const at = path.join(root, rel);
@@ -63,6 +63,21 @@ export function makeRepo(extra: Record<string, string> = {}, options: { git?: bo
   write("node_modules/dep/package.json", '{"name":"dep","version":"1.0.0","main":"index.js"}');
   write("node_modules/dep/index.js", "exports.hello = 'hi';\n");
   return { tmp, root, globalDir: path.join(tmp, "global"), write, read: (rel) => fs.readFileSync(path.join(root, rel), "utf8") };
+}
+
+/** Windows frees a killed process's files a moment after it ends. */
+export async function removeRepo(repo: HostRepo): Promise<void> {
+  for (let i = 0; ; i++) {
+    try {
+      fs.rmSync(repo.tmp, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (i >= 8 || process.platform !== "win32") {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100 * (i + 1)));
+    }
+  }
 }
 
 /** The host IDE's git / file behaviour (`VsCodeIde.subprocess`, same buffer cap). */

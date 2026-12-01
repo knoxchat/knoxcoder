@@ -16,7 +16,7 @@ import { forRepo, type Department } from "./department";
 import { driveTicket } from "./driveTicket";
 import { journalPath, readJournal, recoverLandings, writeJournal } from "./landingJournal";
 import { buildOrgChart, DEFAULT_EPIC_TOKENS } from "./orgChart";
-import { createCommandVerifier, createIdeLander, nodeCommandRunner } from "./ports";
+import { createCommandVerifier, createIdeLander, nodeCommandRunner, whyDidNotRun } from "./ports";
 import { repoProblem } from "./preflight";
 import { movableEpics, epicsToContinue } from "./resume";
 import { acquireRunLease, foreignLeaseHolder, RUN_LEASE_FILE } from "./runLease";
@@ -77,6 +77,14 @@ describe("verifier (ORG-155): could not run is not red", () => {
     expect((await run("knox-no-such-command")).oracle).toBeUndefined();
     fs.rmSync(repo.tmp, { recursive: true, force: true });
     expect((await run("exit 1")).oracle).toMatchObject({ passed: false });
+  });
+  it("a missing command on Windows is told from a failing one by cmd's own message", () => {
+    const cmd = "'vitest' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n";
+    expect(whyDidNotRun(1, cmd, "win32")).toBe("a command was not found");
+    expect(whyDidNotRun(1, `> app@1 test\r\n> vitest\r\n\r\n${cmd}npm error code 1\r\n`, "win32")).toBe("a command was not found");
+    expect(whyDidNotRun(1, `${cmd}1 failing\r\n`, "win32")).toBeUndefined();
+    expect(whyDidNotRun(1, cmd, "linux")).toBeUndefined();
+    expect(whyDidNotRun(127, "", "linux")).toBe("a command was not found");
   });
   it.runIf(posix)("any amount of output is fine, and the tail is kept", async () => {
     const r = await run("head -c 20000000 /dev/zero | tr '\\0' x; echo; echo LAST");
@@ -221,6 +229,14 @@ describe("preflight and budget (ORG-152 / ORG-153)", () => {
   it("refuses a folder that is not the root of a repo with a commit", async () => {
     repo = makeRepo();
     expect(await repoProblem(repo.root)).toBeUndefined();
+    // The same folder under another name: a link, an 8.3 short name (%TEMP% on CI), a lower-case drive.
+    const alias = path.join(repo.tmp, "alias");
+    fs.symlinkSync(repo.root, alias, posix ? "dir" : "junction");
+    expect(await repoProblem(alias)).toBeUndefined();
+    if (!posix) {
+      expect(await repoProblem(path.join(os.tmpdir(), path.basename(repo.tmp), "repo"))).toBeUndefined();
+      expect(await repoProblem(repo.root[0].toLowerCase() + repo.root.slice(1))).toBeUndefined();
+    }
     expect(await repoProblem(path.join(repo.root, "src"))).toContain("Open the repository root");
     expect(await repoProblem(repo.tmp)).toContain("not a git repository");
     const bare = path.join(repo.tmp, "empty");

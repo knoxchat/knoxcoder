@@ -22,6 +22,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 
+import { renameRetry, renameRetrySync } from "../../util/renameRetry";
 import { writeJsonDurable } from "../durableJson";
 import { treeWorkers, WORKER_MIN_ITEMS, type RawStat } from "./treeWorkers";
 import { childLayers, isIgnored, isNeverInTree, rootLayers, type TreeLayers } from "./treeIgnore";
@@ -191,6 +192,8 @@ export interface FreezeOptions {
 export class TreeStore {
   private blobs?: Map<string, number>;
   private bytes = 0;
+  /** Blobs being written, so files with the same bytes write one. */
+  private readonly writing = new Map<string, Promise<void>>();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -240,6 +243,15 @@ export class TreeStore {
     if (blobs.has(sha)) {
       return;
     }
+    let run = this.writing.get(sha);
+    if (!run) {
+      run = this.writeBlob(blobs, bytes, sha).finally(() => this.writing.delete(sha));
+      this.writing.set(sha, run);
+    }
+    return run;
+  }
+
+  private async writeBlob(blobs: Map<string, number>, bytes: Buffer, sha: string): Promise<void> {
     const cipher = await this.options.cipher?.();
     const payload = cipher?.seal ? cipher.seal(bytes) : bytes;
     if (this.bytes + payload.length > (this.options.maxStoreBytes ?? TREE_STORE_BYTES)) {
@@ -248,8 +260,13 @@ export class TreeStore {
     const at = this.blobPath(sha);
     await fsp.mkdir(path.dirname(at), { recursive: true, mode: 0o700 });
     const tmp = `${at}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-    await fsp.writeFile(tmp, payload, { mode: 0o600 });
-    await fsp.rename(tmp, at);
+    try {
+      await fsp.writeFile(tmp, payload, { mode: 0o600 });
+      await renameRetry(tmp, at);
+    } catch (error) {
+      await fsp.rm(tmp, { force: true }).catch(() => undefined);
+      throw error;
+    }
     if (!blobs.has(sha)) {
       blobs.set(sha, payload.length);
       this.bytes += payload.length;
@@ -349,7 +366,7 @@ export class TreeStore {
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(`${file}.tmp`, JSON.stringify({ at, files: [...stats].map(([p, s]) => [p, ...s]) }), { mode: 0o600 });
-      fs.renameSync(`${file}.tmp`, file);
+      renameRetrySync(`${file}.tmp`, file);
     } catch {
       // Only a cache.
     }

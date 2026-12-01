@@ -32,6 +32,18 @@ const fs = require("node:fs"), path = require("node:path"), crypto = require("no
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const raw = (s) => [s.size, s.mtimeMs, s.ctimeMs, s.ino, s.mode & 0o777, s.isFile() ? 0 : s.isSymbolicLink() ? 1 : 2];
 const same = (a, b) => a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs && a.ino === b.ino;
+// Same as util/renameRetry: two threads may store the same bytes at once.
+const rename = (from, to) => {
+  for (let i = 0; ; i++) {
+    try { return fs.renameSync(from, to); } catch (e) {
+      if (i >= 8 || process.platform !== "win32" || !["EPERM", "EACCES", "EBUSY"].includes(e.code)) {
+        fs.rmSync(from, { force: true });
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5 << Math.min(i, 6));
+    }
+  }
+};
 let n = 0;
 const ops = {
   checkout([blob, dest, want, mode]) {
@@ -64,7 +76,7 @@ const ops = {
         fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
         const tmp = to + "." + process.pid + "." + require("node:worker_threads").threadId + "." + ++n + ".tmp";
         fs.writeFileSync(tmp, bytes, { mode: 0o600 });
-        fs.renameSync(tmp, to);
+        rename(tmp, to);
       }
     }
     return [hash, raw(after)];

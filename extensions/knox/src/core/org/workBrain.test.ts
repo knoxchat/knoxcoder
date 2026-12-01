@@ -52,7 +52,13 @@ beforeAll(async () => {
   await BrainStore.get();
 });
 
-afterAll(() => fs.rmSync(brainDir, { recursive: true, force: true }));
+afterAll(() => {
+  try {
+    fs.rmSync(brainDir, { recursive: true, force: true });
+  } catch {
+    // Windows: the Brain keeps its database open until the process ends.
+  }
+});
 
 beforeEach(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "knox-org-work-"));
@@ -221,7 +227,9 @@ describe("work record (ORG-183)", () => {
     updateLandingRecord(h.dep, stale, (r) => ({ ...r, postLand: { passed: true, at: 1 } }));
     expect(record(h, "KX-1")).toMatchObject({ work: { reason: "x" }, postLand: { passed: true } });
     const file = fs.readdirSync(landingsDir(h.dep))[0];
-    expect(fs.statSync(path.join(landingsDir(h.dep), file)).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") {
+      expect(fs.statSync(path.join(landingsDir(h.dep), file)).mode & 0o777).toBe(0o600);
+    }
   });
 
   it("finishes the steps of a landing whose Brain was down (I-14)", async () => {

@@ -17,6 +17,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { withFileLock } from "../util/fileLock";
+import { renameRetrySync } from "../util/renameRetry";
 
 export const RUN_LEASE_FILE = "run.lock";
 const BEAT_MS = 10_000;
@@ -74,7 +75,7 @@ function isLive(o: LeaseOwner | undefined): o is LeaseOwner {
 function write(file: string, owner: LeaseOwner): void {
   const tmp = `${file}.${owner.token}`;
   fs.writeFileSync(tmp, JSON.stringify(owner), { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  renameRetrySync(tmp, file);
 }
 
 /** The other process that holds this org's lease, if one does. */

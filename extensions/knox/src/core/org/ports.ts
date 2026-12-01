@@ -31,6 +31,7 @@ import {
   wrapIdeForWorktree,
   type AgentWorktreeState,
 } from "../tools/worktree";
+import { renameRetry } from "../util/renameRetry";
 import { openCheckpointQueueTree } from "./checkpointTrees";
 import { prepareTree, runTreeSetup, touchesManifest, unlinkTree, type TreeSetupConfig } from "./treeSetup";
 import { liveQueueTrees, orgWorktreesDir } from "./worktrees";
@@ -233,6 +234,22 @@ const DID_NOT_RUN: ReadonlyMap<number, string> = new Map([
   [143, "the command was terminated"],
 ]);
 
+/**
+ * Why a command never ran, or undefined when its exit code is an answer.
+ * `cmd /c` exits 1 for a command that does not exist, the same as a failing
+ * one, so on Windows its message decides. It must be the end of the output
+ * (npm may add its own lines): a test that merely prints it is still red.
+ */
+export function whyDidNotRun(exitCode: number, output: string, platform: NodeJS.Platform = process.platform): string | undefined {
+  if (platform === "win32" && exitCode === 1) {
+    const last = output.split(/\r?\n/).filter((l) => l.trim() && !/^npm (ERR!|error)/i.test(l)).slice(-2).join("\n");
+    if (/ is not recognized as an internal or external command,\noperable program or batch file\.\s*$/.test(last)) {
+      return DID_NOT_RUN.get(9009);
+    }
+  }
+  return DID_NOT_RUN.get(exitCode);
+}
+
 export interface CommandVerifierOptions {
   /** Fixed command (org config). Default: `detectVerifyCommand(root)`. */
   command?: string;
@@ -278,7 +295,7 @@ export function createCommandVerifier(options: CommandVerifierOptions = {}): Org
         throw new Error("the department run was stopped");
       }
       const note = target.note ? `\n\nAbout this checkout (from code): ${target.note}` : "";
-      const unran = exitCode === null ? (reason ?? "it did not finish") : DID_NOT_RUN.get(exitCode);
+      const unran = exitCode === null ? (reason ?? "it did not finish") : whyDidNotRun(exitCode, output);
       if (unran) {
         return { command, output: tail(`Not verified: ${unran}.\n${output}`) + note };
       }
@@ -368,7 +385,7 @@ export function createIdeLander(ide: IDE, workspaceRoot: string, options: { glob
           const tmp = `${at}.knox-${process.pid}.tmp`;
           const mode = (await fs.promises.stat(at).catch(() => undefined))?.mode;
           await fs.promises.writeFile(tmp, bytes, mode === undefined ? {} : { mode: mode & 0o777 });
-          await fs.promises.rename(tmp, at);
+          await renameRetry(tmp, at);
         }
         return { ok: true };
       } catch (error) {
