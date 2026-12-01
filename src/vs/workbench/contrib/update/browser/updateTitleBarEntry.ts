@@ -23,6 +23,7 @@ import { DisablementReason, IUpdateService, State, StateType } from '../../../..
 import { InEditorZenModeContext } from '../../../common/contextkeys.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { IHostService } from '../../../services/host/browser/host.js';
+import { knoxModalHandlesIdleResult, SHOW_MODAL_SETTING } from '../common/updateModalState.js';
 import { computeProgressPercent } from '../common/updateUtils.js';
 import './media/updateTitleBarEntry.css';
 import { UpdateTooltip } from './updateTooltip.js';
@@ -182,7 +183,7 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 				}
 				break;
 			case StateType.Idle:
-				showTooltip = !!this.state.error;
+				showTooltip = !!this.state.error && !knoxModalHandlesIdleResult(this.configurationService.getValue<boolean>(SHOW_MODAL_SETTING) !== false, this.state);
 				break;
 			case StateType.Downloading:
 			case StateType.Updating:

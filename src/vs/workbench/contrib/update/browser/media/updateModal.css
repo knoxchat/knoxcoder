@@ -67,6 +67,19 @@
 	color: var(--vscode-button-background);
 }
 
+.update-modal .update-modal-heading.error .codicon {
+	color: var(--vscode-editorError-foreground);
+}
+
+.update-modal .update-modal-status {
+	margin: 12px 0;
+	line-height: 1.5;
+}
+
+.update-modal .update-modal-status.error {
+	color: var(--vscode-errorForeground);
+}
+
 .update-modal .update-modal-version {
 	font-size: 16px;
 	font-weight: 600;

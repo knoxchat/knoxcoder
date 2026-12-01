@@ -10,6 +10,7 @@ import {
 	createGitHubLatestFeedUrl,
 	createGitHubLatestReleaseUrl,
 	createGitHubReleaseByTagUrls,
+	createGitHubReleasePageUrl,
 	githubReleaseToUpdate,
 	isCurrentVersionLatest,
 	isDirectReleaseAssetUrl,
@@ -39,6 +40,19 @@ suite('KnoxCoder GitHub auto-update', () => {
 			'https://api.github.com/repos/knoxchat/knoxcoder/releases/tags/1.138.2',
 		]);
 		assert.deepStrictEqual(createGitHubReleaseByTagUrls('https://update.example', '1.0.0'), []);
+		assert.strictEqual(
+			createGitHubReleasePageUrl('https://github.com/knoxchat/knoxcoder', '2.3.4'),
+			'https://github.com/knoxchat/knoxcoder/releases/tag/v2.3.4',
+		);
+		assert.strictEqual(
+			createGitHubReleasePageUrl('https://github.com/knoxchat/knoxcoder', 'v2.3.4'),
+			'https://github.com/knoxchat/knoxcoder/releases/tag/v2.3.4',
+		);
+		assert.strictEqual(
+			createGitHubReleasePageUrl('https://github.com/knoxchat/knoxcoder'),
+			'https://github.com/knoxchat/knoxcoder/releases/latest',
+		);
+		assert.strictEqual(createGitHubReleasePageUrl('https://update.example', '2.3.4'), undefined);
 	});
 
 	test('parses the KnoxCoder GitHub repository', () => {

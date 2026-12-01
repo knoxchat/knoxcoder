@@ -71,6 +71,13 @@ configurationRegistry.registerConfiguration({
 			description: localize('enableWindowsBackgroundUpdates', "Enable to download and install new KnoxCoder versions in the background."),
 			included: isWindows && !isWeb
 		},
+		'update.showModal': {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.APPLICATION,
+			description: localize('updateShowModal', "Show a popup dialog when checking for KnoxCoder updates and when a new GitHub release is available. When disabled, the update is only shown in the title bar and the Manage menu."),
+			included: !isWeb
+		},
 		'update.enableEarlyStaging': {
 			type: 'boolean',
 			default: false,
@@ -131,7 +138,7 @@ configurationRegistry.registerConfiguration({
 			default: true,
 			experiment: { mode: 'auto' },
 			scope: ConfigurationScope.APPLICATION,
-			description: localize('showOutdatedBuildReminder', "Show a reminder to update once this version of VS Code is two months old. The reminder is shown at most once a month."),
+			description: localize('showOutdatedBuildReminder', "Show a reminder to update once this version of KnoxCoder is two months old. The reminder is shown at most once a month."),
 			included: !isWeb
 		},
 		'update.titleBar': {

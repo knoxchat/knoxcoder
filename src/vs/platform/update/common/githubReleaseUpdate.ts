@@ -131,6 +131,24 @@ export function createGitHubReleaseByTagUrls(updateUrl: string | undefined, vers
 	return [`${base}/v${normalized}`, `${base}/${normalized}`];
 }
 
+/**
+ * Browser URL for the GitHub Release page. Used by the Knox update modal's
+ * "View Release" control. Falls back to `/releases/latest` when `version` is empty.
+ */
+export function createGitHubReleasePageUrl(updateUrl: string | undefined, version?: string): string | undefined {
+	const repo = parseGitHubRepository(updateUrl);
+	if (!repo) {
+		return undefined;
+	}
+
+	const normalized = normalizeReleaseVersion(version);
+	if (!normalized) {
+		return `https://github.com/${repo.owner}/${repo.repo}/releases/latest`;
+	}
+
+	return `https://github.com/${repo.owner}/${repo.repo}/releases/tag/v${normalized}`;
+}
+
 export function isGitHubReleasePayload(value: unknown): value is IGitHubRelease {
 	if (!value || typeof value !== 'object') {
 		return false;

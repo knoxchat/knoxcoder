@@ -19,6 +19,7 @@ import { IBrowserWorkbenchEnvironmentService } from '../../../services/environme
 import { ReleaseNotesManager } from './releaseNotesEditor.js';
 import { isWeb } from '../../../../base/common/platform.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { knoxModalHandlesIdleResult, SHOW_MODAL_SETTING } from '../common/updateModalState.js';
 import { RawContextKey, IContextKey, IContextKeyService, ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { MenuRegistry, MenuId, registerAction2, Action2 } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
@@ -230,6 +231,7 @@ export class UpdateContribution extends Disposable implements IWorkbenchContribu
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 		@IProductService private readonly productService: IProductService,
 		@IHostService private readonly hostService: IHostService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
 		this.state = updateService.state;
@@ -272,8 +274,8 @@ export class UpdateContribution extends Disposable implements IWorkbenchContribu
 
 		switch (state.type) {
 			case StateType.Idle:
-				// Themed dialog shown from the last focused window; the windowless macOS case is handled by the main process.
-				if (state.notAvailable && !state.error && await this.hostService.hadLastFocus()) {
+				// Knox modal shows up-to-date / error. VS Code's info dialog is only the fallback.
+				if (state.notAvailable && !state.error && !knoxModalHandlesIdleResult(this.configurationService.getValue<boolean>(SHOW_MODAL_SETTING) !== false, state) && await this.hostService.hadLastFocus()) {
 					this.dialogService.info(nls.localize('noUpdatesAvailable', "There are currently no updates available."));
 				}
 				break;
