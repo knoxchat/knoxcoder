@@ -8,7 +8,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { ILLM } from "..";
-import { call, git, json, makeRepo, openHost, realIde, seatModel, type HostRepo } from "../eval/org/hostFixtures";
+import { call, git, json, makeRepo, openHost, realIde, removeRepo, seatModel, type HostRepo } from "../eval/org/hostFixtures";
 import { OrgViewRuntime, registerOrgHandlers, runDepartment } from "../core/org";
 import type { CoreRuntime } from "../core/runtime";
 import { captureWorktreePatch } from "../tools/subagent/isolation";
@@ -54,7 +54,10 @@ afterEach(async () => {
   await Promise.all(stores.map((s) => s.close().catch(() => undefined)));
   stores = [];
   runtimes = [];
-  fs.rmSync(repo.tmp, { recursive: true, force: true });
+  // The Windows whyDidNotRun case never opens a checkout.
+  if (repo) {
+    await removeRepo(repo);
+  }
 });
 
 const manager = (over: Partial<Parameters<typeof createGitTicketWorktreeManager>[0]> = {}) =>
