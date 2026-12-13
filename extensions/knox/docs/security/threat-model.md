@@ -131,7 +131,8 @@ robustness against adversarial input).
 **Known limits.** A denylist cannot be complete. Closed cheap cases (K-091): one-hop
 `VAR=cmd; $VAR …` / `eval "$VAR"` for the existing destructive patterns, and an interpreter
 (`sh`/`bash`/`python`/`node`) running a workspace path this turn (or the last N mutating
-tools) just wrote — deny in Edits, ask in Auto. Still open: encoded scripts, `make`
+tools) just wrote: deny in Edits. Auto (YOLO) runs them; switch to Edits to
+block that loop. Still open: encoded scripts, `make`
 recipes, multi-hop indirection, and scripts written outside the recent-write window.
 Product default is `fullAuto` (YOLO). Switch to `acceptEdits` so the terminal
 prompts. Checkpoints restore the tree after Auto. `fullAuto` on an untrusted

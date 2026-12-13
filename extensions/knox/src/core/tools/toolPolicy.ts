@@ -652,8 +652,8 @@ export function evaluateToolPolicy(params: {
   /** K-091: files this turn (or last N mutating tools) wrote. */
   recentWrites?: string[];
   /**
-   * Write-then-run: deny in Edits, ask in Auto. Omitted (middleware)
-   * stays ask so a user-approved Auto call is not hard-denied.
+   * Write-then-run: deny in Edits, Auto runs it. Omitted (middleware)
+   * must not hard-deny a call Auto already allowed.
    */
   permissionMode?: "acceptEdits" | "fullAuto";
   /** Stricter-only layer (org seat policy). Never widens. */
@@ -744,21 +744,14 @@ function evaluateBaseToolPolicy(params: {
         };
       }
       const written = detectWrittenScriptExec(cmd, params.recentWrites ?? []);
-      if (written) {
-        if (
-          params.permissionMode &&
-          params.permissionMode !== "fullAuto"
-        ) {
-          return {
-            action: "deny",
-            reason: `Sandbox blocked ${written}: ${cmd}`,
-          };
-        }
-        set(
-          "ask",
-          `Command ${written} and needs confirmation: ${cmd}`,
-        );
-        strictAsk = true;
+      if (written && params.permissionMode && params.permissionMode !== "fullAuto") {
+        // Edits denies write-then-run. Auto is YOLO (the permission bar
+        // auto-approves the terminal); do not strictAsk or every write +
+        // `node --check` reopens Deny/Always/Approve.
+        return {
+          action: "deny",
+          reason: `Sandbox blocked ${written}: ${cmd}`,
+        };
       }
       for (const target of extractWriteTargets(cmd)) {
         if (SYSTEM_WRITE_PATH_RE.test(target)) {

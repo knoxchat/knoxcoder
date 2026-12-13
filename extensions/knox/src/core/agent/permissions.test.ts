@@ -139,7 +139,7 @@ describe("isToolAutoApproved", () => {
     ).toBe(false);
   });
 
-  it("K-091: Auto asks for write-then-run; Edits denies", () => {
+  it("K-091: Auto runs write-then-run; Edits denies", () => {
     const args = { command: "python evil.py" };
     const recentWrites = [path.join(workspaceDirs[0], "evil.py")];
     expect(
@@ -151,7 +151,7 @@ describe("isToolAutoApproved", () => {
         workspaceDirs,
         recentWrites,
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isToolAutoApproved({
         toolName: BuiltInToolNames.RunTerminalCommand,
@@ -178,6 +178,16 @@ describe("isToolAutoApproved", () => {
         workspaceDirs,
         recentWrites,
         permissionMode: "acceptEdits",
+      }),
+    ).toBe(true);
+    expect(
+      isToolAutoApproved({
+        toolName: BuiltInToolNames.RunTerminalCommand,
+        toolSettings: {},
+        permissionMode: "fullAuto",
+        args: { command: 'node --check script.js && echo "exit:$?"' },
+        workspaceDirs,
+        recentWrites: [path.join(workspaceDirs[0], "script.js")],
       }),
     ).toBe(true);
   });

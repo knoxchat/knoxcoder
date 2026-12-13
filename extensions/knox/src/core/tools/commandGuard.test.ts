@@ -119,7 +119,7 @@ describe("evaluateToolPolicy shell guard", () => {
     expect(run("export Y=rm; $Y -rf /tmp/x").action).toBe("deny");
   });
 
-  it("K-091: write-then-run is deny in Edits and ask in Auto", () => {
+  it("K-091: write-then-run is deny in Edits; Auto runs it", () => {
     const recentWrites = ["/ws/evil.py"];
     expect(
       evaluateToolPolicy({
@@ -139,8 +139,8 @@ describe("evaluateToolPolicy shell guard", () => {
       recentWrites,
       permissionMode: "fullAuto",
     });
-    expect(auto.action).toBe("ask");
-    expect(auto.strictAsk).toBe(true);
+    expect(auto.action).toBeNull();
+    expect(auto.strictAsk).toBeFalsy();
     expect(
       evaluateToolPolicy({
         toolName: "builtin_run_terminal_command",
@@ -168,7 +168,8 @@ describe("detectWrittenScriptExec", () => {
     ).not.toBeNull();
     expect(detectWrittenScriptExec("python -c 'print(1)'", ["evil.py"])).toBeNull();
     expect(detectWrittenScriptExec("make test", ["evil.py"])).toBeNull();
-    expect(detectWrittenScriptExec("node --check script.js", ["script.js"])).not.toBeNull();
+    expect(detectWrittenScriptExec("node --check script.js", ["script.js"])).toBeNull();
+    expect(detectWrittenScriptExec("node script.js", ["script.js"])).not.toBeNull();
     expect(detectWrittenScriptExec("node --check other.js", ["script.js"])).toBeNull();
     expect(
       detectWrittenScriptExec("python3 /ws/evil.py", ["file:///ws/evil.py"]),

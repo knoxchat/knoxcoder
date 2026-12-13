@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { recordTurnWrites, resetTurnWrites } from "../tools/turnWrites";
 import { resolveAutonomousToolApproval } from "./autonomousApproval";
 import { resolveToolPermission } from "./permissionGate";
 
@@ -17,6 +18,10 @@ const base = (over = {}) => ({
 });
 
 describe("resolveToolPermission", () => {
+  afterEach(() => {
+    resetTurnWrites();
+  });
+
   it("unattended denies tools that would otherwise ask", async () => {
     let asked = false;
     const result = await resolveToolPermission(
@@ -43,6 +48,35 @@ describe("resolveToolPermission", () => {
       }),
     );
     expect(result).toBe("allow");
+    expect(asked).toBe(false);
+  });
+
+  it("Auto does not reopen a permission card for write-then-run or node --check", async () => {
+    recordTurnWrites("gate-s", ["script.js", "evil.py"]);
+    for (const command of ["node --check script.js && echo \"exit:$?\"", "python evil.py"]) {
+      let asked = false;
+      const result = await resolveToolPermission(
+        base({
+          permission: { mode: "fullAuto", toolSettings: {}, sessionAllowlist: [] },
+          args: { command },
+          onAsk: () => void (asked = true),
+        }),
+      );
+      expect({ command, result, asked }).toEqual({ command, result: "allow", asked: false });
+    }
+  });
+
+  it("Edits still denies write-then-run without asking", async () => {
+    recordTurnWrites("gate-s", ["evil.py"]);
+    let asked = false;
+    const result = await resolveToolPermission(
+      base({
+        permission: { mode: "acceptEdits", toolSettings: {}, sessionAllowlist: [] },
+        args: { command: "python evil.py" },
+        onAsk: () => void (asked = true),
+      }),
+    );
+    expect(result).toBe("deny");
     expect(asked).toBe(false);
   });
 

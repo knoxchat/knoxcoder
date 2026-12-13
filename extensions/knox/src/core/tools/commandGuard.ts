@@ -516,7 +516,9 @@ export function detectWrittenScriptExec(
       continue;
     }
     const args = tokens.slice(1);
-    if (args.some((a) => a === "-c" || a === "-e" || a === "--command")) {
+    // `-c`/`-e`/`--command` are inline code. `--check` (node) is syntax-only
+    // and must not count as executing a file just written this turn.
+    if (args.some((a) => a === "-c" || a === "-e" || a === "--command" || a === "--check")) {
       continue;
     }
     for (let i = 0; i < args.length; i++) {
