@@ -16,6 +16,8 @@ export const additionalDeps = [
 	'xdg-utils', // OS integration
 ];
 
+// KnoxCoder does not ship Copilot sandboxing (bubblewrap/socat). Keep empty;
+// rpmbuild rejects `Recommends:` with no value, so gulp omits the tag.
 export const recommendedDeps = [
 ];
 
@@ -117,6 +119,8 @@ export const referenceGeneratedDepsByArch = {
 		'libxkbcommon.so.0()(64bit)',
 		'libxkbcommon.so.0(V_0.5.0)(64bit)',
 		'libxkbfile.so.1()(64bit)',
+		'libz.so.1()(64bit)',
+		'libz.so.1(ZLIB_1.2.3.4)(64bit)',
 		'rpmlib(FileDigests) <= 4.6.0-1',
 		'rtld(GNU_HASH)',
 		'xdg-utils'
@@ -254,6 +258,11 @@ export const referenceGeneratedDepsByArch = {
 		'libc.so.6(GLIBC_2.25)(64bit)',
 		'libc.so.6(GLIBC_2.27)(64bit)',
 		'libc.so.6(GLIBC_2.28)(64bit)',
+		'libc.so.6(GLIBC_2.29)(64bit)',
+		'libc.so.6(GLIBC_2.30)(64bit)',
+		'libc.so.6(GLIBC_2.32)(64bit)',
+		'libc.so.6(GLIBC_2.33)(64bit)',
+		'libc.so.6(GLIBC_2.34)(64bit)',
 		'libcairo.so.2()(64bit)',
 		'libcups.so.2()(64bit)',
 		'libcurl.so.4()(64bit)',
@@ -276,6 +285,7 @@ export const referenceGeneratedDepsByArch = {
 		'libm.so.6()(64bit)',
 		'libm.so.6(GLIBC_2.17)(64bit)',
 		'libm.so.6(GLIBC_2.23)(64bit)',
+		'libm.so.6(GLIBC_2.29)(64bit)',
 		'libnspr4.so()(64bit)',
 		'libnss3.so()(64bit)',
 		'libnss3.so(NSS_3.11)(64bit)',
@@ -301,8 +311,6 @@ export const referenceGeneratedDepsByArch = {
 		'libstdc++.so.6()(64bit)',
 		'libstdc++.so.6(CXXABI_1.3)(64bit)',
 		'libstdc++.so.6(CXXABI_1.3.5)(64bit)',
-		'libstdc++.so.6(CXXABI_1.3.8)(64bit)',
-		'libstdc++.so.6(CXXABI_1.3.9)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4.11)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4.14)(64bit)',
@@ -313,16 +321,18 @@ export const referenceGeneratedDepsByArch = {
 		'libstdc++.so.6(GLIBCXX_3.4.21)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4.22)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4.26)(64bit)',
+		'libstdc++.so.6(GLIBCXX_3.4.29)(64bit)',
+		'libstdc++.so.6(GLIBCXX_3.4.30)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4.5)(64bit)',
 		'libstdc++.so.6(GLIBCXX_3.4.9)(64bit)',
 		'libudev.so.1()(64bit)',
 		'libudev.so.1(LIBUDEV_183)(64bit)',
-		'libutil.so.1()(64bit)',
-		'libutil.so.1(GLIBC_2.17)(64bit)',
 		'libxcb.so.1()(64bit)',
 		'libxkbcommon.so.0()(64bit)',
 		'libxkbcommon.so.0(V_0.5.0)(64bit)',
 		'libxkbfile.so.1()(64bit)',
+		'libz.so.1()(64bit)',
+		'libz.so.1(ZLIB_1.2.3.4)(64bit)',
 		'rpmlib(FileDigests) <= 4.6.0-1',
 		'rtld(GNU_HASH)',
 		'xdg-utils'

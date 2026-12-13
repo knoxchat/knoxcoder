@@ -3,6 +3,10 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+### Fixed
+
+- **Linux RPM packaging.** The 1.150 spec always wrote `Recommends:` even when Knox has no recommended RPM packages, so GitHub Actions `rpmbuild` failed (`Empty tag: Recommends:`). The tag is omitted when the list is empty.
+
 ## [2.3.5] - 2026-12-14
 
 ### Changed

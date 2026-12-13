@@ -118,7 +118,7 @@ suite('code-prefer-event-or-observable configuration', () => {
 		assert.deepStrictEqual(await severities(['src/vs/workbench/common/example.ts']), [undefined]);
 	});
 
-	test('enforces errors only in migrated areas', async () => {
+	test('is not enabled on Copilot, MCP, or Agent Host paths', async () => {
 		const files = [
 			'src/vs/workbench/api/browser/mainThreadMcp.ts',
 			'src/vs/workbench/api/common/extHostQuickOpen.ts',
@@ -131,6 +131,6 @@ suite('code-prefer-event-or-observable configuration', () => {
 			'src/vs/workbench/api/browser/mainThreadAuthentication.ts',
 			'src/vs/workbench/api/test/browser/mainThreadMcp.test.ts',
 		];
-		assert.deepStrictEqual(await severities(files), [['error'], ['error'], ['error'], ['error'], ['error'], undefined, undefined, undefined, undefined, undefined]);
+		assert.deepStrictEqual(await severities(files), Array(files.length).fill(undefined));
 	});
 });
