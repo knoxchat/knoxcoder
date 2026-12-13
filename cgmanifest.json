@@ -529,13 +529,13 @@
 				"git": {
 					"name": "electron",
 					"repositoryUrl": "https://github.com/electron/electron",
-					"commitHash": "5b7415e4af3f39734d7baba36198b71bbd4ea2e5",
-					"tag": "43.8.10"
+					"commitHash": "103de7dfab40fffa4fd898612c2b0ef5a839bfff",
+					"tag": "43.8.13"
 				}
 			},
 			"isOnlyProductionDependency": true,
 			"license": "MIT",
-			"version": "43.8.10"
+			"version": "43.8.13"
 		},
 		{
 			"component": {

@@ -13,6 +13,23 @@ const os = require('os');
 let deactivateMarkerFile;
 
 /**
+ * @param {string} command
+ * @param {number} timeoutMs
+ */
+async function waitForCommand(command, timeoutMs) {
+	const started = Date.now();
+	while (Date.now() - started < timeoutMs) {
+		const commands = await vscode.commands.getCommands(true);
+		if (commands.includes(command)) {
+			return;
+		}
+		await new Promise(resolve => setTimeout(resolve, 250));
+	}
+
+	throw new Error(`Timed out waiting for command '${command}'`);
+}
+
+/**
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
@@ -91,6 +108,13 @@ function activate(context) {
 			const command = 'workbench.action.chat.newLocalChat';
 			await waitForCommand(command, 60_000);
 			await vscode.commands.executeCommand(command);
+
+			// The command palette does not wait for this command, which can run
+			// seconds after the palette closed while the extension host is still
+			// activating this extension. Tell the smoke test that the chat view
+			// now shows the new local chat.
+			// Note: filename must match name in test/smoke/src/utils.ts
+			fs.writeFileSync(path.join(os.tmpdir(), 'vscode-smoketest-open-local-chat-done.txt'), String(Date.now()), 'utf-8');
 		})
 	);
 

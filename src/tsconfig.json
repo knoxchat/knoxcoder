@@ -16,7 +16,6 @@
 			"semver",
 			"sinon",
 			"trusted-types",
-			"winreg",
 			"wicg-file-system-access"
 		],
 		"plugins": [
@@ -44,9 +43,14 @@
 		"vs/workbench/contrib/agentsVoice/**",
 		"vs/workbench/contrib/canvases/**",
 		"vs/workbench/contrib/chat/**",
+		"vs/workbench/contrib/chatWindow/**",
 		"vs/workbench/contrib/inlineChat/**",
 		"vs/workbench/contrib/mcp/**",
 		"vs/workbench/contrib/remoteCodingAgents/**",
+		"vs/workbench/contrib/screenshotTool/**",
+		"vs/workbench/contrib/sessionChanges/**",
+		"vs/workbench/contrib/sessions/**",
+		"vs/workbench/contrib/surveys/**",
 		"vs/workbench/contrib/terminalContrib/chat/**",
 		"vs/workbench/contrib/terminalContrib/chatAgentTools/**",
 		"vs/workbench/contrib/terminalContrib/voice/**",
@@ -54,7 +58,9 @@
 		"vs/workbench/contrib/welcomeAgentSessions/**",
 		"vs/workbench/services/agentEditorComments/**",
 		"vs/workbench/services/agentHost/**",
+		"vs/workbench/services/agentsMode/**",
 		"vs/workbench/services/chat/**",
+		"vs/workbench/services/sessions/**",
 		"vs/workbench/services/localTranscription/**",
 		"vs/workbench/services/mcp/**",
 		"vs/workbench/test/browser/componentFixtures/**"

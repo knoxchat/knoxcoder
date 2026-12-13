@@ -643,15 +643,9 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 				this.paneview.flipOrientation(dimension.height, dimension.width);
 			}
 
-			// In Modern UI (floating panels) reserve a small bottom gap so the last
-			// pane does not sit flush against the part edge, matching the 4px
-			// horizontal margins on the pane headers. Add 1px for the part's bottom
-			// border so the visible gap lines up with the horizontal margins.
-			// Exception: when the panel is at the TOP, its bottom faces the editor
-			// card, so the tighter inner card gap is sufficient.
-			const bottomGap = !this.layoutService.isFloatingPanelsEnabled() ? 0
-				: (this.viewDescriptorService.getViewContainerLocation(this.viewContainer) === ViewContainerLocation.Panel
-					&& this.layoutService.getPanelPosition() === Position.TOP) ? 1
+			const isPanel = this.viewDescriptorService.getViewContainerLocation(this.viewContainer) === ViewContainerLocation.Panel;
+			const bottomGap = !isPanel || !this.layoutService.isFloatingPanelsEnabled() ? 0
+				: this.layoutService.getPanelPosition() === Position.TOP ? 1
 					: (this.layoutService.isModernUICompact() ? COMPACT_FLOATING_PANEL_MARGIN : FLOATING_PANEL_MARGIN) + 1;
 			this.paneview.layout(Math.max(0, dimension.height - bottomGap), dimension.width);
 		}
@@ -941,10 +935,7 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 		if (this.viewDescriptorService.canMoveViews()) {
 
 			if (pane.draggableElement) {
-				const viewDescriptor = this.viewDescriptorService.getViewDescriptorById(pane.id);
-				if (viewDescriptor?.canMoveView) {
-					store.add(CompositeDragAndDropObserver.INSTANCE.registerDraggable(pane.draggableElement, () => { return { type: 'view', id: pane.id }; }, {}));
-				}
+				store.add(CompositeDragAndDropObserver.INSTANCE.registerDraggable(pane.draggableElement, () => { return { type: 'view', id: pane.id }; }, {}));
 			}
 
 			store.add(CompositeDragAndDropObserver.INSTANCE.registerTarget(pane.dropTargetElement, {
@@ -1135,7 +1126,7 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	private updateViewHeaders(): void {
-		if (this.paneItems.length === 1 && (this.viewContainer.exclusiveAtLocation || this.isViewMergedWithContainer())) {
+		if (this.isViewMergedWithContainer()) {
 			if (this.paneItems[0].pane.isExpanded()) {
 				this.lastMergedCollapsedPane = undefined;
 			} else {
@@ -1165,9 +1156,6 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	isViewMergedWithContainer(): boolean {
-		if (this.viewContainer.exclusiveAtLocation && this.paneItems.length === 1) {
-			return true;
-		}
 		if (!(this.options.mergeViewWithContainerWhenSingleView && this.paneItems.length === 1)) {
 			return false;
 		}

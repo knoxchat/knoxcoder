@@ -215,11 +215,8 @@ suite('diffing fixtures', () => {
 		}
 		assert.deepStrictEqual(differences, [
 			// The original is empty. The built-in algorithm replaces the empty line, the package reports a pure insertion.
-			'difficult-move: differs',
 			'invalid-ranges: differs',
 			'invalid-ranges ignoreTrimWhitespace: changed lines differ',
-			'move-1: differs',
-			'noisy-move1: differs',
 			'noisy-move1 ignoreTrimWhitespace: changed lines differ',
 		]);
 	});

@@ -7,6 +7,7 @@ import type { IJSONSchemaSnippet } from '../../../base/common/jsonSchema.js';
 import { diffEditorDefaultOptions } from './diffEditor.js';
 import { editorOptionsRegistry } from './editorOptions.js';
 import { EDITOR_MODEL_DEFAULTS } from '../core/misc/textModelDefaults.js';
+import { MULTI_DIFF_EDITOR_SYNC_SPLIT_VIEW_SETTING } from '../multiDiffEditor.js';
 import * as nls from '../../../nls.js';
 import { ConfigurationScope, Extensions, IConfigurationNode, IConfigurationPropertySchema, IConfigurationRegistry } from '../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../platform/registry/common/platform.js';
@@ -96,6 +97,14 @@ const editorConfiguration: IConfigurationNode = {
 			default: 20_000,
 			description: nls.localize('maxTokenizationLineLength', "Lines above this length will not be tokenized for performance reasons")
 		},
+		'editor.textMateWebAssembly': {
+			type: 'boolean',
+			default: false,
+			scope: ConfigurationScope.WINDOW,
+			description: nls.localize('editor.textMateWebAssembly', "Controls whether TextMate grammars are tokenized by the WebAssembly build of the Rust port of vscode-textmate instead of its JavaScript implementation. Requires a window reload."),
+			tags: ['experimental'],
+			experiment: { mode: 'startup' },
+		},
 		'editor.experimental.asyncTokenization': {
 			type: 'boolean',
 			default: true,
@@ -113,10 +122,42 @@ const editorConfiguration: IConfigurationNode = {
 			description: nls.localize('editor.experimental.asyncTokenizationVerification', "Controls whether async tokenization should be verified against legacy background tokenization. Might slow down tokenization. For debugging only."),
 			tags: ['experimental'],
 		},
+		'editor.experimental.editorViewGlyphCache': {
+			type: 'string',
+			enum: ['runs', 'characters'],
+			default: 'characters',
+			enumDescriptions: [
+				nls.localize('editor.experimental.editorViewGlyphCache.runs', "Rasterize each token's text as one image."),
+				nls.localize('editor.experimental.editorViewGlyphCache.characters', "Rasterize each character of ASCII text in a monospace font once per subpixel position, and place it in its cell."),
+			],
+			markdownDescription: nls.localize('editor.experimental.editorViewGlyphCache', "Controls how the renderer of `#editor.experimentalGpuAcceleration#` `editorView` caches text."),
+			tags: ['experimental'],
+		},
+		'editor.experimental.editorViewIncrementalRendering': {
+			type: 'boolean',
+			default: true,
+			markdownDescription: nls.localize('editor.experimental.editorViewIncrementalRendering', "Controls whether the renderer of `#editor.experimentalGpuAcceleration#` `editorView` keeps its pixels between frames and redraws only what changed. When off, it redraws every frame in full."),
+			tags: ['experimental'],
+		},
+		'editor.experimental.editorViewOverscan': {
+			type: 'boolean',
+			default: true,
+			markdownDescription: nls.localize('editor.experimental.editorViewOverscan', "Controls whether the renderer of `#editor.experimentalGpuAcceleration#` `editorView` draws beyond the visible part of the editor, so that scrolling moves its picture instead of drawing it again. It applies at whole-number display scales, with `#editor.experimental.editorViewIncrementalRendering#`."),
+			tags: ['experimental'],
+		},
+		'editor.experimental.treeSitterTelemetry': {
+			type: 'boolean',
+			default: false,
+			markdownDescription: nls.localize('editor.experimental.treeSitterTelemetry', "Controls whether tree sitter parsing should be turned on and telemetry collected. Setting `#editor.experimental.preferTreeSitter#` for specific languages will take precedence."),
+			tags: ['experimental'],
+			experiment: {
+				mode: 'auto'
+			}
+		},
 		'editor.experimental.preferTreeSitter.css': {
 			type: 'boolean',
 			default: false,
-			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.css', "Controls whether tree sitter parsing should be turned on for css."),
+			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.css', "Controls whether tree sitter parsing should be turned on for css. This will take precedence over `#editor.experimental.treeSitterTelemetry#` for css."),
 			tags: ['experimental'],
 			experiment: {
 				mode: 'auto'
@@ -125,7 +166,7 @@ const editorConfiguration: IConfigurationNode = {
 		'editor.experimental.preferTreeSitter.typescript': {
 			type: 'boolean',
 			default: false,
-			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.typescript', "Controls whether tree sitter parsing should be turned on for typescript."),
+			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.typescript', "Controls whether tree sitter parsing should be turned on for typescript. This will take precedence over `#editor.experimental.treeSitterTelemetry#` for typescript."),
 			tags: ['experimental'],
 			experiment: {
 				mode: 'auto'
@@ -134,7 +175,7 @@ const editorConfiguration: IConfigurationNode = {
 		'editor.experimental.preferTreeSitter.ini': {
 			type: 'boolean',
 			default: false,
-			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.ini', "Controls whether tree sitter parsing should be turned on for ini."),
+			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.ini', "Controls whether tree sitter parsing should be turned on for ini. This will take precedence over `#editor.experimental.treeSitterTelemetry#` for ini."),
 			tags: ['experimental'],
 			experiment: {
 				mode: 'auto'
@@ -143,11 +184,25 @@ const editorConfiguration: IConfigurationNode = {
 		'editor.experimental.preferTreeSitter.regex': {
 			type: 'boolean',
 			default: false,
-			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.regex', "Controls whether tree sitter parsing should be turned on for regex."),
+			markdownDescription: nls.localize('editor.experimental.preferTreeSitter.regex', "Controls whether tree sitter parsing should be turned on for regex. This will take precedence over `#editor.experimental.treeSitterTelemetry#` for regex."),
 			tags: ['experimental'],
 			experiment: {
 				mode: 'auto'
 			}
+		},
+		'editor.dirtyDiff.useDiffPackage': {
+			type: 'boolean',
+			default: false,
+			description: nls.localize('editor.dirtyDiff.useDiffPackage', "Controls whether Format Modified Lines finds the modified lines with the @vscode/diff package instead of the legacy diff algorithm."),
+			tags: ['experimental', 'advanced'],
+			experiment: { mode: 'auto' },
+		},
+		'editor.minimalEdits.useDiffPackage': {
+			type: 'boolean',
+			default: false,
+			description: nls.localize('editor.minimalEdits.useDiffPackage', "Controls whether formatting and other edits are reduced to minimal changes with the @vscode/diff package instead of the legacy character diff."),
+			tags: ['experimental', 'advanced'],
+			experiment: { mode: 'auto' },
 		},
 		'editor.language.brackets': {
 			type: ['array', 'null'],
@@ -315,6 +370,12 @@ const editorConfiguration: IConfigurationNode = {
 			type: 'boolean',
 			default: diffEditorDefaultOptions.experimental.useTrueInlineView,
 			description: nls.localize('useTrueInlineView', "If enabled and the editor uses the inline view, word changes are rendered inline."),
+		},
+		[MULTI_DIFF_EDITOR_SYNC_SPLIT_VIEW_SETTING]: {
+			type: 'boolean',
+			default: true,
+			scope: ConfigurationScope.WINDOW,
+			description: nls.localize('multiDiffEditor.syncSplitView', "Controls whether resizing the split between the original and modified side of one file in a multi diff editor resizes all files."),
 		},
 	}
 };

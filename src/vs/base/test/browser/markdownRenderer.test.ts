@@ -41,22 +41,22 @@ suite('MarkdownRenderer', () => {
 		});
 
 		test('Strips links with disallowed schemes (default config)', () => {
-			const markdown = { value: `Read [](vscode-custom-scheme://my-host/path/to/foo.ts)` };
+			const markdown = { value: `Read [](vscode-agent-host://my-host/path/to/foo.ts?_ah%3DeyJzY2hlbWUiOiJmaWxlIn0)` };
 			const result: HTMLElement = store.add(renderMarkdown(markdown)).element;
 			// No <a> element should remain because the scheme isn't allowed.
 			assert.strictEqual(result.querySelector('a'), null);
 		});
 
 		test('Preserves link when scheme is allowed via allowedLinkSchemes.augment', () => {
-			const markdown = { value: `Read [](vscode-custom-scheme://my-host/path/to/foo.ts)` };
+			const markdown = { value: `Read [](vscode-agent-host://my-host/path/to/foo.ts?_ah%3DeyJzY2hlbWUiOiJmaWxlIn0)` };
 			const result: HTMLElement = store.add(renderMarkdown(markdown, {
 				sanitizerConfig: {
-					allowedLinkSchemes: { augment: ['vscode-custom-scheme'] },
+					allowedLinkSchemes: { augment: ['vscode-agent-host'] },
 				},
 			})).element;
 			const anchor = result.querySelector('a');
 			assert.ok(anchor, 'expected <a> to be preserved when scheme is allowed');
-			assert.strictEqual(anchor!.dataset.href, 'vscode-custom-scheme://my-host/path/to/foo.ts');
+			assert.strictEqual(anchor!.dataset.href, 'vscode-agent-host://my-host/path/to/foo.ts?_ah%3DeyJzY2hlbWUiOiJmaWxlIn0');
 		});
 
 		test('Only allows inline-block display style on spans', () => {
@@ -854,6 +854,25 @@ suite('MarkdownRenderer', () => {
 		assert.strictEqual(anchor.title, 'Go to definition');
 	});
 
+	test('Should pass click event with modifier keys to actionHandler', () => {
+		const md = new MarkdownString(`[web](https://example.com/page)`, {});
+		const calls: { href: string; altKey: boolean | undefined }[] = [];
+
+		const result = store.add(renderMarkdown(md, {
+			actionHandler: (href, _mdStr, event) => {
+				calls.push({ href, altKey: event?.altKey });
+			}
+		})).element;
+		const anchor = result.querySelector('a')!;
+		anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+		anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, altKey: true }));
+
+		assert.deepStrictEqual(calls, [
+			{ href: 'https://example.com/page', altKey: false },
+			{ href: 'https://example.com/page', altKey: true },
+		]);
+	});
+
 	suite('PlaintextMarkdownRender', () => {
 
 		test('test code, blockquote, heading, list, listitem, paragraph, table, tablerow, tablecell, strong, em, br, del, text are rendered plaintext', () => {
@@ -1430,6 +1449,35 @@ suite('MarkdownRenderer', () => {
 			});
 		});
 
+		suite('blockquote', () => {
+			test('incomplete double star', () => {
+				const incomplete = '> **text';
+				const tokens = marked.marked.lexer(incomplete);
+				const newTokens = fillInIncompleteTokens(tokens);
+
+				const completeTokens = marked.marked.lexer(incomplete + '**');
+				assert.deepStrictEqual(newTokens, completeTokens);
+			});
+
+			test('incomplete double star before trailing quote-only lines', () => {
+				const incomplete = '> **text\n>\n>';
+				const tokens = marked.marked.lexer(incomplete);
+				const newTokens = fillInIncompleteTokens(tokens);
+
+				const completeTokens = marked.marked.lexer('> **text**\n>\n>');
+				assert.deepStrictEqual(newTokens, completeTokens);
+			});
+
+			test('preserves reference links when completing inline tokens', () => {
+				const incomplete = '[id]: https://example.com\n\n> [label][id] **text';
+				const tokens = marked.marked.lexer(incomplete);
+				const newTokens = fillInIncompleteTokens(tokens);
+
+				const completeTokens = marked.marked.lexer(incomplete + '**');
+				assert.deepStrictEqual(newTokens, completeTokens);
+			});
+		});
+
 		suite('codespan', () => {
 			simpleMarkdownTestSuite('codespan', '`');
 
@@ -1452,7 +1500,7 @@ suite('MarkdownRenderer', () => {
 			});
 
 			test('codespan inside <body> wrapped markdown', () => {
-				// The assist content renderer wraps `supportHtml` markdown in
+				// The chat content renderer wraps `supportHtml` markdown in
 				// `<body>...</body>` so dompurify keeps leading comments. That
 				// makes `</body>` the literal last token — the paragraph with
 				// the bare backtick is no longer at the end. The fixup must
@@ -1556,6 +1604,15 @@ suite('MarkdownRenderer', () => {
 
 			test('incomplete link target 2', () => {
 				const incomplete = 'foo [text](http://microsoft.com';
+				const tokens = marked.marked.lexer(incomplete);
+				const newTokens = fillInIncompleteTokens(tokens);
+
+				const completeTokens = marked.marked.lexer(incomplete + ')');
+				assert.deepStrictEqual(newTokens, completeTokens);
+			});
+
+			test('incomplete link target inside parentheses', () => {
+				const incomplete = '([text](http://microsoft.com';
 				const tokens = marked.marked.lexer(incomplete);
 				const newTokens = fillInIncompleteTokens(tokens);
 

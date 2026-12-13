@@ -325,7 +325,8 @@ check_debugger_statements() {
 
 check_json_validity() {
 	local files
-	files="$(changed_list '\.json$' | grep -vE 'tsconfig|\.vscode/|/\.eslintrc' || true)"
+	# Color themes and .devcontainer are JSONC (comments / trailing commas).
+	files="$(changed_list '\.json$' | grep -vE 'tsconfig|\.vscode/|/\.eslintrc|(^|/)\.devcontainer/|extensions/theme-[^/]+/|(^|/)cglicenses\.json$' || true)"
 	[ -z "$files" ] && return 0
 	printf '%s\n' "$files" | node -e '
 		const fs = require("fs");

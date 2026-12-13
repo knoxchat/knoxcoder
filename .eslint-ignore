@@ -12,6 +12,7 @@
 **/extensions/markdown-math/notebook-out/**
 **/extensions/mermaid-markdown-features/webview-out/**
 **/extensions/mermaid-markdown-features/diagram-webview-out/**
+**/extensions/mermaid-markdown-features/markdown-editor-out/**
 **/extensions/mermaid-markdown-features/markdown-preview-out/**
 **/extensions/mermaid-markdown-features/notebook-out/**
 **/extensions/notebook-renderers/renderer-out/index.js
@@ -34,7 +35,7 @@
 **/src/typings/**/*.d.ts
 **/src/vs/*/**/*.d.ts
 **/src/vs/base/test/common/filters.perf.data.js
-**/src/vs/platform/sandboxHost/node/protocol/generated/**
+**/src/vs/platform/agentHost/node/codex/protocol/generated/**
 **/test/unit/assert.js
 **/test/automation/out/**
 **/typings/**
@@ -45,9 +46,3 @@
 # Vendored third-party libraries
 src/vs/base/common/lit-html/**
 src/vs/base/common/signals-core/**
-
-# Vendored Knox product sources (ported from kc 1.4.6; not Microsoft-headered)
-**/extensions/knox/gui-src/**
-**/extensions/knox/core/**
-**/extensions/knox/knoxdev-package/**
-**/extensions/knox/src/**

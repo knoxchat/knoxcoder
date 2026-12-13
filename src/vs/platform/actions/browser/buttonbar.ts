@@ -185,7 +185,7 @@ export class WorkbenchButtonBar extends ButtonBar {
 			// button's width untouched.
 			const showSpinner = config?.showSpinner;
 			const leading = showSpinner
-				? createPixelSpinner()
+				? this._updateStore.add(createPixelSpinner()).element
 				: showIcon && showLabel ? renderActionIcon() : undefined;
 			if (leading) {
 				leading.classList.add('monaco-button-leading-icon');

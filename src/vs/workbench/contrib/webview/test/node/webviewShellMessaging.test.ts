@@ -51,6 +51,7 @@ suite('Webview shell messaging', () => {
 			body,
 			get activeElement() { return activeElement; },
 			hasFocus: () => false,
+			getSelection: () => null,
 			execCommand: command => {
 				targetAtCommand = activeElement;
 				calls.push(command);

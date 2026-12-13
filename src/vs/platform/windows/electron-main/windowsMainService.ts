@@ -1763,4 +1763,10 @@ export class WindowsMainService extends Disposable implements IWindowsMainServic
 
 		return window?.matches(webContents) ? window : undefined;
 	}
+
+	restoreExactlyOnNextStartup(restore: boolean): void {
+		this.windowsStateHandler.setNextExactRestore(restore ? {
+			hideApplication: isMacintosh && app.isHidden()
+		} : undefined);
+	}
 }

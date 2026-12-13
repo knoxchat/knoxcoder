@@ -91,10 +91,6 @@
 	height: var(--editor-group-tab-height);
 }
 
-.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tabs-bar-add-tab.hidden {
-	display: none;
-}
-
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tabs-bar-add-tab .action-label {
 	margin: 0 4px;
 }
@@ -609,7 +605,7 @@
 	position: absolute;
 	top: 0;
 	height: 100%;
-	width: 1px;
+	width: 2px;
 	background-color: var(--vscode-tab-dragAndDropBorder);
 	pointer-events: none;
 	z-index: 11;
@@ -620,7 +616,7 @@
 }
 
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.drop-target-left::after {
-	right: -1px; /* -1 to connect with drop-target-right */
+	right: -2px; /* -2 to connect with drop-target-right */
 }
 
 .monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.last-in-row.drop-target-left:not(.last-tab)::after {

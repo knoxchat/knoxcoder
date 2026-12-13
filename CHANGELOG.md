@@ -3,6 +3,15 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+### Changed
+
+- **Upgrade editor host to VS Code 1.150.0**
+  Merged upstream `microsoft/vscode` 1.149-1.150.0 editor, workbench, terminal, Git, Markdown editor, and Electron 43.8.13 (`ms_build_id` 16141353) changes while keeping Knox branding, Open VSX gallery, the native TypeScript 7 toolchain, npm (not the upstream pnpm switch), and Knox Agent isolated from upstream AI. The npm `electron` package and Knox native rebuild (`KNOX_ELECTRON_VERSION`) now pin 43.8.13 (ABI 148, same as 43.8.10). Built-in js-debug stays 1.140.1.
+
+  Editor-side additions from 1.149-1.150: PDF preview, multi-diff cards (`multiDiffEditor.experimental.variant`), experimental GPU renderer including Windows ClearType (`editor.experimentalGpuAcceleration`), WebAssembly TextMate highlighting (`editor.textMateWebAssembly`), SHA-256 Git object IDs, Wayland keyboard layouts (`keyboard.waylandKeymap`), Modern Color file icons, semantic icon-picker search, duplicate integrated browser tabs, named workbench layouts, and the 1.149-1.150 editor, terminal, Git, and Markdown fixes.
+
+  Not adopted from upstream: Copilot harness, Chat, Agents window, Agent Host, MCP, canvases, sessions window, prompt/skill packs, inline chat, dictation, on-device models, Copilot CLI installer, sandbox/agent telemetry, experiment assignment, the pnpm migration, empty-editor Generate Code / New Chat actions, and related SDKs. KnoxCoder stays on npm and uses its own Knox Agent.
+
 ### Fixed
 
 - **In-app update check.** The VS Code 1.148 merge pointed Help > Check for Updates at `github.com/knoxchat/knoxcoder/api/update/...`, which GitHub does not serve, so Squirrel.Mac reported "The server sent an invalid response." Checks read `latest-*.json` from the GitHub Release again.

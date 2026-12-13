@@ -32,7 +32,7 @@ suite('CommandCenterLabel', () => {
 				return toDisposable(() => hovers.push('disposed')) as ReturnType<IHoverService['setupManagedHover']>;
 			}
 		}();
-		return { element, label: disposables.add(new CommandCenterLabel(element, hoverDelegate, hoverService)) };
+		return { element, label: disposables.add(new CommandCenterLabel(element, hoverDelegate, undefined, hoverService)) };
 	}
 
 	test('renders the location icon, name and branch group', () => {
@@ -62,13 +62,13 @@ suite('CommandCenterLabel', () => {
 	});
 
 	test('renders the folder-with-branch icon by default and the location own icon otherwise', () => {
-		const iconClass = (icon: typeof Codicon.gitBranch | undefined) => {
+		const iconClass = (icon: typeof Codicon.gitBranch) => {
 			const { element, label } = createLabel();
 			label.update('repo', { ...createLocation(), icon });
 			return /codicon-(git-branch-checkout|git-branch)\b/.exec(element.querySelector('.folder-location-icon')?.className ?? '')?.[1];
 		};
 
-		assert.deepStrictEqual([iconClass(Codicon.gitBranchCheckout), iconClass(undefined), iconClass(Codicon.gitBranch)], ['git-branch-checkout', 'git-branch-checkout', 'git-branch']);
+		assert.deepStrictEqual([iconClass(Codicon.gitBranchCheckout), iconClass(Codicon.gitBranch)], ['git-branch-checkout', 'git-branch']);
 	});
 
 	test('without a description has no branch group', () => {

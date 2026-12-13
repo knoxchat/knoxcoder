@@ -171,6 +171,10 @@
 			"project": "vscode-workbench"
 		},
 		{
+			"name": "vs/workbench/contrib/namedLayouts",
+			"project": "vscode-workbench"
+		},
+		{
 			"name": "vs/workbench/contrib/notebook",
 			"project": "vscode-workbench"
 		},

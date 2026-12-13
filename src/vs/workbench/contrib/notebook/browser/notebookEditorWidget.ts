@@ -827,9 +827,9 @@ export class NotebookEditorWidget extends Disposable implements INotebookEditorD
 		}
 
 		styleSheets.push(`.notebookOverlay .cell-list-container > .monaco-list > .monaco-scrollable-element > .monaco-list-rows > .code-cell-row div.cell.code { margin-left: ${getCellEditorContainerLeftMargin}px; }`);
-		// assist Edit, deleted Cell Overlay
+		// Chat Edit, deleted Cell Overlay
 		styleSheets.push(`.notebookOverlay .cell-list-container > .monaco-list > .monaco-scrollable-element > .monaco-list-rows > .view-zones .code-cell-row div.cell.code { margin-left: ${getCellEditorContainerLeftMargin}px; }`);
-		// assist Edit, deleted Cell Overlay
+		// Chat Edit, deleted Cell Overlay
 		styleSheets.push(`.notebookOverlay .cell-list-container > .monaco-list > .monaco-scrollable-element > .monaco-list-rows > .view-zones .code-cell-row div.cell { margin-right: ${cellRightMargin}px; }`);
 		styleSheets.push(`.notebookOverlay .cell-list-container > .monaco-list > .monaco-scrollable-element > .monaco-list-rows > .monaco-list-row div.cell { margin-right: ${cellRightMargin}px; }`);
 		styleSheets.push(`.notebookOverlay .cell-list-container > .monaco-list > .monaco-scrollable-element > .monaco-list-rows > .monaco-list-row > .cell-inner-container { padding-top: ${cellTopMargin}px; }`);
@@ -919,9 +919,9 @@ export class NotebookEditorWidget extends Disposable implements INotebookEditorD
 		}
 		`);
 
-		// assist
+		// chat
 		styleSheets.push(`
-		.monaco-workbench .notebookOverlay .cell-assist-part {
+		.monaco-workbench .notebookOverlay .cell-chat-part {
 			margin: 0 ${cellRightMargin}px 6px 4px;
 		}
 		`);
@@ -1435,6 +1435,7 @@ export class NotebookEditorWidget extends Disposable implements INotebookEditorD
 			this._localStore.add(this._webview.webview.onDidFocus(() => {
 				this._outputFocus.set(true);
 				this.updateEditorFocus();
+				this._list.notifyWebviewFocused();
 				this._webviewFocused = true;
 			}));
 

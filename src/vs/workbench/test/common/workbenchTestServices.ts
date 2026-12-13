@@ -31,7 +31,7 @@ import { IWorkspaceTrustEnablementService, IWorkspaceTrustManagementService, IWo
 import { TestWorkspace } from '../../../platform/workspace/test/common/testWorkspace.js';
 import { GroupIdentifier, IRevertOptions, ISaveOptions, SaveReason } from '../../common/editor.js';
 import { EditorInput } from '../../common/editor/editorInput.js';
-import { IActivity, IActivityService } from '../../services/activity/common/activity.js';
+import { IActivity, IActivityService, IViewTitleBadge } from '../../services/activity/common/activity.js';
 import { NullExtensionService } from '../../services/extensions/common/extensions.js';
 import { IAutoSaveConfiguration, IAutoSaveMode, IFilesConfigurationService } from '../../services/filesConfiguration/common/filesConfigurationService.js';
 import { IHistoryService } from '../../services/history/common/history.js';
@@ -183,6 +183,8 @@ export class TestHistoryService implements IHistoryService {
 	removeFromHistory(_input: EditorInput | IResourceEditorInput): void { }
 	clear(): void { }
 	clearRecentlyOpened(): void { }
+	saveRecentlyOpened(): void { }
+	restoreRecentlyOpened(): void { }
 	getHistory(): readonly (EditorInput | IResourceEditorInput)[] { return []; }
 	async openNextRecentlyUsedEditor(group?: GroupIdentifier): Promise<void> { }
 	async openPreviouslyUsedEditor(group?: GroupIdentifier): Promise<void> { }
@@ -321,6 +323,13 @@ export class TestActivityService implements IActivityService {
 	}
 	showViewActivity(viewId: string, badge: IActivity): IDisposable {
 		return this;
+	}
+	readonly onDidChangeViewTitleBadge = Event.None;
+	showViewTitleBadge(viewId: string, badge: IViewTitleBadge): IDisposable {
+		return this;
+	}
+	getViewTitleBadge(viewId: string): IViewTitleBadge | undefined {
+		return undefined;
 	}
 	showAccountsActivity(activity: IActivity): IDisposable {
 		return this;

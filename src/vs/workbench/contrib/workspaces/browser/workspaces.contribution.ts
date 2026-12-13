@@ -5,7 +5,7 @@
 
 import { localize, localize2 } from '../../../../nls.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
-import { Extensions as WorkbenchExtensions, IWorkbenchContributionsRegistry, IWorkbenchContribution } from '../../../common/contributions.js';
+import { Extensions as WorkbenchExtensions, IWorkbenchContributionsRegistry, IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
 import { hasWorkspaceFileExtension, IWorkspaceContextService, WorkbenchState, WORKSPACE_SUFFIX } from '../../../../platform/workspace/common/workspace.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
@@ -23,6 +23,8 @@ import { ActiveEditorContext, IsSessionsWindowContext, ResourceContextKey, Tempo
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { TEXT_FILE_EDITOR_ID } from '../../files/common/files.js';
 import './recentRemoteFolderPruner.js';
+import { FolderLocationStatusBarContribution } from './folderLocationStatusBar.js';
+import { FolderLocationTitleBadgeContribution } from './folderLocationTitleBadge.js';
 
 /**
  * A workbench contribution that will look for `.code-workspace` files in the root of the
@@ -145,3 +147,6 @@ registerAction2(class extends Action2 {
 		return hostService.openWindow([{ workspaceUri: uri }]);
 	}
 });
+
+registerWorkbenchContribution2(FolderLocationStatusBarContribution.ID, FolderLocationStatusBarContribution, WorkbenchPhase.AfterRestored);
+registerWorkbenchContribution2(FolderLocationTitleBadgeContribution.ID, FolderLocationTitleBadgeContribution, WorkbenchPhase.AfterRestored);

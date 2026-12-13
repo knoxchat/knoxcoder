@@ -149,7 +149,7 @@ export class EditorTitleControl extends Themable {
 	}
 
 	updateEditorActions(): void {
-		this.editorTabsControl.updateEditorActions?.();
+		this.editorTabsControl.updateEditorActions();
 	}
 
 	updateEditorLabel(editor: EditorInput): void {

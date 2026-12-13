@@ -6,6 +6,7 @@
 import { URI } from '../../../../base/common/uri.js';
 import { Event, Emitter } from '../../../../base/common/event.js';
 import { ResourceMap } from '../../../../base/common/map.js';
+import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { equals } from '../../../../base/common/objects.js';
 import { Disposable, DisposableMap, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { Queue, Barrier, Promises, Delayer, Throttler } from '../../../../base/common/async.js';
@@ -15,7 +16,7 @@ import { ConfigurationModel, ConfigurationChangeEvent, mergeChanges } from '../.
 import { IConfigurationChangeEvent, ConfigurationTarget, IConfigurationOverrides, isConfigurationOverrides, IConfigurationData, IConfigurationValue, IConfigurationChange, ConfigurationTargetToString, IConfigurationUpdateOverrides, isConfigurationUpdateOverrides, IConfigurationService, IConfigurationUpdateOptions } from '../../../../platform/configuration/common/configuration.js';
 import { IPolicyConfiguration, NullPolicyConfiguration, PolicyConfiguration } from '../../../../platform/configuration/common/configurations.js';
 import { Configuration } from '../common/configurationModels.js';
-import { FOLDER_CONFIG_FOLDER_NAME, defaultSettingsSchemaId, userSettingsSchemaId, workspaceSettingsSchemaId, folderSettingsSchemaId, IConfigurationCache, machineSettingsSchemaId, LOCAL_MACHINE_SCOPES, IWorkbenchConfigurationService, RestrictedSettings, PROFILE_SCOPES, LOCAL_MACHINE_PROFILE_SCOPES, profileSettingsSchemaId, APPLY_ALL_PROFILES_SETTING, APPLICATION_SCOPES } from '../common/configuration.js';
+import { FOLDER_CONFIG_FOLDER_NAME, defaultSettingsSchemaId, userSettingsSchemaId, workspaceSettingsSchemaId, folderSettingsSchemaId, IConfigurationCache, machineSettingsSchemaId, LOCAL_MACHINE_SCOPES, IWorkbenchConfigurationService, RestrictedSettings, PROFILE_SCOPES, LOCAL_MACHINE_PROFILE_SCOPES, profileSettingsSchemaId, APPLY_ALL_PROFILES_SETTING, APPLICATION_SCOPES, IEditableWorkspaceContextService } from '../common/configuration.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IConfigurationRegistry, Extensions, allSettings, windowSettings, resourceSettings, applicationSettings, machineSettings, machineOverridableSettings, ConfigurationScope, IConfigurationPropertySchema, keyFromOverrideIdentifiers, OVERRIDE_PROPERTY_PATTERN, resourceLanguageSettingsSchemaId, configurationDefaultsSchemaId, applicationMachineSettings, isConfigurationDefaultSourceEquals, ConfigurationDefaultSource, IConfigurationDefaults } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IStoredWorkspaceFolder, isStoredWorkspaceFolder, IWorkspaceFolderCreationData, getStoredWorkspaceFolder, toWorkspaceFolders } from '../../../../platform/workspaces/common/workspaces.js';
@@ -62,7 +63,7 @@ class Workspace extends BaseWorkspace {
 	initialized: boolean = false;
 }
 
-export class WorkspaceService extends Disposable implements IWorkbenchConfigurationService, IWorkspaceContextService {
+export class WorkspaceService extends Disposable implements IWorkbenchConfigurationService, IEditableWorkspaceContextService {
 
 	public _serviceBrand: undefined;
 
@@ -98,6 +99,7 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
 	public readonly onDidChangeWorkbenchState: Event<WorkbenchState> = this._onDidChangeWorkbenchState.event;
 
 	private isWorkspaceTrusted: boolean = true;
+	private _workbenchScope: { uri: URI | undefined } | undefined;
 
 	private _restrictedSettings: RestrictedSettings = { default: [] };
 	get restrictedSettings() { return this._restrictedSettings; }
@@ -214,6 +216,57 @@ export class WorkspaceService extends Disposable implements IWorkbenchConfigurat
 
 	public async updateFolders(foldersToAdd: IWorkspaceFolderCreationData[], foldersToRemove: URI[], index?: number): Promise<void> {
 		return this.workspaceEditingQueue.queue(() => this.doUpdateFolders(foldersToAdd, foldersToRemove, index));
+	}
+
+	public setWorkbenchScope(scope: URI | undefined): void {
+		this._workbenchScope = { uri: scope };
+	}
+
+	public resetWorkbenchScope(): void {
+		if (this._workbenchScope) {
+			this._workbenchScope = undefined;
+		}
+	}
+
+	public setFolderLocation(location: URI, options?: { readonly trusted?: boolean; readonly isCurrent?: () => boolean; readonly onApplied?: () => void }): Promise<boolean> {
+		let applied = false;
+		return this.workspaceEditingQueue.queue(async () => {
+			if (options?.isCurrent && !options.isCurrent()) {
+				return;
+			}
+			await this.doSetFolderLocation(location, options?.trusted);
+			applied = true;
+			try {
+				options?.onApplied?.();
+			} catch (error) {
+				onUnexpectedError(error);
+			}
+		}).then(() => applied);
+	}
+
+	private async doSetFolderLocation(location: URI, trusted: boolean | undefined): Promise<void> {
+		if (this.getWorkbenchState() !== WorkbenchState.FOLDER) {
+			throw new Error('Folder locations are only supported in single-folder workspaces');
+		}
+
+		const folder = this.workspace.folders[0];
+		if (this.uriIdentityService.extUri.isEqual(folder.uri, location)) {
+			return;
+		}
+
+		const workspace = new Workspace(
+			this.workspace.id,
+			[new WorkspaceFolder({ uri: location, name: folder.name, index: 0 }, { uri: location.toString() })],
+			false,
+			null,
+			uri => this.uriIdentityService.extUri.ignorePathCasing(uri),
+			undefined,
+			this.workspace.uri);
+		workspace.initialized = true;
+		if (trusted !== undefined) {
+			this.isWorkspaceTrusted = trusted;
+		}
+		await this.updateWorkspaceAndInitializeConfiguration(workspace, true);
 	}
 
 	public isInsideWorkspace(resource: URI): boolean {

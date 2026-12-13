@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
+import { CancellationToken } from '../../../common/cancellation.js';
 import { setUnexpectedErrorHandler } from '../../../common/errors.js';
 import { Emitter, Event } from '../../../common/event.js';
 import { DisposableStore, toDisposable } from '../../../common/lifecycle.js';
@@ -1313,6 +1314,18 @@ suite('observables', () => {
 			]);
 		});
 
+		test('removes its cancellation listener once settled', async () => {
+			const onCancellationRequested = ds.add(new Emitter<void>());
+			const token: CancellationToken = { isCancellationRequested: false, onCancellationRequested: onCancellationRequested.event };
+			const myObservable = observableValue('myObservable', 'initializing');
+
+			const settledLater = waitForState(myObservable, state => state === 'ready', undefined, token);
+			myObservable.set('ready', undefined);
+			const settledImmediately = waitForState(myObservable, state => state === 'ready', undefined, token);
+
+			assert.deepStrictEqual([await settledLater, await settledImmediately, onCancellationRequested.hasListeners()], ['ready', 'ready', false]);
+		});
+
 		test('derived as lazy', () => {
 			const store = new DisposableStore();
 			const log = new Log();
@@ -1889,7 +1902,7 @@ suite('observables', () => {
 		});
 
 		test('per-key setup fires when items derived through observableFromEvent chain updates', () => {
-			// Mirrors how sandboxHostSessionHandler uses observableFromEvent →
+			// Mirrors how agentHostSessionHandler uses observableFromEvent →
 			// derived(activeTurn) → derived(responseParts) → autorunPerKeyedItem.
 			// Verifies that incremental upstream Event fires propagate through
 			// the chain and the per-key setup observes the new items.

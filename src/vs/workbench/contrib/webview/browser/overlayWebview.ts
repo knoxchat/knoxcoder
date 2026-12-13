@@ -124,6 +124,10 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			this._overlayCorners.value = new PartOverlayCorners(this._overlayLayout.content, this.sizeService, this.themeService);
 			this._overlayLayout.content.style.visibility = 'hidden';
 
+			// Marker used by floating panels (Modern UI) CSS to round the overlay content (and
+			// the iframe it directly hosts) to the card's rounded corners. See `floatingPanels.css`.
+			this._overlayLayout.content.classList.add('webview-overlay-content');
+
 			// Webviews cannot be reparented in the dom as it will destroy their contents.
 			// Mount them to a high level node to avoid this depending on the active container.
 			const root = this._layoutService.getContainer(this.window);
@@ -189,6 +193,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 		this._owner = undefined;
 		if (this._overlayLayout) {
+			this._overlayLayout.preserveSize();
 			this._overlayLayout.content.style.visibility = 'hidden';
 		}
 
@@ -229,10 +234,21 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 	private _syncOuterEdgeClasses(part: Element | null): void {
 		this.overlayLayout.content.classList.toggle('webview-overlay-modal', part?.classList.contains('modal-editor-part') ?? false);
-		for (const edge of ['left', 'right', 'top', 'bottom']) {
-			const isOuterEdge = part?.classList.contains(`floating-part-outer-${edge}`)
-				|| part?.classList.contains(`floating-editor-outer-${edge}`)
-				|| false;
+		const anchorBounds = this._anchorState?.anchorElement.getBoundingClientRect();
+		const partBounds = part?.getBoundingClientRect();
+		const contentBounds = part && partBounds ? {
+			left: partBounds.left + part.clientLeft,
+			top: partBounds.top + part.clientTop,
+			right: partBounds.left + part.clientLeft + part.clientWidth,
+			bottom: partBounds.top + part.clientTop + part.clientHeight,
+		} : undefined;
+
+		for (const edge of ['left', 'right', 'top', 'bottom'] as const) {
+			const isOuterEdge = !!anchorBounds && !!contentBounds
+				&& Math.abs(anchorBounds[edge] - contentBounds[edge]) <= 1
+				&& (part?.classList.contains(`floating-part-outer-${edge}`)
+					|| part?.classList.contains(`floating-editor-outer-${edge}`)
+					|| false);
 			this.overlayLayout.content.classList.toggle(`webview-overlay-outer-${edge}`, isOuterEdge);
 		}
 

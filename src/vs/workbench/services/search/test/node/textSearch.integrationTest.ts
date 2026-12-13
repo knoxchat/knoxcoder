@@ -98,7 +98,6 @@ flakySuite('TextSearch-integration', function () {
 		const config: ITextQuery = {
 			type: QueryType.Text,
 			folderQueries: ROOT_FOLDER_QUERY,
-			usePCRE2: true,
 			contentPattern: { pattern: 'Life(?!P)', isRegExp: true }
 		};
 

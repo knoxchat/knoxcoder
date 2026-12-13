@@ -13,7 +13,7 @@ import { createDecorator } from '../../instantiation/common/instantiation.js';
 import { IV8Profile } from '../../profiling/common/profiling.js';
 import { AuthInfo, Credentials } from '../../request/common/request.js';
 import { IPartsSplash } from '../../theme/common/themeService.js';
-import { IColorScheme, IOpenedAuxiliaryWindow, IOpenedMainWindow, IOpenEmptyWindowOptions, IOpenWindowOptions, IPoint, IRectangle, IWindowOpenable } from '../../window/common/window.js';
+import { IColorScheme, IOpenedAuxiliaryWindow, IOpenedMainWindow, IOpenEmptyWindowOptions, IOpenWindowOptions, IPoint, IRectangle, IWindowFolderLocation, IWindowOpenable } from '../../window/common/window.js';
 
 export interface IToastOptions {
 	readonly id: string;
@@ -272,6 +272,8 @@ export interface ICommonNativeHostService {
 	saveWindowSplash(splash: IPartsSplash): Promise<void>;
 
 	setBackgroundThrottling(allowed: boolean): Promise<void>;
+
+	setWindowFolderLocation(location: IWindowFolderLocation | undefined, options?: INativeHostOptions): Promise<void>;
 
 	/**
 	 * Make the window focused.

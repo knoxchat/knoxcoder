@@ -67,6 +67,17 @@ suite('Knox titlebar chrome', () => {
 		assert.ok(editors.includes("ThemeIcon.fromId('knox-settings')"));
 	});
 
+	test('language and theme toggles render on the left title-bar toolbar', () => {
+		const titlebar = readFileSync(join(process.cwd(), 'src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.ts'), 'utf8');
+		const part = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/titlebar/titlebarPart.ts'), 'utf8');
+		assert.ok(titlebar.includes('id: MenuId.TitleBarLeft'));
+		assert.ok(titlebar.includes('TOGGLE_KNOX_GUI_LANGUAGE_ID'));
+		assert.ok(titlebar.includes('TOGGLE_KNOX_COLOR_THEME_ID'));
+		assert.ok(part.includes('MenuId.TitleBarLeft'));
+		assert.ok(part.includes('left-action-toolbar-container'));
+		assert.ok(part.includes('createLeftActionToolBar'));
+	});
+
 	test('color theme toggle uses the built-in Dark and Light themes only', () => {
 		assert.deepStrictEqual({
 			dark: ThemeSettingDefaults.COLOR_THEME_DARK,
