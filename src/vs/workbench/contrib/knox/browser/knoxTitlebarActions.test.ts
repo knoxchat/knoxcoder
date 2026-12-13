@@ -78,6 +78,25 @@ suite('Knox titlebar chrome', () => {
 		assert.ok(part.includes('createLeftActionToolBar'));
 	});
 
+	test('title bar omits the trailing Manage gear so only Knox Settings remains', () => {
+		const actions = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/titlebar/titlebarActions.ts'), 'utf8');
+		const part = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/titlebar/titlebarPart.ts'), 'utf8');
+		assert.ok(actions.includes('export const TITLE_BAR_SHOWS_MANAGE_ACTION = false'));
+		assert.ok(part.includes('TITLE_BAR_SHOWS_MANAGE_ACTION'));
+		assert.ok(part.includes('if (TITLE_BAR_SHOWS_MANAGE_ACTION)'));
+		assert.ok(part.includes('actions.primary.push(GLOBAL_ACTIVITY_TITLE_ACTION)'));
+	});
+
+	test('title bar omits Customize Layout; the command stays on F1', () => {
+		const actions = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/titlebar/titlebarActions.ts'), 'utf8');
+		const layout = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/actions/layoutActions.ts'), 'utf8');
+		assert.ok(actions.includes('export const TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT = false'));
+		assert.ok(layout.includes('TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT'));
+		assert.ok(layout.includes("id: 'workbench.action.customizeLayout'"));
+		assert.ok(layout.includes('if (TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT)'));
+		assert.ok(layout.includes('menu: TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT'));
+	});
+
 	test('color theme toggle uses the built-in Dark and Light themes only', () => {
 		assert.deepStrictEqual({
 			dark: ThemeSettingDefaults.COLOR_THEME_DARK,

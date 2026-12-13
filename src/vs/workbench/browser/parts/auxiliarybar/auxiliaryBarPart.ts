@@ -116,8 +116,10 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
 		super(
 			Parts.AUXILIARYBAR_PART,
 			{
-				hasTitle: true,
-				trailingSeparator: true,
+				// Knox owns this part: skip the composite title (chat-icon tab, "Knox"
+				// label, title actions) so the native chat UI fills the full height.
+				hasTitle: false,
+				trailingSeparator: false,
 				borderWidth: () => (this.getColor(SIDE_BAR_BORDER) || this.getColor(contrastBorder)) ? 1 : 0,
 			},
 			AuxiliaryBarPart.activeViewSettingsKey,
@@ -357,18 +359,9 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
 	}
 
 	protected shouldShowCompositeBar(): boolean {
-		if (this.configuration.position === ActivityBarPosition.HIDDEN) {
-			return false;
-		}
-
-		// Auto-hide applies irrespective of the activity bar location
-		// (including the default one) when there is only one visible view container.
-		const autoHide = this.configurationService.getValue<boolean>(LayoutSettings.ACTIVITY_BAR_AUTO_HIDE);
-		if (autoHide && this.visibleViewContainersTracker.visibleCount <= 1) {
-			return false;
-		}
-
-		return true;
+		// Knox is the exclusive secondary-side-bar view. Never show the composite-bar
+		// tab strip (the chat-icon tab), including when the activity bar is on top.
+		return false;
 	}
 
 	protected getCompositeBarPosition(): CompositeBarPosition {

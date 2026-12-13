@@ -14,9 +14,15 @@ All notable changes to KnoxCoder are documented in this file.
 
 ### Fixed
 
+- **Auto mode write-then-run.** Auto still prompted Deny / Always / Approve for a terminal command after a file write (`node --check` after creating a file). Write-then-run is no longer a strictAsk in Auto. Edits still denies those commands.
+
+- **Knox chat chrome after 1.150.** The host upgrade put VS Code's trailing Manage gear, Customize Layout, and a chat-icon tab around Knox. The title bar keeps Knox Settings and the sidebar / panel / secondary-side-bar toggles. Knox fills the secondary side bar again without a composite title.
+
 - **In-app update check.** The VS Code 1.148 merge pointed Help > Check for Updates at `github.com/knoxchat/knoxcoder/api/update/...`, which GitHub does not serve, so Squirrel.Mac reported "The server sent an invalid response." Checks read `latest-*.json` from the GitHub Release again.
 
 - **Knox update modal.** Check for Updates uses the centered KnoxCoder dialog (checking, GitHub release notes, error, up to date) instead of the VS Code title-bar tooltip. View Release opens the GitHub Release page.
+
+- **Desktop tunnel compile.** The 1.148 host declared agent-host CLI modules and a tunnel supervisor without those sources. Dangling wiring and unused ahp crates are gone so the tunnel binary builds.
 
 - **Linux desktop CI tree-sitter wasm.** gulp `vscode-linux-*-min` rebuilt elisp, elm, ql, and systemrdl with `tree-sitter-cli@0.27.2`, which downloads a GitHub release binary. Ubuntu 22.04 runners cannot run that binary (`GLIBC_2.39`), and the x64 fetch hit Fastly HTTP 618. Those four `dylink.0` wasm files are now vendored so packaging does not need the CLI.
 

@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import assert from 'assert';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { mock } from '../../../../base/test/common/mock.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -82,5 +84,20 @@ suite('KnoxAuxiliaryBar', () => {
 		assert.strictEqual(viewDescriptorService.getViewContainerByViewId(KNOX_VIEW_ID), knoxContainer);
 
 		assert.strictEqual(pinKnoxToAuxiliaryBar(viewDescriptorService), false);
+	});
+
+	test('secondary side bar has no composite title so Knox chat is not wrapped in a chat-icon tab', () => {
+		const part = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts'), 'utf8');
+		const css = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/auxiliarybar/media/auxiliaryBarPart.css'), 'utf8');
+		const paneContainer = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/views/viewPaneContainer.ts'), 'utf8');
+		assert.ok(part.includes('hasTitle: false'));
+		assert.ok(part.includes('trailingSeparator: false'));
+		assert.ok(!/\{\s*hasTitle:\s*true/.test(part));
+		assert.ok(/protected shouldShowCompositeBar\(\): boolean \{\s*[\s\S]*?return false;/.test(part));
+		assert.ok(css.includes('.monaco-workbench .part.auxiliarybar .monaco-pane-view .pane > .pane-header'));
+		assert.ok(css.includes('display: none !important'));
+		assert.ok(paneContainer.includes('this.viewContainer.exclusiveAtLocation && this.paneItems.length === 1'));
+		const paneComposite = readFileSync(join(process.cwd(), 'src/vs/workbench/browser/parts/paneCompositePart.ts'), 'utf8');
+		assert.ok(paneComposite.includes('this.location === ViewContainerLocation.AuxiliaryBar'));
 	});
 });

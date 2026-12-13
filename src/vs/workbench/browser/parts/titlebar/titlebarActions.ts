@@ -300,3 +300,8 @@ export const GLOBAL_ACTIVITY_TITLE_ACTION: IAction = {
  * entries remain available from their keybindings (for example ⌘P, ⌘,).
  */
 export const TITLE_BAR_SHOWS_MANAGE_ACTION = false;
+
+/**
+ * Customize Layout is omitted from the title bar. The command remains on F1.
+ */
+export const TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT = false;

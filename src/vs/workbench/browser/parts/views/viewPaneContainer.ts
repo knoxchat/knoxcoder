@@ -1126,7 +1126,7 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	private updateViewHeaders(): void {
-		if (this.isViewMergedWithContainer()) {
+		if (this.paneItems.length === 1 && (this.viewContainer.exclusiveAtLocation || this.isViewMergedWithContainer())) {
 			if (this.paneItems[0].pane.isExpanded()) {
 				this.lastMergedCollapsedPane = undefined;
 			} else {
@@ -1156,6 +1156,9 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	isViewMergedWithContainer(): boolean {
+		if (this.viewContainer.exclusiveAtLocation && this.paneItems.length === 1) {
+			return true;
+		}
 		if (!(this.options.mergeViewWithContainerWhenSingleView && this.paneItems.length === 1)) {
 			return false;
 		}

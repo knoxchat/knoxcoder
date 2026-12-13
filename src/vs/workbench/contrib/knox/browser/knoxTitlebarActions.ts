@@ -55,7 +55,7 @@ const titlebarToggleWhen = ContextKeyExpr.and(
 );
 
 // Memory, Checkpoint Graph, History, then Settings: leading group of the right title bar
-// toolbar (same 22×22 action-label box), i.e. directly left of Customize Layout.
+// toolbar (same 22×22 action-label box), i.e. directly left of the layout toggles.
 registerAction2(class KnoxTitlebarOpenHistoryAction extends Action2 {
 	constructor() {
 		super({

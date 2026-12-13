@@ -21,6 +21,7 @@ import { IDialogService } from '../../../platform/dialogs/common/dialogs.js';
 import { IPaneCompositePartService } from '../../services/panecomposite/browser/panecomposite.js';
 import { ToggleAuxiliaryBarAction } from '../parts/auxiliarybar/auxiliaryBarActions.js';
 import { TogglePanelAction } from '../parts/panel/panelActions.js';
+import { TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT } from '../parts/titlebar/titlebarActions.js';
 import { ICommandService } from '../../../platform/commands/common/commands.js';
 import { AuxiliaryBarVisibleContext, PanelAlignmentContext, PanelVisibleContext, SideBarVisibleContext, FocusedViewContext, InEditorZenModeContext, IsMainEditorCenteredLayoutContext, MainEditorAreaVisibleContext, ChatPartVisibleContext, EditorAreaHiddenByChatContext, IsMainWindowFullscreenContext, PanelPositionContext, IsAuxiliaryWindowFocusedContext, IsSessionsWindowContext, TitleBarStyleContext, IsAuxiliaryWindowContext, EditorPartMultipleEditorGroupsContext, AuxiliaryBarMaximizedContext, CustomMenuBarVisibleContext, LayoutModeContext } from '../../common/contextkeys.js';
 import { Codicon } from '../../../base/common/codicons.js';
@@ -171,16 +172,18 @@ export class ToggleSidebarPositionAction extends Action2 {
 registerAction2(ToggleSidebarPositionAction);
 
 const configureLayoutIcon = registerIcon('configure-layout-icon', Codicon.layout, localize('cofigureLayoutIcon', 'Icon represents workbench layout configuration.'));
-MenuRegistry.appendMenuItem(MenuId.LayoutControlMenu, {
-	submenu: MenuId.LayoutControlMenuSubmenu,
-	title: localize('configureLayout', "Configure Layout"),
-	icon: configureLayoutIcon,
-	group: '1_workbench_layout',
-	when: ContextKeyExpr.and(
-		IsAuxiliaryWindowContext.negate(),
-		ContextKeyExpr.equals('config.workbench.layoutControl.type', 'menu')
-	)
-});
+if (TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT) {
+	MenuRegistry.appendMenuItem(MenuId.LayoutControlMenu, {
+		submenu: MenuId.LayoutControlMenuSubmenu,
+		title: localize('configureLayout', "Configure Layout"),
+		icon: configureLayoutIcon,
+		group: '1_workbench_layout',
+		when: ContextKeyExpr.and(
+			IsAuxiliaryWindowContext.negate(),
+			ContextKeyExpr.equals('config.workbench.layoutControl.type', 'menu')
+		)
+	});
+}
 
 
 MenuRegistry.appendMenuItems([{
@@ -1492,30 +1495,37 @@ registerAction2(class CustomizeLayoutAction extends Action2 {
 			title: localize2('customizeLayout', "Customize Layout..."),
 			f1: true,
 			icon: configureLayoutIcon,
-			menu: [
-				{
-					id: MenuId.LayoutControlMenuSubmenu,
-					group: 'z_end',
-				},
-				{
-					id: MenuId.LayoutControlMenu,
-					when: ContextKeyExpr.and(
-						IsAuxiliaryWindowContext.toNegated(),
-						ContextKeyExpr.equals('config.workbench.layoutControl.type', 'both'),
-						EditorActionsInTitleBar.negate()
-					),
-					group: 'navigation'
-				},
-				{
-					id: MenuId.LayoutControlMenu,
-					when: ContextKeyExpr.and(
-						IsAuxiliaryWindowContext.toNegated(),
-						ContextKeyExpr.equals('config.workbench.layoutControl.type', 'both'),
-						EditorActionsInTitleBar
-					),
-					group: '1_layout'
-				}
-			]
+			menu: TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT
+				? [
+					{
+						id: MenuId.LayoutControlMenuSubmenu,
+						group: 'z_end',
+					},
+					{
+						id: MenuId.LayoutControlMenu,
+						when: ContextKeyExpr.and(
+							IsAuxiliaryWindowContext.toNegated(),
+							ContextKeyExpr.equals('config.workbench.layoutControl.type', 'both'),
+							EditorActionsInTitleBar.negate()
+						),
+						group: 'navigation'
+					},
+					{
+						id: MenuId.LayoutControlMenu,
+						when: ContextKeyExpr.and(
+							IsAuxiliaryWindowContext.toNegated(),
+							ContextKeyExpr.equals('config.workbench.layoutControl.type', 'both'),
+							EditorActionsInTitleBar
+						),
+						group: '1_layout'
+					}
+				]
+				: [
+					{
+						id: MenuId.LayoutControlMenuSubmenu,
+						group: 'z_end',
+					}
+				]
 		});
 	}
 
