@@ -3,6 +3,8 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+## [2.3.5] - 2026-12-14
+
 ### Changed
 
 - **Upgrade editor host to VS Code 1.150.0**

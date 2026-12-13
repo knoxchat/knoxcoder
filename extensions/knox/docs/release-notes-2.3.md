@@ -2,6 +2,15 @@
 
 Full detail is in `CHANGELOG.md`; upgrade steps in [upgrade.md](upgrade.md); caveats in [known-issues.md](known-issues.md).
 
+## 2.3.5
+
+- **Editor host VS Code 1.150.0.** Electron 43.8.13, npm (not pnpm), no Copilot, chat, or telemetry. Knox Agent stays isolated from upstream AI.
+- **Knox chrome after the host merge.** Title bar keeps Knox Settings and the sidebar / panel / secondary-side-bar toggles. Knox fills the secondary side bar without a chat-icon tab.
+- **Updates.** Help > Check for Updates reads GitHub `latest-*.json` again and uses the centered KnoxCoder dialog.
+- **Auto write-then-run.** Auto no longer prompts Deny / Always / Approve for a terminal command after a file write.
+- **Editor tab close.** Compact close X on the filename row (the 1.150 `close-small` glyph is missing from the Knox icon font).
+- **Packaging.** Desktop tunnel compiles without leftover agent-host CLI; Linux desktop CI vendors four tree-sitter wasm files.
+
 ## 2.3.4
 
 - **Knox Department (experimental, off by default).** Turns Knox into a small software organisation inside the editor. Head of Engineering files work; standing seats ship through tickets, reviews, and a merge queue. Off until `knoxchat.org.enabled`.
