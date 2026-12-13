@@ -102,7 +102,7 @@ suite('MultiEditorTabsControl', () => {
 				return 'closeOthers';
 			}
 
-			return action?.classList.contains('codicon-close-small') ? 'close' : 'unknown';
+			return action?.classList.contains('codicon-close') || action?.classList.contains('codicon-close-small') ? 'close' : 'unknown';
 		});
 	}
 

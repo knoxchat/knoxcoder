@@ -454,7 +454,7 @@ export class CloseEditorTabAction extends Action {
 		label: string,
 		@IEditorGroupsService private readonly editorGroupService: IEditorGroupsService
 	) {
-		super(id, label, ThemeIcon.asClassName(Codicon.closeSmall));
+		super(id, label, ThemeIcon.asClassName(Codicon.close));
 	}
 
 	override async run(context?: IEditorCommandsContext): Promise<void> {

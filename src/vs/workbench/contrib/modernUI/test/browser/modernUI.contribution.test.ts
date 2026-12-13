@@ -5499,10 +5499,13 @@ suite('ModernUIContribution', () => {
 		const targetWindow = getWindow(root);
 		const getActionStyle = (action: typeof right) => {
 			action.actionLabel.focus();
+			const actionsStyle = targetWindow.getComputedStyle(action.actions);
 			return {
-				radius: targetWindow.getComputedStyle(action.actions).borderRadius,
+				radius: actionsStyle.borderRadius,
+				display: actionsStyle.display,
+				alignItems: actionsStyle.alignItems,
 				alignment: targetWindow.getComputedStyle(action.actionsContainer).justifyContent,
-				targetWidth: targetWindow.getComputedStyle(action.actions).width,
+				targetWidth: actionsStyle.width,
 				actionBarWidth: targetWindow.getComputedStyle(action.actionBar).width,
 			};
 		};
@@ -5519,13 +5522,158 @@ suite('ModernUIContribution', () => {
 
 		assert.deepStrictEqual({ connected, highContrast }, {
 			connected: {
-				right: { radius: '0px 4px 0px 0px', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
-				left: { radius: '4px 0px 0px', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
+				right: { radius: '0px 4px 0px 0px', display: 'flex', alignItems: 'center', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
+				left: { radius: '4px 0px 0px', display: 'flex', alignItems: 'center', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
 			},
 			highContrast: {
-				right: { radius: '0px 4px 0px 0px', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
-				left: { radius: '4px 0px 0px', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
+				right: { radius: '0px 4px 0px 0px', display: 'flex', alignItems: 'center', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
+				left: { radius: '4px 0px 0px', display: 'flex', alignItems: 'center', alignment: 'center', targetWidth: '24px', actionBarWidth: '24px' },
 			},
+		});
+	});
+
+	test('keeps the close action on the filename row of connected editor tabs', () => {
+		const root = document.createElement('div');
+		root.className = 'monaco-workbench modern-ui modern-ui-tabs modern-ui-connected-editor-tabs';
+		root.style.cssText = [
+			'--vscode-spacing-size20: 2px',
+			'--vscode-spacing-size40: 4px',
+			'--vscode-spacing-size60: 6px',
+			'--vscode-spacing-size80: 8px',
+			'--vscode-spacing-size200: 20px',
+			'--vscode-spacing-size240: 24px',
+			'--vscode-spacing-size280: 28px',
+			'--vscode-cornerRadius-small: 4px',
+			'--vscode-cornerRadius-medium: 6px',
+			'--vscode-strokeThickness: 1px',
+			'--editor-group-tab-height: 24px',
+		].join(';');
+		document.body.appendChild(root);
+		store.add(toDisposable(() => root.remove()));
+
+		const editor = appendElement(root, 'part editor');
+		const content = appendElement(editor, 'content');
+		const group = appendElement(content, 'editor-group-container active');
+		const title = appendElement(group, 'title tabs');
+		const row = appendElement(title, 'tabs-and-actions-container');
+		const tabs = appendElement(row, 'tabs-container');
+		const centerY = (element: Element) => {
+			const box = element.getBoundingClientRect();
+			return (box.top + box.bottom) / 2;
+		};
+		const createTab = (className: string) => {
+			const tab = appendElement(tabs, className);
+			tab.style.position = 'relative';
+			tab.style.width = '180px';
+			appendElement(tab, 'tab-fill');
+			const { label, name } = createEditorTabLabel(tab, 'monaco-decoration-badge');
+			name.textContent = 'style.css';
+			const badge = document.createElement('span');
+			badge.className = 'monaco-decoration-badge-content';
+			badge.appendChild(document.createElement('span')).textContent = 'U';
+			label.appendChild(badge);
+			const actions = appendElement(tab, 'tab-actions');
+			const actionBar = appendElement(actions, 'monaco-action-bar');
+			const actionsContainer = appendElement(actionBar, 'actions-container');
+			const actionItem = appendElement(actionsContainer, 'action-item');
+			const close = appendElement(actionItem, 'action-label codicon');
+			close.style.width = '16px';
+			close.style.height = '16px';
+			return { tab, label, name, badge, actions, close };
+		};
+
+		const cases = [
+			createTab('tab sizing-fit active'),
+			createTab('tab sizing-fit active tab-actions-left'),
+			createTab('tab sizing-fit active connected-tab-upper-row'),
+			createTab('tab sizing-fit dirty'),
+		];
+		row.classList.add('wrapping');
+		const wrapped = createTab('tab sizing-fit active connected-tab-upper-row');
+		row.classList.remove('wrapping');
+
+		const snapshots = [...cases, wrapped].map(({ tab, label, name, badge, actions, close }) => {
+			const tabBox = tab.getBoundingClientRect();
+			const nameBox = name.getBoundingClientRect();
+			const badgeBox = badge.getBoundingClientRect();
+			const closeBox = close.getBoundingClientRect();
+			const actionsStyle = getWindow(root).getComputedStyle(actions);
+			return {
+				actionsLayout: [actionsStyle.display, actionsStyle.alignItems, actionsStyle.top, actionsStyle.bottom],
+				labelAlign: getWindow(root).getComputedStyle(label).alignItems,
+				closeWithName: Math.abs(centerY(close) - centerY(name)) <= 2,
+				badgeWithName: Math.abs(centerY(badge) - centerY(name)) <= 2,
+				closeBelowCap: closeBox.top >= tabBox.top + 4,
+				closeInsideTab: closeBox.right <= tabBox.right - 1 && closeBox.left >= tabBox.left + 1,
+				badgeClearOfClose: tab.classList.contains('tab-actions-left') ? badgeBox.left >= closeBox.right - 1 : badgeBox.right <= closeBox.left + 1,
+				nameHasSize: nameBox.height > 0,
+			};
+		});
+
+		assert.deepStrictEqual(snapshots, Array(5).fill({
+			actionsLayout: ['flex', 'center', '0px', '0px'],
+			labelAlign: 'center',
+			closeWithName: true,
+			badgeWithName: true,
+			closeBelowCap: true,
+			closeInsideTab: true,
+			badgeClearOfClose: true,
+			nameHasSize: true,
+		}));
+	});
+
+	test('paints a compact close X on connected editor tabs instead of close-small', () => {
+		const root = document.createElement('div');
+		root.className = 'monaco-workbench modern-ui modern-ui-tabs modern-ui-connected-editor-tabs';
+		root.style.setProperty('--vscode-fontSize-body1', '13px');
+		root.style.setProperty('--vscode-fontSize-label1', '12px');
+		root.style.setProperty('--vscode-icon-close-content', '"X"');
+		root.style.setProperty('--vscode-icon-close-font-family', 'codicon');
+		root.style.setProperty('--vscode-icon-circle-filled-content', '"O"');
+		root.style.setProperty('--vscode-icon-circle-filled-font-family', 'codicon');
+		document.body.appendChild(root);
+		store.add(toDisposable(() => root.remove()));
+
+		const editor = appendElement(root, 'part editor');
+		const content = appendElement(editor, 'content');
+		const group = appendElement(content, 'editor-group-container active');
+		const title = appendElement(group, 'title tabs');
+		const tabs = appendElement(title, 'tabs-container');
+		const createClose = (tabClass: string, iconClass: string) => {
+			const tab = appendElement(tabs, tabClass);
+			appendElement(tab, 'tab-fill');
+			createEditorTabLabel(tab);
+			const actions = appendElement(tab, 'tab-actions');
+			const actionBar = appendElement(actions, 'monaco-action-bar');
+			const actionsContainer = appendElement(actionBar, 'actions-container');
+			const actionItem = appendElement(actionsContainer, 'action-item');
+			return appendElement(actionItem, iconClass);
+		};
+		const close = createClose('tab sizing-fit active', 'action-label codicon codicon-close');
+		const closeSmall = createClose('tab sizing-fit active', 'action-label codicon codicon-close-small');
+		const dirty = createClose('tab sizing-fit dirty', 'action-label codicon codicon-close');
+		const targetWindow = getWindow(root);
+		const readClose = (action: HTMLElement) => {
+			const style = targetWindow.getComputedStyle(action);
+			const before = targetWindow.getComputedStyle(action, '::before');
+			return {
+				fontSize: style.fontSize,
+				hitSize: [style.width, style.height],
+				overflow: style.overflow,
+				boxSizing: style.boxSizing,
+				content: before.content,
+				glyphSize: before.fontSize,
+			};
+		};
+
+		assert.deepStrictEqual({
+			close: readClose(close),
+			closeSmall: readClose(closeSmall),
+			dirty: readClose(dirty),
+		}, {
+			close: { fontSize: '12px', hitSize: ['16px', '16px'], overflow: 'visible', boxSizing: 'content-box', content: '"X"', glyphSize: '12px' },
+			closeSmall: { fontSize: '12px', hitSize: ['16px', '16px'], overflow: 'visible', boxSizing: 'content-box', content: '"X"', glyphSize: '12px' },
+			dirty: { fontSize: '12px', hitSize: ['16px', '16px'], overflow: 'visible', boxSizing: 'content-box', content: '"O"', glyphSize: '12px' },
 		});
 	});
 

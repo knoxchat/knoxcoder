@@ -189,6 +189,8 @@
 .modern-ui-tabs .modern-ui-editor-tab > .modern-ui-editor-tab-label {
 	position: relative;
 	z-index: 1;
+	display: flex;
+	align-items: center;
 }
 
 .modern-ui-tabs .part.editor .tabs-container > .tab.sticky-compact {
@@ -527,8 +529,11 @@
 	text-overflow: ellipsis;
 }
 
-.modern-ui-tabs.monaco-workbench .part.editor .tabs-container > .tab > .tab-label.monaco-decoration-badge::after {
+.modern-ui-tabs.monaco-workbench .part.editor .tabs-container > .tab > .tab-label.monaco-icon-label::after,
+.modern-ui-tabs.monaco-workbench .part.editor .tabs-container > .tab > .tab-label.monaco-icon-label > .monaco-decoration-badge-content {
 	flex-shrink: 0;
+	align-self: center;
+	margin-block: auto;
 }
 
 .modern-ui-tabs.monaco-workbench .part.editor .tabs-container > .tab:is(.sizing-shrink, .sizing-fixed) > .tab-label > .monaco-icon-label-container::after {
@@ -547,6 +552,9 @@
 .modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions {
 	position: absolute;
 	z-index: 7;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	top: 0;
 	right: 0;
 	bottom: 0;
@@ -565,7 +573,47 @@
 }
 
 .modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions > .monaco-action-bar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	width: 24px;
+	height: auto;
+}
+
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions > .monaco-action-bar > .actions-container {
+	height: auto;
+	justify-content: center;
+}
+
+/* Tab labels set body1 with !important. Paint the close X at Label 1 so it
+ * matches the filename and git letter instead of a 16px toolbar icon. Keep a
+ * 16px hit target, and use the close codepoint (close-small is missing from
+ * the Knox icon font). */
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon {
+	box-sizing: content-box;
+	overflow: visible;
+	width: 16px;
+	height: 16px;
+	padding: 0;
+	font-size: var(--vscode-fontSize-label1, 12px) !important;
+	line-height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions .action-label.codicon::before {
+	font-size: var(--vscode-fontSize-label1, 12px);
+	line-height: 1;
+	width: 12px;
+	height: 12px;
+	display: block;
+	flex: none;
+}
+
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.dirty) > .tab-actions .action-label:is(.codicon-close, .codicon-close-small)::before {
+	content: var(--vscode-icon-close-content);
+	font-family: var(--vscode-icon-close-font-family);
 }
 
 .modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.tab-actions-left > .tab-actions {
@@ -764,7 +812,9 @@
 }
 
 .modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.dirty:not(.close-action-off):hover > .tab-actions .action-label.codicon-close::before,
-.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.dirty > .tab-actions .action-label.codicon-close:focus::before {
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.dirty > .tab-actions .action-label.codicon-close:focus::before,
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.dirty:not(.close-action-off):hover > .tab-actions .action-label.codicon-close-small::before,
+.modern-ui-tabs.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.dirty > .tab-actions .action-label.codicon-close-small:focus::before {
 	content: var(--vscode-icon-close-content);
 	font-family: var(--vscode-icon-close-font-family);
 }

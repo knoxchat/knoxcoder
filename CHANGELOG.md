@@ -14,6 +14,8 @@ All notable changes to KnoxCoder are documented in this file.
 
 ### Fixed
 
+- **Editor tab close button.** Connected editor tabs painted `close-small`, which Knox's icon font does not include, so the control next to the git letter read as a colon. Tabs now use the close (X) glyph at Label 1 (12px) on the filename row, with a 16px hit target, and leave the dirty dot until hover.
+
 - **Auto mode write-then-run.** Auto still prompted Deny / Always / Approve for a terminal command after a file write (`node --check` after creating a file). Write-then-run is no longer a strictAsk in Auto. Edits still denies those commands.
 
 - **Knox chat chrome after 1.150.** The host upgrade put VS Code's trailing Manage gear, Customize Layout, and a chat-icon tab around Knox. The title bar keeps Knox Settings and the sidebar / panel / secondary-side-bar toggles. Knox fills the secondary side bar again without a composite title.
