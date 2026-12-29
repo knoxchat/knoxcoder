@@ -196,7 +196,7 @@ export class MemoryPipeline {
     const snap = MemoryPipeline.injectSnapshotFor(sessionId);
     const refs: Array<{ type: "semantic" | "episodic"; id: number }> = [];
     for (const item of snap?.items ?? []) {
-      if (item.pinned || typeof item.id !== "number" || !(item.id > 0)) continue;
+      if (item.pinned || item.standing || typeof item.id !== "number" || !(item.id > 0)) continue;
       if (item.kind === "semantic" || item.kind === "episodic") refs.push({ type: item.kind, id: item.id });
     }
     return refs;
@@ -595,6 +595,7 @@ export class MemoryPipeline {
             goal: PrefrontalCortex.resolveGoal(input.goal, input.session_id),
             retrieval_query: input.retrieval_query,
             fusion_hits: input.fusion_hits,
+            standing: input.standing,
             procedure_hits: procedural.procedures,
             pattern_hits: procedural.patterns,
             ...memoryWindowBuildFields(input),
@@ -856,6 +857,7 @@ export class MemoryPipeline {
       goal,
       retrieval_query: retrieval.retrievalQuery,
       fusion_hits: fusionResults,
+      standing: input.standing,
       procedure_hits: procedural.procedures,
       pattern_hits: procedural.patterns,
       ...memoryWindowBuildFields(input),

@@ -1,3 +1,5 @@
+import { standingPreferences } from "./channels/standing.js";
+import { scopeKeyForSession } from "./reconcile.js";
 import { getLastSearchMeta } from "./channelCost.js";
 import { omitJevToolDenialLines } from "../../../jev/toolGate.js";
 import { BrainStore } from "./BrainStore.js";
@@ -270,6 +272,24 @@ export class ContextBuilder {
     omittedUnmatched = semantic.omittedUnmatched;
     pool.push(...semantic.candidates);
 
+    // NEW-09: the standing channel. Bounded on its own (6 memories, 300
+    // tokens) and kept whatever the question is; a preference the question
+    // did match is already in the pool and is not added twice.
+    if (input.standing) {
+      try {
+        const db = await BrainStore.get();
+        const scopeKey = await scopeKeyForSession(db, input.session_id);
+        const have = new Set(pool.map((c) => c.key));
+        for (const mem of await standingPreferences(db, scopeKey)) {
+          const key = `semantic:${mem.id}`;
+          if (have.has(key)) continue;
+          pool.push(ContextSections.standingCandidate(mem));
+        }
+      } catch {
+        // Standing context is an addition; the recalled block stands without it.
+      }
+    }
+
     if (mode.includeEpisodic) {
       pool.push(
         ...(await ContextSections.collectEpisodicCandidates(
@@ -391,7 +411,9 @@ export class ContextBuilder {
     // bumped for every fusion hit before the budgeted selection, so it counted
     // candidates.
     const bumpable = selected.ordered
-      .filter((c) => c.kind === "semantic" && typeof c.item.id === "number")
+      // A standing preference is in every prompt whatever is asked, so its
+      // exposure says nothing about whether it was worth injecting (NEW-09).
+      .filter((c) => c.kind === "semantic" && typeof c.item.id === "number" && !c.item.standing)
       .map((c) => c.item.id as number);
     if (bumpable.length > 0) {
       await BrainStore.recordSemanticInject([...new Set(bumpable)]).catch(() => undefined);

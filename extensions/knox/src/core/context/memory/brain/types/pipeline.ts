@@ -56,6 +56,8 @@ export interface FusionHit {
 export interface PipelineInput {
   message: string;
   session_id?: string;
+  /** NEW-09: a chat turn: the user's standing preferences enter the prompt. */
+  standing?: boolean;
   role?: string;
   goal?: string;
   max_tokens?: number;
@@ -116,6 +118,8 @@ export type MemoryScope = "project" | "global";
 export interface BuildContextInput {
   message: string;
   session_id?: string;
+  /** NEW-09: run the standing channel (chat turns only). */
+  standing?: boolean;
   /** Optional tighter inject cap. Not W — ignore the 10M stored ceiling (MEM-27). */
   max_tokens?: number;
   /** Routed model handle. W = resolveContextWindow(llm).contextLength (MEM-27). */
@@ -173,6 +177,8 @@ export interface InjectedMemoryItem {
   /** MEM-62: rel / U / R at inject time, replayed to refit η_U and η_R. */
   features?: { rel: number; U: number; R: number };
   pinned?: boolean;
+  /** NEW-09: entered through the standing channel, not because of the question. */
+  standing?: boolean;
   fts5?: number;
   trigram?: number;
   graph?: number;

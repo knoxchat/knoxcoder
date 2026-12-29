@@ -735,6 +735,30 @@ export class ContextSections {
     return out;
   }
 
+  /** NEW-09: a standing preference as a prompt candidate that selection always keeps. */
+  static standingCandidate(mem: SemanticMemory): ContextCandidate {
+    const cite = memoryCiteToken("semantic", mem.id);
+    return toCandidate({
+      key: `semantic:${mem.id}`,
+      kind: "semantic",
+      // Above every topical score, so the budgeted selection takes it first.
+      score: 1,
+      text: `${cite} [standing] [${mem.category}] ${mem.title}: ${mem.content}`,
+      item: {
+        id: mem.id,
+        kind: "semantic",
+        mem_id: String(mem.id),
+        cite,
+        title: mem.title,
+        category: mem.category,
+        standing: true,
+        reason: "standing preference",
+      },
+      simText: `${mem.title} ${mem.content}`,
+      mustKeep: true,
+    });
+  }
+
   static collectSessionSummaryCandidate(input: {
     summary: string;
     overlap: number;

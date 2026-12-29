@@ -711,7 +711,7 @@ export async function recordTurnAttribution(
   const answered = assistant.trim().length > 0;
   const standing = new Set(
     injectedItems
-      .filter((item) => item.pinned)
+      .filter((item) => item.pinned || item.standing)
       .map((item) => attributableRef(item))
       .filter((ref): ref is NonNullable<typeof ref> => Boolean(ref))
       .map((ref) => citeKey(ref.type, ref.mem_id)),

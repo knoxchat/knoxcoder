@@ -61,6 +61,9 @@ export async function buildContextDetailed(
     message,
     session_id: currentSessionId,
     ephemeral: options?.ephemeral,
+    // NEW-09: a prompt being built for a model, the main turn's or a
+    // subagent's. Searches and tools call the pipeline without it.
+    standing: true,
     max_tokens: sanitizeInjectOverride(maxTokens),
     goal: options?.goal,
     llm: options?.llm ?? getLlm() ?? undefined,
