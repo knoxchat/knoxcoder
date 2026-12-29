@@ -27,6 +27,8 @@ export interface FusionSearchMeta {
    * that no term of the bound accounts for.
    */
   belowFloor?: Array<{ type: "semantic" | "episodic"; id: number; title: string }>;
+  /** NEW-11: the class that scaled the channel weights of this search. */
+  queryClass?: "exact" | "conceptual" | "general";
 }
 
 let lastMeta: FusionSearchMeta | null = null;

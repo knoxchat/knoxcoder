@@ -1,6 +1,8 @@
 /**
  * MEM-24 — summary tree + beam search.
  */
+import { RRF_CHANNEL_WEIGHTS_DEFAULT } from "./RetrievalFusion.js";
+import { classifyQuery, weightsForClass } from "./queryClass.js";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -197,7 +199,7 @@ describe("MEM-24 tree insertion + beam", () => {
     const hit = hits.find((h) => ids.includes(h.id));
     expect(hit).toBeTruthy();
     expect(hit!.ranks?.tree).toBeGreaterThanOrEqual(1);
-    expect(hit!.rel).toBeCloseTo(rrfScore(hit!.ranks ?? {}), 5);
+    expect(hit!.rel).toBeCloseTo(rrfScore(hit!.ranks ?? {}, weightsForClass(RRF_CHANNEL_WEIGHTS_DEFAULT, classifyQuery(token))), 5);
   });
 
   it("beam prefers the matching branch among B·b scored children", async () => {

@@ -1,3 +1,4 @@
+import { classifyQuery, weightsForClass } from "./queryClass.js";
 import { BrainStore } from "./BrainStore.js";
 import { measureCoverage, type QueryCoverage } from "./coverage.js";
 import { compoundIdentifiers } from "./identTerms.js";
@@ -768,8 +769,13 @@ export class RetrievalFusion {
       Math.max(limit, fusedCap) * fusionParams.candidateMultiplier,
       fusionParams.candidateMin,
     );
+    // NEW-11: the question's class scales the weights in force. A caller's
+    // own weights are taken as given.
+    const queryClass = options.channelWeights
+      ? "general"
+      : classifyQuery(options.originalQuery?.trim() || options.query);
     const channelWeights: ChannelWeights = {
-      ...theorem.channelWeights,
+      ...weightsForClass(theorem.channelWeights, queryClass),
       ...options.channelWeights,
     };
     const k0 = options.rrfK0 ?? theorem.rrfK0;
@@ -1408,6 +1414,7 @@ export class RetrievalFusion {
       hops: 1,
       gwOverBeam: false,
       belowFloor,
+      queryClass,
     });
 
     return results;

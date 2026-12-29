@@ -1,6 +1,8 @@
 /**
  * MEM-25 — hub-damped PPR graph channel over stored rows.
  */
+import { RRF_CHANNEL_WEIGHTS_DEFAULT } from "./RetrievalFusion.js";
+import { classifyQuery, weightsForClass } from "./queryClass.js";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -111,6 +113,6 @@ describe("MEM-25 graph channel", () => {
     expect(midHit?.ranks?.graph).toBeGreaterThanOrEqual(1);
     expect(leafHit?.ranks?.graph).toBeGreaterThanOrEqual(1);
     expect(midHit!.scores.graph).toBeGreaterThan(leafHit!.scores.graph);
-    expect(midHit!.rel).toBeCloseTo(rrfScore(midHit!.ranks ?? {}), 5);
+    expect(midHit!.rel).toBeCloseTo(rrfScore(midHit!.ranks ?? {}, weightsForClass(RRF_CHANNEL_WEIGHTS_DEFAULT, classifyQuery("Mem25PprSeedAuth"))), 5);
   });
 });
