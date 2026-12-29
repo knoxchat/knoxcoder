@@ -321,6 +321,8 @@ export async function createTables(db: DatabaseConnection): Promise<void> {
 
   await createRecipeTables(db);
   await createTheoremTables(db);
+  // NEW-01: validity anchors (a memory tied to the version of a file or definition).
+  await (await import("../anchors.js")).ensureAnchorTable(db);
 
   // Indexes — cross-session backlog search optimization
   await db.exec(`CREATE INDEX IF NOT EXISTS idx_episodic_content ON brain_episodic(content)`);
@@ -495,6 +497,9 @@ const THEOREM_LEAF_ALTERS = [
   // FIX-27: parts of the compound identifiers in the row's text, indexed by
   // FTS beside the content. NULL = not computed yet (backfill pending).
   "lex_extra TEXT",
+  // NEW-12: index-only words a model wrote for the memory (semantic rows).
+  // NULL = not expanded yet, '' = nothing to add.
+  "expansion_terms TEXT",
   // FIX-31: set when the user archived the memory. Archived = hidden from
   // retrieval until restored. The Frozen *tier* (low R or Value) is not this:
   // it is a reading of the forgetting model and stays retrievable.

@@ -82,6 +82,11 @@ function percentile(sorted: number[], p: number): number {
 export interface BenchFixtures {
   memories: BenchMemory[];
   queries: BenchQuery[];
+  /**
+   * Runs after the memories are stored and before the queries, with the open
+   * brain database: lets a run consolidate first (NEW-12 expansion terms).
+   */
+  afterSeed?: (db: unknown) => Promise<void>;
 }
 
 export async function runMemoryBench(
@@ -123,6 +128,7 @@ export async function runMemoryBench(
       if (Number.isFinite(id) && id > 0) keyById.set(id, m.key);
     }
     const seedMs = performance.now() - seedStart;
+    if (fixtures.afterSeed) await fixtures.afterSeed(await BrainStore.get());
 
     const perQuery: BenchQueryResult[] = [];
     let hits = 0;

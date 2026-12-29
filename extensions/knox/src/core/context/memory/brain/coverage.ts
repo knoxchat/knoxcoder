@@ -73,6 +73,11 @@ export const SYNONYM_STAND_IN_WEIGHT = 0.5;
  * words. A little under the identifier itself.
  */
 export const IDENT_PARTS_STAND_IN_WEIGHT = 0.8;
+/**
+ * NEW-12: a query term found among a memory's expansion terms (words a model
+ * wrote for it, which the memory itself does not contain) counts half.
+ */
+export const EXPANSION_WEIGHT = 0.5;
 /** Weight of a query term no memory holds, relative to a term one memory holds. */
 export const UNKNOWN_TERM_WEIGHT = 0.5;
 
@@ -115,6 +120,8 @@ function matchTerm(term: string): string {
   return `"${term.replace(/"/g, " ")}"`;
 }
 
+const OWN_COLUMNS = "{title content keywords}";
+
 const TABLES = {
   semantic: "brain_semantic_fts",
   episodic: "brain_episodic_fts",
@@ -129,11 +136,16 @@ async function documentCount(db: DatabaseConnection, table: string): Promise<num
   }
 }
 
-async function documentFrequency(db: DatabaseConnection, table: string, term: string): Promise<number> {
+async function documentFrequency(
+  db: DatabaseConnection,
+  table: string,
+  term: string,
+  columns?: string,
+): Promise<number> {
   try {
     const row = (await db.get(
       `SELECT count(*) AS n FROM (SELECT rowid FROM ${table} WHERE ${table} MATCH ? LIMIT ${COVERAGE_DF_CAP})`,
-      [matchTerm(term)],
+      [columns ? `${columns} : ${matchTerm(term)}` : matchTerm(term)],
     )) as { n?: number } | undefined;
     return Number(row?.n ?? 0);
   } catch {
@@ -146,6 +158,8 @@ async function holders(
   table: string,
   term: string,
   ids: number[],
+  /** Restrict the match to these FTS columns (`{title content}` or `expansion`). */
+  columns?: string,
 ): Promise<number[]> {
   const out: number[] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
@@ -153,7 +167,7 @@ async function holders(
     try {
       const rows = (await db.all(
         `SELECT rowid AS id FROM ${table} WHERE ${table} MATCH ? AND rowid IN (${chunk.map(() => "?").join(",")})`,
-        [matchTerm(term), ...chunk],
+        [columns ? `${columns} : ${matchTerm(term)}` : matchTerm(term), ...chunk],
       )) as Array<{ id: number }>;
       for (const row of rows) out.push(Number(row.id));
     } catch {
@@ -187,9 +201,13 @@ export async function measureCoverage(
 
   const terms: CoverageTerm[] = [];
   const held = new Map<string, Array<{ term: string; weight: number }>>();
+  const viaExpansion = new Set<string>();
   for (const term of words) {
+    // How many memories *say* the word. A word some memory only has as an
+    // expansion term is still a word no memory says: counting it would make
+    // every other memory's share of the question smaller for no reason.
     const df =
-      (await documentFrequency(db, TABLES.semantic, term)) +
+      (await documentFrequency(db, TABLES.semantic, term, OWN_COLUMNS)) +
       (await documentFrequency(db, TABLES.episodic, term));
     const weight =
       bm25Idf(Math.max(1, df), Math.max(total, 2)) *
@@ -199,12 +217,27 @@ export async function measureCoverage(
     const standIns = synonymsOf(term);
     for (const kind of ["semantic", "episodic"] as const) {
       if (ids[kind].length === 0) continue;
-      const own = new Set(df > 0 ? await holders(db, TABLES[kind], term, ids[kind]) : []);
+      // A memory's own words are its title, content and keywords. A word it
+      // only has as an expansion term was written for it, and counts half.
+      const own = new Set(
+        df > 0 ? await holders(db, TABLES[kind], term, ids[kind], kind === "semantic" ? OWN_COLUMNS : undefined) : [],
+      );
       for (const id of own) {
         const key = `${kind}:${id}`;
         const list = held.get(key) ?? [];
         list.push({ term, weight });
         held.set(key, list);
+      }
+      if (kind === "semantic") {
+        for (const id of await holders(db, TABLES[kind], term, ids[kind], "expansion")) {
+          if (own.has(id)) continue;
+          own.add(id);
+          viaExpansion.add(term);
+          const key = `${kind}:${id}`;
+          const list = held.get(key) ?? [];
+          list.push({ term: `+${term}`, weight: weight * EXPANSION_WEIGHT });
+          held.set(key, list);
+        }
       }
       const phrase = partsPhrase.get(term);
       if (phrase) {
@@ -233,7 +266,9 @@ export async function measureCoverage(
     }
   }
 
-  const known = terms.filter((t) => t.df > 0);
+  // Known to the store: some memory says the word, or a candidate has it as
+  // an expansion term. With none known there is nothing to measure against.
+  const known = terms.filter((t) => t.df > 0 || viaExpansion.has(t.term));
   const mass = terms.reduce((sum, t) => sum + t.weight, 0);
   // The floor counts the terms that say what the question is about.
   const specific = terms.filter((t) => !GENERIC_TERMS.has(t.term)).length;

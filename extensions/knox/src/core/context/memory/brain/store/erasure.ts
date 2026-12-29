@@ -14,6 +14,7 @@
 import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
+import { dropAnchors } from "../anchors.js";
 import { auditLog } from "./runtime.js";
 import { collectBindChunks, forBindChunks, sqlPlaceholders } from "./sqlChunks.js";
 import { dropFrozenFts } from "./frozenSegment.js";
@@ -93,6 +94,7 @@ async function blankContent(
              content = '',
              keywords = '',
              lex_extra = '',
+             expansion_terms = '',
              minhash = NULL,
              content_hash = NULL,
              tombstoned_at = datetime('now'),
@@ -332,6 +334,7 @@ export async function eraseMemories(
   // FIX-17: older stores wrote 120 characters of the closed fact into the
   // supersession reason. The link stays; its text goes.
   if (kind === "semantic") await blankSupersessionReasons(fresh);
+  if (kind === "semantic") await dropAnchors(await get(), fresh);
   // FIX-17: an insight distilled from these rows quotes them. It is derived
   // from what was just forgotten, so it is forgotten too.
   const derived = await insightsDerivedFrom(kind, rows);

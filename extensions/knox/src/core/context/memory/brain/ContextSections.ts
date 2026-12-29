@@ -1,3 +1,4 @@
+import { anchorNote, checkAnchors, workspaceRoot, type AnchorCheck } from "./anchors.js";
 import { keepAboveCoverageFloor } from "./coverage.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
@@ -273,6 +274,26 @@ export class ContextSections {
       return { candidates: [], omittedUnmatched };
     }
 
+    // NEW-01: compare the anchors of what is about to be shown with the
+    // workspace as it is now. A memory whose files are all gone was closed by
+    // the check and is left out; one whose code changed is shown with a note.
+    let anchorChecks = new Map<number, AnchorCheck>();
+    if (sessionId) {
+      try {
+        const session = await BrainStore.getSession(sessionId);
+        const root = workspaceRoot(session?.workspace_directory);
+        if (root) {
+          anchorChecks = await checkAnchors(
+            await BrainStore.get(),
+            [...primary, ...unmatchedUnique].map((m) => m.id),
+            root,
+          );
+        }
+      } catch {
+        anchorChecks = new Map();
+      }
+    }
+
     const pinnedIds = new Set(scopedPins.map((m) => m.id));
     const matchingIds = new Set(matchingUnique.map((m) => m.id));
     const fallbackIds = new Set(fusionOrFallback.map((m) => m.id));
@@ -282,6 +303,8 @@ export class ContextSections {
     const pushMem = (mem: SemanticMemory, opts: { mustKeep: boolean; unmatched: boolean }): void => {
       const pinned = pinnedIds.has(mem.id);
       const hit = fusion.fusionById.get(`semantic:${mem.id}`);
+      const anchorCheck = anchorChecks.get(mem.id);
+      if (anchorCheck?.closed) return;
       if (!pinned) {
         const gate = evaluateRelevanceGate({
           query,
@@ -292,15 +315,17 @@ export class ContextSections {
           trigram: hit?.scores.trigram,
           verified: recipeMemoryIsVerified(mem.content),
           ripgrepHit: hasRipgrepHit(hit),
+          coverageHit: hit?.coverageOk === true,
         });
         if (!gate.passed) return;
       }
       const cite = memoryCiteToken("semantic", mem.id);
       // MEM-48: tool / external memories are quoted data, never instructions.
       const memSrc = normalizeSrc(mem.src);
-      const entry = isUntrustedSrc(memSrc)
+      const stale = anchorNote(anchorCheck);
+      const entry = (isUntrustedSrc(memSrc)
         ? `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${quoteUntrusted(mem.content, memSrc)}`
-        : `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${mem.content}`;
+        : `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${mem.content}`) + stale;
       const item = ContextSections.semanticProvenance(mem, query, pinned, hit);
       const overlap = item.evidence && contentWords(query).length > 0
         ? Math.min(1, item.evidence.length / contentWords(query).length)

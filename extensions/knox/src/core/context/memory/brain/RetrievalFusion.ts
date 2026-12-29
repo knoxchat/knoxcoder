@@ -1,5 +1,5 @@
 import { BrainStore } from "./BrainStore.js";
-import { measureCoverage } from "./coverage.js";
+import { measureCoverage, type QueryCoverage } from "./coverage.js";
 import { compoundIdentifiers } from "./identTerms.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import {
@@ -122,6 +122,8 @@ export interface FusionResult {
   reserved?: boolean;
   /** FIX-24: share of the query's IDF mass this memory holds, in [0, 1]. */
   coverage?: number;
+  /** The share reached the floor for this query. */
+  coverageOk?: boolean;
   /** FIX-29: the topic / task priming factor applied to `score`, in [1, 1 + η_P]. */
   priming?: number;
   ranks?: ChannelRanks;
@@ -579,6 +581,7 @@ export class RetrievalFusion {
         title,
         content,
         keywords,
+        expansion,
         content='brain_semantic',
         content_rowid='id',
         tokenize='porter unicode61 remove_diacritics 2'
@@ -603,11 +606,23 @@ export class RetrievalFusion {
         // Already there.
       }
     }
+    try {
+      await db.exec("ALTER TABLE brain_semantic ADD COLUMN expansion_terms TEXT");
+    } catch {
+      // Already there.
+    }
 
     const prev = await db.get<{ sql: string }>(
       `SELECT sql FROM sqlite_master WHERE type='trigger' AND name='brain_semantic_fts_insert'`,
     );
-    const needsRebuild = Boolean(prev?.sql && !prev.sql.includes("cjk_seq"));
+    // NEW-12: an index created before the `expansion` column has three columns
+    // and is rebuilt once with four.
+    const ftsTable = await db.get<{ sql: string }>(
+      `SELECT sql FROM sqlite_master WHERE type='table' AND name='brain_semantic_fts'`,
+    );
+    const needsRebuild =
+      Boolean(prev?.sql && !prev.sql.includes("cjk_seq")) ||
+      Boolean(ftsTable?.sql && !/\bexpansion\b/.test(ftsTable.sql));
 
     await db.exec(`DROP TRIGGER IF EXISTS brain_semantic_fts_insert`);
     await db.exec(`DROP TRIGGER IF EXISTS brain_semantic_fts_delete`);
@@ -618,24 +633,24 @@ export class RetrievalFusion {
 
     await db.exec(`
       CREATE TRIGGER brain_semantic_fts_insert AFTER INSERT ON brain_semantic BEGIN
-        INSERT INTO brain_semantic_fts(rowid, title, content, keywords)
-        VALUES (new.id, ${cjkExpandSql("new.title")}, ${ftsContentSql("new.")}, ${cjkExpandSql("new.keywords")});
+        INSERT INTO brain_semantic_fts(rowid, title, content, keywords, expansion)
+        VALUES (new.id, ${cjkExpandSql("new.title")}, ${ftsContentSql("new.")}, ${cjkExpandSql("new.keywords")}, ifnull(new.expansion_terms, ''));
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_semantic_fts_delete AFTER DELETE ON brain_semantic BEGIN
-        INSERT INTO brain_semantic_fts(brain_semantic_fts, rowid, title, content, keywords)
-        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${ftsContentSql("old.")}, ${cjkExpandSql("old.keywords")});
+        INSERT INTO brain_semantic_fts(brain_semantic_fts, rowid, title, content, keywords, expansion)
+        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${ftsContentSql("old.")}, ${cjkExpandSql("old.keywords")}, ifnull(old.expansion_terms, ''));
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_semantic_fts_update AFTER UPDATE ON brain_semantic BEGIN
-        INSERT INTO brain_semantic_fts(brain_semantic_fts, rowid, title, content, keywords)
-        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${ftsContentSql("old.")}, ${cjkExpandSql("old.keywords")});
-        INSERT INTO brain_semantic_fts(rowid, title, content, keywords)
-        VALUES (new.id, ${cjkExpandSql("new.title")}, ${ftsContentSql("new.")}, ${cjkExpandSql("new.keywords")});
+        INSERT INTO brain_semantic_fts(brain_semantic_fts, rowid, title, content, keywords, expansion)
+        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${ftsContentSql("old.")}, ${cjkExpandSql("old.keywords")}, ifnull(old.expansion_terms, ''));
+        INSERT INTO brain_semantic_fts(rowid, title, content, keywords, expansion)
+        VALUES (new.id, ${cjkExpandSql("new.title")}, ${ftsContentSql("new.")}, ${cjkExpandSql("new.keywords")}, ifnull(new.expansion_terms, ''));
       END
     `);
 
@@ -687,6 +702,7 @@ export class RetrievalFusion {
         title,
         content,
         keywords,
+        expansion,
         content='brain_semantic',
         content_rowid='id',
         tokenize='porter unicode61 remove_diacritics 2'
@@ -702,8 +718,8 @@ export class RetrievalFusion {
     `);
 
     const semResult = await db.run(`
-      INSERT INTO brain_semantic_fts(rowid, title, content, keywords)
-      SELECT id, ${cjkExpandSql("title")}, ${ftsContentSql("")}, ${cjkExpandSql("keywords")}
+      INSERT INTO brain_semantic_fts(rowid, title, content, keywords, expansion)
+      SELECT id, ${cjkExpandSql("title")}, ${ftsContentSql("")}, ${cjkExpandSql("keywords")}, ifnull(expansion_terms, '')
       FROM brain_semantic
     `);
     const epResult = await db.run(`
@@ -1180,6 +1196,22 @@ export class RetrievalFusion {
 
     const queryEntities = await resolveQueryEntities(searchQuery);
     const requireLexical = config.retrieval_require_lexical !== false;
+
+    // Coverage is measured once, before the gate, because it is evidence for
+    // both: the gate reads a memory's own text and would reject one matched
+    // through its expansion terms or through the parts of an identifier.
+    let coverage: QueryCoverage | null = null;
+    if (requireLexical && results.length > 0) {
+      const own = (options.originalQuery ?? "").trim();
+      coverage = await measureCoverage(db, own || searchQuery, results);
+      // A bare "continue" has no terms of its own: the expanded query is the question.
+      if (coverage.known === 0 && own && own !== searchQuery) {
+        coverage = await measureCoverage(db, searchQuery, results);
+      }
+      if (coverage.known === 0) coverage = null;
+    }
+    const coverageOf = (r: FusionResult): number => coverage?.byKey.get(candidateKey(r)) ?? 0;
+
     for (const r of results) {
       const sem = r.type === "semantic" ? (r.data as SemanticMemory) : undefined;
       const ep = r.type === "episodic" ? (r.data as EpisodicMemory) : undefined;
@@ -1197,6 +1229,7 @@ export class RetrievalFusion {
         requireLexical,
         demoted,
         ripgrepHit: hasRipgrepHit(r),
+        coverageHit: coverage != null && coverageOf(r) >= coverage.floor,
         // MC-50: verified-ness and prior mismatch raise/lower the bar (see RelevanceGate).
         verified: sem ? recipeMemoryIsVerified(sem.content, outcomes.get(sem.id)) : undefined,
         mismatchCount: sem?.mismatch_count,
@@ -1214,18 +1247,12 @@ export class RetrievalFusion {
     // must hold a minimum share of the query's IDF mass. Other evidence (an
     // exact ripgrep hit, a graph association) and a pin are not subject to it.
     const belowFloor: NonNullable<FusionSearchMeta["belowFloor"]> = [];
-    if (requireLexical && results.length > 0) {
-      const own = (options.originalQuery ?? "").trim();
-      let coverage = await measureCoverage(db, own || searchQuery, results);
-      // A bare "continue" has no terms of its own: the expanded query is the question.
-      if (coverage.known === 0 && own && own !== searchQuery) {
-        coverage = await measureCoverage(db, searchQuery, results);
-      }
-      if (coverage.known > 0) {
+    if (coverage && results.length > 0) {
+      {
         for (const r of results) {
-          const key = candidateKey(r);
-          const share = coverage.byKey.get(key) ?? 0;
+          const share = coverageOf(r);
           r.coverage = share;
+          r.coverageOk = share >= coverage.floor;
           const pinned = r.type === "semantic" && pinnedIds.has(r.id);
           const otherEvidence = hasRipgrepHit(r) || r.scores.graph > 0;
           if (!pinned && !otherEvidence && share < coverage.floor) {
@@ -1398,7 +1425,7 @@ export class RetrievalFusion {
         db,
         `
         WITH hits AS (
-          SELECT rowid AS id, -bm25(brain_semantic_fts, 5.0, 1.0, 3.0) AS bm25_score
+          SELECT rowid AS id, -bm25(brain_semantic_fts, 5.0, 1.0, 3.0, 0.5) AS bm25_score
           FROM brain_semantic_fts
           WHERE brain_semantic_fts MATCH ?
           ORDER BY bm25_score DESC
@@ -1558,7 +1585,7 @@ export class RetrievalFusion {
         rows = await fts5MatchJoin(
           db,
           `WITH hits AS (
-             SELECT rowid AS id, bm25(brain_semantic_fts, 5.0, 1.0, 3.0) AS rank
+             SELECT rowid AS id, bm25(brain_semantic_fts, 5.0, 1.0, 3.0, 0.5) AS rank
              FROM brain_semantic_fts
              WHERE brain_semantic_fts MATCH ?
              ORDER BY rank

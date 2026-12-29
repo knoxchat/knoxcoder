@@ -363,7 +363,7 @@ export class KnowledgeGraph {
         try {
           const rows = await db.all(
             `WITH hits AS (
-               SELECT rowid AS id, bm25(brain_semantic_fts, 5.0, 1.0, 3.0) AS rank
+               SELECT rowid AS id, bm25(brain_semantic_fts, 5.0, 1.0, 3.0, 0.5) AS rank
                FROM brain_semantic_fts
                WHERE brain_semantic_fts MATCH ?
                ORDER BY rank

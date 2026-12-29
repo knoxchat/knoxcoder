@@ -59,6 +59,11 @@ export interface RelevanceGateInput {
    * or a project-file hit mapped to this row). Counts as lexical evidence.
    */
   ripgrepHit?: boolean;
+  /**
+   * The memory holds at least the floor's share of the query in the FTS index
+   * (its text, identifier parts or expansion terms). Counts as lexical evidence.
+   */
+  coverageHit?: boolean;
 }
 
 export interface RelevanceGateResult {
@@ -135,7 +140,11 @@ export function evaluateRelevanceGate(input: RelevanceGateInput): RelevanceGateR
     lexicalOverlap.length >= 1 ||
     sharedEntities.length > 0 ||
     lexicalStrong ||
-    input.ripgrepHit === true;
+    input.ripgrepHit === true ||
+    // Coverage reads the index, which also holds a memory's identifier parts
+    // and expansion terms; it stands for a mismatch-flagged memory too only
+    // through real overlap, so it does not override `scoreCounts`.
+    (input.coverageHit === true && scoreCounts);
   const passed = input.demoted === true
     ? input.pinned === true
     : !requireLexical || evidencePassed;
@@ -151,6 +160,7 @@ export function evaluateRelevanceGate(input: RelevanceGateInput): RelevanceGateR
           lexicalScore,
           lexicalStrong,
           ripgrepHit: input.ripgrepHit === true,
+          coverageHit: input.coverageHit === true && scoreCounts,
         }),
     lexicalOverlap,
     sharedEntities,
@@ -208,6 +218,7 @@ export function formatGateReason(input: {
   lexicalScore: number;
   lexicalStrong: boolean;
   ripgrepHit?: boolean;
+  coverageHit?: boolean;
 }): string {
   const parts: string[] = [];
   if (input.pinned) parts.push("pinned");
@@ -233,6 +244,9 @@ export function formatGateReason(input: {
     !input.pinned
   ) {
     parts.push("lexical: exact");
+  }
+  if (parts.length === 0 && input.coverageHit) {
+    parts.push("lexical: index terms");
   }
   return parts.join("; ") || "no-evidence";
 }

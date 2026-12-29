@@ -22,6 +22,7 @@ import { cjkIndexTokens, isCjkToken } from "../cjkFts.js";
 import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
+import { anchorMemory } from "../anchors.js";
 import { rowToSemantic } from "./mappers.js";
 import { addTag } from "./organization.js";
 import { auditLog, getLatestSessionTopic, getOpenTask } from "./runtime.js";
@@ -289,7 +290,8 @@ export async function updateSemantic(input: {
   const run = (hash: string | null) =>
     db.run(
       `UPDATE brain_semantic
-       SET category = ?, title = ?, content = ?, keywords = ?, content_hash = ?, minhash = ?, lex_extra = ?
+       SET category = ?, title = ?, content = ?, keywords = ?, content_hash = ?, minhash = ?, lex_extra = ?,
+           expansion_terms = NULL
        WHERE id = ?`,
       [input.category, cleanedTitle, cleanedContent, keywords, hash, ...derived, input.id],
     );
@@ -499,6 +501,10 @@ export async function storeSemanticDeduped(
         id = await insertSemantic(input, scopeKey);
         break;
     }
+    // NEW-01: tie the fact to the version of the code it names. A restated
+    // fact (NOOP / MERGE / UPDATE) is observed again, which clears a stale mark.
+    await anchorMemory(db, id, `${input.title}\n${input.content}`, input.session_id);
+
     if (verdict.action !== "ADD" || verdict.trustBlocked) {
       await auditLog("reconcile", "semantic", id, {
         action: verdict.action,
@@ -559,7 +565,7 @@ export async function searchSemantic(query: string, category?: SemanticCategory,
       // MATCH first so tombstone/expires filters cannot walk 100k rows (P1-5).
       ftsRows = await db.all(
         `WITH hits AS (
-           SELECT rowid AS id, bm25(brain_semantic_fts, 5.0, 1.0, 3.0) AS rank
+           SELECT rowid AS id, bm25(brain_semantic_fts, 5.0, 1.0, 3.0, 0.5) AS rank
            FROM brain_semantic_fts
            WHERE brain_semantic_fts MATCH ?
            ORDER BY rank
@@ -840,7 +846,7 @@ export async function boostDuplicate(id: number, newContent: string): Promise<vo
   const other = await findValidByHash(row.scope_key ?? "", hash);
   if (other != null && other !== id) return;
   await db.run(
-    "UPDATE brain_semantic SET content = ?, content_hash = ?, minhash = ?, lex_extra = ? WHERE id = ?",
+    "UPDATE brain_semantic SET content = ?, content_hash = ?, minhash = ?, lex_extra = ?, expansion_terms = NULL WHERE id = ?",
     [
       cleaned,
       hash,

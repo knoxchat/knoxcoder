@@ -154,6 +154,19 @@ export class SleepConsolidation {
       // The next cycle continues.
     }
 
+    // NEW-12: expansion terms for a few long-term memories (full cycles only).
+    if (!options.sessionId) {
+      try {
+        const { expandMemories } = await import("./expansion.js");
+        const expanded = await expandMemories(await BrainStore.get());
+        if (expanded > 0) {
+          await BrainStore.auditLog("sleep:expand", "sleep", null, { expanded }).catch(() => {});
+        }
+      } catch {
+        // The next cycle continues.
+      }
+    }
+
     // φ₇.1 dedup near-duplicates (MERGE). Never DELETE.
     result.deduped = await SleepConsolidation.dedupNearDuplicates(options.sessionId);
     await BrainStore.auditLog("sleep:dedup", "sleep", options.sessionId ?? null, {

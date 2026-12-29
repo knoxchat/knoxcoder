@@ -131,3 +131,51 @@ describe("memory benchmark (K-035)", () => {
     }
   }, 60_000);
 });
+
+/**
+ * NEW-12: the real-world set again, after a consolidation pass that wrote
+ * expansion terms. The "model" here is scripted: for five notes it returns
+ * the kind of questions a model writes when asked what a note answers. This
+ * measures the mechanism (index-only terms at half weight, through the
+ * coverage floor), not a model. A live run needs a signed-in editor.
+ */
+describe("memory benchmark with expansion terms (NEW-12)", () => {
+  const SCRIPTED: Record<string, string[]> = {
+    "Money is integer cents, never floats": ["How do I calculate an invoice total?", "tax and discount amounts", "price rounding"],
+    "Every interactive element needs a label": ["icon-only button accessibility", "close button for a dialog", "screen reader name"],
+    "UI uses our design system @acme/ui": ["build a settings card", "toggle or switch component", "which button component"],
+    "yarn not npm here": ["add a package to a workspace", "install lodash in the billing package"],
+    "Store UTC, convert in the client": ["show the order creation time to a customer", "display a date"],
+  };
+
+  it("recovers the paraphrase misses without injecting more noise", async () => {
+    const expansion = await import("../brain/expansion.js");
+    expansion.setExpansionWriter(async (memory) => SCRIPTED[memory.title] ?? []);
+    try {
+      const report = await runMemoryBench({
+        memories: REAL_WORLD_MEMORIES,
+        queries: REAL_WORLD_QUERIES,
+        afterSeed: async (db) => {
+          // Three cycles of ten cover the 22 notes.
+          for (let i = 0; i < 3; i++) await expansion.expandMemories(db as never);
+        },
+      });
+      const { perQuery, ...summary } = report;
+      console.log("[memory-bench:real-world+expansion]", JSON.stringify(summary));
+      if (process.env.KNOX_EXPANSION_BENCH_OUT) {
+        fs.writeFileSync(process.env.KNOX_EXPANSION_BENCH_OUT, JSON.stringify(report, null, 2) + "\n");
+      }
+      const injected = (id: string) => perQuery.find((q) => q.id === id)?.injected ?? [];
+      expect(injected("rw-q-money")).toContain("rw-money");
+      expect(injected("rw-q-button")).toContain("rw-a11y");
+      expect(injected("rw-q-ui")).toContain("rw-ui-lib");
+      // Measured 2026-12-29 with the scripted model: recall 0.75 → 1.0,
+      // precision 0.6 → 0.667, false inject 0 → 0.
+      expect(report.recallAtK).toBeGreaterThanOrEqual(0.95);
+      expect(report.precision).toBeGreaterThanOrEqual(0.6);
+      expect(report.falseInjectRate).toBe(0);
+    } finally {
+      expansion.setExpansionWriter(undefined);
+    }
+  }, 60_000);
+});

@@ -562,7 +562,7 @@ async function ftsCorpusHits(
     extraParams.push(RIPGREP_CORPUS_ROW_CAP);
     const semantic = await options.db.all(
       `WITH hits AS (
-         SELECT rowid AS id, -bm25(brain_semantic_fts, 5.0, 1.0, 3.0) AS rank
+         SELECT rowid AS id, -bm25(brain_semantic_fts, 5.0, 1.0, 3.0, 0.5) AS rank
          FROM brain_semantic_fts
          WHERE brain_semantic_fts MATCH ?
          ORDER BY rank DESC
