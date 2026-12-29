@@ -366,6 +366,10 @@ export class SleepConsolidation {
         await import("./memoryOutcomes.js");
       const { canSupersede } = await import("./provenance.js");
       const { isUserGlobalCategory } = await import("./userGlobal.js");
+      const { activeChecker, pairStatus, recordPair, CHECKS_PER_RUN, CONFLICT_CONFIDENCE_MIN } =
+        await import("./contradictionCheck.js");
+      const checker = activeChecker();
+      let checks = 0;
       const db = await BrainStore.get();
       const rows = await SleepConsolidation.reconcileWindow(sessionId);
       let n = 0;
@@ -378,6 +382,31 @@ export class SleepConsolidation {
           if (!isUserGlobalCategory(older.category) && (older.scope_key ?? "") !== (newer.scope_key ?? "")) continue;
           if (!conflictsWith(newer, older)) continue;
           if (!canSupersede(newer.src as never, older.src as never)) continue;
+
+          // NEW-06: term overlap only flags the pair. A model says whether the
+          // two can both be true before the older one is closed.
+          const known = await pairStatus(db, older.id, newer.id);
+          if (known === "compatible" || known === "pending") continue;
+          if (checker) {
+            // Over this run's budget: both stay valid and the pair waits.
+            if (checks >= CHECKS_PER_RUN) continue;
+            checks++;
+            let opinion = null;
+            try {
+              opinion = await checker(older, newer);
+            } catch {
+              opinion = null;
+            }
+            if (opinion) {
+              const sure = opinion.confidence >= CONFLICT_CONFIDENCE_MIN;
+              if (!(sure && opinion.verdict === "conflict")) {
+                await recordPair(db, older.id, newer.id, opinion, sure && opinion.verdict === "compatible" ? "compatible" : "pending");
+                continue;
+              }
+              await recordPair(db, older.id, newer.id, opinion, "resolved");
+            }
+            // No opinion (no model, rate limit, provider down): the lexical decision stands.
+          }
           await markSuperseded(db, older.id, newer.id, SUPERSESSION_REASON_CONTRADICTS);
           n++;
           break;

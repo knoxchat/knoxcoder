@@ -169,6 +169,18 @@ export class BrainManager {
   static listSessions = listSessions;
   static getSession = getSession;
   static deleteSession = deleteSession;
+  /** NEW-06: contradictions a model could not decide, waiting for the user. */
+  static async listPendingConflicts(limit?: number) {
+    const { listPendingConflicts } = await import("../contradictionCheck.js");
+    const { BrainStore } = await import("../BrainStore.js");
+    return listPendingConflicts(await BrainStore.get(), limit);
+  }
+  /** NEW-06: the user's decision on one pending pair. */
+  static async resolveConflict(reviewId: number, decision: "keep_both" | "close_older" | "close_newer") {
+    const { resolveConflict } = await import("../contradictionCheck.js");
+    const { BrainStore } = await import("../BrainStore.js");
+    return resolveConflict(await BrainStore.get(), reviewId, decision);
+  }
   static closeSession = closeSession;
   static closeStaleSessions = closeStaleSessions;
   static recordMessage = recordMessage;
