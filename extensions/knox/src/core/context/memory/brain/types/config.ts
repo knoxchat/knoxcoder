@@ -71,6 +71,11 @@ export interface MemoryConfig {
   summarize_threshold: number;
   /** Extract facts/concepts after turns (mirrors Knox extract_knowledge). */
   enable_knowledge_extraction: boolean;
+  /**
+   * NEW-04: the model extractor reads a conversation in one batch once it is
+   * idle. False restores a model call after every turn.
+   */
+  extract_on_idle: boolean;
   /** Minimum combined turn length (chars) before post-turn extraction runs. */
   post_turn_min_chars: number;
 

@@ -334,6 +334,9 @@ describe("T1 post-turn write", () => {
     } as unknown as ILLM;
     try {
       await BrainStore.saveConfig("llm_post_action_memory_enabled", "true");
+      // These tests are about the model call after a turn. It is off by
+      // default since idle-session extraction (NEW-04).
+      await BrainStore.saveConfig("extract_on_idle", "false");
       const result = await runPostTurnWrite({
         sessionId: "t1-llm-primary",
         userMessage: "always use bun",

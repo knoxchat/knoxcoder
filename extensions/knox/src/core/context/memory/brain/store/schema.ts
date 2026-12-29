@@ -561,6 +561,8 @@ export async function ensureTheoremColumns(db: DatabaseConnection): Promise<void
     db,
     "INSERT OR IGNORE INTO brain_config (key, value) VALUES ('archived_at_backfilled', '1')",
   );
+  // NEW-04: when a model read the turn for long-term extraction. NULL = not yet.
+  await tryExec(db, "ALTER TABLE brain_episodic ADD COLUMN extracted_at DATETIME");
   // FIX-33: the last useful access of a turn. Semantic rows had the column
   // (unused by any writer); episodic rows had none, so R could only ever be
   // measured from their creation.

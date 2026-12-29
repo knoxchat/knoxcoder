@@ -154,6 +154,25 @@ export class SleepConsolidation {
       // The next cycle continues.
     }
 
+    // NEW-04: read what idle conversations said that lasts. A session-scoped
+    // cycle is that session's idle timer; a full cycle picks up conversations
+    // whose timer never fired.
+    try {
+      const cfg = BrainStore.getConfig();
+      if (cfg.enable_knowledge_extraction && cfg.extract_on_idle !== false && cfg.llm_post_action_memory_enabled !== false) {
+        const { extractSession, extractIdleSessions } = await import("./sessionExtract.js");
+        const db = await BrainStore.get();
+        const extracted = options.sessionId
+          ? await extractSession(db, options.sessionId)
+          : await extractIdleSessions(db, cfg.consolidate_active_session_minutes ?? 30);
+        if (extracted.turns > 0) {
+          await BrainStore.auditLog("sleep:extract", "sleep", options.sessionId ?? null, { ...extracted }).catch(() => {});
+        }
+      }
+    } catch (error) {
+      console.warn("[Sleep] Extraction failed:", error instanceof Error ? error.message : error);
+    }
+
     // NEW-12: links learned from the helpful citations logged since the last cycle.
     try {
       const { learnAssociations } = await import("./associations.js");

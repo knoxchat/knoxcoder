@@ -131,7 +131,13 @@ export async function runPostTurnWrite(
     data.workspaceDir ?? "",
   );
 
-  const llmResult = await BrainManager.llmPostActionMemory(
+  // NEW-04: with idle extraction on, no model is called after a turn. The
+  // conversation is read whole once it goes quiet; the rules below still
+  // catch what the user states outright in the meantime.
+  const perTurnModel = BrainStore.getConfig().extract_on_idle === false;
+  const llmResult = !perTurnModel
+    ? { memories_created: 0, entities_created: 0, patterns_recorded: 0, llm_used: false }
+    : await BrainManager.llmPostActionMemory(
     userMessage.substring(0, 500) || "chat turn",
     [assistantMessage, toolSummary].filter(Boolean).join("\n").substring(0, 2000),
     data.sessionId,

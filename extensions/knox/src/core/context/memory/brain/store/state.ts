@@ -54,6 +54,7 @@ export const brainState: {
     auto_summarize: true,
     summarize_threshold: 50,
     enable_knowledge_extraction: true,
+    extract_on_idle: true,
     post_turn_min_chars: 80,
     mode_full_semantic_multiplier: 1.25,
     mode_full_episodic_multiplier: 2.0,
