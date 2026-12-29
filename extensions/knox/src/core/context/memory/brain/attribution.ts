@@ -14,6 +14,7 @@
  *   Product tool `attribute` writes the same helper (MEM-19)
  */
 
+import { isResend, turnVoidReason, voidLatestTurn } from "./turnVoid.js";
 import { BrainStore } from "./BrainStore.js";
 import { scopeKeyForSession } from "./reconcile.js";
 import type { AttributionFeatures, AttributionSource } from "./store/attribution.js";
@@ -623,6 +624,18 @@ export async function finalizePreviousAttribution(input: {
   const correctedNow =
     input.user_corrected === true || looksLikeMemoryCorrection(input.user_message ?? "");
   if (!correctedNow && settleWindowPassed(latest.rows)) return applied;
+
+  // NEW-18: an answer the user threw away (its checkpoint restored, or the
+  // same message sent again) was not accepted. No credit, and no penalty.
+  if (!correctedNow) {
+    try {
+      const db = await BrainStore.get();
+      if (await isResend(db, session)) await voidLatestTurn(db, session, "regenerated");
+      if (await turnVoidReason(db, latest.turn_id)) return applied;
+    } catch {
+      // Without the table the turn settles as before.
+    }
+  }
 
   const cited = latest.rows
     .filter((row) => row.cited === 1 && row.injected === 1 && isAttributableMemType(row.mem_type))

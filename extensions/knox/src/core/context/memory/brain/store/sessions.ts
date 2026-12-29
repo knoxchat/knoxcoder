@@ -191,6 +191,7 @@ export async function deleteSession(id: string): Promise<boolean> {
     }
   }
 
+  await (await import("../turnVoid.js")).dropTurnVoids(db, id);
   const result = await db.run("DELETE FROM brain_sessions WHERE id = ?", [id]);
   const { auditLog } = await import("./runtime.js");
   await auditLog("session:deleted", "session", 0, { turns_erased: erased }).catch(() => undefined);

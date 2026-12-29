@@ -94,6 +94,16 @@ export async function notifyCheckpointRestored(
     return payload;
   }
 
+  // NEW-18: the files this conversation's last answer changed were put back,
+  // so that answer does not count as accepted for the memories it cited.
+  try {
+    const { BrainStore } = await import("core/context/memory/brain/BrainStore");
+    const { voidLatestTurn } = await import("core/context/memory/brain/turnVoid");
+    await voidLatestTurn(await BrainStore.get(), sessionId, "checkpoint_restore");
+  } catch {
+    // Attribution is best effort.
+  }
+
   try {
     await recordSoulEvent({
       sessionId,
