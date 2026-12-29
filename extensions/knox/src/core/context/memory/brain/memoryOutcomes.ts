@@ -13,6 +13,7 @@ import {
   type AttributionRow,
 } from "./store/attribution.js";
 import { canSupersede, type MemorySrc } from "./provenance.js";
+import { isUserGlobalCategory } from "./userGlobal.js";
 import { applyMemoryFsrsOn } from "./store/fsrs.js";
 
 export type RecallOutcome = "verified" | "reverted";
@@ -77,9 +78,15 @@ export function isFusionChannel(value: string | null | undefined): value is Fusi
   return value === "lexical" || value === "ripgrep" || value === "graph" || value === "tree";
 }
 
+/** The shipped channel weights (FIX-29): a refit moves a weight around its own default. */
 export function emptyChannelWeights(): ChannelWeights {
-  return { lexical: 1, ripgrep: 1, graph: 1, tree: 1 };
+  return { lexical: 1, ripgrep: 1, graph: 0.3, tree: 0.3 };
 }
+
+/** Settled citations a channel needs before its weight moves at all. */
+export const CHANNEL_WEIGHT_MIN_EVIDENCE = 20;
+/** A refit keeps a weight within this factor of its default, either way. */
+export const CHANNEL_WEIGHT_SPREAD = 0.5;
 
 export function emptyChannelCounts(): Record<FusionChannel, AttributionChannelCounts> {
   return {
@@ -153,7 +160,16 @@ export function countChannelOutcomes(
   return counts;
 }
 
-/** w_s = clamp(1 + step · (h_s − u_s), min, max). Unused channels keep their current weight. */
+/**
+ * FIX-37. w_s = default_s · (1 + spread · (h_s − u_s) / (h_s + u_s)), for a
+ * channel with at least CHANNEL_WEIGHT_MIN_EVIDENCE settled citations; a
+ * channel with fewer keeps its current weight.
+ *
+ * The old rule was `1 + 0.05 · (h − u)` on lifetime counts: one credited
+ * citation moved a weight, the weight grew with the age of the store instead
+ * of with how often the channel was right, and every channel was pulled
+ * toward 1 whatever its default.
+ */
 export function refitChannelWeights(
   counts: Record<FusionChannel, AttributionChannelCounts>,
   current: ChannelWeights = emptyChannelWeights(),
@@ -162,11 +178,13 @@ export function refitChannelWeights(
   let updated = false;
   for (const channel of FUSION_CHANNELS) {
     const { helpful, unhelpful } = counts[channel];
-    if (helpful + unhelpful === 0) continue;
+    const settled = helpful + unhelpful;
+    if (settled < CHANNEL_WEIGHT_MIN_EVIDENCE) continue;
+    const base = emptyChannelWeights()[channel];
     const next = clamp(
-      1 + CHANNEL_WEIGHT_STEP * (helpful - unhelpful),
-      CHANNEL_WEIGHT_MIN,
-      CHANNEL_WEIGHT_MAX,
+      base * (1 + (CHANNEL_WEIGHT_SPREAD * (helpful - unhelpful)) / settled),
+      Math.max(CHANNEL_WEIGHT_MIN, base * (1 - CHANNEL_WEIGHT_SPREAD)),
+      Math.min(CHANNEL_WEIGHT_MAX, base * (1 + CHANNEL_WEIGHT_SPREAD)),
     );
     if (Math.abs(next - weights[channel]) > 1e-9) updated = true;
     weights[channel] = next;
@@ -333,6 +351,8 @@ export interface ContradictionCandidate {
   created_at?: string;
   /** MEM-47: provenance. Missing / NULL reads as `assistant`. */
   src?: string | null;
+  /** Project scope of the row. Undefined = the caller does not know it. */
+  scope_key?: string | null;
 }
 
 function tokens(text: string): Set<string> {
@@ -372,6 +392,13 @@ export function findSuperseded(next: ContradictionCandidate, older: Contradictio
 export function supersessionNote(newer: Pick<ContradictionCandidate, "title">, older: Pick<ContradictionCandidate, "content">): string {
   return `Updated: "${newer.title}" replaces an earlier note (was: ${older.content.replace(/\s+/g, " ").trim().slice(0, 120)}).`;
 }
+
+/**
+ * What is stored with a supersession. It holds no text of either memory
+ * (FIX-17): the note a reader sees is built from the live rows, so erasing
+ * one of them also erases what the note said about it.
+ */
+export const SUPERSESSION_REASON_CONTRADICTS = "contradicts";
 
 /** Mark `oldId` superseded by `newId`. History stays in `brain_semantic`; recall skips old rows. */
 export async function markSuperseded(db: DatabaseConnection, oldId: number, newId: number, reason: string): Promise<void> {
@@ -417,7 +444,11 @@ export async function explainSupersession(db: DatabaseConnection, newId: number)
       WHERE s.new_id = ? ORDER BY s.created_at, s.old_id`,
     [newId],
   );
-  return rows.map((r) => r.reason || supersessionNote({ title: r.title }, { content: r.content }));
+  return rows.map((r) =>
+    String(r.content ?? "").trim()
+      ? supersessionNote({ title: r.title }, { content: r.content })
+      : `Updated: "${r.title}" replaces an earlier note.`,
+  );
 }
 
 /**
@@ -426,15 +457,20 @@ export async function explainSupersession(db: DatabaseConnection, newId: number)
  */
 export async function supersedeConflicts(db: DatabaseConnection, next: ContradictionCandidate): Promise<number[]> {
   if (!CONTRADICTION_CATEGORIES.has(next.category)) return [];
+  // FIX-13: a decision closes decisions of its own project only. A caller that
+  // does not know the scope (`scope_key` undefined) keeps the old behaviour.
+  const scoped = next.scope_key !== undefined && !isUserGlobalCategory(next.category);
   const rows = await db.all<ContradictionCandidate[]>(
     `SELECT id, category, title, content, created_at, src FROM brain_semantic
       WHERE category = ? AND id != ?
-        AND id NOT IN (SELECT old_id FROM brain_memory_supersessions)`,
-    [next.category, next.id],
+        AND tombstoned_at IS NULL
+        AND id NOT IN (SELECT old_id FROM brain_memory_supersessions)
+        ${scoped ? "AND COALESCE(scope_key, '') = ?" : ""}`,
+    scoped ? [next.category, next.id, next.scope_key ?? ""] : [next.category, next.id],
   );
   // MEM-48: a tool / external write never closes a `user` fact on its own.
   const hit = findSuperseded(next, rows.filter((r) => !r.created_at || !next.created_at || r.created_at <= next.created_at))
     .filter((o) => canSupersede(next.src as MemorySrc | null | undefined, o.src as MemorySrc | null | undefined));
-  for (const o of hit) await markSuperseded(db, o.id, next.id, supersessionNote(next, o));
+  for (const o of hit) await markSuperseded(db, o.id, next.id, SUPERSESSION_REASON_CONTRADICTS);
   return hit.map((o) => o.id);
 }

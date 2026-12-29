@@ -50,6 +50,8 @@ export async function buildContextDetailed(
     system_tokens?: number;
     goal_tokens?: number;
     recent_tokens?: number;
+    /** A side build (subagent): see `PipelineInput.ephemeral`. */
+    ephemeral?: boolean;
   },
 ): Promise<BuildContextResult> {
   if (!isBrainEnabled()) {
@@ -58,6 +60,7 @@ export async function buildContextDetailed(
   const result = await MemoryPipeline.runPreTurn({
     message,
     session_id: currentSessionId,
+    ephemeral: options?.ephemeral,
     max_tokens: sanitizeInjectOverride(maxTokens),
     goal: options?.goal,
     llm: options?.llm ?? getLlm() ?? undefined,

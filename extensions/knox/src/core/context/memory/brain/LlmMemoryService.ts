@@ -483,11 +483,9 @@ Only return the JSON, no other text. If nothing is worth remembering, return {"m
         if (!category) continue;
 
         const keywords = LlmMemoryService.extractKeywords(`${title} ${content}`);
-        const overlap = await BrainStore.findDuplicates(title, keywords, category);
-        if (overlap.length > 0 && overlap[0].similarity >= 0.65) {
-          continue;
-        }
-
+        // FIX-11: no similarity pre-skip here. Reconcile decides: a changed
+        // fact ("use pnpm" after "use npm") looks like its predecessor, and
+        // skipping it meant the old value stayed current.
         const stored = await BrainStore.storeSemanticDeduped({
           category,
           title,

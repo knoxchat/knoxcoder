@@ -12,6 +12,7 @@
  * query is rewritten.
  */
 
+import { AS_OF_HISTORY } from "./store/validity.js";
 import { CJK_RUN, cjkIndexTokens, isCjkToken } from "./cjkFts.js";
 
 export type RetrievalIntent = "continuation" | "new_task";
@@ -365,7 +366,7 @@ export async function resolveRetrievalQuery(options: {
 export type AsOfKind = "date" | "relative" | "originally";
 
 export interface AsOfIntent {
-  /** Sqlite datetime (`YYYY-MM-DD HH:MM:SS`), UTC. */
+  /** Sqlite datetime (`YYYY-MM-DD HH:MM:SS`), UTC, or `AS_OF_HISTORY`. */
   asOf: string;
   phrase: string;
   kind: AsOfKind;
@@ -388,8 +389,8 @@ function startOfUtcDay(date: Date): Date {
 
 /**
  * Rule-based detector. Default retrieve stays "valid now" when this returns null.
- * Undated "originally" / "before" / "used to" maps to one year ago so superseded
- * facts that were valid then enter Ω(q).
+ * Undated "originally" / "before" / "used to" searches the whole history
+ * (`AS_OF_HISTORY`), so superseded facts enter Ω(q) whatever the store's age.
  */
 export function detectAsOfIntent(text: string, now: Date = new Date()): AsOfIntent | null {
   const raw = text?.trim() ?? "";
@@ -451,12 +452,12 @@ export function detectAsOfIntent(text: string, now: Date = new Date()): AsOfInte
   if (
     /\b(?:what did we use before|originally|previously|used to|back then|at the time)\b/.test(lower)
   ) {
-    const d = new Date(now.getTime());
-    d.setUTCFullYear(d.getUTCFullYear() - 1);
     const phrase =
       lower.match(/what did we use before|originally|previously|used to|back then|at the time/)?.[0]
       ?? "originally";
-    return { asOf: toSqliteUtc(d), phrase, kind: "originally" };
+    // FIX-30: no time was named, so no point in time is searched: the whole
+    // history is, superseded values included.
+    return { asOf: AS_OF_HISTORY, phrase, kind: "originally" };
   }
   return null;
 }

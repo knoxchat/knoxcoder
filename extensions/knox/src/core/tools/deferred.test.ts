@@ -118,3 +118,11 @@ describe("deferred tools (K-021)", () => {
     expect(autoloadDeferredTool("not_a_tool", deferred, active)).toBeUndefined();
   });
 });
+
+describe("FIX-09 memory tool promotion", () => {
+  it("is a core tool only when the brain has memories", async () => {
+    const { isCoreTool } = await import("./deferred");
+    expect(isCoreTool("builtin_memory")).toBe(false);
+    expect(isCoreTool("builtin_memory", false, false, true)).toBe(true);
+  });
+});

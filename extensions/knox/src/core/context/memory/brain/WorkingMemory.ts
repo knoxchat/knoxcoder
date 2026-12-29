@@ -270,7 +270,13 @@ export class WorkingMemory {
   buildContext(query?: string): string | null {
     const items = this.getAll();
     const queryWords = query ? contentWords(query) : [];
-    const injected = items.filter((item) => this.shouldInject(item, queryWords));
+    // The current-turn user slot is the message the model is about to read:
+    // it steers retrieval (shouldInject) but is not repeated in the prompt.
+    const injected = items.filter(
+      (item) =>
+        this.shouldInject(item, queryWords) &&
+        !(item.id === CURRENT_TURN_SLOT_ID && item.source === "user"),
+    );
     if (injected.length === 0) return null;
 
     const lines: string[] = ["=== Active Working Memory ==="];

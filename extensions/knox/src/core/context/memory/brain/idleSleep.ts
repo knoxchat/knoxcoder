@@ -23,6 +23,8 @@ function idleWindowMs(): number {
   }
 }
 
+const IDLE_RETRY_MS = 60 * 1000;
+
 function clearPending(sessionId: string): void {
   const t = pending.get(sessionId);
   if (t) {
@@ -56,7 +58,19 @@ export async function runIdleSleep(
   if (!sid) return null;
   const last = lastActivity.get(sid) ?? 0;
   if (nowMs - last < idleWindowMs() - 25) return null;
-  if (running) return null;
+  if (running) {
+    // FIX-21: another scope is consolidating. Come back; do not drop the run.
+    clearPending(sid);
+    const retry = setTimeout(() => {
+      pending.delete(sid);
+      void runIdleSleep(sid);
+    }, IDLE_RETRY_MS);
+    if (typeof retry === "object" && retry && "unref" in retry) {
+      (retry as NodeJS.Timeout).unref();
+    }
+    pending.set(sid, retry);
+    return null;
+  }
   running = true;
   try {
     return await SleepConsolidation.runCycle({ trigger: "idle", sessionId: sid });

@@ -1,3 +1,4 @@
+import { getLastSearchMeta } from "./channelCost.js";
 import { omitJevToolDenialLines } from "../../../jev/toolGate.js";
 import { BrainStore } from "./BrainStore.js";
 import { computeWMem, getContextAssemblyLimits, getMemoryConfig, getModeSettings, getTheoremParams, planRecentShare } from "./memoryConfigAccess.js";
@@ -76,7 +77,13 @@ export class ContextBuilder {
     });
     let w = input.w && input.w > 0 ? Math.floor(input.w) : window.w;
     let wOut = input.w_out && input.w_out > 0 ? Math.floor(input.w_out) : window.wOut;
-    const goalText = input.goal?.trim() ? `=== Current Task ===\n${input.goal.trim()}` : null;
+    // A goal that is just the start of this turn's message (no plan title) is
+    // the message the model reads next: repeating it costs tokens and made an
+    // otherwise empty memory block non-empty on every turn (FIX-03).
+    const goalRaw = input.goal?.trim() ?? "";
+    const goalIsEcho =
+      goalRaw.length > 0 && (input.message ?? "").includes(goalRaw.replace(/\.\.\.$/, ""));
+    const goalText = goalRaw && !goalIsEcho ? `=== Current Task ===\n${goalRaw}` : null;
     const estimatedGoal = goalText ? ContextSections.estimateTokens(goalText) : 0;
     const occupancy = {
       systemTokens: input.system_tokens,
@@ -187,6 +194,7 @@ export class ContextBuilder {
           intent: retrieval.intent,
           originalQuery: input.message,
           currentTaskId,
+          recordInject: false,
         });
       } catch {
         fusionHits = [];
@@ -306,12 +314,13 @@ export class ContextBuilder {
       pool.push(...patterns);
     }
 
-    const summaryNodes = await ContextSections.collectSummaryNodeCandidates(searchQuery, input.session_id);
-    if (overflowNode) {
-      pool.push(...summaryNodes.filter((c) => c.item.id !== overflowNode.nodeId));
-    } else {
-      pool.push(...summaryNodes);
-    }
+    // FIX-31: routing nodes of the summary tree are not prompt candidates.
+    // A summary routes a search to the originals, and the originals are what
+    // enters the context (KMS Part II). Any node whose digest shared a word
+    // with the query used to be injected, up to four of them and about 300
+    // tokens, also for a question nothing in memory was about. The one
+    // summary that does enter is the session node that stands in for turns
+    // dropped from an overflowing history (above).
 
     const droppedTurns = new Set(overflowNode?.droppedTurnIds ?? []);
     if (droppedTurns.size > 0) {
@@ -333,6 +342,17 @@ export class ContextBuilder {
       id: typeof c.item.id === "number" ? c.item.id : null,
       title: c.item.title,
     }));
+    // FIX-24: what the coverage floor removed did reach the candidate set.
+    // Reported so a gold memory among them counts as a selection miss (ε_S).
+    if (fusionProvided) {
+      const seenCand = new Set(candItems.map((c) => c.key));
+      for (const cut of getLastSearchMeta()?.belowFloor ?? []) {
+        const key = `${cut.type}:${cut.id}`;
+        if (seenCand.has(key)) continue;
+        seenCand.add(key);
+        candItems.push({ key, kind: cut.type, id: cut.id, title: cut.title });
+      }
+    }
     const selected = selectBudgetedSubmodular(pool, selectBudget, {
       lambda: getTheoremParams().coverageLambda,
     });
@@ -367,13 +387,14 @@ export class ContextBuilder {
       parts.push(recalled);
     }
 
-    if (fusionEmpty) {
-      const bumpable = selected.ordered
-        .filter((c) => c.recordInject && typeof c.item.id === "number")
-        .map((c) => c.item.id as number);
-      if (bumpable.length > 0) {
-        await BrainStore.recordSemanticInject(bumpable);
-      }
+    // FIX-32: inject_count counts what entered the prompt. It used to be
+    // bumped for every fusion hit before the budgeted selection, so it counted
+    // candidates.
+    const bumpable = selected.ordered
+      .filter((c) => c.kind === "semantic" && typeof c.item.id === "number")
+      .map((c) => c.item.id as number);
+    if (bumpable.length > 0) {
+      await BrainStore.recordSemanticInject([...new Set(bumpable)]).catch(() => undefined);
     }
 
     // C_immediate — working memory after the sandwiched C_mem block.

@@ -136,8 +136,9 @@ describe("constructMessages", () => {
     expect(lean).toContain("builtin_edit_file");
     expect(lean).toContain("Verification");
     expect(lean).toContain("builtin_recipe");
-    // Recipe section + delete-file line; default still omits systems tools.
-    expect(lean.length).toBeLessThanOrEqual(OLD_PROMPT_CHARS * 0.70);
+    // Recipe section + delete-file line + the memory lookup line (FIX-09);
+    // default still omits systems tools.
+    expect(lean.length).toBeLessThanOrEqual(OLD_PROMPT_CHARS * 0.72);
     expect(full.length).toBeLessThan(OLD_PROMPT_CHARS);
   });
 

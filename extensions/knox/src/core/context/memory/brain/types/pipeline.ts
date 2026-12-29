@@ -89,6 +89,14 @@ export interface PipelineInput {
   /** φ₆ hits forwarded to φ₈ when phases run separately (REL-04). */
   fusion_hits?: FusionHit[];
   /** MEM-17: stable id for this turn's `brain_attribution` rows. */
+  /**
+   * FIX-07: a side build (a subagent reading the parent's memory). It does not
+   * settle the session's previous turn and is not remembered as what this
+   * session's next answer was shown.
+   */
+  ephemeral?: boolean;
+  /** FIX-38: attribution for this turn was already recorded by the caller. */
+  attribution?: unknown;
   turn_id?: string;
   /**
    * MEM-17: cited + succeeded → helpful (h, FSRS useful).

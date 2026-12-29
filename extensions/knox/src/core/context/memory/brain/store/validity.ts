@@ -40,11 +40,26 @@ export interface BitemporalQuery {
   knownAt?: string;
 }
 
+/**
+ * FIX-30: `asOf` value for a question about the past that names no time
+ * ("what did we use before?", "originally"). Every fact that has been valid
+ * at some point up to now is in range, closed ones included. A fixed point
+ * in the past (it used to be "one year ago") returns nothing from a store
+ * that is younger than that point.
+ */
+export const AS_OF_HISTORY = "history";
+
 export function bitemporalSql(
   query: BitemporalQuery = {},
   alias?: string,
 ): { sql: string; params: string[] } {
   const col = alias ? `${alias}.` : "";
+  if (query.asOf === AS_OF_HISTORY) {
+    return {
+      sql: `(${col}valid_from IS NULL OR datetime(${col}valid_from) <= datetime('now'))`,
+      params: [],
+    };
+  }
   const asOf = query.asOf ?? null;
   const knownAt = query.knownAt ?? null;
   const params: string[] = [];

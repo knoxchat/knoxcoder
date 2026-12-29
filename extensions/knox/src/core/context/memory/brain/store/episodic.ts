@@ -1,5 +1,6 @@
 /** Episodic memory writes, reads, and lexical search. */
 
+import { identifierPartsText } from "../identTerms.js";
 import { insertForgettingFields } from "../Forgetting.js";
 import { encodeMinhash } from "../minhash.js";
 import { InputSanitizer } from "../InputSanitizer.js";
@@ -55,8 +56,8 @@ export async function addEpisodic(
   });
 
   const result = await db.run(
-    `INSERT INTO brain_episodic (session_id, type, role, content, token_count, importance_score, emotional_valence, salience, metadata, stability, difficulty, i0, valid_from, tier, src, recorded_at, minhash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?)`,
+    `INSERT INTO brain_episodic (session_id, type, role, content, token_count, importance_score, emotional_valence, salience, metadata, stability, difficulty, i0, valid_from, tier, src, recorded_at, minhash, lex_extra)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?, ?)`,
     [
       sessionId,
       type,
@@ -73,6 +74,7 @@ export async function addEpisodic(
       tier,
       normalizeSrc(metadata?.src, srcFromRole(role, type)),
       encodeMinhash(cleanedContent),
+      identifierPartsText(cleanedContent),
     ],
   );
 

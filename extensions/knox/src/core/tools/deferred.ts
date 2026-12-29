@@ -59,8 +59,15 @@ export function isCoreTool(
   name: string,
   systems = false,
   lspActive = false,
+  memoryActive = false,
 ): boolean {
   if (CORE_TOOL_NAMES.has(name)) {
+    return true;
+  }
+  // FIX-09: memory is a core tool once the store has something to find.
+  // Behind tool search the model almost never reached it. An empty or
+  // disabled brain keeps the tool deferred, like LSP without a server.
+  if (name === N.Memory && memoryActive) {
     return true;
   }
   if (name === N.Lsp && (systems || lspActive)) {
@@ -141,6 +148,8 @@ export function splitDeferredTools(
   opts: {
     systems?: boolean;
     lspActive?: boolean;
+    /** Memory Brain is on and holds long-term memories (see `memoryToolActive`). */
+    memoryActive?: boolean;
     enableCompositeTools?: boolean;
   } = {},
 ): DeferredToolSplit {
@@ -157,7 +166,7 @@ export function splitDeferredTools(
       }
       continue;
     }
-    if (!isBuiltIn(name) || isCoreTool(name, opts.systems, opts.lspActive)) {
+    if (!isBuiltIn(name) || isCoreTool(name, opts.systems, opts.lspActive, opts.memoryActive)) {
       active.push(tool);
     } else {
       deferred.push(tool);

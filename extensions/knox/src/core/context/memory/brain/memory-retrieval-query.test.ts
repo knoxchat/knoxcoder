@@ -6,6 +6,7 @@ import os from "os";
 import path from "path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PrefrontalCortex } from "./regions/PrefrontalCortex.js";
 
 import {
   buildFts5Query,
@@ -255,13 +256,13 @@ describe("REL-01 pipeline wiring", () => {
     });
 
     const ctx = result.context?.context ?? "";
-    expect(ctx).toContain("=== Current Task ===");
-    expect(ctx).toContain(userAsk);
+    // FIX-03: the ask is the next message in the prompt, so it is not echoed
+    // as a "Current Task" section; the goal still steers retrieval.
+    expect(ctx).not.toContain("=== Current Task ===");
+    expect(ctx).not.toContain(userAsk);
     expect(ctx).toContain("readme-badges-shields-beta");
     expect(ctx).not.toContain("oauth-jwt-refresh-token-alpha");
-
-    const goalItem = result.context?.items.find((i) => i.kind === "goal");
-    expect(goalItem?.title).toMatch(/Current task/);
+    expect(PrefrontalCortex.getGoal(sessionId)).toContain("README");
   });
 });
 

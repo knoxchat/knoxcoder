@@ -51,7 +51,11 @@ export const SEMANTIC_NOT_PINNED_SQL =
 /** Default retrieve: skip frozen (archive) and tombstoned (erased) rows. */
 export function liveRetrieveSql(alias?: string): string {
   const col = alias ? `${alias}.` : "";
-  return `(${col}tombstoned_at IS NULL AND ${col}tier != 'frozen')`;
+  // FIX-31: the Frozen tier is not a filter. A memory nobody used for a
+  // while (R < 0.3) or that rarely helped (low Value) ranks lower through its
+  // priors and stays findable: "tiers change cost, never reachability". Only
+  // a memory the user archived is out of default retrieval.
+  return `(${col}tombstoned_at IS NULL AND ${col}archived_at IS NULL)`;
 }
 
 /** Reachability / tree ingest: any non-erased leaf, including Frozen. */
@@ -63,9 +67,10 @@ export function notTombstonedSql(alias?: string): string {
 export function isLiveRetrieveRow(row: {
   tombstoned_at?: string | null;
   tier?: string | null;
+  archived_at?: string | null;
 }): boolean {
   if (row.tombstoned_at != null && String(row.tombstoned_at).length > 0) return false;
-  return row.tier !== "frozen";
+  return !(row.archived_at != null && String(row.archived_at).length > 0);
 }
 
 export function isTombstonedRow(row: { tombstoned_at?: string | null } | null | undefined): boolean {
@@ -75,9 +80,10 @@ export function isTombstonedRow(row: { tombstoned_at?: string | null } | null | 
 export function isArchivedRow(row: {
   tombstoned_at?: string | null;
   tier?: string | null;
+  archived_at?: string | null;
 } | null | undefined): boolean {
   if (!row || isTombstonedRow(row)) return false;
-  return row.tier === "frozen";
+  return row.archived_at != null && String(row.archived_at).length > 0;
 }
 
 export async function skipPinnedSemantic(ids: number[]): Promise<number[]> {
@@ -124,7 +130,7 @@ export async function archiveMemories(
       `SELECT * FROM ${table}
        WHERE id IN (${sqlPlaceholders(chunk.length)})
          AND tombstoned_at IS NULL
-         AND tier != 'frozen'`,
+         AND archived_at IS NULL`,
       chunk,
     ),
   ) as Array<{ id: number; tier?: string | null }>;
@@ -134,7 +140,7 @@ export async function archiveMemories(
   await forBindChunks(fresh, 0, async (chunk) => {
     await db.run(
       `UPDATE ${table}
-       SET tier = 'frozen'
+       SET tier = 'frozen', archived_at = datetime('now')
        WHERE id IN (${sqlPlaceholders(chunk.length)}) AND tombstoned_at IS NULL`,
       chunk,
     );
@@ -175,7 +181,7 @@ export async function archiveWhere(
     : "";
   const rows = await db.all(
     `SELECT id FROM ${table}
-     WHERE (${whereSql}) AND tombstoned_at IS NULL AND tier != 'frozen'${pinned}`,
+     WHERE (${whereSql}) AND tombstoned_at IS NULL AND archived_at IS NULL${pinned}`,
     params,
   ) as Array<{ id: number }>;
   return archiveMemories(
@@ -196,10 +202,10 @@ export async function restoreArchived(
   const db = await get();
   const table = TABLES[kind];
   const row = await db.get(
-    `SELECT id, tombstoned_at, tier FROM ${table} WHERE id = ?`,
+    `SELECT id, tombstoned_at, tier, archived_at FROM ${table} WHERE id = ?`,
     [leafId],
-  ) as { id: number; tombstoned_at: string | null; tier: string | null } | undefined;
-  if (!row || isTombstonedRow(row) || row.tier !== "frozen") return false;
+  ) as { id: number; tombstoned_at: string | null; tier: string | null; archived_at: string | null } | undefined;
+  if (!row || isTombstonedRow(row) || !isArchivedRow(row)) return false;
 
   const tier = previousTier && previousTier.length > 0 && previousTier !== "frozen"
     ? previousTier
@@ -207,7 +213,7 @@ export async function restoreArchived(
       ? "hot"
       : "warm";
   await db.run(
-    `UPDATE ${table} SET tier = ? WHERE id = ? AND tombstoned_at IS NULL`,
+    `UPDATE ${table} SET tier = ?, archived_at = NULL WHERE id = ? AND tombstoned_at IS NULL`,
     [tier, leafId],
   );
   await auditLog(AUDIT_RESTORE_ARCHIVE, kind, leafId, {

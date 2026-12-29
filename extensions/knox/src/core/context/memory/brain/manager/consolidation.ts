@@ -20,28 +20,57 @@ export function startAutoConsolidation(): void {
   const intervalMs = config.consolidation_interval_hours * 60 * 60 * 1000;
   if (intervalMs <= 0) return;
 
-  brainRuntime.consolidationTimer = setInterval(async () => {
-    try {
-      // Close sessions that have been idle for a day so topic flushing,
-      // working-memory persistence, and auto-summarization actually run
-      // even when the UI never closes a session explicitly.
-      await closeStaleSessions(24).catch(() => {});
-
-      // Run the full sleep cycle every tick — decay, promotion, compression,
-      // and distillation must happen regardless of capacity, not only when
-      // the hot tier is nearly full.
-      await consolidate();
-    } catch {
-      // Silently ignore auto-consolidation failures
-    }
-  }, intervalMs);
-
-  // Don't prevent Node from exiting
-  if (brainRuntime.consolidationTimer && typeof brainRuntime.consolidationTimer === "object" && "unref" in brainRuntime.consolidationTimer) {
-    brainRuntime.consolidationTimer.unref();
-  }
+  // FIX-21: the editor rarely stays open for a whole interval, so a timer of
+  // that length almost never fired. The scheduler checks often and runs when
+  // the last full cycle on record is older than the interval; the first check
+  // comes shortly after start, which is the catch-up for a closed editor.
+  const tickMs = Math.min(intervalMs, CONSOLIDATION_CHECK_MS);
+  brainRuntime.consolidationTimer = setInterval(() => {
+    void runConsolidationIfDue(intervalMs);
+  }, tickMs);
+  unref(brainRuntime.consolidationTimer);
+  unref(
+    setTimeout(() => {
+      if (brainRuntime.consolidationTimer) void runConsolidationIfDue(intervalMs);
+    }, CONSOLIDATION_STARTUP_DELAY_MS),
+  );
 
   brainRuntime.consolidationTracker.setSchedulerActive(true, config.consolidation_interval_hours);
+}
+
+const CONSOLIDATION_CHECK_MS = 30 * 60 * 1000;
+const CONSOLIDATION_STARTUP_DELAY_MS = 3 * 60 * 1000;
+let consolidationRunning = false;
+
+function unref(timer: unknown): void {
+  // Don't prevent Node from exiting
+  if (timer && typeof timer === "object" && "unref" in timer) {
+    (timer as { unref: () => void }).unref();
+  }
+}
+
+/** Run the full cycle when the last one on record is at least `intervalMs` old. */
+export async function runConsolidationIfDue(
+  intervalMs: number,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  if (consolidationRunning || !isBrainEnabled()) return false;
+  consolidationRunning = true;
+  try {
+    const last = await SleepConsolidation.lastFullCycleAt();
+    if (last != null && nowMs - last < intervalMs) return false;
+    // Close sessions that have been idle for a day so topic flushing,
+    // working-memory persistence, and auto-summarization actually run
+    // even when the UI never closes a session explicitly.
+    await closeStaleSessions(24).catch(() => {});
+    await consolidate();
+    return true;
+  } catch {
+    // Auto-consolidation failures never surface to the user.
+    return false;
+  } finally {
+    consolidationRunning = false;
+  }
 }
 
 /**

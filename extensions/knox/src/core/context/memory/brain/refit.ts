@@ -31,6 +31,7 @@ import {
   fitIsotonic,
   ipwWeight,
   predictIsotonic,
+  UNCITED_SAMPLE_WEIGHT,
   type CalibrationSample,
 } from "./calibration.js";
 import { applyFsrs, type FsrsOutcome, type FsrsParams } from "./Fsrs.js";
@@ -180,7 +181,11 @@ export function buildFsrsEvents(rows: readonly AttributionRow[]): FsrsEvent[] {
           days: Math.max(0, (at - prev) / 86_400_000),
           y,
           outcome,
-          w: ipwWeight(row.propensity),
+          // FIX-35: the forgetting curve is fitted on uses. An injection the
+          // answer did not use is not a failed recall: it moves no state and
+          // is not scored. Scoring it as R should have been 0 pushed F and c
+          // to their bounds whenever the model cited rarely.
+          w: outcome === "unused" ? 0 : ipwWeight(row.propensity),
           memory,
         });
       } else {
@@ -198,6 +203,13 @@ export function fsrsReplayLoss(
   events: readonly FsrsEvent[],
   p: { F: number; c: number; a: number; b: number; g: number; d0: number },
   split: "all" | "train" | "holdout" = "all",
+  /**
+   * FIX-35: where each memory's replay starts (`semantic:12` → S₀ in days),
+   * from its own category and initial importance. Without it every memory
+   * was replayed as a 14-day fact, so an episodic turn (1 day) and a decision
+   * (60 days) were scored against the wrong curve.
+   */
+  seeds?: ReadonlyMap<string, number>,
 ): { loss: number; n: number } {
   const fsrs: Partial<FsrsParams> = {
     a: p.a,
@@ -212,7 +224,9 @@ export function fsrsReplayLoss(
   let state: { memory: string; s: number; d: number } | null = null;
   const s0 = initialStability("fact");
   for (const ev of events) {
-    if (!state || state.memory !== ev.memory) state = { memory: ev.memory, s: s0, d: p.d0 };
+    if (!state || state.memory !== ev.memory) {
+      state = { memory: ev.memory, s: seeds?.get(ev.memory) ?? s0, d: p.d0 };
+    }
     const inSplit =
       split === "all" || (split === "holdout" ? isHoldout(ev.memory) : !isHoldout(ev.memory));
     if (ev.days >= 0) {
@@ -259,7 +273,12 @@ export function buildRankRows(rows: readonly AttributionRow[]): RankRow[] {
       source: row.source,
     });
     if (!features || y == null) continue;
-    out.push({ ...features, y, w: ipwWeight(row.propensity), turn_id: row.turn_id ?? "" });
+    out.push({
+      ...features,
+      y,
+      w: ipwWeight(row.propensity) * (row.cited === 1 ? 1 : UNCITED_SAMPLE_WEIGHT),
+      turn_id: row.turn_id ?? "",
+    });
   }
   return out;
 }
@@ -495,6 +514,8 @@ export interface RefitInput {
   /** Current config values for the REFIT_KEYS (and utility_kappa as `kappa`). */
   current: Record<string, number>;
   kappa: number;
+  /** Per-memory replay start, see `fsrsReplayLoss`. */
+  seeds?: ReadonlyMap<string, number>;
 }
 
 export function computeRefit(input: RefitInput): RefitReport {
@@ -517,11 +538,11 @@ export function computeRefit(input: RefitInput): RefitReport {
     runRefitGroup({
       group: "fsrs",
       keys: fsrsKeys,
-      samples: fsrsReplayLoss(events, fsrsParams(fsrsCurrent), "train").n,
+      samples: fsrsReplayLoss(events, fsrsParams(fsrsCurrent), "train", input.seeds).n,
       minSamples: REFIT_MIN_SAMPLES.fsrs,
       current: fsrsCurrent,
-      train: (v) => -fsrsReplayLoss(events, fsrsParams(v), "train").loss,
-      holdout: (v) => -fsrsReplayLoss(events, fsrsParams(v), "holdout").loss,
+      train: (v) => -fsrsReplayLoss(events, fsrsParams(v), "train", input.seeds).loss,
+      holdout: (v) => -fsrsReplayLoss(events, fsrsParams(v), "holdout", input.seeds).loss,
     }),
   );
 
@@ -596,6 +617,38 @@ export interface RefitRunResult {
 }
 
 /** Load the log, fit, persist the applied groups, audit-log before/after. */
+/** S₀ of every memory in the log, from its stored category and initial importance. */
+async function loadReplaySeeds(
+  db: DatabaseConnection,
+  rows: readonly AttributionRow[],
+): Promise<Map<string, number>> {
+  const seeds = new Map<string, number>();
+  const ids = { semantic: new Set<number>(), episodic: new Set<number>() };
+  for (const row of rows) {
+    const id = Number(row.mem_id);
+    if (!(id > 0)) continue;
+    if (row.mem_type === "semantic") ids.semantic.add(id);
+    else if (row.mem_type === "episodic") ids.episodic.add(id);
+  }
+  for (const kind of ["semantic", "episodic"] as const) {
+    const list = [...ids[kind]];
+    for (let i = 0; i < list.length; i += 400) {
+      const chunk = list.slice(i, i + 400);
+      const marks = chunk.map(() => "?").join(",");
+      const found = (await db.all(
+        kind === "semantic"
+          ? `SELECT id, category, i0 FROM brain_semantic WHERE id IN (${marks})`
+          : `SELECT id, 'episodic' AS category, i0 FROM brain_episodic WHERE id IN (${marks})`,
+        chunk,
+      )) as Array<{ id: number; category: string | null; i0: number | null }>;
+      for (const mem of found) {
+        seeds.set(`${kind}:${mem.id}`, initialStability(mem.category, { i0: mem.i0 ?? undefined }));
+      }
+    }
+  }
+  return seeds;
+}
+
 export async function runRefit(
   db: DatabaseConnection,
   deps: {
@@ -613,7 +666,8 @@ export async function runRefit(
     if (Number.isFinite(n)) current[key] = n;
   }
   const kappa = Number(cfg.utility_kappa);
-  const report = computeRefit({ rows, current, kappa: Number.isFinite(kappa) && kappa > 0 ? kappa : 5 });
+  const seeds = await loadReplaySeeds(db, rows).catch(() => undefined);
+  const report = computeRefit({ rows, current, kappa: Number.isFinite(kappa) && kappa > 0 ? kappa : 5, seeds });
   const written: RefitValues = {};
   const previous: RefitValues = {};
   for (const [key, value] of Object.entries(report.changes) as Array<[RefitKey, number]>) {

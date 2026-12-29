@@ -42,8 +42,12 @@ describe("MEM-20 RRF (pure)", () => {
     expect(RRF_K0_DEFAULT).toBe(60);
     expect(rrfScore({})).toBe(0);
     expect(rrfScore({ lexical: 1 })).toBeCloseTo(1 / 61, 10);
-    expect(rrfScore({ lexical: 2, graph: 1 })).toBeCloseTo(1 / 62 + 1 / 61, 10);
-    expect(rrfScore({ lexical: 1, ripgrep: 1, graph: 1, tree: 1 })).toBeCloseTo(4 / 61, 10);
+    // FIX-29: tree and graph weigh 0.3 by default; lexical and ripgrep 1.
+    expect(rrfScore({ lexical: 2, graph: 1 })).toBeCloseTo(1 / 62 + 0.3 / 61, 10);
+    expect(rrfScore({ lexical: 1, ripgrep: 1, graph: 1, tree: 1 })).toBeCloseTo(2.6 / 61, 10);
+    // A second list lifts a memory; it cannot carry it past the best lexical hit alone.
+    expect(rrfScore({ lexical: 100, tree: 1 })).toBeLessThan(rrfScore({ lexical: 1 }));
+    expect(rrfScore({ lexical: 20, tree: 1 })).toBeGreaterThan(rrfScore({ lexical: 20 }));
     expect(rrfScore({ lexical: 0 })).toBe(0);
     expect(rrfScore({ lexical: 1 }, { ...RRF_CHANNEL_WEIGHTS_DEFAULT, lexical: 2 })).toBeCloseTo(2 / 61, 10);
     expect(rrfScore({ lexical: 1 }, RRF_CHANNEL_WEIGHTS_DEFAULT, 10)).toBeCloseTo(1 / 11, 10);
@@ -62,7 +66,7 @@ describe("MEM-20 RRF (pure)", () => {
   it("tree-only component scores contribute a channel rank", () => {
     expect(
       fuseCandidateScore({ fts5: 0, trigram: 0, graph: 0, recency: 0, importance: 0, tree: 0.8 }),
-    ).toBeCloseTo(1 / 61, 10);
+    ).toBeCloseTo(0.3 / 61, 10);
   });
 
   it("ripgrep-only component scores contribute a channel rank", () => {
@@ -104,7 +108,9 @@ describe("MEM-20 RRF (pure)", () => {
 
   it("winning channel is the largest RRF term", () => {
     expect(winningRrfChannel({ lexical: 1 })).toBe("lexical");
-    expect(winningRrfChannel({ lexical: 5, graph: 1 })).toBe("graph");
+    expect(winningRrfChannel({ lexical: 5, graph: 1 })).toBe("lexical");
+    expect(winningRrfChannel({ lexical: 5, ripgrep: 1 })).toBe("ripgrep");
+    expect(winningRrfChannel({ graph: 1 })).toBe("graph");
     expect(winningRrfChannel({})).toBeNull();
   });
 
@@ -225,5 +231,24 @@ describe("MEM-20 RRF search wiring", () => {
     expect(strong!.score).toBeCloseTo((strong!.rel ?? 0) * (strong!.priorFactor ?? 1), 5);
     expect(weak!.score).toBeCloseTo((weak!.rel ?? 0) * (weak!.priorFactor ?? 1), 5);
     expect(strong!.channel).toBe("lexical");
+  });
+});
+
+describe("FIX-29 tied ranks", () => {
+  it("hits a channel cannot tell apart share the middle rank", async () => {
+    const { assignScoreRanks } = await import("./RetrievalFusion.js");
+    const ranks = assignScoreRanks([
+      { key: "a", score: 3 },
+      { key: "b", score: 1 },
+      { key: "c", score: 1 },
+      { key: "d", score: 1 },
+      { key: "e", score: 0.5 },
+      { key: "zero", score: 0 },
+    ]);
+    expect(ranks.get("a")).toBe(1);
+    // b, c and d occupy positions 2, 3 and 4.
+    expect([ranks.get("b"), ranks.get("c"), ranks.get("d")]).toEqual([3, 3, 3]);
+    expect(ranks.get("e")).toBe(5);
+    expect(ranks.has("zero")).toBe(false);
   });
 });

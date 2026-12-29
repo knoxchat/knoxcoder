@@ -21,6 +21,10 @@ export interface MemoryPostTurnInput {
   toolSummary?: string;
   title?: string;
   workspaceDir?: string;
+  /** FIX-40: the turn's last build/test verdict, when it ran one. */
+  turnSucceeded?: boolean;
+  /** FIX-40: the user corrected the agent during the turn. */
+  userCorrected?: boolean;
 }
 
 const DEFAULT_MEMORY_BUILD_TIMEOUT_MS = 5000;
@@ -39,6 +43,9 @@ export function nativeTurnToolSummary(
     })),
   );
 }
+
+/** Session → episodic id of the last soul event before the running turn (FIX-40). */
+const turnSoulMarks = new Map<string, number>();
 
 /**
  * `streamResponse.ts`: read brain timeouts, await trackSession (bounded) so
@@ -78,6 +85,15 @@ export async function startNativeTurn(
     }
   } catch {
     // Memory tracking is best-effort
+  }
+  // FIX-40: note where this turn's soul events begin, so its own build and
+  // test verdicts can settle the memories it was shown.
+  try {
+    const { listSoulEvents } = await import("core/context/soul/recordSoulEvent");
+    const events = listSoulEvents(input.sessionId);
+    turnSoulMarks.set(input.sessionId, events.length ? events[events.length - 1].episodicId : 0);
+  } catch {
+    turnSoulMarks.delete(input.sessionId);
   }
   // Recipes (MC-14): note where this turn's tool events begin. No-op unless enabled.
   // Awaited so capture at finishTurn can filter soul events for this turn.
@@ -149,6 +165,19 @@ export async function finishNativeTurn(
   if (!input.userMessage && !input.assistantMessage && !toolSummary) {
     return captured;
   }
+  // FIX-40: the turn's own build/test verdicts, when it ran any.
+  let outcome: { turnSucceeded?: boolean; userCorrected?: boolean } = {};
+  try {
+    const { listSoulEvents } = await import("core/context/soul/recordSoulEvent");
+    const { soulTurnOutcome } = await import("core/context/soul/turnOutcome");
+    const mark = turnSoulMarks.get(input.sessionId);
+    if (mark !== undefined) {
+      outcome = soulTurnOutcome(listSoulEvents(input.sessionId), mark);
+    }
+  } catch {
+    outcome = {};
+  }
+  turnSoulMarks.delete(input.sessionId);
   void runMemoryPostTurn(
     {
       sessionId: input.sessionId,
@@ -157,6 +186,8 @@ export async function finishNativeTurn(
       toolSummary: toolSummary || undefined,
       title: input.title,
       workspaceDir,
+      turnSucceeded: outcome.turnSucceeded,
+      userCorrected: outcome.userCorrected,
     },
     notifyMemoryChanged,
   );

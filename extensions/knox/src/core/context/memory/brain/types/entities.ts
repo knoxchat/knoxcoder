@@ -267,7 +267,11 @@ export interface EpisodicMemory {
   tier: MemoryTier;
   metadata: string; // JSON
   created_at: string;
+  /** FIX-33: last useful access (a credited injection). NULL = never; R counts from created_at. */
+  last_accessed_at?: string | null;
   /** MEM-04/06: set only for true deletes (forget/TTL/privacy or age-prune replacement). */
+  /** FIX-31: set while the user has the memory archived (hidden from retrieval). */
+  archived_at?: string | null;
   tombstoned_at?: string | null;
   tombstone_reason?: string | null;
   /** MEM-05: parent summary row, when this leaf was distilled. */
@@ -326,6 +330,8 @@ export interface SemanticMemory {
   /** MC-17: set by recall when this memory describes a recipe (parsed from its content marker). */
   recipe_id?: string;
   /** MEM-04/06: set only for true deletes (forget/TTL/privacy or age-prune replacement). */
+  /** FIX-31: set while the user has the memory archived (hidden from retrieval). */
+  archived_at?: string | null;
   tombstoned_at?: string | null;
   tombstone_reason?: string | null;
   /** MEM-05: parent summary row, when this leaf was pointed at. */

@@ -464,19 +464,12 @@ export async function recordSoulEvent(event: SoulEvent): Promise<number> {
   history.push(stored);
   soulHistoryBySession.set(sessionId, trimSoulHistory(history));
 
-  if (
-    event.kind === "tool_success" &&
-    event.files.length > 0 &&
-    event.toolName &&
-    shouldVerifyTool(event.toolName)
-  ) {
-    // Do not block the soul-event write (and recipe capture) on extraction.
-    void autoStoreTask({
-      taskDescription: event.summary || `${event.toolName ?? "tool"} succeeded`,
-      filesModified: event.files,
-      sessionId,
-    }).catch(() => {});
-  }
+  // FIX-19: a successful edit no longer writes long-term memories of its own.
+  // It used to store a "Completed: <tool output>" summary, run the regex
+  // extractor over the tool's output and add a "Task: … Files modified: …"
+  // project fact, for every tool call: three rows of tool text with assistant
+  // trust that no question is answered by. The episodic row above is the
+  // record of the edit; what lasts is extracted from the turn as a whole.
 
   if (event.kind === "restore") {
     MemorySnapshot.invalidateAll();

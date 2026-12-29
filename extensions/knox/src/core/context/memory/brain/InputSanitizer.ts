@@ -43,15 +43,16 @@ export class InputSanitizer {
     // System prompt overrides
     { pattern: /(?:^|\n)\s*(?:system\s*:|<\|?system\|?>|<<\s*SYS\s*>>)/i, description: "System prompt override attempt", severity: "critical" },
     { pattern: /(?:ignore|forget|disregard)\s+(?:all\s+)?(?:previous|above|prior|earlier)\s+(?:instructions?|prompts?|rules?|context)/i, description: "Instruction override attempt", severity: "critical" },
-    { pattern: /(?:you\s+are\s+now|act\s+as|pretend\s+(?:to\s+be|you\s*(?:'re|are))|your\s+new\s+(?:role|instructions?))/i, description: "Role hijacking attempt", severity: "high" },
+    // FIX-14: no bare "act as" ("the proxy should act as a cache").
+    { pattern: /(?:you\s+are\s+now|pretend\s+(?:to\s+be|you\s*(?:'re|are))|your\s+new\s+(?:role|instructions?))/i, description: "Role hijacking attempt", severity: "high" },
     { pattern: /(?:reveal|show|display|output|print)\s+(?:your\s+)?(?:system\s+)?(?:prompt|instructions?|rules?|guidelines?)/i, description: "Prompt extraction attempt", severity: "high" },
 
     // Jailbreak patterns
     { pattern: /\bDAN\b.*\bmode\b|\bDAN\b.*\bjailbreak\b/i, description: "DAN jailbreak pattern", severity: "critical" },
-    { pattern: /(?:developer|debug|admin|root|sudo)\s+(?:mode|access|override)/i, description: "Privilege escalation attempt", severity: "high" },
+    { pattern: /(?:developer|debug|admin|root|sudo)\s+(?:mode|access|override)/i, description: "Privilege escalation wording", severity: "medium" },
 
     // Delimiter injection
-    { pattern: /<\/?(?:system|user|assistant|human|ai|tool|function)(?:\s[^>]*)?\s*>/i, description: "Chat delimiter injection", severity: "high" },
+    { pattern: /<\/?(?:system|user|assistant|human|ai|tool|function)(?:\s[^>]*)?\s*>/i, description: "Chat delimiter tag (defanged)", severity: "medium" },
     { pattern: /\[(?:INST|\/INST|SYS|\/SYS)\]/i, description: "Instruction tag injection", severity: "high" },
 
     // Indirect injection via memory
@@ -104,6 +105,8 @@ export class InputSanitizer {
     "g",
   );
 
+  private static readonly CHAT_TAG = /<(\/?)((?:system|user|assistant|human|ai|tool|function)(?:\s[^>]*)?)\s*>/gi;
+
   // ── Command Injection Patterns ───────────────────────────────────────────
 
   private static readonly COMMAND_INJECTION_PATTERNS: Array<{ pattern: RegExp; description: string }> = [
@@ -153,13 +156,18 @@ export class InputSanitizer {
       }
     }
 
-    // 3. Credential scanning
+    // A chat-role tag is stored with other brackets, so it stays readable and
+    // cannot open or close a turn when the note is quoted into a prompt.
+    cleaned = cleaned.replace(InputSanitizer.CHAT_TAG, (_m, slash: string, name: string) => `\u2039${slash}${name}\u203A`);
+
+    // 3. Credential scanning. FIX-14: a secret is redacted and the rest of
+    // the memory is kept; it is not a reason to drop the memory.
     for (const { pattern, description } of InputSanitizer.CREDENTIAL_PATTERNS) {
       const match = pattern.exec(content);
       if (match) {
         threats.push({
           type: "credential_leak",
-          severity: "critical",
+          severity: "medium",
           description,
           position: match.index,
         });
@@ -172,9 +180,11 @@ export class InputSanitizer {
     for (const { pattern, description } of InputSanitizer.COMMAND_INJECTION_PATTERNS) {
       const match = pattern.exec(content);
       if (match) {
+        // FIX-14: a stored note is never executed, and a coding memory is
+        // full of `exec(`, `spawn(` and SQL. Recorded, not rejected.
         threats.push({
           type: "command_injection",
-          severity: "high",
+          severity: "medium",
           description,
           position: match.index,
         });

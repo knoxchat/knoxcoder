@@ -34,6 +34,10 @@ function emptyWriteResult(skipped: boolean): PostTurnWriteResult {
 export async function runPostTurnWrite(
   data: PostTurnWriteInput,
 ): Promise<PostTurnWriteResult> {
+  // FIX-05: off means no new writes and no attribution.
+  const { isBrainEnabled } = await import("./store/dbSafety.js");
+  if (!isBrainEnabled()) return emptyWriteResult(true);
+
   const { BrainManager } = await import("./BrainManager.js");
   const { BrainStore } = await import("./BrainStore.js");
 
@@ -43,7 +47,7 @@ export async function runPostTurnWrite(
   const extractable = [userMessage, assistantMessage].filter(Boolean).join("\n\n");
 
   await BrainStore.get();
-  await MemoryPipeline.attributeTurn({
+  const attributionInput = {
     message: assistantMessage || userMessage,
     session_id: data.sessionId,
     role: "assistant",
@@ -54,7 +58,34 @@ export async function runPostTurnWrite(
     turn_succeeded: data.turnSucceeded,
     user_corrected: data.userCorrected,
     recipe_hint: data.recipeHint,
-  }).catch(() => undefined);
+  } as const;
+  const attribution = await MemoryPipeline.attributeTurn(attributionInput).catch(() => undefined);
+  // A probe is scheduled for every attributed turn, not only for the ones
+  // that fall through to the heuristic extractor.
+  if (attribution) MemoryPipeline.scheduleAblation(attributionInput, attribution);
+
+  // FIX-21: every finished turn resets the idle timer. It used to be armed
+  // only on the heuristic fallback below, which a turn skips when it is short
+  // or when the model extractor stored something.
+  try {
+    const { noteScopeActivity } = await import("./idleSleep.js");
+    noteScopeActivity(data.sessionId);
+  } catch {
+    // The timer is best effort.
+  }
+
+  // FIX-31: this turn's rows become leaves of the conversation's summary
+  // tree now, with their ancestors' term sketches, instead of at the next
+  // consolidation. Not awaited: routing is an index, the turn does not wait
+  // for it, and the lexical index already holds the rows.
+  void (async () => {
+    try {
+      const { ingestSessionLeaves } = await import("./SummaryTree.js");
+      await ingestSessionLeaves(data.sessionId);
+    } catch {
+      // Consolidation links what this missed.
+    }
+  })();
 
   const minChars = BrainStore.getConfig().post_turn_min_chars ?? 80;
   if (
@@ -108,6 +139,7 @@ export async function runPostTurnWrite(
     turn_succeeded: data.turnSucceeded,
     user_corrected: data.userCorrected,
     recipe_hint: data.recipeHint,
+    attribution,
   });
 
   const heuristicStored =

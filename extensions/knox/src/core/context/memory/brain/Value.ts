@@ -288,8 +288,14 @@ export function isDefaultRetrieveValue(
   params?: Partial<ValueParams>,
   nowMs: number = Date.now(),
 ): boolean {
-  if (options?.pinned) return true;
-  return !shouldArchiveByValue(source, params, nowMs);
+  // FIX-31: a low Value puts a memory in the Frozen tier and lowers its rank
+  // through U and R. It does not take it out of retrieval: only the user's
+  // archive and an erase do that. Kept as a function for its callers.
+  void source;
+  void options;
+  void params;
+  void nowMs;
+  return true;
 }
 
 export const Value = {

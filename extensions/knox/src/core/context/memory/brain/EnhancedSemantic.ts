@@ -6,23 +6,36 @@
  * never expand continuation queries.
  */
 
+/**
+ * FIX-26: a group holds words that mean the same thing in a codebase, so that
+ * one may stand in for another. Three groups used to pair words that only
+ * share a topic and were written to make a benchmark query hit ("invoice" ≈
+ * "cents", "settings card" ≈ "storybook", "icon-only" ≈ "aria"); they are
+ * gone. A vocabulary gap between a question and a note is closed by learning
+ * it from use, not by listing it here (docs/mem-impl.md, NEW-12).
+ */
 const SYNONYM_GROUPS: string[][] = [
   ["auth", "authentication", "login", "signin", "sign-in"],
   ["config", "configuration", "settings", "preferences"],
-  ["bug", "error", "issue", "defect", "failure"],
-  ["test", "testing", "spec", "unit test", "integration test"],
+  ["bug", "defect", "issue"],
+  ["test", "tests", "testing", "spec", "specs"],
   ["refactor", "cleanup", "restructure", "reorganize"],
-  ["api", "endpoint", "route", "handler"],
-  ["db", "database", "sql", "sqlite", "postgres"],
-  ["ui", "interface", "frontend", "gui", "view"],
-  ["deploy", "deployment", "release", "publish"],
-  ["memory", "recall", "retrieval", "context"],
-  ["fix", "patch", "resolve", "repair"],
-  ["optimize", "performance", "speed", "latency"],
-  // T6 / T12: paraphrastic bench misses (rule-based, no embeddings).
-  ["invoice", "tax", "money", "cents", "price", "currency"],
-  ["a11y", "accessibility", "accessible", "aria", "icon-only"],
-  ["tokens", "design-system", "components", "storybook", "settings card"],
+  ["endpoint", "route", "handler"],
+  ["db", "database"],
+  ["postgres", "postgresql", "pg"],
+  ["ui", "frontend", "gui"],
+  ["deploy", "deployment", "release", "rollout"],
+  ["fix", "patch", "repair"],
+  ["performance", "perf", "latency", "speed"],
+  ["a11y", "accessibility", "accessible"],
+  ["dependency", "dependencies", "deps"],
+  ["repo", "repository"],
+  ["env", "environment"],
+  ["docs", "documentation"],
+  ["ci", "pipeline"],
+  ["k8s", "kubernetes"],
+  ["js", "javascript"],
+  ["ts", "typescript"],
 ];
 
 const MAX_SYNONYM_ADDITIONS = 3;
@@ -51,6 +64,23 @@ function termMatchesTokens(term: string, tokens: string[]): boolean {
 
 function termSpecificity(term: string): number {
   return termParts(term).length;
+}
+
+/**
+ * The other members of every group that lists `term` as a whole word.
+ * Used by coverage: a synonym a memory holds stands in for the query term at
+ * a reduced weight (docs/mem-impl.md FIX-24 / FIX-26).
+ */
+export function synonymsOf(term: string): string[] {
+  const needle = term.toLowerCase();
+  const out = new Set<string>();
+  for (const group of SYNONYM_GROUPS) {
+    if (!group.includes(needle)) continue;
+    for (const other of group) {
+      if (other !== needle) out.add(other);
+    }
+  }
+  return [...out];
 }
 
 /**

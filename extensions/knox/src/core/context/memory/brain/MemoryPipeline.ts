@@ -36,6 +36,7 @@ import {
   emptyAttributionResult,
   finalizePreviousAttribution,
   generateTurnId,
+  memoryCiteToken,
   recipeInjectItem,
   recordTurnAttribution,
   type AttributionTurnResult,
@@ -105,6 +106,13 @@ export class MemoryPipeline {
   private static phaseRunCounts: Partial<Record<MemoryPhase, number>> = {};
   /** Last pre-turn inject provenance (Memories tab + Overview). */
   private static lastInject: LastInjectSnapshot | null = null;
+  /**
+   * FIX-07: what each session's pending answer was shown, by session id. One
+   * process-wide snapshot let a second chat tab or a subagent replace it, and
+   * the first chat's answer was then attributed against the wrong memories.
+   */
+  private static injectBySession = new Map<string, LastInjectSnapshot>();
+  private static readonly INJECT_SESSIONS_MAX = 64;
   /** Recipe hints noted before or after φ₈ lastInject is written (MEM-17). */
   private static pendingRecipeInjects: InjectedMemoryItem[] = [];
   /** Last A-stage I₀ for this process (MEM-31). */
@@ -179,9 +187,54 @@ export class MemoryPipeline {
     return item;
   }
 
+  /**
+   * FIX-09: notes a memory tool returned during the turn. They were shown to
+   * the model, so they belong to what the turn's answer is attributed against.
+   */
+  static noteToolInject(
+    sessionId: string,
+    refs: ReadonlyArray<{ type: "semantic" | "episodic"; id: number; title: string }>,
+  ): void {
+    const sid = sessionId?.trim();
+    if (!sid || refs.length === 0) return;
+    let snap = MemoryPipeline.injectBySession.get(sid);
+    if (!snap) {
+      snap = { at: Date.now(), turn_id: generateTurnId(sid), session_id: sid, items: [] };
+      MemoryPipeline.injectBySession.set(sid, snap);
+    }
+    const seen = new Set(snap.items.map((item) => `${item.kind}:${item.id}`));
+    for (const ref of refs) {
+      const key = `${ref.type}:${ref.id}`;
+      if (!(ref.id > 0) || seen.has(key)) continue;
+      seen.add(key);
+      snap.items.push({
+        id: ref.id,
+        kind: ref.type,
+        title: ref.title,
+        reason: "memory-tool",
+        cite: memoryCiteToken(ref.type, String(ref.id)),
+        mem_id: String(ref.id),
+      });
+    }
+  }
+
+  /**
+   * FIX-06: forget what a session was about to be shown. Called when the
+   * build finished after the caller stopped waiting: the model never saw
+   * these memories, so they must not be charged as injected and uncited.
+   */
+  static discardInject(sessionId: string | undefined | null): void {
+    const sid = sessionId?.trim();
+    if (!sid) return;
+    const snap = MemoryPipeline.injectBySession.get(sid);
+    MemoryPipeline.injectBySession.delete(sid);
+    if (snap && MemoryPipeline.lastInject === snap) MemoryPipeline.lastInject = null;
+  }
+
   /** Test helper — forget lastInject / pending recipe cites / last I₀. */
   static resetInjectStateForTests(): void {
     MemoryPipeline.lastInject = null;
+    MemoryPipeline.injectBySession.clear();
     MemoryPipeline.pendingRecipeInjects = [];
     MemoryPipeline.lastSalience = null;
   }
@@ -195,6 +248,14 @@ export class MemoryPipeline {
     input: PipelineInput,
     items: InjectedMemoryItem[],
   ): LastInjectSnapshot {
+    if (input.ephemeral) {
+      return {
+        at: Date.now(),
+        turn_id: input.turn_id?.trim() || generateTurnId(input.session_id),
+        session_id: input.session_id,
+        items: [...items],
+      };
+    }
     const recipes = MemoryPipeline.pendingRecipeInjects.splice(0);
     const snap: LastInjectSnapshot = {
       at: Date.now(),
@@ -203,16 +264,33 @@ export class MemoryPipeline {
       items: [...items, ...recipes],
     };
     MemoryPipeline.lastInject = snap;
+    const sid = input.session_id?.trim();
+    if (sid) {
+      const bySession = MemoryPipeline.injectBySession;
+      bySession.delete(sid);
+      bySession.set(sid, snap);
+      while (bySession.size > MemoryPipeline.INJECT_SESSIONS_MAX) {
+        const oldest = bySession.keys().next().value;
+        if (oldest === undefined) break;
+        bySession.delete(oldest);
+      }
+    }
     return snap;
+  }
+
+  /** The snapshot an answer of this session is attributed against. */
+  private static injectSnapshotFor(sessionId: string | undefined | null): LastInjectSnapshot | null {
+    const sid = sessionId?.trim();
+    if (sid) return MemoryPipeline.injectBySession.get(sid) ?? null;
+    // No session on the call: only a snapshot that has none either can be its own.
+    const snap = MemoryPipeline.lastInject;
+    return snap && !snap.session_id ? snap : null;
   }
 
   private static injectedItemsForTurn(input: PipelineInput): InjectedMemoryItem[] {
     const items: InjectedMemoryItem[] = [];
-    const snap = MemoryPipeline.lastInject;
-    if (
-      snap &&
-      (!input.session_id || !snap.session_id || snap.session_id === input.session_id)
-    ) {
+    const snap = MemoryPipeline.injectSnapshotFor(input.session_id);
+    if (snap) {
       items.push(...snap.items);
     }
     items.push(...MemoryPipeline.pendingRecipeInjects);
@@ -227,12 +305,17 @@ export class MemoryPipeline {
     try {
       const turnId =
         input.turn_id?.trim() ||
-        MemoryPipeline.lastInject?.turn_id ||
+        MemoryPipeline.injectSnapshotFor(input.session_id)?.turn_id ||
         generateTurnId(input.session_id);
-      return await recordTurnAttribution(
+      const result = await recordTurnAttribution(
         { ...input, turn_id: turnId },
         MemoryPipeline.injectedItemsForTurn(input),
       );
+      // The answer is settled against what it was shown, once. A later turn
+      // without a fresh build must not be attributed against this snapshot.
+      const sid = input.session_id?.trim();
+      if (sid) MemoryPipeline.injectBySession.delete(sid);
+      return result;
     } catch {
       return emptyAttributionResult(input.turn_id ?? "");
     }
@@ -242,7 +325,7 @@ export class MemoryPipeline {
    * MEM-59: queue an ablation probe for this turn (opt-in, budgeted) and drain
    * the queue in the background. Never blocks or fails the turn.
    */
-  private static scheduleAblation(input: PipelineInput, attribution: AttributionTurnResult): void {
+  static scheduleAblation(input: PipelineInput, attribution: AttributionTurnResult): void {
     void (async () => {
       try {
         if (!getMemoryConfig().ablation_enabled) return;
@@ -599,12 +682,15 @@ export class MemoryPipeline {
         : `sanitized (${scan.threats.length} threats)`,
     });
 
-    // B_s→H of the previous turn (correction / delayed accept).
-    await finalizePreviousAttribution({
-      session_id: input.session_id,
-      user_message: encodedMessage,
-      user_corrected: input.user_corrected,
-    }).catch(() => undefined);
+    // B_s→H of the previous turn (correction / delayed accept). Not for a side
+    // build: a subagent's prompt is not the user's next message (FIX-07).
+    if (!input.ephemeral) {
+      await finalizePreviousAttribution({
+        session_id: input.session_id,
+        user_message: encodedMessage,
+        user_corrected: input.user_corrected,
+      }).catch(() => undefined);
+    }
 
     // T — filter (intent needed for new-task / continuation)
     const wmStart = Date.now();
@@ -719,10 +805,7 @@ export class MemoryPipeline {
         hops = 2;
       }
     }
-    const semanticIds = fusionResults
-      .filter((r) => r.type === "semantic" && r.score > 0)
-      .map((r) => r.id);
-    await BrainStore.recordSemanticInject(semanticIds).catch(() => undefined);
+    // FIX-32: inject_count is written by assembly, for what it selected.
     const meta = getLastSearchMeta();
     if (meta) setLastSearchMeta({ ...meta, hops, gwOverBeam });
     phases.push({
@@ -842,8 +925,13 @@ export class MemoryPipeline {
         /* idle timer is optional */
       }
     }
-    const attribution = await MemoryPipeline.attributeTurn(input);
-    MemoryPipeline.scheduleAblation(input, attribution);
+    // FIX-38: the post-turn write records attribution before it decides how
+    // to extract. Recording it again here doubled the work for every turn the
+    // model extractor stored nothing from.
+    const attribution =
+      (input.attribution as AttributionTurnResult | undefined) ??
+      (await MemoryPipeline.attributeTurn(input));
+    if (!input.attribution) MemoryPipeline.scheduleAblation(input, attribution);
 
     if (!config.enable_knowledge_extraction && !config.auto_extract_enabled) {
       return { phases, extracted: { semantic_count: 0, entity_count: 0 }, attribution };

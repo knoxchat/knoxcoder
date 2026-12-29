@@ -1,3 +1,4 @@
+import { stabilizeMemoryBlocks } from "core/context/memoryBlockHistory";
 import type { ChatMessage, IDE, Tool } from "core";
 import {
   buildDoomLoopBlockedMessage,
@@ -229,6 +230,9 @@ export async function buildNativeAgentRequest(
     roots: await deps.ide.getWorkspaceDirs().catch(() => [] as string[]),
   });
   messages = mergeInjectIntoMessages(messages, input.injectedContext);
+  // FIX-10: earlier turns' memory blocks go back where they were shown, so the
+  // conversation prefix stays identical from one request to the next.
+  messages = stabilizeMemoryBlocks(input.sessionId, messages);
 
   const profile = loopProfile(deps.experimental);
   const maxSteps = resolveAgentMaxSteps(deps.experimental?.agentMaxSteps, profile);
@@ -271,9 +275,11 @@ export async function buildNativeAgentRequest(
   if (input.deferTools) {
     const kind = await detectWorkspaceKindFromIde(deps.ide).catch(() => null);
     const systems = profile === "systems";
+    const { memoryToolActive } = await import("core/context/memory/brain/memoryToolActive");
     const split = splitDeferredTools(output.tools, {
       systems,
       lspActive: shouldPromoteLsp(kind, systems),
+      memoryActive: await memoryToolActive().catch(() => false),
       enableCompositeTools: deps.enableCompositeTools === true,
     });
     output.tools = split.active;

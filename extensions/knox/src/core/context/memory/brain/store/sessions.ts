@@ -13,9 +13,18 @@ export async function createSession(id: string, title: string, workspaceDir: str
   const db = await get();
   const { hashProjectId } = await import("../projectScope.js");
   const projectId = hashProjectId(workspaceDir);
+  // FIX-18: an upsert, not INSERT OR REPLACE. REPLACE deletes the existing
+  // row first, and that delete cascades to every turn of the session: a
+  // session row created by the first message (when tracking was slow) took
+  // that message with it.
   await db.run(
-    `INSERT OR REPLACE INTO brain_sessions (id, title, workspace_directory, project_id, updated_at)
-     VALUES (?, ?, ?, ?, datetime('now'))`,
+    `INSERT INTO brain_sessions (id, title, workspace_directory, project_id, updated_at)
+     VALUES (?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       title = excluded.title,
+       workspace_directory = CASE WHEN COALESCE(brain_sessions.workspace_directory, '') = '' THEN excluded.workspace_directory ELSE brain_sessions.workspace_directory END,
+       project_id = CASE WHEN COALESCE(brain_sessions.project_id, '') = '' THEN excluded.project_id ELSE brain_sessions.project_id END,
+       updated_at = datetime('now')`,
     [id, title, workspaceDir, projectId],
   );
 }
@@ -133,8 +142,57 @@ export async function listSessions(limit = 50, workspaceDir?: string): Promise<B
   return rows.map(rowToSession);
 }
 
+/**
+ * Delete a conversation. Its turns are erased the way `forget` erases them
+ * (FIX-15): content blanked, postings and graph evidence dropped, one audit
+ * entry without content. The row delete used to cascade the turns away with
+ * no tombstone and leave their previews in the summary tree.
+ *
+ * Long-term facts learned in the conversation stay; they keep their project
+ * through `scope_key` (see `appendRelevanceScope`).
+ */
 export async function deleteSession(id: string): Promise<boolean> {
   const db = await get();
+  const exists = await db.get("SELECT id, summary_node_id FROM brain_sessions WHERE id = ?", [id]) as
+    | { id: string; summary_node_id: number | null }
+    | undefined;
+  if (!exists) return false;
+
+  // The session's summary tree goes first, so erasing the turns does not
+  // regenerate ancestors that are about to be deleted.
+  if (exists.summary_node_id != null) {
+    try {
+      await db.run(
+        `WITH RECURSIVE sub(id) AS (
+           SELECT ? UNION ALL
+           SELECT c.id FROM brain_summary_tree c JOIN sub ON c.parent_id = sub.id
+         )
+         DELETE FROM brain_summary_tree WHERE id IN (SELECT id FROM sub)`,
+        [exists.summary_node_id],
+      );
+    } catch {
+      // A store without the tree table has nothing to drop.
+    }
+  }
+
+  const turns = (await db.all(
+    "SELECT id FROM brain_episodic WHERE session_id = ? AND tombstoned_at IS NULL",
+    [id],
+  )) as Array<{ id: number }>;
+  let erased = 0;
+  if (turns.length > 0) {
+    const { eraseMemories } = await import("./erasure.js");
+    const ids = turns.map((t) => Number(t.id));
+    for (let i = 0; i < ids.length; i += 200) {
+      erased += await eraseMemories("episodic", ids.slice(i, i + 200), "session deleted", {
+        via: "session_delete",
+        auditEach: false,
+      });
+    }
+  }
+
   const result = await db.run("DELETE FROM brain_sessions WHERE id = ?", [id]);
+  const { auditLog } = await import("./runtime.js");
+  await auditLog("session:deleted", "session", 0, { turns_erased: erased }).catch(() => undefined);
   return (result.changes ?? 0) > 0;
 }

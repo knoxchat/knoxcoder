@@ -218,7 +218,6 @@ export {
   planRecentShare,
   resolveSessionOverflowNode,
   scoreTreeText,
-  searchSummaryNodes,
   searchTreeChannel,
   splitTurnsByRecentShare,
   treeBeamStatus,

@@ -41,7 +41,8 @@ describe("loadAttributionFromBrain", () => {
     const dump = await loadAttributionFromBrain(sqlitePath);
     expect(dump?.current.theta).toBe(0.4);
     expect(dump?.current.weights.lexical).toBe(1.2);
-    expect(dump?.current.weights.graph).toBe(1);
+    // Not saved in this store, so the shipped default (FIX-29).
+    expect(dump?.current.weights.graph).toBe(0.3);
     expect(dump?.rows).toEqual([
       { injected: 1, cited: 1, helpful: 1, channel: "lexical", score: 0.4, mem_type: "semantic", mem_id: "1" },
       { injected: 1, cited: 0, helpful: null, channel: "graph", score: null, mem_type: "semantic", mem_id: "2" },

@@ -1,3 +1,4 @@
+import { isMemoryUserMessage } from "../../context/memory/brain/injectFormat";
 import { ChatMessage, CompletionOptions, LLMOptions } from "../../index.js";
 import { renderChatMessage, stripImages, toAnthropicImageSource } from "../../util/messageContent.js";
 import { t } from "../../i18n/index.js";
@@ -125,8 +126,15 @@ class Anthropic extends BaseLLM {
     const filteredmessages = msgs.filter(
       (m) => m.role !== "system" && !!m.content,
     );
+    // FIX-10: not the quoted memory block, which is new on every turn.
+    const isMemoryBlock = (msg: ChatMessage) =>
+      isMemoryUserMessage(
+        typeof msg.content === "string"
+          ? msg.content
+          : msg.content.map((part) => ("text" in part ? part.text : "")).join("\n"),
+      );
     const lastTwoUserMsgIndices = filteredmessages
-      .map((msg, index) => (msg.role === "user" ? index : -1))
+      .map((msg, index) => (msg.role === "user" && !isMemoryBlock(msg) ? index : -1))
       .filter((index) => index !== -1)
       .slice(-2);
 

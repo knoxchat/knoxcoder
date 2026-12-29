@@ -492,6 +492,13 @@ const THEOREM_LEAF_ALTERS = [
   "scope_key TEXT",
   // MEM-58: MinHash signature (little-endian u32 × minhash_permutations) of the 3-shingles.
   "minhash BLOB",
+  // FIX-27: parts of the compound identifiers in the row's text, indexed by
+  // FTS beside the content. NULL = not computed yet (backfill pending).
+  "lex_extra TEXT",
+  // FIX-31: set when the user archived the memory. Archived = hidden from
+  // retrieval until restored. The Frozen *tier* (low R or Value) is not this:
+  // it is a reading of the forgetting model and stays retrievable.
+  "archived_at DATETIME",
 ] as const;
 
 /** MEM-50: transaction time at which `valid_to` was set (semantic only). */
@@ -521,6 +528,30 @@ export async function ensureTheoremColumns(db: DatabaseConnection): Promise<void
   for (const col of THEOREM_SEMANTIC_ONLY_ALTERS) {
     await tryExec(db, `ALTER TABLE brain_semantic ADD COLUMN ${col}`);
   }
+  // FIX-31 backfill, once: a row the user archived before `archived_at` existed
+  // is a Frozen row with an archive entry in the audit log and no later restore.
+  await tryExec(
+    db,
+    `UPDATE brain_semantic SET archived_at = datetime('now')
+      WHERE archived_at IS NULL AND tombstoned_at IS NULL AND tier = 'frozen'
+        AND NOT EXISTS (SELECT 1 FROM brain_config WHERE key = 'archived_at_backfilled')
+        AND id IN (SELECT CAST(target_id AS INTEGER) FROM brain_audit_log WHERE action = 'archive' AND target_type = 'semantic')`,
+  );
+  await tryExec(
+    db,
+    `UPDATE brain_episodic SET archived_at = datetime('now')
+      WHERE archived_at IS NULL AND tombstoned_at IS NULL AND tier = 'frozen'
+        AND NOT EXISTS (SELECT 1 FROM brain_config WHERE key = 'archived_at_backfilled')
+        AND id IN (SELECT CAST(target_id AS INTEGER) FROM brain_audit_log WHERE action = 'archive' AND target_type = 'episodic')`,
+  );
+  await tryExec(
+    db,
+    "INSERT OR IGNORE INTO brain_config (key, value) VALUES ('archived_at_backfilled', '1')",
+  );
+  // FIX-33: the last useful access of a turn. Semantic rows had the column
+  // (unused by any writer); episodic rows had none, so R could only ever be
+  // measured from their creation.
+  await tryExec(db, "ALTER TABLE brain_episodic ADD COLUMN last_accessed_at DATETIME");
   // MEM-53: brain_summary_tree is created in createTheoremTables before this runs.
   for (const col of THEOREM_TREE_ALTERS) {
     await tryExec(db, `ALTER TABLE brain_summary_tree ADD COLUMN ${col}`);

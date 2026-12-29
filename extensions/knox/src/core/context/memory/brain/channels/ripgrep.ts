@@ -83,6 +83,8 @@ export interface RipgrepFileHit {
 
 export interface RipgrepChannelOptions {
   query: string;
+  /** The user's own text, for needle extraction. Defaults to `query`. */
+  needleQuery?: string;
   db: DatabaseConnection;
   includeEpisodic?: boolean;
   category?: SemanticCategory;
@@ -319,7 +321,10 @@ export async function searchRipgrepChannel(
 ): Promise<RipgrepChannelResult> {
   const empty: RipgrepChannelResult = { hits: [], visited: 0, timed_out: false };
   try {
-    const needles = extractRipgrepNeedles(options.query);
+    // FIX-23: needles come from what the user typed. The retrieval query is a
+    // lowercased bag of words: it has no backticks, quotes, paths or
+    // camelCase left, which are exactly what this channel looks for.
+    const needles = extractRipgrepNeedles(options.needleQuery?.trim() || options.query);
     if (needles.length === 0) return empty;
     const binary = resolveRipgrepBinary();
     if (!binary) return empty;

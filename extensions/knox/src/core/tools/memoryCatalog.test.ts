@@ -147,6 +147,21 @@ describe("product memory store + recall (K-070)", () => {
     const id = Number(/ID:\s*(\d+)/i.exec(String(stored[0]?.content))?.[1]);
     expect(id).toBeGreaterThan(0);
 
+    const { BrainStore } = await import("../context/memory/brain/BrainStore.js");
+    // FIX-39: the model cannot credit a memory it was never shown.
+    const refused = await memoryImpl(
+      { action: "attribute", id, helpful: true, session_id: "mem19-catalog" },
+      extras,
+    );
+    expect(refused[0]?.content).toMatch(/never shown/i);
+    expect((await BrainStore.getSemanticById(id))?.helpful_count).toBe(0);
+
+    // Once a prompt has carried it, the same call is a credit.
+    const seed = await BrainStore.get();
+    await seed.run(
+      "INSERT INTO brain_attribution (turn_id, session_id, mem_type, mem_id, injected, cited) VALUES ('mem19-turn', 'mem19-catalog', 'semantic', ?, 1, 0)",
+      [String(id)],
+    );
     const helped = await memoryImpl(
       { action: "attribute", id, helpful: true, session_id: "mem19-catalog" },
       extras,
@@ -154,7 +169,6 @@ describe("product memory store + recall (K-070)", () => {
     expect(helped[0]?.content).toMatch(/\[mem:semantic:/);
     expect(helped[0]?.content).toMatch(/helpful/i);
 
-    const { BrainStore } = await import("../context/memory/brain/BrainStore.js");
     const afterHelp = await BrainStore.getSemanticById(id);
     expect(afterHelp?.helpful_count).toBe(1);
     expect(afterHelp?.unhelpful_count).toBe(0);
@@ -174,7 +188,7 @@ describe("product memory store + recall (K-070)", () => {
 
     const db = await BrainStore.get();
     const rows = await db.all<{ helpful: number }[]>(
-      "SELECT helpful FROM brain_attribution WHERE mem_id = ? ORDER BY id ASC",
+      "SELECT helpful FROM brain_attribution WHERE mem_id = ? AND helpful IS NOT NULL ORDER BY id ASC",
       [String(id)],
     );
     expect(rows.map((row) => row.helpful)).toEqual([1, 0]);

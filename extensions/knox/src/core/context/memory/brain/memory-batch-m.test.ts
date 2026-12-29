@@ -45,7 +45,10 @@ describe("MEM-64 relevance scope (pure)", () => {
     extra.length = 0;
     expect(appendRelevanceScope(extra, params, "source_session_id", ["s-a"], "category")).toBe("ok");
     expect(extra[0]).toContain("OR");
-    expect(params).toEqual(["s-a"]);
+    // Once for the session list, once for the project of a fact whose
+    // conversation was deleted (FIX-15).
+    expect(extra[0]).toContain("scope_key");
+    expect(params).toEqual(["s-a", "s-a"]);
 
     extra.length = 0;
     expect(appendRelevanceScope(extra, params, "session_id", [])).toBe("none");

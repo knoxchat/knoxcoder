@@ -61,7 +61,7 @@ const SHELL = `Shell:
 
 const GIT = `Git: prefer builtin_git_status / builtin_git_diff / builtin_git_log / builtin_git_blame / builtin_git_commit / builtin_git_bisect over shell git. Never push or force via tools. Snapshots: builtin_workspace_checkpoint (restore, stash, switch, checkout, cherry_pick, revert always ask).`;
 
-const MEMORY = `Memory: durable facts and decisions only; do not store file contents.`;
+const MEMORY = `Memory: builtin_memory recall/search looks up past sessions; cite a note you rely on with its [mem:type:id] token. Store durable facts and decisions only, never file contents.`;
 
 const RECIPE = `Recipes: verified procedures from past work. builtin_recipe list/preview/apply. Apply requires confirm=true and uses the replayer (permissions, ask card, oracle); do not rewrite those files yourself. import_skill turns a SKILL.md into a candidate — never auto-replayed.`;
 

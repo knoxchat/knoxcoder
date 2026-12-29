@@ -21,6 +21,12 @@ export interface FusionSearchMeta {
   reservedTreeKept: number;
   hops: number;
   gwOverBeam: boolean;
+  /**
+   * FIX-24: candidates the coverage floor removed. They reached the candidate
+   * set, so a gold memory among them is a selection miss (ε_S), not a loss
+   * that no term of the bound accounts for.
+   */
+  belowFloor?: Array<{ type: "semantic" | "episodic"; id: number; title: string }>;
 }
 
 let lastMeta: FusionSearchMeta | null = null;

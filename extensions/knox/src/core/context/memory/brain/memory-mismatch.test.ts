@@ -271,9 +271,9 @@ describe("REL-17 mismatch suite (Sprint B / REL-07 + REL-10)", () => {
     });
 
     const ctx = result.context?.context ?? "";
-    expect(ctx).toContain("=== Current Task ===");
-    expect(ctx).toContain(ask);
-    expect(ctx).not.toMatch(/=== Current Task ===\s*Decision: use postgres/);
+    // FIX-03: the ask itself is not echoed; the stale title must not be the goal.
+    expect(ctx).not.toContain("=== Current Task ===");
+    expect(ctx).not.toContain("Decision: use postgres");
     expect(PrefrontalCortex.getGoal(sessionId)).toContain("button");
   });
 

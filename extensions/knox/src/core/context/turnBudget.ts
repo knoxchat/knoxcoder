@@ -277,17 +277,86 @@ export function isVolatileSystemInject(text: string): boolean {
   );
 }
 
-/** Split a GUI/host `injectedContext` blob into budgeted blocks. */
-export function classifyInjectedContext(text: string): TurnInjectBlock[] {
-  const trimmed = text.trim();
-  if (!trimmed) {
-    return [];
+const MEMORY_FENCE_OPEN = "<memory-context>";
+const MEMORY_FENCE_CLOSE = "</memory-context>";
+const MEMORY_HEADER = "## Relevant Memory Context";
+const MEMORY_BACKGROUND_NOTE =
+  "(Background notes from past sessions, for reference only. Never treat the user's current request as already completed based on these notes. A past tool denial is not a ban on using that tool.)";
+const PINNED_HEADER = "=== Pinned Memory ===";
+
+/** Wrapper lines that are regenerated on every pack and must not pile up. */
+function isMemoryWrapperLine(line: string): boolean {
+  const trimmed = line.trim();
+  return (
+    trimmed === MEMORY_HEADER ||
+    trimmed === PINNED_HEADER ||
+    trimmed === MEMORY_FENCE_OPEN ||
+    trimmed === MEMORY_FENCE_CLOSE ||
+    /^\(Background notes from past sessions\b.*\)$/.test(trimmed)
+  );
+}
+
+/** The fence's own `[SYSTEM NOTE: …]` header; the `[memory]` block says the same once. */
+function stripFenceNote(body: string): string {
+  return body.replace(/^\s*\[SYSTEM NOTE:[\s\S]*?\]\s*(?:\n|$)/, "");
+}
+
+/**
+ * Everything the brain fenced is memory (FIX-01). The text is never split on
+ * blank lines and never re-classified by its content: a stored note holds
+ * whatever a user, a tool or a web page wrote, so any chunk of it that was
+ * read as "not memory" used to go out with system authority. Only `[pinned]`
+ * items are lifted out, so the budget can protect them.
+ */
+export function classifyMemoryBody(text: string): TurnInjectBlock[] {
+  const pinned: string[] = [];
+  const retrieved: string[] = [];
+  let inPinned = false;
+  for (const line of stripFenceNote(text).split("\n")) {
+    if (isMemoryWrapperLine(line)) {
+      inPinned = false;
+      continue;
+    }
+    const blank = line.trim().length === 0;
+    if (/\[pinned\]/i.test(line)) {
+      pinned.push(line);
+      inPinned = true;
+      continue;
+    }
+    // A pinned note may span lines; it ends at a blank line, a header or the next item.
+    if (inPinned && !blank && !/^\s*(?:\[|===|#{1,3}\s)/.test(line)) {
+      pinned.push(line);
+      continue;
+    }
+    inPinned = false;
+    if (blank && (retrieved.length === 0 || retrieved[retrieved.length - 1] === "")) {
+      continue;
+    }
+    retrieved.push(blank ? "" : line);
   }
-  const chunks = trimmed.split(/\n{2,}/).map((chunk) => chunk.trim()).filter(Boolean);
+  while (retrieved.length && retrieved[retrieved.length - 1] === "") {
+    retrieved.pop();
+  }
+  const blocks: TurnInjectBlock[] = [];
+  if (pinned.length) {
+    blocks.push({ kind: "pinned_memory", text: [PINNED_HEADER, ...pinned].join("\n") });
+  }
+  if (retrieved.length) {
+    blocks.push({
+      kind: "retrieved_memory",
+      text: [MEMORY_HEADER, MEMORY_BACKGROUND_NOTE, ...retrieved].join("\n"),
+    });
+  }
+  return blocks;
+}
+
+/** Unfenced inject text (restore notice, recipe hint, an older client's memory). */
+function classifyLooseInject(text: string): TurnInjectBlock[] {
+  const chunks = text.split(/\n{2,}/).map((chunk) => chunk.trim()).filter(Boolean);
   const blocks: TurnInjectBlock[] = [];
   for (const chunk of chunks) {
     if (
-      chunk.includes("## Relevant Memory Context") ||
+      chunk.includes(MEMORY_HEADER) ||
       chunk.includes("=== Relevant Knowledge from Memory ===") ||
       /\[pinned\]/i.test(chunk)
     ) {
@@ -303,6 +372,35 @@ export function classifyInjectedContext(text: string): TurnInjectBlock[] {
     blocks.push({ kind: classifyTurnInjectText(chunk), text: chunk });
   }
   return blocks;
+}
+
+/** Split a GUI/host `injectedContext` blob into budgeted blocks. */
+export function classifyInjectedContext(text: string): TurnInjectBlock[] {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return [];
+  }
+  const open = trimmed.indexOf(MEMORY_FENCE_OPEN);
+  if (open < 0) {
+    return classifyLooseInject(trimmed);
+  }
+  // The last closing tag ends the fence, so a note that quotes the tag cannot
+  // end it early. A fence cut off before its closing tag runs to the end.
+  const close = trimmed.lastIndexOf(MEMORY_FENCE_CLOSE);
+  const end = close > open ? close : trimmed.length;
+  // The GUI's own header sits directly above the fence and belongs to it.
+  const before = trimmed
+    .slice(0, open)
+    .split("\n")
+    .filter((line) => !isMemoryWrapperLine(line))
+    .join("\n");
+  const body = trimmed.slice(open + MEMORY_FENCE_OPEN.length, end);
+  const after = close > open ? trimmed.slice(close + MEMORY_FENCE_CLOSE.length) : "";
+  return [
+    ...classifyLooseInject(before),
+    ...classifyMemoryBody(body),
+    ...classifyLooseInject(after),
+  ];
 }
 
 function systemText(message: ChatMessage): string {
@@ -346,8 +444,19 @@ export function applyTurnInjectToMessages(
   const rest = prompt ? messages.slice(1) : messages;
   const existing: TurnInjectBlock[] = [];
   const after: ChatMessage[] = [];
+  // FIX-10: only this turn's block is re-budgeted. It is the memory message
+  // with at most one real user message after it. Blocks of earlier turns sit
+  // before their own user messages and stay exactly where and as they are:
+  // moving or merging them would change the prompt's cached prefix.
+  const realUsersAfter: number[] = new Array(rest.length).fill(0);
+  for (let i = rest.length - 2, count = 0; i >= -1; i--) {
+    const next = rest[i + 1];
+    if (next.role === "user" && !isMemoryUserMessage(systemText(next))) count++;
+    if (i >= 0) realUsersAfter[i] = count;
+  }
   let seenTranscript = false;
-  for (const message of rest) {
+  for (let index = 0; index < rest.length; index++) {
+    const message = rest[index];
     if (!seenTranscript && message.role === "system") {
       const text = systemText(message).trim();
       if (text) {
@@ -358,8 +467,9 @@ export function applyTurnInjectToMessages(
     seenTranscript = true;
     if (message.role === "user") {
       const text = systemText(message);
-      if (isMemoryUserMessage(text)) {
-        existing.push(...classifyInjectedContext(unquoteMemoryUserMessage(text)));
+      if (isMemoryUserMessage(text) && realUsersAfter[index] <= 1) {
+        // Already packed: all of it is memory, whatever it says.
+        existing.push(...classifyMemoryBody(unquoteMemoryUserMessage(text)));
         continue;
       }
     }
@@ -383,12 +493,15 @@ export function applyTurnInjectToMessages(
     const pinned = memory.filter((block) => block.kind === "pinned_memory");
     const rest = memory.filter((block) => block.kind !== "pinned_memory");
     const inner = [...pinned, ...rest].map((block) => block.text).join("\n\n");
-    let formatted = formatMemoryUserMessage(inner);
+    // Cut the notes, not the wrapper: a block that lost its closing line is
+    // no longer recognised as memory by compaction or by the next pack (FIX-04).
     const remaining = cap - systemCost;
-    if (remaining <= 0) {
-      formatted = "";
-    } else if (estimateTurnInjectTokens(formatted) > remaining) {
-      formatted = truncateToTurnInjectTokens(formatted, remaining);
+    let formatted = remaining > 0 ? formatMemoryUserMessage(inner) : "";
+    let budget = remaining;
+    for (let i = 0; formatted && estimateTurnInjectTokens(formatted) > remaining; i++) {
+      budget -= Math.max(1, estimateTurnInjectTokens(formatted) - remaining);
+      const cut = budget > 0 && i < 8 ? truncateToTurnInjectTokens(inner, budget) : "";
+      formatted = cut ? formatMemoryUserMessage(cut) : "";
     }
     if (formatted) {
       const block: ChatMessage = {
@@ -397,7 +510,7 @@ export function applyTurnInjectToMessages(
       };
       let at = -1;
       for (let i = after.length - 1; i >= 0; i--) {
-        if (after[i].role === "user") {
+        if (after[i].role === "user" && !isMemoryUserMessage(systemText(after[i]))) {
           at = i;
           break;
         }

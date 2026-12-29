@@ -63,11 +63,26 @@ let attributeSeq = 0;
 const CORRECTION_RE =
   /\b(that'?s (not|wrong|incorrect)|that is (not|wrong|incorrect)|you('re| are) wrong|incorrect memory|not (true|right|correct)|not how (we|it)|wrong memory|the memory is wrong|don'?t use (that|this)|\[mem:(semantic|episodic|recipe):[^\]]+\]\s+is (wrong|incorrect))\b/i;
 
-const TOOL_FAIL_RE = /^- \S+ fail\b/m;
-const TOOL_VERIFY_OK_RE =
-  /^- \S*(?:test|tests|build|oracle|vitest|jest|pytest|compile)\S* ok\b/im;
-const PROSE_PASS_RE = /\b(tests? passed|all tests pass|oracle passed|build succeeded)\b/i;
-const PROSE_FAIL_RE = /\b(tests? failed|build failed|oracle failed)\b/i;
+/**
+ * FIX-34: only a verification tool says whether the turn worked. Any failed
+ * or cancelled tool (a read of a file that is not there, a denied call) used
+ * to mark the whole turn failed, and every cited memory took the harmful
+ * update for it.
+ */
+const TOOL_VERIFY_LINE_RE =
+  /^- \S*(?:test|tests|build|oracle|vitest|jest|pytest|compile|lint|typecheck|tsc|cargo)\S* (ok|fail)\b/gim;
+const PROSE_OUTCOME_RE =
+  /\b(?:(tests? (?:now )?pass(?:ed|es)?|all tests pass(?:ed)?|oracle passed|build succeeded)|(tests? (?:still )?fail(?:ed|s|ing)?|build failed|oracle failed))\b/gi;
+
+/** The last verdict in the text decides: "tests failed … fixed … tests pass" is a pass. */
+function lastVerdict(text: string, pattern: RegExp, verdict: (match: RegExpExecArray) => boolean): boolean | null {
+  let result: boolean | null = null;
+  pattern.lastIndex = 0;
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+    result = verdict(match);
+  }
+  return result;
+}
 
 export function emptyAttributionResult(turnId = ""): AttributionTurnResult {
   return {
@@ -169,14 +184,16 @@ export function inferTurnOutcome(input: {
   if (input.turnSucceeded === true) return "succeeded";
   if (input.turnSucceeded === false) return "failed";
 
+  // A verification tool's own status outranks what the answer says about it.
   const tools = input.toolSummary ?? "";
-  const assistant = input.assistantMessage ?? "";
-  if (TOOL_FAIL_RE.test(tools) || PROSE_FAIL_RE.test(tools) || PROSE_FAIL_RE.test(assistant)) {
-    return "failed";
-  }
-  if (TOOL_VERIFY_OK_RE.test(tools) || PROSE_PASS_RE.test(tools) || PROSE_PASS_RE.test(assistant)) {
-    return "succeeded";
-  }
+  const byTool = lastVerdict(tools, TOOL_VERIFY_LINE_RE, (m) => m[1].toLowerCase() === "ok");
+  if (byTool != null) return byTool ? "succeeded" : "failed";
+  const byProse = lastVerdict(
+    `${tools}\n${input.assistantMessage ?? ""}`,
+    PROSE_OUTCOME_RE,
+    (m) => Boolean(m[1]),
+  );
+  if (byProse != null) return byProse ? "succeeded" : "failed";
   return "unknown";
 }
 
@@ -344,6 +361,19 @@ async function memoryExists(cite: MemoryCite): Promise<boolean> {
   }
 }
 
+async function wasEverInjected(cite: MemoryCite): Promise<boolean> {
+  try {
+    const db = await BrainStore.get();
+    const row = await db.get(
+      "SELECT 1 AS hit FROM brain_attribution WHERE mem_type = ? AND mem_id = ? AND injected = 1 LIMIT 1",
+      [cite.type, String(cite.mem_id)],
+    );
+    return Boolean(row);
+  } catch {
+    return false;
+  }
+}
+
 export interface AttributeMemoryInput {
   id?: string | number | null;
   memory_id?: string | number | null;
@@ -352,6 +382,11 @@ export interface AttributeMemoryInput {
   mem_type?: string | null;
   session_id?: string | null;
   turn_id?: string | null;
+  /**
+   * FIX-39: set for a call the model makes. The user's own feedback (a
+   * thumbs-up in the panel, an accepted recipe hint) needs no injection row.
+   */
+  require_injection?: boolean;
 }
 
 export interface AttributeMemoryResult {
@@ -400,6 +435,18 @@ export async function attributeMemory(input: AttributeMemoryInput): Promise<Attr
   const turnId =
     input.turn_id?.trim() ||
     `tool-attribute:${cite.type}:${cite.mem_id}:${Date.now()}:${++attributeSeq}`;
+  // FIX-39: "helpful" is a claim that the memory was used, and use starts
+  // with having been shown. Without an injection on record the model could
+  // raise the utility and stability of any memory by naming it. "Not helpful"
+  // is feedback on the memory itself and needs no injection.
+  if (helpful && input.require_injection && !(await wasEverInjected(cite))) {
+    return {
+      ok: false,
+      applied: null,
+      cite,
+      message: `Memory ${cite.token} was never shown in a prompt, so it cannot be credited as helpful.`,
+    };
+  }
   const result = await persistAttributionDecision({
     turn_id: turnId,
     session_id: sessionId,
@@ -542,6 +589,20 @@ async function selectCorrectedCites(
   return matched.length > 0 ? matched : cited;
 }
 
+/** How long after an answer the next message still counts as accepting it. */
+export const SETTLE_WINDOW_MS = 12 * 60 * 60 * 1000;
+
+function settleWindowPassed(rows: ReadonlyArray<{ created_at?: string | null }>, nowMs: number = Date.now()): boolean {
+  let newest = 0;
+  for (const row of rows) {
+    const raw = row.created_at;
+    if (!raw) continue;
+    const at = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw.replace(" ", "T")}Z`);
+    if (Number.isFinite(at) && at > newest) newest = at;
+  }
+  return newest > 0 && nowMs - newest > SETTLE_WINDOW_MS;
+}
+
 export async function finalizePreviousAttribution(input: {
   session_id?: string | null;
   user_message?: string | null;
@@ -554,6 +615,14 @@ export async function finalizePreviousAttribution(input: {
 
   const latest = await BrainStore.listLatestAttributedTurn(session);
   if (!latest || latest.turn_id === input.skip_turn_id) return applied;
+
+  // FIX-36: "the next message did not object" is acceptance only while it is
+  // the next message of the same sitting. A message that comes a day later
+  // says nothing about an answer the user may never have used, so the turn
+  // stays unsettled (no credit, no penalty) unless this message corrects it.
+  const correctedNow =
+    input.user_corrected === true || looksLikeMemoryCorrection(input.user_message ?? "");
+  if (!correctedNow && settleWindowPassed(latest.rows)) return applied;
 
   const cited = latest.rows
     .filter((row) => row.cited === 1 && row.injected === 1 && isAttributableMemType(row.mem_type))
@@ -636,6 +705,17 @@ export async function recordTurnAttribution(
     };
   }
 
+  // FIX-36: ω is weak evidence that a memory shown for this question did not
+  // help. It says nothing when there was no answer to cite it in, and nothing
+  // about a pinned memory, which is shown whatever the question is.
+  const answered = assistant.trim().length > 0;
+  const standing = new Set(
+    injectedItems
+      .filter((item) => item.pinned)
+      .map((item) => attributableRef(item))
+      .filter((ref): ref is NonNullable<typeof ref> => Boolean(ref))
+      .map((ref) => citeKey(ref.type, ref.mem_id)),
+  );
   const injectedMap = new Map(injectedList.map((c) => [citeKey(c.type, c.mem_id), c]));
   const citedMap = new Map(citedList.map((c) => [citeKey(c.type, c.mem_id), c]));
   const applied = { ...EMPTY_APPLIED };
@@ -650,7 +730,7 @@ export async function recordTurnAttribution(
     const injected = injectedMap.has(key);
     const cited = citedMap.has(key);
     const helpful = helpfulForOutcome(injected, cited, outcome);
-    if (injected && !cited && !alreadyLogged.has(key)) {
+    if (injected && !cited && !alreadyLogged.has(key) && answered && !standing.has(key)) {
       await applyUncitedInjection(cite).catch(() => {});
     }
     const result = await persistAttributionDecision({

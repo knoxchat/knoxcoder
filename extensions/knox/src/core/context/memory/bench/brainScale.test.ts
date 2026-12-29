@@ -18,7 +18,7 @@ import path from "path";
 import { describe, expect, it } from "vitest";
 
 import { gateLatencyAt1e6, gateRecallScale, gateSearchCost, RECALL_SCALE_NS } from "./gate";
-import { EPSILON_B_FLAT_FTS, THEOREM_ERRORS_FILENAME, canClaimTheorem } from "./errors";
+import { EPSILON_B_FLAT_FTS, EPSILON_B_GOLD_ONLY_TREE, THEOREM_ERRORS_FILENAME, canClaimTheorem } from "./errors";
 import {
   resolveRecallScaleNs,
   runRecallScaleBench,
@@ -56,7 +56,7 @@ describe("memory recall vs N (MEM-40)", () => {
         expect(point.rec_w ?? point.rec).toBeGreaterThan(0);
         expect(point.flat_rec ?? 0).toBeGreaterThanOrEqual(0);
         if (point.epsilon_b == null) {
-          expect(point.epsilon_b_note).toBe(EPSILON_B_FLAT_FTS);
+          expect([EPSILON_B_FLAT_FTS, EPSILON_B_GOLD_ONLY_TREE]).toContain(point.epsilon_b_note);
         } else {
           expect(point.epsilon_b).toBeGreaterThanOrEqual(0);
         }

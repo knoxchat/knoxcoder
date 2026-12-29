@@ -121,8 +121,12 @@ export class AutoMemory {
           entityResult.entities,
         );
       }
-      const stored = await BrainStore.storeSemanticDeduped(mem);
-      if (!stored.deduplicated) semanticCount++;
+      try {
+        const stored = await BrainStore.storeSemanticDeduped(mem);
+        if (!stored.deduplicated) semanticCount++;
+      } catch {
+        // FIX-14: one memory the screen rejects does not cost the others.
+      }
     }
 
     return { semantic_count: semanticCount, entity_count: entityCount, should_llm_extract: shouldLlmExtract };

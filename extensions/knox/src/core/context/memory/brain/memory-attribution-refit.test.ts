@@ -57,8 +57,8 @@ async function reset(): Promise<void> {
   await db.exec("DELETE FROM brain_sessions");
   await BrainStore.saveConfig("w_lexical", "1");
   await BrainStore.saveConfig("w_ripgrep", "1");
-  await BrainStore.saveConfig("w_graph", "1");
-  await BrainStore.saveConfig("w_tree", "1");
+  await BrainStore.saveConfig("w_graph", "0.3");
+  await BrainStore.saveConfig("w_tree", "0.3");
   await BrainStore.saveConfig("calibrated_theta", "0.35");
   await BrainStore.saveConfig("retrieval_threshold", "0.35");
 }
@@ -113,10 +113,25 @@ describe("MEM-18 attribution refit (pure)", () => {
 
     const refit = outcomes.computeAttributionRefit(rows);
     expect(refit.theta_updated).toBe(false);
-    expect(refit.channel_weights.lexical).toBeCloseTo(1.1, 8);
-    expect(refit.channel_weights.graph).toBeCloseTo(0.95, 8);
-    expect(refit.channel_weights.ripgrep).toBe(1);
-    expect(refit.channel_weights.tree).toBe(1);
+    // FIX-37: three settled citations move no weight. Every channel keeps its default.
+    expect(refit.channel_updated).toBe(false);
+    expect(refit.channel_weights).toEqual({ lexical: 1, ripgrep: 1, graph: 0.3, tree: 0.3 });
+  });
+
+  it("FIX-37: a channel weight moves by its helpful share, around its own default, within bounds", () => {
+    const counts = outcomes.emptyChannelCounts();
+    counts.lexical = { helpful: 15, unhelpful: 5 };
+    counts.graph = { helpful: 0, unhelpful: 40 };
+    counts.tree = { helpful: 19, unhelpful: 0 };
+    const refit = outcomes.refitChannelWeights(counts);
+    // 1 · (1 + 0.5 · (15 − 5) / 20)
+    expect(refit.weights.lexical).toBeCloseTo(1.25, 8);
+    // 0.3 · (1 − 0.5): the floor of the band, however long the log is.
+    expect(refit.weights.graph).toBeCloseTo(0.15, 8);
+    // 19 citations are one short of the evidence a weight needs.
+    expect(refit.weights.tree).toBe(0.3);
+    expect(refit.weights.ripgrep).toBe(1);
+    expect(refit.updated).toBe(true);
   });
 
   it("fits θ once the log has enough injected outcomes", () => {
@@ -260,6 +275,14 @@ describe("MEM-18 attribution drives U and recipe replay", () => {
         [`help-${i}`, String(i + 1)],
       );
     }
+    // FIX-37: a channel needs 20 settled citations before its weight moves.
+    for (let i = 0; i < 20; i++) {
+      await db.run(
+        `INSERT INTO brain_attribution (turn_id, mem_type, mem_id, injected, cited, helpful, channel)
+         VALUES (?, 'semantic', ?, 1, 1, ?, 'ripgrep')`,
+        [`rg-${i}`, String(i + 200), i < 15 ? 1 : 0],
+      );
+    }
     for (let i = 0; i < 4; i++) {
       await db.run(
         `INSERT INTO brain_attribution (turn_id, mem_type, mem_id, injected, cited, helpful, channel)
@@ -273,19 +296,21 @@ describe("MEM-18 attribution drives U and recipe replay", () => {
     );
 
     const cycle = await SleepConsolidation.runCycle();
-    expect(cycle.sub_phases.refit).toBe(11);
+    expect(cycle.sub_phases.refit).toBe(31);
     expect(cycle.refit?.theta_updated).toBe(true);
     expect(cycle.refit?.channel_updated).toBe(true);
-    expect(cycle.refit?.channel_weights.lexical).toBeCloseTo(1.3, 8);
-    expect(cycle.refit?.channel_weights.graph).toBeCloseTo(0.95, 8);
+    // ripgrep: 1 · (1 + 0.5 · (15 − 5) / 20). Lexical (6) and graph (1) have too few.
+    expect(cycle.refit?.channel_weights.ripgrep).toBeCloseTo(1.25, 8);
+    expect(cycle.refit?.channel_weights.lexical).toBe(1);
+    expect(cycle.refit?.channel_weights.graph).toBe(0.3);
 
     const cfg = BrainStore.getConfig();
-    expect(cfg.w_lexical).toBeCloseTo(1.3, 8);
-    expect(cfg.w_graph).toBeCloseTo(0.95, 8);
-    expect(cfg.calibrated_theta).toBeCloseTo(6 / 11, 8);
+    expect(cfg.w_ripgrep).toBeCloseTo(1.25, 8);
+    expect(cfg.w_lexical).toBe(1);
+    expect(cfg.w_graph).toBe(0.3);
+    expect(cfg.calibrated_theta).toBeCloseTo(21 / 31, 8);
     // MEM-61: the running rate is diagnostic; the live θ is not overwritten by it.
     expect(cfg.retrieval_threshold).toBe(0.35);
-    expect(cfg.w_ripgrep).toBe(1);
-    expect(cfg.w_tree).toBe(1);
+    expect(cfg.w_tree).toBe(0.3);
   });
 });

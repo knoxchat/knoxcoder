@@ -31,6 +31,18 @@ export const memoryImpl: ToolImpl = async (args, extras) => {
     ];
   }
 
+  // FIX-05: the switch covers the model's own access too.
+  const { isBrainEnabled } = await import("../../context/memory/brain/store/dbSafety.js");
+  if (!isBrainEnabled()) {
+    return [
+      {
+        name: "Memory",
+        description: "Memory Brain is off",
+        content: "Memory Brain is turned off in settings. Nothing was read or stored.",
+      },
+    ];
+  }
+
   if (!isProductMemoryAction(action)) {
     return [
       {
@@ -60,7 +72,9 @@ export const memoryImpl: ToolImpl = async (args, extras) => {
   // They must not write S / I.
 
   try {
-    const result = await BrainManager.dispatch(action, args);
+    // `from_model` is set here and nowhere else, so a tool call cannot omit it:
+    // the model may only credit a memory it was shown (FIX-39).
+    const result = await BrainManager.dispatch(action, { ...args, from_model: true });
     return [
       {
         name: "Memory",

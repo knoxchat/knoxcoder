@@ -7,6 +7,8 @@
  * prefix and need nothing here (only the stable ordering in `constructMessages`).
  */
 
+import { isMemoryUserMessage } from "../context/memory/brain/injectFormat";
+
 /** Models behind OpenRouter that honour explicit `cache_control` breakpoints. */
 export function supportsExplicitCacheControl(model: string | undefined): boolean {
   const m = (model ?? "").toLowerCase();
@@ -14,6 +16,16 @@ export function supportsExplicitCacheControl(model: string | undefined): boolean
 }
 
 type AnyMessage = { role?: string; content?: unknown; [k: string]: unknown };
+
+function isMemoryBlockMessage(msg: AnyMessage): boolean {
+  const text =
+    typeof msg.content === "string"
+      ? msg.content
+      : Array.isArray(msg.content)
+        ? msg.content.map((p) => (p && typeof p === "object" && "text" in p ? String((p as { text?: unknown }).text ?? "") : "")).join("\n")
+        : "";
+  return isMemoryUserMessage(text);
+}
 
 function withBreakpoint(msg: AnyMessage): AnyMessage {
   const marker = { cache_control: { type: "ephemeral" } };
@@ -48,9 +60,12 @@ export function applyCacheBreakpoints<T extends AnyMessage>(messages: T[]): T[] 
   if (firstSystem >= 0) {
     marked.add(firstSystem);
   }
+  // FIX-10: a breakpoint goes on what the user typed, not on the quoted
+  // memory block before it. The block of the running turn is new on every
+  // turn; a prefix that ends on it is never asked for again.
   let users = 0;
   for (let i = messages.length - 1; i >= 0 && users < 2; i--) {
-    if (messages[i].role === "user") {
+    if (messages[i].role === "user" && !isMemoryBlockMessage(messages[i])) {
       marked.add(i);
       users++;
     }

@@ -32,6 +32,7 @@ import {
   selectionMissRate,
   type BudgetedGoldItem,
   type TheoremErrorReport,
+  EPSILON_B_GOLD_ONLY_TREE,
 } from "./errors";
 import {
   BENCH_MEMORIES,
@@ -59,8 +60,12 @@ export const SCOPE_MISS_MEMORY: BenchMemory = {
   importance: 0.9,
 };
 
-/** Full φ₅ ingest stays cheap below this N_q; larger N still ingest gold so ε_B is defined. */
-const TREE_INGEST_CAP = 512;
+/**
+ * Full φ₅ ingest stays cheap below this N_q. Above it only the gold leaves are
+ * inserted, which keeps the tree channel alive for recall but makes ε_B
+ * unmeasurable (FIX-41). `KNOX_TREE_INGEST_CAP` raises it for a slow run.
+ */
+const TREE_INGEST_CAP = Number(process.env.KNOX_TREE_INGEST_CAP) || 4096;
 
 export interface RecallScaleQueryResult {
   id: string;
@@ -268,7 +273,8 @@ export async function runRecallScaleBench(
     for (const n of ns) {
       await seedFillersTo(db, n, sessionIds, rand);
       const nQ = await countLiveSemantic(db, [querySession]);
-      if (nQ <= TREE_INGEST_CAP) {
+      const treeComplete = nQ <= TREE_INGEST_CAP;
+      if (treeComplete) {
         await ingestSessionLeaves(querySession, { db });
       } else {
         for (const leaf of goldLeaves) {
@@ -288,6 +294,7 @@ export async function runRecallScaleBench(
           tokenByKey,
           goldLeaves,
           querySession,
+          treeComplete,
         }),
       );
     }
@@ -435,6 +442,8 @@ async function measurePoint(args: {
   tokenByKey: Map<string, number>;
   goldLeaves: Array<{ type: "semantic"; id: number }>;
   querySession: string;
+  /** False when the tree holds only the gold leaves: ε_B is then not measured. */
+  treeComplete: boolean;
 }): Promise<RecallScalePoint> {
   const n = await countLiveSemantic(args.db);
   const nQ = await countLiveSemantic(args.db, [args.querySession]);
@@ -496,12 +505,14 @@ async function measurePoint(args: {
       const key = args.keyById.get(leaf.id);
       return Boolean(key && query.expected.includes(key));
     });
-    const beam = await measureTreeBeamMiss({
-      query: query.message,
-      sessionId: args.querySession,
-      includeEpisodic: false,
-      relevantLeaves,
-    });
+    const beam = args.treeComplete
+      ? await measureTreeBeamMiss({
+          query: query.message,
+          sessionId: args.querySession,
+          includeEpisodic: false,
+          relevantLeaves,
+        })
+      : { epsilonB: null, epsilonBNote: EPSILON_B_GOLD_ONLY_TREE, opportunities: 0, misses: 0, byLevel: undefined };
     const cUse =
       result.context?.c_use ??
       Math.ceil((result.context?.context ?? "").length / 4);

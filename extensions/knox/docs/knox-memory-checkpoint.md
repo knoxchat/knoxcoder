@@ -4,11 +4,11 @@
 
 Contract for how Memory Brain, workspace file checkpoints, and recipes share identifiers **without becoming a second brain**.
 
-This is the file `AGENTS.md` points at. The rewrite plan is [`memory-impl.md`](memory-impl.md). The math is the revised [KMS Unlimited Context Theorem](https://knoxos.com/docs/knox-ms-unlimited-formula): bounded context (`C_use ≤ W`), unbounded addressable memory (`C_addr`), measured recall (`Rec`). Retrieval stays **local lexical** (FTS / BM25 / trigrams / synonyms / graph / tree). No embeddings, vector index, or neural rerank.
+This is the file `AGENTS.md` points at. The rewrite plan (`MEM-nn` in comments and commits) is not kept in this repository. The math is the revised [KMS Unlimited Context Theorem](https://knoxos.com/docs/knox-ms-unlimited-formula): bounded context (`C_use ≤ W`), unbounded addressable memory (`C_addr`), measured recall (`Rec`). Retrieval stays **local lexical** (FTS / BM25 / trigrams / synonyms / graph / tree). No embeddings, vector index, or neural rerank.
 
 ---
 
-Revision notes 16–25 of that page add two cycle invariants beyond Budget / Reachability / Losslessness: **Freshness** (a memory written in turn `t` is retrievable at `t+1`) and **Erasure** (no index, edge, summary, or snapshot holds content of a tombstoned memory). Checkpoint consequence: an erased memory must also be scrubbed from brain snapshot JSON and from the episodic checkpoint pointer leaf. Plan: [`memory-impl.md`](memory-impl.md) §11–§14 (MEM-45 … MEM-80). Parameter defaults live in `store/state.ts` (`getTheoremParamsV2`).
+Revision notes 16–25 of that page add two cycle invariants beyond Budget / Reachability / Losslessness: **Freshness** (a memory written in turn `t` is retrievable at `t+1`) and **Erasure** (no index, edge, summary, or snapshot holds content of a tombstoned memory). Checkpoint consequence: an erased memory must also be scrubbed from brain snapshot JSON and from the episodic checkpoint pointer leaf. Plan tasks MEM-45 … MEM-80. Parameter defaults live in `store/state.ts` (`getTheoremParamsV2`).
 
 ## Three quantities (do not mix)
 

@@ -76,6 +76,27 @@ import { getMetrics } from "./telemetry.js";
  * Main dispatch entry point for the Memory tool.
  * Routes the action to the appropriate handler and returns formatted output.
  */
+/**
+ * FIX-09: what a memory tool returned to the model was shown to it. It joins
+ * the turn's injection record, so a citation of it is credited and an
+ * uncited one counts like any other injection. Only for the model's own
+ * calls: a search from the Memory panel is not a prompt.
+ */
+async function noteToolResults(
+  params: Record<string, any> | undefined,
+  refs: Array<{ type: "semantic" | "episodic"; id: number; title: string }>,
+): Promise<void> {
+  if (params?.from_model !== true || refs.length === 0) return;
+  const sessionId = params.session_id ?? getActiveSessionId() ?? undefined;
+  if (!sessionId) return;
+  try {
+    const { MemoryPipeline } = await import("../MemoryPipeline.js");
+    MemoryPipeline.noteToolInject(sessionId, refs);
+  } catch {
+    // Attribution is best effort.
+  }
+}
+
 export async function dispatch(action: MemoryBrainAction, params: any): Promise<string> {
   switch (action) {
     // ── Original Actions ─────────────────────────────────────────────────
@@ -86,6 +107,10 @@ export async function dispatch(action: MemoryBrainAction, params: any): Promise<
 
     case "recall": {
       const result = await recall(params as RecallInput);
+      await noteToolResults(params, [
+        ...result.semantic.map((m) => ({ type: "semantic" as const, id: m.id, title: m.title })),
+        ...result.episodic.map((e) => ({ type: "episodic" as const, id: e.id, title: "" })),
+      ]);
       return formatRecallResult(result);
     }
 
@@ -120,6 +145,10 @@ export async function dispatch(action: MemoryBrainAction, params: any): Promise<
           projectSessionIds,
         );
       }
+      await noteToolResults(
+        params,
+        semantic.map((m) => ({ type: "semantic" as const, id: Number(m.id), title: String(m.title ?? "") })),
+      );
       return formatSemanticList(semantic, `Search results for: "${params.query}"`);
     }
 
@@ -169,6 +198,7 @@ export async function dispatch(action: MemoryBrainAction, params: any): Promise<
         mem_type: params.mem_type ?? params.type,
         session_id: params.session_id ?? getActiveSessionId(),
         turn_id: params.turn_id,
+        require_injection: params.from_model === true,
       });
       if (result.ok) invalidateMemoryCaches();
       return result.message;

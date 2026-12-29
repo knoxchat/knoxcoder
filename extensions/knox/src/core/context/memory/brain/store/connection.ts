@@ -49,6 +49,11 @@ export async function get(): Promise<DatabaseConnection> {
       await RetrievalFusion.initFts5Tables(db).catch(() => {
         // FTS5 might not be available in all SQLite builds — degrade gracefully
       });
+      // FIX-27: a first batch of identifier parts for rows that predate them.
+      // Not awaited: opening the brain does not wait for a reindex.
+      void import("./lexBackfill.js")
+        .then(({ backfillLexExtra }) => backfillLexExtra(db, 500))
+        .catch(() => undefined);
       // Publish only after the schema is ready so concurrent callers never
       // see a half-initialized database.
       brainState.db = db;

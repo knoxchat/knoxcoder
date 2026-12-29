@@ -1,4 +1,6 @@
 import { BrainStore } from "./BrainStore.js";
+import { measureCoverage } from "./coverage.js";
+import { compoundIdentifiers } from "./identTerms.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import {
   getFusionParams,
@@ -40,7 +42,6 @@ import type { DatabaseConnection } from "../../../util/refreshIndex.js";
 import { isLiveRetrieveRow } from "./store/tombstone.js";
 import {
   getValueParams,
-  isDefaultRetrieveValue,
   modulateRelevance,
   priorModulation,
   resolveInitialImportance,
@@ -50,13 +51,14 @@ import {
 import { hasRipgrepHit, searchRipgrepChannel } from "./channels/ripgrep.js";
 import { searchTreeChannel } from "./SummaryTree.js";
 import { appendRelevanceScope, isUserGlobalCategory } from "./projectScope.js";
-import { queryScopeClause } from "./store/validity.js";
+import { AS_OF_HISTORY, queryScopeClause } from "./store/validity.js";
 import { mergeReservedCandidates, resolveReservedTreeSlots } from "./reservedSlots.js";
 import {
   emptyChannelCost,
   setLastSearchMeta,
   timed,
   type ChannelCost,
+  type FusionSearchMeta,
 } from "./channelCost.js";
 
 /**
@@ -118,6 +120,10 @@ export interface FusionResult {
   calibrated_p?: number;
   /** MEM-66: kept because the tree routed it, not because it made the fused head. */
   reserved?: boolean;
+  /** FIX-24: share of the query's IDF mass this memory holds, in [0, 1]. */
+  coverage?: number;
+  /** FIX-29: the topic / task priming factor applied to `score`, in [1, 1 + η_P]. */
+  priming?: number;
   ranks?: ChannelRanks;
   channel?: FusionChannel;
   scores: {
@@ -178,12 +184,20 @@ export const TOPIC_SAME_BOOST = 0.12;
  * REL-05 other-topic multiplier decrement: score *= (1 − TOPIC_OTHER_PENALTY).
  * Does not drop the candidate.
  */
-export const TOPIC_OTHER_PENALTY = 0.08;
+export const TOPIC_OTHER_PENALTY = 0;
 /**
  * REL-13 same-task multiplier increment: score *= (1 + TASK_SAME_BOOST).
  * After the gate; cannot resurrect rel=0.
  */
-export const TASK_SAME_BOOST = 0.18;
+export const TASK_SAME_BOOST = 0.2;
+/**
+ * FIX-29: topic and task are this store's priming factor (KMS Part V, Stage
+ * 3): one bounded prior, 1 + η_P · P with η_P = 0.2. Same task is P = 1, same
+ * topic P = 0.6, and they do not stack, so the whole prior stays within
+ * (1 + η_U)(1 + η_R)(1 + η_P) = 2.34. There is no penalty for another topic:
+ * a prior scales relevance up from 1, it never scales it down.
+ */
+export const PRIMING_ETA = 0.2;
 
 /**
  * Scale for `normalizeBm25`: S = 1 − e^(−k·raw) on negated FTS5 bm25().
@@ -194,11 +208,17 @@ export const BM25_SCALE_K = 1.0;
 /** Theorem default RRF constant k₀. */
 export const RRF_K0_DEFAULT = 60;
 
+/**
+ * FIX-29: the tree and the graph return a few memories each, chosen by where
+ * the beam went or which entity a memory mentions; being on such a list says
+ * less than a BM25 rank does. At equal weight a memory at the bottom of the
+ * lexical list that is also on a second list outranked the best lexical hit.
+ */
 export const RRF_CHANNEL_WEIGHTS_DEFAULT: ChannelWeights = {
   lexical: 1,
   ripgrep: 1,
-  graph: 1,
-  tree: 1,
+  graph: 0.3,
+  tree: 0.3,
 };
 
 /** Theorem default fused-candidate count before the calibrated θ cut-off. */
@@ -346,11 +366,34 @@ export function assignLexicalRanks(candidates: Iterable<FusionResult>): Map<stri
 
 export function assignScoreRanks(
   entries: Array<{ key: string; score: number }>,
+  /**
+   * The channel's result limit. A tie that runs into it is dropped: the
+   * channel could not tell those hits from the ones it left out, so which of
+   * them it returned says nothing.
+   */
+  limit?: number,
 ): Map<string, number> {
   const items = entries.filter((e) => Number.isFinite(e.score) && e.score > 0);
   items.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+  if (limit != null && limit > 1 && items.length >= limit) {
+    const last = items[items.length - 1].score;
+    let cut = items.length;
+    while (cut > 0 && items[cut - 1].score === last) cut--;
+    // Only a real tie is dropped; a channel whose hits all differ keeps them.
+    if (items.length - cut > 1) items.length = cut;
+  }
+  // FIX-29: ties share a rank, the middle of the positions they occupy. A
+  // channel that cannot tell two hits apart (ripgrep counts lines, the graph
+  // gives every memory of one entity the same mass) used to turn the order
+  // they were scanned in into ranks 1…n, and fusion read that as n judgements.
   const ranks = new Map<string, number>();
-  items.forEach((e, i) => ranks.set(e.key, i + 1));
+  for (let i = 0; i < items.length; ) {
+    let j = i;
+    while (j + 1 < items.length && items[j + 1].score === items[i].score) j++;
+    const shared = (i + 1 + j + 1) / 2;
+    for (let k = i; k <= j; k++) ranks.set(items[k].key, shared);
+    i = j + 1;
+  }
   return ranks;
 }
 
@@ -478,7 +521,9 @@ export function applyTopicBias(
     const topicId = data.topic_id;
     if (topicId == null) continue;
     if (topicId === opts.currentTopicId) {
-      result.score *= scopeBiasMultiplier(TOPIC_SAME_BOOST);
+      const factor = scopeBiasMultiplier(TOPIC_SAME_BOOST);
+      result.score *= factor;
+      result.priming = factor;
     } else if (data.source_session_id === opts.sessionId) {
       result.score *= scopeBiasMultiplier(-TOPIC_OTHER_PENALTY);
     }
@@ -498,10 +543,23 @@ export function applyTaskBias(
     if (result.type !== "semantic") continue;
     const data = result.data as SemanticMemory;
     if (data.task_id === opts.currentTaskId) {
-      result.score *= scopeBiasMultiplier(TASK_SAME_BOOST);
+      // The task factor replaces the topic factor; it does not multiply it.
+      const factor = scopeBiasMultiplier(TASK_SAME_BOOST);
+      result.score = (result.score / (result.priming ?? 1)) * factor;
+      result.priming = factor;
     }
   }
   return results.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * What the FTS index holds for a row's content: the text (with CJK bigrams)
+ * and the parts of its compound identifiers (`lex_extra`, FIX-27). The same
+ * expression is used to index and to un-index a row, as an external-content
+ * FTS table requires.
+ */
+function ftsContentSql(prefix: "new." | "old." | ""): string {
+  return `(${cjkExpandSql(`${prefix}content`)} || ' ' || ifnull(${prefix}lex_extra, ''))`;
 }
 
 // ── Retrieval Fusion Engine ──────────────────────────────────────────────────
@@ -537,6 +595,15 @@ export class RetrievalFusion {
       )
     `);
 
+    // The triggers below read `lex_extra`; it must exist before they fire.
+    for (const table of ["brain_semantic", "brain_episodic"]) {
+      try {
+        await db.exec(`ALTER TABLE ${table} ADD COLUMN lex_extra TEXT`);
+      } catch {
+        // Already there.
+      }
+    }
+
     const prev = await db.get<{ sql: string }>(
       `SELECT sql FROM sqlite_master WHERE type='trigger' AND name='brain_semantic_fts_insert'`,
     );
@@ -552,46 +619,46 @@ export class RetrievalFusion {
     await db.exec(`
       CREATE TRIGGER brain_semantic_fts_insert AFTER INSERT ON brain_semantic BEGIN
         INSERT INTO brain_semantic_fts(rowid, title, content, keywords)
-        VALUES (new.id, ${cjkExpandSql("new.title")}, ${cjkExpandSql("new.content")}, ${cjkExpandSql("new.keywords")});
+        VALUES (new.id, ${cjkExpandSql("new.title")}, ${ftsContentSql("new.")}, ${cjkExpandSql("new.keywords")});
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_semantic_fts_delete AFTER DELETE ON brain_semantic BEGIN
         INSERT INTO brain_semantic_fts(brain_semantic_fts, rowid, title, content, keywords)
-        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${cjkExpandSql("old.content")}, ${cjkExpandSql("old.keywords")});
+        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${ftsContentSql("old.")}, ${cjkExpandSql("old.keywords")});
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_semantic_fts_update AFTER UPDATE ON brain_semantic BEGIN
         INSERT INTO brain_semantic_fts(brain_semantic_fts, rowid, title, content, keywords)
-        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${cjkExpandSql("old.content")}, ${cjkExpandSql("old.keywords")});
+        VALUES ('delete', old.id, ${cjkExpandSql("old.title")}, ${ftsContentSql("old.")}, ${cjkExpandSql("old.keywords")});
         INSERT INTO brain_semantic_fts(rowid, title, content, keywords)
-        VALUES (new.id, ${cjkExpandSql("new.title")}, ${cjkExpandSql("new.content")}, ${cjkExpandSql("new.keywords")});
+        VALUES (new.id, ${cjkExpandSql("new.title")}, ${ftsContentSql("new.")}, ${cjkExpandSql("new.keywords")});
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_episodic_fts_insert AFTER INSERT ON brain_episodic BEGIN
         INSERT INTO brain_episodic_fts(rowid, content)
-        VALUES (new.id, ${cjkExpandSql("new.content")});
+        VALUES (new.id, ${ftsContentSql("new.")});
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_episodic_fts_delete AFTER DELETE ON brain_episodic BEGIN
         INSERT INTO brain_episodic_fts(brain_episodic_fts, rowid, content)
-        VALUES ('delete', old.id, ${cjkExpandSql("old.content")});
+        VALUES ('delete', old.id, ${ftsContentSql("old.")});
       END
     `);
 
     await db.exec(`
       CREATE TRIGGER brain_episodic_fts_update AFTER UPDATE ON brain_episodic BEGIN
         INSERT INTO brain_episodic_fts(brain_episodic_fts, rowid, content)
-        VALUES ('delete', old.id, ${cjkExpandSql("old.content")});
+        VALUES ('delete', old.id, ${ftsContentSql("old.")});
         INSERT INTO brain_episodic_fts(rowid, content)
-        VALUES (new.id, ${cjkExpandSql("new.content")});
+        VALUES (new.id, ${ftsContentSql("new.")});
       END
     `);
 
@@ -636,12 +703,12 @@ export class RetrievalFusion {
 
     const semResult = await db.run(`
       INSERT INTO brain_semantic_fts(rowid, title, content, keywords)
-      SELECT id, ${cjkExpandSql("title")}, ${cjkExpandSql("content")}, ${cjkExpandSql("keywords")}
+      SELECT id, ${cjkExpandSql("title")}, ${ftsContentSql("")}, ${cjkExpandSql("keywords")}
       FROM brain_semantic
     `);
     const epResult = await db.run(`
       INSERT INTO brain_episodic_fts(rowid, content)
-      SELECT id, ${cjkExpandSql("content")} FROM brain_episodic
+      SELECT id, ${ftsContentSql("")} FROM brain_episodic
     `);
 
     try {
@@ -700,6 +767,8 @@ export class RetrievalFusion {
         ? getSynonymAdditions(searchQuery, { continuation: options.intent === "continuation" })
         : []),
       ...(options.extraOrTerms ?? []).map((t) => t.trim()).filter(Boolean),
+      // FIX-27: `RateLimiter` in the question also looks for "rate" and "limiter".
+      ...compoundIdentifiers(options.originalQuery ?? "").flatMap((c) => c.parts.filter((part) => part.length > 2)),
     ];
     const trigramQuery = synonymExtras.length > 0
       ? expandQuerySynonyms(searchQuery, { continuation: options.intent === "continuation" })
@@ -735,6 +804,7 @@ export class RetrievalFusion {
       timed("graph", () => RetrievalFusion.graphExpansion(searchQuery, lexicalScope), (r) => r.visited),
       timed("ripgrep", () => searchRipgrepChannel({
         query: searchQuery,
+        needleQuery: options.originalQuery,
         db,
         includeEpisodic: options.includeEpisodic !== false,
         category: options.category,
@@ -970,15 +1040,18 @@ export class RetrievalFusion {
       }
     }
 
-    // MEM-04: frozen / tombstoned stay SELECTable but drop from default fusion
+    // Archived (by the user) and tombstoned rows stay SELECTable but are not retrieved. Frozen is a tier, not a filter (FIX-31).
     for (const [key, candidate] of candidateMap) {
       if (!isLiveRetrieveRow(candidate.data)) candidateMap.delete(key);
     }
 
     // MEM-26 / MEM-65: Ω(q) — valid at query time. As-of keeps superseded facts.
-    const queryTime = options.queryTime ?? asOf;
-    for (const [key, candidate] of candidateMap) {
-      if (!isValidAt(candidate.data, queryTime)) candidateMap.delete(key);
+    // FIX-30: history mode has no single clock; a closed fact is in range.
+    if (asOf !== AS_OF_HISTORY) {
+      const queryTime = options.queryTime ?? asOf;
+      for (const [key, candidate] of candidateMap) {
+        if (!isValidAt(candidate.data, queryTime)) candidateMap.delete(key);
+      }
     }
     if (!asOf) {
       const candidateSemanticIdsEarly = [...candidateMap.values()]
@@ -996,12 +1069,6 @@ export class RetrievalFusion {
       (await BrainStore.searchByTag("pinned", "semantic", 500)).map((t) => t.memory_id),
     );
 
-    // MEM-13: Value < θ_arch archives from default retrieve (row stays, no DELETE)
-    for (const [key, candidate] of candidateMap) {
-      const pinned = candidate.type === "semantic" && pinnedIds.has(candidate.id);
-      if (!isDefaultRetrieveValue(candidate.data, { pinned })) candidateMap.delete(key);
-    }
-
     // Recency / importance stay on the candidate for diagnostics. They do not
     // enter rel (MEM-20). U and R modulate rel (MEM-21); they cannot add to it.
     const now = Date.now();
@@ -1010,16 +1077,19 @@ export class RetrievalFusion {
       [...candidateMap.values()]
         .filter((c) => c.type === "semantic" && c.scores.graph > 0)
         .map((c) => ({ key: candidateKey(c), score: c.scores.graph })),
+      candidateLimit,
     );
     const ripgrepRanks = assignScoreRanks(
       [...candidateMap.values()]
         .filter((c) => (c.scores.ripgrep ?? 0) > 0)
         .map((c) => ({ key: candidateKey(c), score: c.scores.ripgrep ?? 0 })),
+      candidateLimit,
     );
     const treeRanks = assignScoreRanks(
       [...candidateMap.values()]
         .filter((c) => (c.scores.tree ?? 0) > 0)
         .map((c) => ({ key: candidateKey(c), score: c.scores.tree ?? 0 })),
+      candidateLimit,
     );
     for (const candidate of candidateMap.values()) {
       const data = candidate.data;
@@ -1139,6 +1209,39 @@ export class RetrievalFusion {
     }
     results = results.filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
 
+    // FIX-24: coverage floor, before the cut. A rank-based score is high for
+    // the best of any set, so a memory that only shares words with the query
+    // must hold a minimum share of the query's IDF mass. Other evidence (an
+    // exact ripgrep hit, a graph association) and a pin are not subject to it.
+    const belowFloor: NonNullable<FusionSearchMeta["belowFloor"]> = [];
+    if (requireLexical && results.length > 0) {
+      const own = (options.originalQuery ?? "").trim();
+      let coverage = await measureCoverage(db, own || searchQuery, results);
+      // A bare "continue" has no terms of its own: the expanded query is the question.
+      if (coverage.known === 0 && own && own !== searchQuery) {
+        coverage = await measureCoverage(db, searchQuery, results);
+      }
+      if (coverage.known > 0) {
+        for (const r of results) {
+          const key = candidateKey(r);
+          const share = coverage.byKey.get(key) ?? 0;
+          r.coverage = share;
+          const pinned = r.type === "semantic" && pinnedIds.has(r.id);
+          const otherEvidence = hasRipgrepHit(r) || r.scores.graph > 0;
+          if (!pinned && !otherEvidence && share < coverage.floor) {
+            r.rel = 0;
+            r.score = 0;
+            belowFloor.push({
+              type: r.type,
+              id: r.id,
+              title: r.type === "semantic" ? (r.data as SemanticMemory).title ?? "" : "",
+            });
+          }
+        }
+        results = results.filter((r) => r.score > 0);
+      }
+    }
+
     // REL-05: topic boost/penalty after the gate, before the fused cut-off
     if (config.memory_scope === "project" && options.sessionId) {
       if (currentTopicId != null) {
@@ -1255,6 +1358,7 @@ export class RetrievalFusion {
       reservedTreeKept,
       hops: 1,
       gwOverBeam: false,
+      belowFloor,
     });
 
     return results;
@@ -1340,11 +1444,17 @@ export class RetrievalFusion {
       const extraParams: any[] = [];
       pushQueryScope(extraConditions, extraParams, "episodic", "e", scope.asOf);
 
-      if (sessionId) {
+      // FIX-28: with a project scope the turns of every conversation in the
+      // project are searched. The filter used to be the current session alone,
+      // and assembly then drops current-session turns (they are in the chat
+      // history), so no earlier conversation could ever be recalled this way.
+      if (scope.projectSessionIds !== undefined) {
+        if (appendRelevanceScope(extraConditions, extraParams, "e.session_id", scope.projectSessionIds) === "none") {
+          return [];
+        }
+      } else if (sessionId) {
         extraConditions.push("e.session_id = ?");
         extraParams.push(sessionId);
-      } else if (appendRelevanceScope(extraConditions, extraParams, "e.session_id", scope.projectSessionIds) === "none") {
-        return [];
       }
 
       const whereExtra = extraConditions.length > 0 ? ` AND ${extraConditions.join(" AND ")}` : "";

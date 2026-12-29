@@ -13,6 +13,7 @@
 
 import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
+import { identifierPartsText } from "../identTerms.js";
 import { auditLog } from "./runtime.js";
 import { collectBindChunks, forBindChunks, sqlPlaceholders } from "./sqlChunks.js";
 import { dropFrozenFts } from "./frozenSegment.js";
@@ -91,6 +92,7 @@ async function blankContent(
          SET title = '',
              content = '',
              keywords = '',
+             lex_extra = '',
              minhash = NULL,
              content_hash = NULL,
              tombstoned_at = datetime('now'),
@@ -103,6 +105,7 @@ async function blankContent(
       await db.run(
         `UPDATE ${table}
          SET content = '',
+             lex_extra = '',
              minhash = NULL,
              tombstoned_at = datetime('now'),
              tombstone_reason = ?,
@@ -225,9 +228,10 @@ async function scrubCheckpointPointers(
       changed = true;
     }
     if (!changed) continue;
+    const scrubbed = next.replace(/\s+/g, " ").trim();
     await db.run(
-      `UPDATE brain_episodic SET content = ? WHERE id = ? AND tombstoned_at IS NULL`,
-      [next.replace(/\s+/g, " ").trim(), row.id],
+      `UPDATE brain_episodic SET content = ?, lex_extra = ? WHERE id = ? AND tombstoned_at IS NULL`,
+      [scrubbed, identifierPartsText(scrubbed), row.id],
     );
   }
 }
@@ -236,6 +240,55 @@ async function scrubCheckpointPointers(
  * Erase memories. Ack (return) only after step 4. Pinned semantic rows are
  * skipped unless `includePinned`. Already-tombstoned ids are no-ops.
  */
+/**
+ * Live `insight` rows whose `summary_of` names one of the erased rows. The
+ * erased row's `parent_id` points at the insight (set when it was distilled).
+ */
+async function insightsDerivedFrom(
+  kind: MemoryLeafKind,
+  rows: Array<Record<string, unknown> & { id: number }>,
+): Promise<number[]> {
+  const erased = new Set(rows.map((r) => Number(r.id)));
+  const parents = [
+    ...new Set(
+      rows
+        .map((r) => Math.trunc(Number(r.parent_id)))
+        .filter((id) => Number.isFinite(id) && id > 0 && !(kind === "semantic" && erased.has(id))),
+    ),
+  ];
+  if (parents.length === 0) return [];
+  const db = await get();
+  const { parseSummaryOf } = await import("./summaryTree.js");
+  const candidates = await collectBindChunks(parents, 0, (chunk) =>
+    db.all(
+      `SELECT id, summary_of FROM brain_semantic
+        WHERE id IN (${sqlPlaceholders(chunk.length)})
+          AND category = 'insight' AND tombstoned_at IS NULL AND summary_of IS NOT NULL`,
+      chunk,
+    ) as Promise<Array<{ id: number; summary_of: string | null }>>,
+  );
+  return candidates
+    .filter((c) => parseSummaryOf(c.summary_of).some((ref) => ref.type === kind && erased.has(ref.id)))
+    .map((c) => Number(c.id));
+}
+
+async function blankSupersessionReasons(ids: number[]): Promise<void> {
+  const db = await get();
+  for (let i = 0; i < ids.length; i += 400) {
+    const chunk = ids.slice(i, i + 400);
+    const marks = chunk.map(() => "?").join(",");
+    try {
+      await db.run(
+        `UPDATE brain_memory_supersessions SET reason = ''
+          WHERE old_id IN (${marks}) OR new_id IN (${marks})`,
+        [...chunk, ...chunk],
+      );
+    } catch {
+      // Table is created with the outcomes migration; an older store has none.
+    }
+  }
+}
+
 export async function eraseMemories(
   kind: MemoryLeafKind,
   ids: number[],
@@ -276,6 +329,12 @@ export async function eraseMemories(
   steps.content = fresh.length;
   // ORG-080: tags (scope:file:<path>, user tags) are content too.
   await dropMemoryTags(kind, fresh);
+  // FIX-17: older stores wrote 120 characters of the closed fact into the
+  // supersession reason. The link stays; its text goes.
+  if (kind === "semantic") await blankSupersessionReasons(fresh);
+  // FIX-17: an insight distilled from these rows quotes them. It is derived
+  // from what was just forgotten, so it is forgotten too.
+  const derived = await insightsDerivedFrom(kind, rows);
 
   // Step 2: drop Frozen postings. Ripgrep reads content; blanking drops it.
   steps.postings = await dropPostings(kind, rows);
@@ -288,6 +347,10 @@ export async function eraseMemories(
 
   await scrubSnapshots(kind, fresh, tokensById);
   await scrubCheckpointPointers([...new Set(allTokens)]);
+
+  if (derived.length > 0) {
+    await eraseMemories("semantic", derived, reason, { ...options, includePinned: true });
+  }
 
   if (auditEach) {
     for (const row of rows) {

@@ -133,7 +133,6 @@ export interface MemoryConfig {
   graph_entity_search_limit: number;
   graph_neighbor_limit: number;
   graph_neighbor_memory_limit: number;
-  graph_indirect_neighbor_factor: number;
   recency_decay_lambda: number;
   fusion_conversational_min_chars: number;
   fusion_factual_max_chars: number;

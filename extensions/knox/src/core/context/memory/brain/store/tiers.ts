@@ -54,7 +54,7 @@ const TABLES: Record<MemoryLeafKind, "brain_semantic" | "brain_episodic"> = {
 const SEMANTIC_SELECT = `id, tier, importance_score, i0, helpful_count, unhelpful_count,
   stability, category, last_accessed_at, created_at, source_session_id AS session_key`;
 const EPISODIC_SELECT = `id, tier, importance_score, i0, helpful_count, unhelpful_count,
-  stability, created_at, session_id AS session_key`;
+  stability, last_accessed_at, created_at, session_id AS session_key`;
 
 function emptyResult(): RecomputeTiersResult {
   return { promoted: 0, demoted: 0, unchanged: 0, active: 0, frozen: 0 };
@@ -199,10 +199,11 @@ export async function recomputeMemoryTiers(
   const result = emptyResult();
 
   const semanticRows = (await db.all(
-    `SELECT ${SEMANTIC_SELECT} FROM brain_semantic WHERE tombstoned_at IS NULL`,
+    // An archived memory keeps the tier the user gave it; the model does not thaw it.
+    `SELECT ${SEMANTIC_SELECT} FROM brain_semantic WHERE tombstoned_at IS NULL AND archived_at IS NULL`,
   )) as TierRow[];
   const episodicRows = (await db.all(
-    `SELECT ${EPISODIC_SELECT} FROM brain_episodic WHERE tombstoned_at IS NULL`,
+    `SELECT ${EPISODIC_SELECT} FROM brain_episodic WHERE tombstoned_at IS NULL AND archived_at IS NULL`,
   )) as TierRow[];
 
   const semUpdates = new Map<MemoryTier, number[]>();
@@ -266,7 +267,7 @@ export async function storedTiersLookStale(nowMs: number = Date.now()): Promise<
         WHERE tombstoned_at IS NULL AND tier IN ('hot', 'active')
        UNION ALL
        SELECT id, 'episodic' AS kind, tier, importance_score, i0, helpful_count, unhelpful_count,
-              stability, 'episodic' AS category, NULL AS last_accessed_at, created_at
+              stability, 'episodic' AS category, last_accessed_at, created_at
          FROM brain_episodic
         WHERE tombstoned_at IS NULL AND tier IN ('hot', 'active')
      ) AS sample ORDER BY created_at ASC, id ASC LIMIT ?`,

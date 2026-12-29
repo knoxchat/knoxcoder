@@ -36,7 +36,10 @@ export const brainState: {
     retrieval_threshold: 0.35,
     retrieval_top_k: 50,
     retrieval_continuation_expand: true,
-    fts5_use_and_for_content: true,
+    // FIX-25: off. AND for up to three words and OR from four was a cliff
+    // ("needs all three" vs "needs any one"). MATCH is OR-ranked by BM25 and
+    // the coverage floor decides what is too little of the query.
+    fts5_use_and_for_content: false,
     topic_shift_jaccard: 0.35,
     retrieval_require_lexical: true,
     wm_mismatch_decay: 0.25,
@@ -102,7 +105,6 @@ export const brainState: {
     graph_entity_search_limit: 5,
     graph_neighbor_limit: 10,
     graph_neighbor_memory_limit: 5,
-    graph_indirect_neighbor_factor: 0.5,
     recency_decay_lambda: 0.004125,
     fusion_conversational_min_chars: 200,
     fusion_factual_max_chars: 80,
@@ -173,8 +175,8 @@ export const brainState: {
     w_ripgrep: 1,
     ppr_alpha: 0.15,
     ppr_epsilon: 1e-4,
-    w_graph: 1,
-    w_tree: 1,
+    w_graph: 0.3,
+    w_tree: 0.3,
     stability_max_days: 3650,
     stability_min_days: 0.1,
     stability_gain_cap: 10,

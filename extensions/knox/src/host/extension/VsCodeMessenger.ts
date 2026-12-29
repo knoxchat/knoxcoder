@@ -1133,7 +1133,13 @@ export class VsCodeMessenger {
         const { MemoryPipeline } = await import("core/context/memory/brain/MemoryPipeline");
         const { BrainStore } = await import("core/context/memory/brain/BrainStore");
         const { BrainManager } = await import("core/context/memory/brain/BrainManager");
+        const { isBrainEnabled } = await import("core/context/memory/brain/store/dbSafety");
+        // FIX-05: off means no retrieval, not only no consolidation.
+        if (!isBrainEnabled()) {
+          return { context: null, items: [] };
+        }
         await BrainStore.get();
+        const started = Date.now();
         const result = await MemoryPipeline.runPreTurn({
           message: msg.data.message,
           session_id: msg.data.sessionId,
@@ -1141,6 +1147,15 @@ export class VsCodeMessenger {
           goal: msg.data.goal,
           llm: BrainManager.getLlm() ?? undefined,
         });
+        // FIX-06: the chat stops waiting after the build timeout and sends the
+        // prompt without memory. A build that finishes later was never shown,
+        // so it must not be remembered as this turn's injection.
+        const timeoutMs =
+          (BrainStore.getConfig() as { memory_build_timeout_ms?: number }).memory_build_timeout_ms ?? 5000;
+        if (Date.now() - started > timeoutMs) {
+          MemoryPipeline.discardInject(msg.data.sessionId);
+          return { context: null, items: [] };
+        }
         return {
           context: result.context?.context ?? null,
           items: result.context?.items ?? [],

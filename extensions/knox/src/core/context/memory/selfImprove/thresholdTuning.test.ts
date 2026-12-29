@@ -88,14 +88,21 @@ describe("threshold tuning (MC-47)", () => {
     expect(theta.proposed).toBe(0.3);
     expect(theta.before.calibrationN).toBe(10);
 
-    const weights = tuneChannelWeights(attribution);
-    expect(weights.id).toBe("fusion.channelWeights");
+    // FIX-37: four settled citations are not evidence for a channel weight.
+    const few = tuneChannelWeights(attribution);
+    expect(few.id).toBe("fusion.channelWeights");
+    expect(few.changed).toBe(false);
+
+    const enough: AttributionSample[] = [
+      ...Array.from({ length: 20 }, (_, i) => ({ injected: 1, cited: 1, helpful: i < 16 ? 1 : 0, channel: "lexical" })),
+      ...Array.from({ length: 20 }, (_, i) => ({ injected: 1, cited: 1, helpful: i < 4 ? 1 : 0, channel: "graph" })),
+    ];
+    const weights = tuneChannelWeights(enough);
     expect(weights.changed).toBe(true);
     expect(weights.proposed.lexical).toBeGreaterThan(1);
-    expect(weights.proposed.graph).toBeLessThan(1);
+    expect(weights.proposed.graph).toBeLessThan(0.3);
 
-    const report = proposeThresholds({ attribution });
-    expect(report.theta.proposed).toBe(0.3);
+    const report = proposeThresholds({ attribution: [...attribution, ...enough] });
     expect(report.channelWeights.changed).toBe(true);
     expect(report.relevance.changed).toBe(false);
   });
@@ -111,10 +118,11 @@ describe("threshold tuning (MC-47)", () => {
     expect(write).toHaveBeenCalledWith("recipes.replayThreshold", report.replay.proposed);
 
     const attributionReport = proposeThresholds({
-      attribution: Array.from({ length: 10 }, (_, i) => ({
+      // 20 settled citations: the least a channel weight moves on (FIX-37).
+      attribution: Array.from({ length: 20 }, (_, i) => ({
         injected: 1,
         cited: 1,
-        helpful: i < 3 ? 1 : 0,
+        helpful: i < 6 ? 1 : 0,
         channel: "lexical",
       })),
     });

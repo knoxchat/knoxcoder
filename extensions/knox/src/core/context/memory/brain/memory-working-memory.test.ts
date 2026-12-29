@@ -112,7 +112,7 @@ describe("REL-06 buildContext filtering", () => {
     expect(ctx).toContain("oauth jwt refresh token design");
   });
 
-  it("injects the current-turn user slot even without query overlap", () => {
+  it("keeps the current-turn user slot for retrieval but does not echo it (FIX-03)", () => {
     const wm = freshWm();
     wm.add({
       id: CURRENT_TURN_SLOT_ID,
@@ -127,9 +127,12 @@ describe("REL-06 buildContext filtering", () => {
       relevance: 0.9,
     });
 
-    const ctx = wm.buildContext("readme badges");
-    expect(ctx).toContain("now update the README badges");
-    expect(ctx).not.toContain("oauth jwt refresh token design");
+    const slot = wm.getAll().find((item) => item.id === CURRENT_TURN_SLOT_ID)!;
+    expect(wm.shouldInject(slot, ["oauth"])).toBe(true);
+    // The message itself follows in the prompt; nothing else matches the query.
+    expect(wm.buildContext("readme badges")).toBeNull();
+    expect(wm.buildContext("oauth")).toContain("oauth jwt refresh token design");
+    expect(wm.buildContext("oauth")).not.toContain("now update the README badges");
   });
 });
 

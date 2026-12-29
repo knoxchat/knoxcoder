@@ -20,6 +20,15 @@ import type { AttributionRow } from "./store/attribution.js";
 export const IPW_WEIGHT_CAP = 20;
 /** Labelled injections a global fit needs before it replaces the top-k fallback. */
 export const CALIBRATION_GLOBAL_MIN_SAMPLES = 40;
+/**
+ * FIX-35: an injected memory the answer did not cite is weak evidence that it
+ * did not help (models omit citations), the same weight ω gives it in U. At
+ * full weight a model that rarely cites taught the map P(cited), which is
+ * near 0 everywhere, and the cut collapsed to its minimum.
+ */
+export const UNCITED_SAMPLE_WEIGHT = 0.1;
+/** A map is used only when it has seen this many helpful injections. */
+export const CALIBRATION_MIN_POSITIVES = 10;
 /** Starvation guard: a fit that rejects everything still keeps this many best hits. */
 export const CALIBRATED_MIN_KEEP = 3;
 
@@ -108,10 +117,11 @@ export function buildCalibrationSamples(rows: readonly AttributionRow[]): Calibr
     if (row.source !== "ablation" && overridden.has(`${row.turn_id}|${row.mem_type}|${row.mem_id}`)) continue;
     const y = calibrationLabel(row);
     if (y == null) continue;
+    const uncited = row.source !== "ablation" && row.cited !== 1;
     out.push({
       score: Number(row.score),
       y,
-      w: ipwWeight(row.propensity),
+      w: ipwWeight(row.propensity) * (uncited ? UNCITED_SAMPLE_WEIGHT : 1),
       scope_key: row.scope_key ?? "",
       turn_id: ablationOriginTurn(row.turn_id) ?? row.turn_id ?? "",
     });
@@ -268,23 +278,29 @@ export async function refitCalibration(db: DatabaseConnection): Promise<Calibrat
     list.push(sample);
     byScope.set(sample.scope_key, list);
   }
+  // A map with too few helpful injections is stored with n = 0, which the
+  // selection reads as "not fitted": the cold-start cut stays in force.
+  const usableN = (fit: IsotonicFit, list: readonly CalibrationSample[]): number =>
+    list.filter((s) => s.y === 1).length >= CALIBRATION_MIN_POSITIVES ? fit.n : 0;
   const global = fitIsotonic(samples);
+  const globalN = usableN(global, samples);
   await db.run("DELETE FROM brain_calibration");
   await db.run("INSERT INTO brain_calibration (scope_key, n, points) VALUES ('', ?, ?)", [
-    global.n,
+    globalN,
     JSON.stringify(global.blocks),
   ]);
   const scopes: Array<{ scope_key: string; n: number }> = [];
   for (const [scopeKey, list] of byScope) {
     const fit = fitIsotonic(list);
-    scopes.push({ scope_key: scopeKey, n: fit.n });
+    const n = usableN(fit, list);
+    scopes.push({ scope_key: scopeKey, n });
     await db.run("INSERT INTO brain_calibration (scope_key, n, points) VALUES (?, ?, ?)", [
       scopeKey,
-      fit.n,
+      n,
       JSON.stringify(fit.blocks),
     ]);
   }
-  return { samples: samples.length, global_n: global.n, scopes };
+  return { samples: samples.length, global_n: globalN, scopes };
 }
 
 async function readFit(db: DatabaseConnection, scopeKey: string): Promise<IsotonicFit | null> {

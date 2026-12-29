@@ -20,6 +20,14 @@ import {
 
 /** Exact copy for the unpublished-tree case (Part VIII / MEM-24). */
 export const EPSILON_B_FLAT_FTS = "n/a — flat FTS";
+/**
+ * FIX-41: the scale bench cannot afford to put every filler in the tree at
+ * large N (a full ingest of 20,000 leaves did not finish in nine minutes), so
+ * above its cap only the gold leaves are inserted. A beam that never competes
+ * with a filler subtree cannot miss: the 0 it measured said nothing. ε_B is
+ * not reported for such a point, and the theorem is not claimed from it.
+ */
+export const EPSILON_B_GOLD_ONLY_TREE = "n/a — tree holds the gold leaves only";
 
 export const THEOREM_ERRORS_FILENAME = "theorem-errors.json";
 

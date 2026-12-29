@@ -71,6 +71,7 @@ export async function runBackgroundAgent(
       : splitDeferredTools(catalog, {
           systems: opts.systems,
           lspActive: shouldPromoteLsp(kind, opts.systems === true),
+          memoryActive: await (await import("../context/memory/brain/memoryToolActive.js")).memoryToolActive().catch(() => false),
           enableCompositeTools: opts.enableCompositeTools,
         });
   const extras: ToolExtras = {

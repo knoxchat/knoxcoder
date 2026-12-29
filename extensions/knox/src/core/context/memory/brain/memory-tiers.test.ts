@@ -205,7 +205,8 @@ describe("MEM-15 tiers from R and Value only", () => {
     expect(row.tier).toBe("frozen");
     expect(row.tombstoned_at).toBeNull();
     expect(row.content).toContain(token);
-    expect(await fusionHits(token, id, "episodic")).toBe(false);
+    // FIX-31: a Frozen turn is still found.
+    expect(await fusionHits(token, id, "episodic")).toBe(true);
   });
 
   it("WM leaf becomes Active on recompute; attribution helper writes one row", async () => {

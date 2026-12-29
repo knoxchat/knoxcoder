@@ -1,3 +1,4 @@
+import { keepAboveCoverageFloor } from "./coverage.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import { LearningEngine } from "./LearningEngine.js";
@@ -18,7 +19,6 @@ import {
   rankScaledScore,
   type ContextCandidate,
 } from "./selectContext.js";
-import { searchSummaryNodes } from "./SummaryTree.js";
 import {
   leftoverCoveredByFingerprints,
   leftoverFingerprints,
@@ -197,7 +197,6 @@ export class ContextSections {
       const fallbackRaw = await BrainStore.searchSemantic(query, undefined, mode.semanticLimit);
       fallback = filterSemanticByProjectScope(fallbackRaw, projectSessionIds).filter((mem) => {
         if (isMismatchActive(mem, currentTopicId)) return false;
-        if (!isDefaultRetrieveValue(mem)) return false;
         const gate = evaluateRelevanceGate({
           query,
           title: mem.title,
@@ -208,6 +207,14 @@ export class ContextSections {
         });
         return gate.passed;
       });
+      // FIX-24: the fallback runs because fusion kept nothing. It must not
+      // bring back what the coverage floor removed there.
+      if (requireLexical && fallback.length > 0) {
+        fallback = await keepAboveCoverageFloor(await BrainStore.get(), query, fallback, (mem) => ({
+          type: "semantic",
+          id: mem.id,
+        }));
+      }
     }
 
     const scopedPins = filterSemanticByProjectScope(
@@ -325,44 +332,6 @@ export class ContextSections {
     }
 
     return { candidates, omittedUnmatched };
-  }
-
-  static async buildSemanticContext(
-    query: string,
-    sessionId: string | undefined,
-    maxTokens: number,
-    mode: ModeSettings,
-    fusion: {
-      fusionHits: FusionResult[];
-      fusionEmpty: boolean;
-      fusionById: Map<string, FusionResult>;
-    },
-  ): Promise<{ text: string | null; items: InjectedMemoryItem[] }> {
-    const collected = await ContextSections.collectSemanticCandidates(query, sessionId, mode, fusion);
-    const taken = ContextSections.takeCandidatesUntil(
-      collected.candidates,
-      maxTokens,
-      RECALLED_MEMORY_HEADER,
-    );
-    if (collected.omittedUnmatched > 0 && taken.text) {
-      const note = `[note] ${collected.omittedUnmatched} other pinned memories omitted (no query overlap)`;
-      if (ContextSections.estimateTokens(taken.text) + ContextSections.estimateTokens(note) <= maxTokens) {
-        taken.text = `${taken.text}\n${note}`;
-        taken.items.push({
-          id: null,
-          kind: "semantic",
-          title: "Pinned memories omitted",
-          reason: `${collected.omittedUnmatched} other pinned items omitted (no query overlap)`,
-        });
-      }
-    }
-    if (fusion.fusionEmpty) {
-      const injectedIds = taken.items
-        .map((item) => item.id)
-        .filter((id): id is number => typeof id === "number");
-      await BrainStore.recordSemanticInject(injectedIds);
-    }
-    return taken;
   }
 
   /** REL-10: pinned items that share query evidence sort ahead of unmatched pins. */
@@ -506,6 +475,12 @@ export class ContextSections {
         };
       }).filter((row) => row.passed)
         .map(({ passed: _p, ...rest }) => rest);
+      if (requireLexical && scored.length > 0) {
+        scored = await keepAboveCoverageFloor(await BrainStore.get(), query, scored, (row) => ({
+          type: "episodic",
+          id: row.ep.id,
+        }));
+      }
     }
 
     let crossSession = currentSessionId
@@ -572,26 +547,6 @@ export class ContextSections {
     });
   }
 
-  static async buildEpisodicContext(
-    query: string,
-    currentSessionId: string | undefined,
-    maxTokens: number,
-    mode: ModeSettings,
-    fusion: {
-      fusionHits: FusionResult[];
-      fusionEmpty: boolean;
-      fusionById: Map<string, FusionResult>;
-    },
-  ): Promise<{ text: string | null; items: InjectedMemoryItem[] }> {
-    const candidates = await ContextSections.collectEpisodicCandidates(
-      query,
-      currentSessionId,
-      mode,
-      fusion,
-    );
-    return ContextSections.takeCandidatesUntil(candidates, maxTokens, "=== Related Past Conversations ===");
-  }
-
   static async collectGraphCandidates(query: string): Promise<ContextCandidate[]> {
     if (contentWords(query).length === 0) return [];
     if (!hasGraphExpandableTokens(query)) return [];
@@ -650,14 +605,6 @@ export class ContextSections {
     return out;
   }
 
-  static async buildGraphContext(
-    query: string,
-    maxTokens: number,
-  ): Promise<{ text: string | null; items: InjectedMemoryItem[] }> {
-    const candidates = await ContextSections.collectGraphCandidates(query);
-    return ContextSections.takeCandidatesUntil(candidates, maxTokens, "=== Knowledge Graph Context ===");
-  }
-
   static async collectProcedureCandidates(query: string): Promise<ContextCandidate[]> {
     if (contentWords(query).length === 0) return [];
     const limit = getContextAssemblyLimits().procedureLimit;
@@ -709,14 +656,6 @@ export class ContextSections {
       }));
     }
     return out;
-  }
-
-  static async buildProcedureContext(
-    query: string,
-    maxTokens: number,
-  ): Promise<{ text: string | null; items: InjectedMemoryItem[] }> {
-    const candidates = await ContextSections.collectProcedureCandidates(query);
-    return ContextSections.takeCandidatesUntil(candidates, maxTokens, "=== Relevant Procedures ===");
   }
 
   static async collectPatternCandidates(query: string): Promise<ContextCandidate[]> {
@@ -771,18 +710,6 @@ export class ContextSections {
     return out;
   }
 
-  static async buildPatternContext(
-    query: string,
-    maxTokens: number,
-  ): Promise<{ text: string | null; items: InjectedMemoryItem[] }> {
-    const candidates = await ContextSections.collectPatternCandidates(query);
-    return ContextSections.takeCandidatesUntil(
-      candidates,
-      maxTokens,
-      "=== Suggested Approaches (from learned patterns) ===",
-    );
-  }
-
   static collectSessionSummaryCandidate(input: {
     summary: string;
     overlap: number;
@@ -834,34 +761,6 @@ export class ContextSections {
       simText: input.text,
       entities: memoryEntities(undefined, undefined, input.text),
       mustKeep: true,
-    });
-  }
-
-  static async collectSummaryNodeCandidates(
-    query: string,
-    sessionId?: string,
-  ): Promise<ContextCandidate[]> {
-    if (!sessionId || contentWords(query).length === 0) return [];
-    const k0 = fusionRankScale();
-    const nodes = await searchSummaryNodes({ query, sessionId });
-    return nodes.map((node, index) => {
-      const text = `[summary-node ${node.id}] ${node.text}`;
-      const frac = Math.max(0.25, Math.min(1, node.score));
-      return toCandidate({
-        key: `summary:${node.id}`,
-        kind: "summary",
-        score: rankScaledScore(index + 1, frac, k0),
-        text,
-        item: {
-          id: node.id,
-          kind: "episodic",
-          title: "Summary tree node",
-          reason: "Session summary-tree pointer",
-          score: node.score,
-        },
-        simText: node.text,
-        entities: memoryEntities(undefined, undefined, node.text),
-      });
     });
   }
 

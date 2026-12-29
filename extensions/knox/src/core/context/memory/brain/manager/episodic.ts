@@ -1,6 +1,7 @@
 /** Conversation tracking and session history. */
 
 import { BrainStore } from "../BrainStore.js";
+import { isBrainEnabled } from "../store/dbSafety.js";
 import { autoExtract } from "./extraction.js";
 import { estimateImportance, estimateTokens } from "./helpers.js";
 import { getWorkingMemory } from "./runtime.js";
@@ -22,6 +23,8 @@ export async function recordMessage(
     metadata?: Record<string, any>;
   },
 ): Promise<number> {
+  // FIX-05: with Memory Brain off, a turn leaves no trace. 0 = not recorded.
+  if (!isBrainEnabled()) return 0;
   const importance =
     options?.importance ?? estimateImportance(content, role);
   const id = await BrainStore.addEpisodic(

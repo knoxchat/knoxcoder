@@ -23,6 +23,7 @@ export default defineConfig({
   },
   test: {
     include: ["**/*.vitest.ts"],
+    setupFiles: [path.join(coreRoot, "test/hermeticGlobalDir.ts")],
     exclude: ["**/node_modules/**"],
     testTimeout: 30000,
   },

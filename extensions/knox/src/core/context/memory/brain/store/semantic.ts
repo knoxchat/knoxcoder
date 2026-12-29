@@ -4,8 +4,9 @@ import { insertForgettingFields, resolveStability } from "../Forgetting.js";
 import { encodeMinhash, minhashSignature, minhashSimilarity, signatureFromBytes } from "../minhash.js";
 import { InputSanitizer } from "../InputSanitizer.js";
 import { classifyInsertTier } from "../Tiers.js";
-import { CONTRADICTION_CATEGORIES, conflictsWith, supersedeConflicts } from "../memoryOutcomes.js";
-import { canSupersede, normalizeSrc, type MemorySrc } from "../provenance.js";
+import { CONTRADICTION_CATEGORIES, conflictsWith, markSuperseded, supersedeConflicts } from "../memoryOutcomes.js";
+import { isUserGlobalCategory } from "../userGlobal.js";
+import { canSupersede, moreTrusted, normalizeSrc, type MemorySrc } from "../provenance.js";
 import {
   contentHash,
   scopeKeyForSession,
@@ -20,6 +21,7 @@ import type {
 import { cjkIndexTokens, isCjkToken } from "../cjkFts.js";
 import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
+import { identifierPartsText } from "../identTerms.js";
 import { rowToSemantic } from "./mappers.js";
 import { addTag } from "./organization.js";
 import { auditLog, getLatestSessionTopic, getOpenTask } from "./runtime.js";
@@ -181,8 +183,8 @@ async function insertSemantic(input: StoreInput, scopeKey: string): Promise<numb
   let result;
   try {
     result = await db.run(
-      `INSERT INTO brain_semantic (category, title, content, source_session_id, keywords, importance_score, emotional_valence, salience, expires_at, topic_id, task_id, summary_of, parent_id, stability, difficulty, i0, valid_from, tier, src, recorded_at, content_hash, scope_key, minhash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?, ?, ?)`,
+      `INSERT INTO brain_semantic (category, title, content, source_session_id, keywords, importance_score, emotional_valence, salience, expires_at, topic_id, task_id, summary_of, parent_id, stability, difficulty, i0, valid_from, tier, src, recorded_at, content_hash, scope_key, minhash, lex_extra)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?, ?, ?, ?)`,
       [
         input.category,
         cleanedTitle,
@@ -205,6 +207,7 @@ async function insertSemantic(input: StoreInput, scopeKey: string): Promise<numb
         hash,
         scopeKey,
         encodeMinhash(`${cleanedTitle} ${input.keywords ?? ""} ${cleanedContent}`),
+        identifierPartsText(cleanedTitle, cleanedContent, input.keywords),
       ],
     );
   } catch (err) {
@@ -275,18 +278,30 @@ export async function updateSemantic(input: {
   const cleanedTitle = InputSanitizer.enforce(input.title, "semantic.title");
   const cleanedContent = InputSanitizer.enforce(input.content, "semantic.content");
   const db = await get();
-  const result = await db.run(
-    `UPDATE brain_semantic
-     SET category = ?, title = ?, content = ?, keywords = ?
-     WHERE id = ?`,
-    [
-      input.category,
-      cleanedTitle,
-      cleanedContent,
-      input.keywords ?? existing.keywords,
-      input.id,
-    ],
-  );
+  const keywords = input.keywords ?? existing.keywords;
+  // An edit changes what the row says, so everything derived from the text
+  // follows it: the idempotency hash, the MinHash and the identifier parts
+  // (FIX-12 / FIX-27). They used to keep describing the text before the edit.
+  const derived = [
+    encodeMinhash(`${cleanedTitle} ${keywords ?? ""} ${cleanedContent}`),
+    identifierPartsText(cleanedTitle, cleanedContent, keywords),
+  ];
+  const run = (hash: string | null) =>
+    db.run(
+      `UPDATE brain_semantic
+       SET category = ?, title = ?, content = ?, keywords = ?, content_hash = ?, minhash = ?, lex_extra = ?
+       WHERE id = ?`,
+      [input.category, cleanedTitle, cleanedContent, keywords, hash, ...derived, input.id],
+    );
+  let result;
+  try {
+    result = await run(contentHash(input.category, cleanedContent));
+  } catch (err) {
+    // The edited text is word for word another valid fact of the scope: the
+    // edit stands, and that other row keeps the hash.
+    if (!/UNIQUE|constraint/i.test(String((err as Error)?.message ?? err))) throw err;
+    result = await run(null);
+  }
   if ((result.changes ?? 0) > 0) {
     await auditLog("update", "semantic", input.id, {
       category: input.category,
@@ -313,6 +328,7 @@ export const MERGE_MINHASH_MIN = 0.8;
  */
 async function findContentNearDuplicate(
   input: StoreInput,
+  scopeKey: string,
 ): Promise<{ id: number; category: string; title: string; content: string } | undefined> {
   const incoming = new Set(contentWords(input.content));
   if (incoming.size < CONTENT_SHARED_MIN) return undefined;
@@ -324,9 +340,10 @@ async function findContentNearDuplicate(
        AND (expires_at IS NULL OR expires_at > datetime('now'))
        AND ${validAtSql()}
        AND ${notSupersededSql()}
+       ${sameScopeSql(input.category)}
      ORDER BY created_at DESC
      LIMIT 40`,
-    [input.category],
+    [input.category, ...sameScopeParams(input.category, scopeKey)],
   )) as { id: number; category: string; title: string; content: string; minhash?: Uint8Array | null }[];
   const incomingSig = minhashSignature(`${input.title} ${input.keywords ?? ""} ${input.content}`);
   for (const row of rows) {
@@ -340,6 +357,19 @@ async function findContentNearDuplicate(
     }
   }
   return undefined;
+}
+
+/**
+ * FIX-13: a fact is reconciled against the facts of its own project only.
+ * Preferences and workflows follow the user across projects, so they are
+ * reconciled across all of them.
+ */
+function sameScopeSql(category: string | null | undefined): string {
+  return isUserGlobalCategory(category) ? "" : "AND COALESCE(scope_key, '') = ?";
+}
+
+function sameScopeParams(category: string | null | undefined, scopeKey: string): string[] {
+  return isUserGlobalCategory(category) ? [] : [scopeKey ?? ""];
 }
 
 function isContentWordSubset(a: Set<string>, b: Set<string>): boolean {
@@ -373,7 +403,7 @@ export async function reconcileSemantic(
   if (exact != null) return { action: "NOOP", targetId: exact, reason: "same content hash" };
 
   const db = await get();
-  const target = await findNearDuplicate(input);
+  const target = await findNearDuplicate(input, scopeKey);
   if (!target) return { action: "ADD", reason: "no near-duplicate" };
 
   const old = (await db.get(
@@ -397,6 +427,17 @@ export async function reconcileSemantic(
   ) {
     return { action: "SUPERSEDE", targetId: old.id, reason: "contradicts near-duplicate" };
   }
+  // FIX-12: trust decides what a near-duplicate may do to the stored row.
+  // A less trusted write never changes the text of a more trusted fact (the
+  // row would keep its `user` provenance with the assistant's words in it).
+  // A more trusted statement of the same thing replaces the other one.
+  const oldSrc = normalizeSrc(old.src as MemorySrc | null | undefined);
+  if (moreTrusted(oldSrc, src)) {
+    return { action: "MERGE", targetId: old.id, reason: `near-duplicate of a ${oldSrc} fact` };
+  }
+  if (moreTrusted(src, oldSrc)) {
+    return { action: "SUPERSEDE", targetId: old.id, reason: `${src} statement replaces a ${oldSrc} near-duplicate` };
+  }
   if (cleanedContent.length > String(old.content ?? "").length) {
     return { action: "UPDATE", targetId: old.id, reason: "extends near-duplicate" };
   }
@@ -404,12 +445,12 @@ export async function reconcileSemantic(
 }
 
 /** Best near-duplicate by title/keywords first, then content-word subset. */
-async function findNearDuplicate(input: StoreInput): Promise<{ id: number } | undefined> {
-  const duplicates = await findDuplicates(input.title, input.keywords ?? "", input.category);
+async function findNearDuplicate(input: StoreInput, scopeKey: string): Promise<{ id: number } | undefined> {
+  const duplicates = await findDuplicates(input.title, input.keywords ?? "", input.category, { scopeKey });
   if (duplicates.length > 0 && duplicates[0].similarity >= DEDUP_SIMILARITY) {
     return { id: duplicates[0].id };
   }
-  const contentDup = await findContentNearDuplicate(input);
+  const contentDup = await findContentNearDuplicate(input, scopeKey);
   return contentDup ? { id: contentDup.id } : undefined;
 }
 
@@ -428,20 +469,29 @@ export async function storeSemanticDeduped(
       case "NOOP":
         id = verdict.targetId!;
         deduplicated = true;
+        // The same words from a more trusted source: the fact is now theirs.
+        await raiseSrc(id, src);
         break;
       case "UPDATE":
-      case "MERGE":
         id = verdict.targetId!;
         await boostDuplicate(id, input.content);
+        deduplicated = true;
+        break;
+      case "MERGE":
+        // A merge keeps the stored text.
+        id = verdict.targetId!;
         deduplicated = true;
         break;
       case "SUPERSEDE": {
         id = await insertSemantic(input, scopeKey);
         const row = (await db.get(
-          "SELECT id, category, title, content, created_at, src FROM brain_semantic WHERE id = ?",
+          "SELECT id, category, title, content, created_at, src, scope_key FROM brain_semantic WHERE id = ?",
           [id],
         )) as any;
         await supersedeConflicts(db, row).catch(() => []);
+        if (verdict.targetId != null && verdict.targetId !== id) {
+          await markSuperseded(db, verdict.targetId, id, verdict.reason).catch(() => undefined);
+        }
         break;
       }
       case "ADD":
@@ -683,6 +733,16 @@ export async function recordMismatch(
     [until, topicId, id],
   );
   await addTag("semantic", id, "mismatch");
+  // FIX-39: "not relevant" is the user's own statement that this injection
+  // did not help. It counts as one unhelpful use in U, as a correction does.
+  // It is not a harmful use: the memory may be true and simply off topic, so
+  // stability and difficulty stay as they are.
+  try {
+    const { incrementUtilityCounts } = await import("./attribution.js");
+    await incrementUtilityCounts("semantic", id, { unhelpful: 1 });
+  } catch {
+    // The topic demotion above already took effect.
+  }
   return (result.changes ?? 0) > 0;
 }
 
@@ -692,7 +752,13 @@ export async function recordMismatch(
  * Find near-duplicate semantic memories based on title and keyword overlap.
  * Returns potential duplicates with their similarity scores.
  */
-export async function findDuplicates(title: string, keywords: string, category?: SemanticCategory): Promise<{ id: number; title: string; similarity: number }[]> {
+export async function findDuplicates(
+  title: string,
+  keywords: string,
+  category?: SemanticCategory,
+  /** FIX-13: restrict to one project scope (ignored for user-global categories). */
+  scope?: { scopeKey: string },
+): Promise<{ id: number; title: string; similarity: number }[]> {
   const db = await get();
   const titleWords = new Set(title.toLowerCase().split(/\s+/).filter((w) => w.length > 2));
   const kwSet = new Set(keywords.toLowerCase().split(/[,\s]+/).filter((w) => w.length > 2));
@@ -708,6 +774,10 @@ export async function findDuplicates(title: string, keywords: string, category?:
   if (category) {
     conditions.push("category = ?");
     params.push(category);
+  }
+  if (scope && !isUserGlobalCategory(category)) {
+    conditions.push("COALESCE(scope_key, '') = ?");
+    params.push(scope.scopeKey ?? "");
   }
 
   // Pre-filter candidates using OR-matched keywords
@@ -751,15 +821,44 @@ export async function findDuplicates(title: string, keywords: string, category?:
 }
 
 /**
- * Merge a longer near-duplicate into the existing leaf. Does not write leftover
- * I / last_accessed_at (MEM-14 / MEM-16). Strength stays attribution-only.
+ * UPDATE: a longer statement of the same fact replaces the stored text. The
+ * text goes through the same screening as an insert, and the content hash and
+ * MinHash follow it, so the next identical write still deduplicates (FIX-12).
+ * Does not write leftover I / last_accessed_at (MEM-14 / MEM-16): strength
+ * stays attribution-only.
  */
 export async function boostDuplicate(id: number, newContent: string): Promise<void> {
   const db = await get();
+  const row = (await db.get(
+    "SELECT category, title, keywords, content, scope_key FROM brain_semantic WHERE id = ?",
+    [id],
+  )) as { category: string; title: string; keywords: string | null; content: string; scope_key: string | null } | undefined;
+  if (!row) return;
+  const cleaned = InputSanitizer.enforce(newContent, "semantic.content");
+  if (cleaned.length <= String(row.content ?? "").length) return;
+  const hash = contentHash(row.category, cleaned);
+  const other = await findValidByHash(row.scope_key ?? "", hash);
+  if (other != null && other !== id) return;
   await db.run(
-    `UPDATE brain_semantic SET
-       content = CASE WHEN length(?) > length(content) THEN ? ELSE content END
-     WHERE id = ?`,
-    [newContent, newContent, id],
+    "UPDATE brain_semantic SET content = ?, content_hash = ?, minhash = ?, lex_extra = ? WHERE id = ?",
+    [
+      cleaned,
+      hash,
+      encodeMinhash(`${row.title} ${row.keywords ?? ""} ${cleaned}`),
+      identifierPartsText(row.title, cleaned, row.keywords),
+      id,
+    ],
   );
+}
+
+/** Provenance only ever rises here: the same fact restated by a more trusted source. */
+async function raiseSrc(id: number, src: MemorySrc): Promise<void> {
+  const db = await get();
+  const row = (await db.get("SELECT src FROM brain_semantic WHERE id = ?", [id])) as
+    | { src?: string | null }
+    | undefined;
+  if (!row) return;
+  if (moreTrusted(src, normalizeSrc(row.src as MemorySrc | null | undefined))) {
+    await db.run("UPDATE brain_semantic SET src = ? WHERE id = ?", [src, id]);
+  }
 }

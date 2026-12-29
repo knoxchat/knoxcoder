@@ -36,7 +36,7 @@ vi.mock("./invariants.js", async (importOriginal) => {
 
 import { registerSleepCycleHook, SleepConsolidation } from "./SleepConsolidation";
 
-const phases = ["nremReplay", "nremCompress", "remDistill", "strengthenGraph", "promoteHighValue", "refitAttributionPriors"] as const;
+const phases = ["nremReplay", "nremCompress", "remDistill", "strengthenGraph", "refitAttributionPriors"] as const;
 
 function stubPhases() {
   for (const p of phases) {

@@ -112,7 +112,8 @@ describe("MEM-13 bounded utility U and Value = R·U", () => {
     const unhelpful = { i0: 1, stability: 14, last_accessed_at: daysAgo(0), helpful_count: 0, unhelpful_count: 100 };
     expect(Value.memoryValueFromSource(freshLow, VALUE)).toBeLessThan(0.05);
     expect(Value.shouldArchiveByValue(freshLow, VALUE)).toBe(true);
-    expect(Value.isDefaultRetrieveValue(freshLow, undefined, VALUE)).toBe(false);
+    // FIX-31: a low Value ranks a memory lower; it does not hide it.
+    expect(Value.isDefaultRetrieveValue(freshLow, undefined, VALUE)).toBe(true);
     expect(Value.shouldArchiveByValue(freshHigh, VALUE)).toBe(false);
     expect(Value.shouldArchiveByValue(unhelpful, VALUE)).toBe(true);
     expect(Value.isDefaultRetrieveValue(freshLow, { pinned: true }, VALUE)).toBe(true);
@@ -135,7 +136,7 @@ describe("MEM-13 bounded utility U and Value = R·U", () => {
     expect(Value.shouldArchiveByValue(row, VALUE)).toBe(false);
   });
 
-  it("default fusion skips Value < θ_arch but keeps the row (no DELETE)", async () => {
+  it("default fusion still finds a Value < θ_arch row, and keeps it (no DELETE)", async () => {
     await reset();
     const sessionId = "mem13-fusion";
     const token = "quartzvalueleafabc";
@@ -158,7 +159,8 @@ describe("MEM-13 bounded utility U and Value = R·U", () => {
     });
 
     expect(await fusionHits(token, keepId)).toBe(true);
-    expect(await fusionHits(token, archiveId)).toBe(false);
+    // FIX-31: stored with I₀ = 0.01, it used to be unfindable from the moment it was written.
+    expect(await fusionHits(token, archiveId)).toBe(true);
 
     const archived = await BrainStore.getSemanticById(archiveId);
     expect(archived).toBeTruthy();
@@ -181,14 +183,14 @@ describe("MEM-13 bounded utility U and Value = R·U", () => {
       importance: 0.01,
       session_id: sessionId,
     });
-    expect(await fusionHits(token, id)).toBe(false);
+    expect(await fusionHits(token, id)).toBe(true);
     expect(await BrainManager.pinMemory(id)).toBe(true);
     expect(await fusionHits(token, id)).toBe(true);
     const row = await BrainStore.getSemanticById(id);
     expect(row?.tombstoned_at).toBeFalsy();
   });
 
-  it("LIKE fallback does not resurrect a Value < θ_arch leaf", async () => {
+  it("LIKE fallback applies the mode's minimum importance, not a Value cut (FIX-31)", async () => {
     await reset();
     const sessionId = "mem13-like-fallback";
     const token = "quartzvaluelikefallback";
@@ -216,6 +218,9 @@ describe("MEM-13 bounded utility U and Value = R·U", () => {
       fusion_hits: [],
     });
     expect(built.items.some((i) => i.id === keepId)).toBe(true);
+    // The other leaf (I₀ = 0.01) is left out here by the memory mode's own
+    // minimum importance for assembly, not by its Value: see the fusion test
+    // above, which finds it.
     expect(built.items.some((i) => i.id === archiveId)).toBe(false);
     expect(await BrainStore.getSemanticById(archiveId)).toBeTruthy();
   });

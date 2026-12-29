@@ -23,6 +23,8 @@ export default defineConfig({
   },
   test: {
     globalSetup: ["./test/hermeticGlobalSetup.ts"],
+    // Every worker gets its own KNOX_GLOBAL_DIR unless the suite sets one.
+    setupFiles: ["./test/hermeticGlobalDir.ts"],
     // Only vitest-style suites. Legacy script-style runners
     // (context/memory/brain/test-*.ts) are executed manually with tsx.
     include: [

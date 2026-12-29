@@ -1,21 +1,24 @@
 {
   "memories": 20,
   "queries": 16,
-  "recallAtK": 1,
-  "precision": 0.238,
-  "falseInjectRate": 0.333,
-  "tokensMean": 313,
-  "tokensMax": 506,
+  "recallAtK": 0.867,
+  "precision": 0.867,
+  "falseInjectRate": 0,
+  "tokensMean": 127,
+  "tokensMax": 193,
   "tokenCap": 4096,
-  "latencyP50Ms": 2.7,
-  "latencyP95Ms": 10.7,
-  "latencyMaxMs": 10.7,
-  "seedMs": 15,
+  "latencyP50Ms": 10.4,
+  "latencyP95Ms": 31.8,
+  "latencyMaxMs": 31.8,
+  "seedMs": 72,
   "sigma": 1,
   "epsilon_b": null,
   "epsilon_b_note": "n/a — flat FTS",
-  "epsilon_s": 0,
+  "epsilon_s": 0.13333333333333333,
+  "epsilon_omega": 0,
+  "rec_w": 0.9487179487179488,
   "theorem_held": false,
+  "tree_ready": false,
   "perQuery": [
     {
       "id": "q-auth",
@@ -23,11 +26,15 @@
         "auth-jwt"
       ],
       "injected": [
-        "auth-jwt",
-        "monorepo-pnpm"
+        "auth-jwt"
       ],
-      "tokens": 214,
-      "ms": 10.4
+      "candidates": [
+        "auth-jwt",
+        "rate-limit",
+        "i18n-keys"
+      ],
+      "tokens": 149,
+      "ms": 31.8
     },
     {
       "id": "q-db",
@@ -35,11 +42,20 @@
         "db-postgres"
       ],
       "injected": [
-        "db-postgres",
-        "migrations"
+        "db-postgres"
       ],
-      "tokens": 208,
-      "ms": 10.7
+      "candidates": [
+        "db-postgres",
+        "migrations",
+        "auth-jwt",
+        "test-vitest",
+        "api-rest",
+        "monorepo-pnpm",
+        "style-tabs",
+        "logging-json"
+      ],
+      "tokens": 144,
+      "ms": 13.8
     },
     {
       "id": "q-migration",
@@ -49,8 +65,13 @@
       "injected": [
         "migrations"
       ],
-      "tokens": 179,
-      "ms": 2.7
+      "candidates": [
+        "migrations",
+        "monorepo-pnpm",
+        "ci-github"
+      ],
+      "tokens": 149,
+      "ms": 10.2
     },
     {
       "id": "q-ci",
@@ -60,8 +81,15 @@
       "injected": [
         "ci-github"
       ],
-      "tokens": 177,
-      "ms": 2.8
+      "candidates": [
+        "ci-github",
+        "deploy-k8s",
+        "rate-limit",
+        "branching",
+        "email-provider"
+      ],
+      "tokens": 149,
+      "ms": 11
     },
     {
       "id": "q-test",
@@ -72,8 +100,14 @@
         "test-vitest",
         "ci-github"
       ],
-      "tokens": 207,
-      "ms": 2.9
+      "candidates": [
+        "test-vitest",
+        "ci-github",
+        "feature-flags",
+        "i18n-keys"
+      ],
+      "tokens": 183,
+      "ms": 13.3
     },
     {
       "id": "q-api",
@@ -81,12 +115,16 @@
         "api-rest"
       ],
       "injected": [
+        "api-rest"
+      ],
+      "candidates": [
         "api-rest",
         "errors-result",
-        "rate-limit"
+        "rate-limit",
+        "feature-flags"
       ],
-      "tokens": 252,
-      "ms": 3.2
+      "tokens": 149,
+      "ms": 11
     },
     {
       "id": "q-cache",
@@ -94,11 +132,15 @@
         "cache-redis"
       ],
       "injected": [
-        "deploy-k8s",
         "cache-redis"
       ],
-      "tokens": 205,
-      "ms": 2.6
+      "candidates": [
+        "cache-redis",
+        "security-secrets",
+        "deploy-k8s"
+      ],
+      "tokens": 145,
+      "ms": 9.9
     },
     {
       "id": "q-deploy",
@@ -108,8 +150,13 @@
       "injected": [
         "deploy-k8s"
       ],
-      "tokens": 172,
-      "ms": 2.4
+      "candidates": [
+        "deploy-k8s",
+        "cache-redis",
+        "feature-flags"
+      ],
+      "tokens": 149,
+      "ms": 10
     },
     {
       "id": "q-log",
@@ -117,13 +164,18 @@
         "logging-json"
       ],
       "injected": [
-        "auth-jwt",
-        "api-rest",
-        "rate-limit",
         "logging-json"
       ],
-      "tokens": 288,
-      "ms": 3.2
+      "candidates": [
+        "logging-json",
+        "api-rest",
+        "rate-limit",
+        "ci-github",
+        "i18n-keys",
+        "email-provider"
+      ],
+      "tokens": 147,
+      "ms": 12.5
     },
     {
       "id": "q-secrets",
@@ -131,11 +183,15 @@
         "security-secrets"
       ],
       "injected": [
-        "security-secrets",
-        "api-rest"
+        "security-secrets"
       ],
-      "tokens": 223,
-      "ms": 2.6
+      "candidates": [
+        "security-secrets",
+        "api-rest",
+        "rate-limit"
+      ],
+      "tokens": 155,
+      "ms": 16.2
     },
     {
       "id": "q-throttle",
@@ -145,8 +201,11 @@
       "injected": [
         "rate-limit"
       ],
-      "tokens": 183,
-      "ms": 2.5
+      "candidates": [
+        "rate-limit"
+      ],
+      "tokens": 152,
+      "ms": 10.4
     },
     {
       "id": "q-pnpm",
@@ -156,8 +215,15 @@
       "injected": [
         "monorepo-pnpm"
       ],
-      "tokens": 171,
-      "ms": 3.6
+      "candidates": [
+        "monorepo-pnpm",
+        "ci-github",
+        "deploy-k8s",
+        "cache-redis",
+        "perf-budget"
+      ],
+      "tokens": 148,
+      "ms": 9.9
     },
     {
       "id": "q-multi",
@@ -168,34 +234,49 @@
       ],
       "injected": [
         "auth-jwt",
+        "rate-limit"
+      ],
+      "candidates": [
+        "auth-jwt",
+        "rate-limit",
         "db-postgres",
         "api-rest",
         "migrations",
-        "test-vitest"
+        "test-vitest",
+        "cache-redis",
+        "i18n-keys"
       ],
-      "tokens": 319,
-      "ms": 2.7
+      "tokens": 193,
+      "ms": 12.9
     },
     {
       "id": "q-none-1",
       "expected": [],
       "injected": [],
-      "tokens": 118,
-      "ms": 2.4
+      "candidates": [],
+      "tokens": 7,
+      "ms": 8.1
     },
     {
       "id": "q-none-2",
       "expected": [],
       "injected": [],
-      "tokens": 116,
-      "ms": 2
+      "candidates": [
+        "test-vitest",
+        "cache-redis"
+      ],
+      "tokens": 7,
+      "ms": 8.8
     },
     {
       "id": "q-none-3",
       "expected": [],
       "injected": [],
-      "tokens": 129,
-      "ms": 1.9
+      "candidates": [
+        "errors-result"
+      ],
+      "tokens": 7,
+      "ms": 8.1
     }
   ]
 }

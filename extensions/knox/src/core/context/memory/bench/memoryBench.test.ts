@@ -43,19 +43,20 @@ describe("memory benchmark (K-035)", () => {
     }
 
     const baseline = JSON.parse(fs.readFileSync(baselinePath, "utf8")) as BenchReport;
-    expect(report.recallAtK).toBeGreaterThanOrEqual(baseline.recallAtK - 0.05);
-    // Precision and false-inject rate depend on tie-breaking between near-equal hits, which differs
-    // slightly between platforms. Enhanced semantic (on by default since T6) adds a few extra
-    // synonym injections; CI Linux sat ~0.04 below this macOS baseline. A real regression moves
-    // these by far more than 0.1.
-    expect(report.precision).toBeGreaterThanOrEqual(baseline.precision - 0.1);
-    expect(report.falseInjectRate).toBeLessThanOrEqual(baseline.falseInjectRate + 0.1);
+    // FIX-42: the numbers are deterministic, so the tolerances are small. A
+    // lower recall or precision, or any false inject, is a regression.
+    expect(report.recallAtK).toBeGreaterThanOrEqual(baseline.recallAtK - 0.01);
+    expect(report.precision).toBeGreaterThanOrEqual(baseline.precision - 0.05);
+    expect(report.falseInjectRate).toBeLessThanOrEqual(baseline.falseInjectRate + 0.05);
     expect(report.tokensMean).toBeLessThanOrEqual(Math.ceil(baseline.tokensMean * 1.25) + 20);
-    // MC-50: leftover additive 0.6 is gone; calibrated θ is 0.35 of the RRF
-    // ceiling, so a lone weak lexical rank can still inject. Unrelated chatter
-    // must stay the exception, not the rule.
-    expect(report.falseInjectRate).toBeLessThanOrEqual(0.4);
-    expect(report.recallAtK).toBe(1);
+    // Absolute floors, measured 2026-12-29 with the coverage floor (FIX-24):
+    // recall 0.867, precision 0.867, false inject 0. Before it: 1.0 / 0.278 /
+    // 0.333, where "recall 1.0" was every memory sharing any word. The two
+    // gold memories now missed (q-multi: db-postgres, api-rest) share one
+    // word with a three-part request.
+    expect(report.recallAtK).toBeGreaterThanOrEqual(0.85);
+    expect(report.precision).toBeGreaterThanOrEqual(0.8);
+    expect(report.falseInjectRate).toBe(0);
     // MEM-42: fixture bench stays a smoke test. Tree is not ingested, so ε_B
     // is n/a — flat FTS and the theorem is not claimed from this run.
     expect(report.sigma).toBe(1);
@@ -63,7 +64,6 @@ describe("memory benchmark (K-035)", () => {
     expect(report.epsilon_b_note).toBe("n/a — flat FTS");
     expect(report.epsilon_s).toBeGreaterThanOrEqual(0);
     expect(report.epsilon_omega ?? 0).toBe(0);
-    expect(report.rec_w ?? report.recallAtK).toBe(1);
     expect(report.theorem_held).toBe(false);
   }, 60_000);
 
@@ -96,29 +96,36 @@ describe("memory benchmark (K-035)", () => {
     const { perQuery, ...summary } = report;
     console.log("[memory-bench:real-world]", JSON.stringify(summary));
 
-    expect(report.recallAtK).toBeGreaterThanOrEqual(0.7);
-    expect(report.precision).toBeGreaterThanOrEqual(0.28);
+    // Measured 2026-12-29 with the coverage floor (FIX-24) and the synonym
+    // table reduced to real synonyms (FIX-26): recall 0.75, precision 0.6,
+    // false inject 0 (before both: 1.0 / 0.32 / 0).
+    expect(report.recallAtK).toBeGreaterThanOrEqual(0.74);
+    expect(report.precision).toBeGreaterThanOrEqual(0.55);
     // Unrelated chatter ("thanks", a regex question) must not pull memories in.
-    expect(report.falseInjectRate).toBeLessThanOrEqual(0.1);
+    expect(report.falseInjectRate).toBe(0);
     expect(report.tokensMax).toBeLessThanOrEqual(report.tokenCap + 64);
     expect(report.latencyMaxMs).toBeLessThan(LATENCY_CEILING_MS);
 
     // Keep the easy, clearly-worded cases from regressing even if the mean holds.
+    // Not in this list since FIX-24, as honest misses: rw-q-install ("add
+    // lodash-es to the billing package" shares only "add" with the yarn note),
+    // rw-q-ui (shares no word with the design-system note) and rw-q-date
+    // (shares "time" only). They were "found" when any shared word injected a
+    // memory. Bridging such gaps is expansion terms and learned associations
+    // (docs/mem-impl.md, NEW-12). The same goes for rw-q-money ("invoice
+    // total with tax" for the integer-cents note), which a hand-written
+    // "invoice ≈ cents" synonym used to answer (FIX-26).
     const injected = (id: string) => perQuery.find((q) => q.id === id)?.injected ?? [];
     for (const [id, key] of [
-      ["rw-q-install", "rw-pkg-yarn"],
       ["rw-q-boot", "rw-env-local"],
       ["rw-q-flaky", "rw-flaky-e2e"],
       ["rw-q-auth", "rw-auth-new"],
       ["rw-q-friday", "rw-deploy-friday"],
       ["rw-q-sql", "rw-orm"],
       ["rw-q-log", "rw-pii"],
-      ["rw-q-date", "rw-timezone"],
       ["rw-q-license", "rw-license"],
       ["rw-q-zh-migrate", "rw-zh-db"],
-      ["rw-q-money", "rw-money"],
       ["rw-q-button", "rw-a11y"],
-      ["rw-q-ui", "rw-ui-lib"],
     ] as const) {
       expect(injected(id), id).toContain(key);
     }

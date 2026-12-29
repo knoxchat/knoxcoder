@@ -9,7 +9,7 @@
 
 export interface BenchMemory {
   key: string;
-  category: "fact" | "decision" | "preference";
+  category: "fact" | "decision" | "preference" | "error_fix" | "code_pattern" | "workflow" | "project_context";
   title: string;
   content: string;
   keywords: string;

@@ -54,7 +54,7 @@ describe("MEM-02 theorem parameter table", () => {
     expect(theorem.calibratedTheta).toBe(0.35);
     expect(theorem.pprAlpha).toBeCloseTo(0.15, 10);
     expect(theorem.pprEpsilon).toBeCloseTo(1e-4, 10);
-    expect(theorem.channelWeights).toEqual({ lexical: 1, ripgrep: 1, graph: 1, tree: 1 });
+    expect(theorem.channelWeights).toEqual({ lexical: 1, ripgrep: 1, graph: 0.3, tree: 0.3 });
 
     expect(cfg.retrieval_threshold).toBe(0.35);
     expect(cfg.calibrated_theta).toBe(0.35);

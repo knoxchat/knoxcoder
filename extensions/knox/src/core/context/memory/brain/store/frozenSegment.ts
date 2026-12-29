@@ -48,20 +48,6 @@ export async function ensureFrozenFtsTables(db: DatabaseConnection): Promise<voi
   `);
 }
 
-/**
- * Live FTS is `content='brain_*'` (see RetrievalFusion). Manual
- * `INSERT … 'delete'` on those tables corrupts the index. Forget blanks
- * the row and the UPDATE trigger rewrites the posting; archive leaves the
- * posting until `rebuildFts5` excludes Frozen. This helper is a no-op.
- */
-export async function dropLiveFtsPostings(
-  _db: DatabaseConnection,
-  _kind: MemoryLeafKind,
-  _rows: Array<{ id: number; title?: string | null; content?: string | null; keywords?: string | null }>,
-): Promise<void> {
-  return;
-}
-
 export async function upsertFrozenFts(
   db: DatabaseConnection,
   kind: MemoryLeafKind,

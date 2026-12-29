@@ -29,6 +29,7 @@ import { contentWords } from "./RetrievalQuery.js";
 import { recomputeMemoryTiers } from "./store/tiers.js";
 import { forBindChunks, sqlPlaceholders } from "./store/sqlChunks.js";
 import { checkStoreInvariants, type StoreInvariantReport } from "./invariants.js";
+import { normalizeSrc, trustValue } from "./provenance.js";
 import type {
   ConsolidationResult,
   SleepSubPhaseCounts,
@@ -79,6 +80,18 @@ export function registerSleepCycleHook(name: string, hook: SleepCycleHook): () =
   };
 }
 
+interface ReconcileRow {
+  id: number;
+  category: string;
+  title: string;
+  content: string;
+  keywords: string | null;
+  source_session_id: string | null;
+  scope_key: string | null;
+  src: string | null;
+  pinned: boolean;
+}
+
 export class SleepConsolidation {
 
   /**
@@ -118,6 +131,28 @@ export class SleepConsolidation {
       trigger,
       order: "dedup,reconcile,tree,index,archive,refit",
     }).catch(() => {});
+
+    // FIX-20: a TTL is a retention promise. Expired rows were only hidden at
+    // read time and erased by a manual heal; a full cycle erases them.
+    if (!options.sessionId) {
+      try {
+        const { forgetExpiredTtl } = await import("./store/erasure.js");
+        const expired = await forgetExpiredTtl();
+        if (expired > 0) {
+          await BrainStore.auditLog("sleep:ttl", "sleep", null, { expired }).catch(() => {});
+        }
+      } catch (error) {
+        console.warn("[Sleep] TTL expiry failed:", error instanceof Error ? error.message : error);
+      }
+    }
+
+    // FIX-27: rows written before identifier parts were indexed get them now, a batch per cycle.
+    try {
+      const { backfillLexExtra } = await import("./store/lexBackfill.js");
+      await backfillLexExtra(await BrainStore.get());
+    } catch {
+      // The next cycle continues.
+    }
 
     // φ₇.1 dedup near-duplicates (MERGE). Never DELETE.
     result.deduped = await SleepConsolidation.dedupNearDuplicates(options.sessionId);
@@ -170,7 +205,6 @@ export class SleepConsolidation {
     result.edges_strengthened = await SleepConsolidation.strengthenGraph();
     result.sub_phases.graph_strengthen = result.edges_strengthened;
 
-    await SleepConsolidation.promoteHighValue();
     result.sub_phases.promote = result.promoted;
 
     // φ₇.6 refit.
@@ -195,6 +229,11 @@ export class SleepConsolidation {
       }
     }
 
+    // FIX-21: the schedule survives a restart. Only a full cycle counts.
+    if (!options.sessionId) {
+      await SleepConsolidation.recordFullCycle().catch(() => {});
+    }
+
     try {
       result.invariants = await checkStoreInvariants({ audit: true });
     } catch (error) {
@@ -202,6 +241,33 @@ export class SleepConsolidation {
     }
 
     return result;
+  }
+
+  // ── Schedule (FIX-21) ──────────────────────────────────────────────────────
+
+  static readonly LAST_FULL_CYCLE_KEY = "sleep_last_full_cycle_at";
+
+  private static async recordFullCycle(nowMs: number = Date.now()): Promise<void> {
+    const db = await BrainStore.get();
+    await db.run(
+      `INSERT INTO brain_config (key, value, updated_at) VALUES (?, ?, datetime('now'))
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+      [SleepConsolidation.LAST_FULL_CYCLE_KEY, String(nowMs)],
+    );
+  }
+
+  /** When the last full cycle finished (epoch ms), or null if none is on record. */
+  static async lastFullCycleAt(): Promise<number | null> {
+    try {
+      const db = await BrainStore.get();
+      const row = (await db.get("SELECT value FROM brain_config WHERE key = ?", [
+        SleepConsolidation.LAST_FULL_CYCLE_KEY,
+      ])) as { value?: string } | undefined;
+      const at = Number(row?.value);
+      return Number.isFinite(at) && at > 0 ? at : null;
+    } catch {
+      return null;
+    }
   }
 
   // ── φ₇.1 Dedup ─────────────────────────────────────────────────────────────
@@ -212,44 +278,31 @@ export class SleepConsolidation {
    */
   private static async dedupNearDuplicates(sessionId?: string): Promise<number> {
     try {
+      const { markSuperseded } = await import("./memoryOutcomes.js");
       const db = await BrainStore.get();
-      const rows = (await db.all(
-        sessionId
-          ? `SELECT id, category, title, content, keywords, source_session_id, scope_key
-             FROM brain_semantic
-             WHERE tombstoned_at IS NULL AND valid_to IS NULL AND source_session_id = ?
-             ORDER BY id ASC`
-          : `SELECT id, category, title, content, keywords, source_session_id, scope_key
-             FROM brain_semantic
-             WHERE tombstoned_at IS NULL AND valid_to IS NULL
-             ORDER BY id ASC LIMIT 400`,
-        sessionId ? [sessionId] : [],
-      )) as Array<{
-        id: number;
-        category: string;
-        title: string;
-        content: string;
-        keywords: string;
-        source_session_id: string | null;
-        scope_key: string | null;
-      }>;
+      const rows = await SleepConsolidation.reconcileWindow(sessionId);
+      const byId = new Map(rows.map((r) => [r.id, r]));
       let merged = 0;
       const closed = new Set<number>();
-      for (let i = 0; i < rows.length; i++) {
-        if (closed.has(rows[i].id)) continue;
+      for (const row of rows) {
+        if (closed.has(row.id)) continue;
         const dups = await BrainStore.findDuplicates(
-          rows[i].title,
-          rows[i].keywords,
-          rows[i].category as never,
+          row.title,
+          row.keywords ?? "",
+          row.category as never,
+          { scopeKey: row.scope_key ?? "" },
         );
         for (const dup of dups) {
-          if (dup.id === rows[i].id || closed.has(dup.id)) continue;
+          if (dup.id === row.id || closed.has(dup.id) || closed.has(row.id)) continue;
           if (dup.similarity < 0.85) continue;
-          await db.run(
-            `UPDATE brain_semantic SET valid_to = datetime('now') WHERE id = ? AND valid_to IS NULL`,
-            [dup.id],
-          );
-          closed.add(dup.id);
+          const other = byId.get(dup.id) ?? (await SleepConsolidation.reconcileRow(dup.id));
+          if (!other) continue;
+          // Keep the more trusted statement; between equals keep the older row
+          // (it carries the outcomes). A pinned row is never the one closed.
+          const [keep, drop] = SleepConsolidation.pickSurvivor(row, other);
+          if (drop.pinned) continue;
+          await markSuperseded(db, drop.id, keep.id, "duplicate");
+          closed.add(drop.id);
           merged++;
         }
       }
@@ -261,32 +314,28 @@ export class SleepConsolidation {
 
   /**
    * Close valid_to on a live fact that contradicts a later one in the same
-   * category. SUPERSEDE, not DELETE.
+   * category and scope. SUPERSEDE, not DELETE: the link is recorded, so the
+   * closure can be explained and undone.
    */
   private static async scanContradictions(sessionId?: string): Promise<number> {
     try {
-      const { CONTRADICTION_CATEGORIES, conflictsWith } = await import("./memoryOutcomes.js");
+      const { CONTRADICTION_CATEGORIES, conflictsWith, markSuperseded, SUPERSESSION_REASON_CONTRADICTS } =
+        await import("./memoryOutcomes.js");
+      const { canSupersede } = await import("./provenance.js");
+      const { isUserGlobalCategory } = await import("./userGlobal.js");
       const db = await BrainStore.get();
-      const rows = (await db.all(
-        sessionId
-          ? `SELECT id, category, title, content FROM brain_semantic
-             WHERE tombstoned_at IS NULL AND valid_to IS NULL AND source_session_id = ?
-             ORDER BY id ASC`
-          : `SELECT id, category, title, content FROM brain_semantic
-             WHERE tombstoned_at IS NULL AND valid_to IS NULL
-             ORDER BY id ASC LIMIT 400`,
-        sessionId ? [sessionId] : [],
-      )) as Array<{ id: number; category: string; title: string; content: string }>;
+      const rows = await SleepConsolidation.reconcileWindow(sessionId);
       let n = 0;
       for (let i = 0; i < rows.length; i++) {
-        if (!CONTRADICTION_CATEGORIES.has(rows[i].category as never)) continue;
+        const older = rows[i];
+        if (!CONTRADICTION_CATEGORIES.has(older.category as never) || older.pinned) continue;
         for (let j = i + 1; j < rows.length; j++) {
-          if (rows[i].category !== rows[j].category) continue;
-          if (!conflictsWith(rows[j], rows[i])) continue;
-          await db.run(
-            `UPDATE brain_semantic SET valid_to = datetime('now') WHERE id = ? AND valid_to IS NULL`,
-            [rows[i].id],
-          );
+          const newer = rows[j];
+          if (older.category !== newer.category) continue;
+          if (!isUserGlobalCategory(older.category) && (older.scope_key ?? "") !== (newer.scope_key ?? "")) continue;
+          if (!conflictsWith(newer, older)) continue;
+          if (!canSupersede(newer.src as never, older.src as never)) continue;
+          await markSuperseded(db, older.id, newer.id, SUPERSESSION_REASON_CONTRADICTS);
           n++;
           break;
         }
@@ -295,6 +344,45 @@ export class SleepConsolidation {
     } catch {
       return 0;
     }
+  }
+
+  /**
+   * The valid facts one reconcile pass looks at, oldest first. Without a
+   * session that is the newest 400: new duplicates and contradictions involve
+   * a recent row, and the oldest 400 (FIX-16) never change.
+   */
+  private static async reconcileWindow(sessionId?: string): Promise<ReconcileRow[]> {
+    const db = await BrainStore.get();
+    const cols = `id, category, title, content, keywords, source_session_id, scope_key, src,
+      EXISTS (SELECT 1 FROM brain_tags t WHERE t.memory_type = 'semantic' AND t.memory_id = brain_semantic.id AND t.tag = 'pinned') AS pinned`;
+    const live = `tombstoned_at IS NULL AND valid_to IS NULL
+      AND id NOT IN (SELECT old_id FROM brain_memory_supersessions)`;
+    const rows = (await db.all(
+      sessionId
+        ? `SELECT ${cols} FROM brain_semantic WHERE ${live} AND source_session_id = ? ORDER BY id ASC`
+        : `SELECT * FROM (SELECT ${cols} FROM brain_semantic WHERE ${live} ORDER BY id DESC LIMIT 400) ORDER BY id ASC`,
+      sessionId ? [sessionId] : [],
+    )) as ReconcileRow[];
+    return rows.map((r) => ({ ...r, pinned: Boolean(r.pinned) }));
+  }
+
+  private static async reconcileRow(id: number): Promise<ReconcileRow | undefined> {
+    const db = await BrainStore.get();
+    const row = (await db.get(
+      `SELECT id, category, title, content, keywords, source_session_id, scope_key, src,
+        EXISTS (SELECT 1 FROM brain_tags t WHERE t.memory_type = 'semantic' AND t.memory_id = brain_semantic.id AND t.tag = 'pinned') AS pinned
+       FROM brain_semantic WHERE id = ? AND tombstoned_at IS NULL AND valid_to IS NULL`,
+      [id],
+    )) as ReconcileRow | undefined;
+    return row ? { ...row, pinned: Boolean(row.pinned) } : undefined;
+  }
+
+  private static pickSurvivor(a: ReconcileRow, b: ReconcileRow): [ReconcileRow, ReconcileRow] {
+    const ta = trustValue(normalizeSrc(a.src as never));
+    const tb = trustValue(normalizeSrc(b.src as never));
+    if (a.pinned !== b.pinned) return a.pinned ? [a, b] : [b, a];
+    if (ta !== tb) return ta > tb ? [a, b] : [b, a];
+    return a.id < b.id ? [a, b] : [b, a];
   }
 
   private static async refreshTree(sessionId?: string): Promise<number> {
@@ -662,13 +750,6 @@ export class SleepConsolidation {
   }
 
   // ── Post-Sleep: Promote High-Value ─────────────────────────────────────────
-
-  /**
-   * Leftover sleep hook. Hot is R ≥ 0.9 from nremDecay, not retrieval_count.
-   */
-  private static async promoteHighValue(): Promise<number> {
-    return 0;
-  }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 

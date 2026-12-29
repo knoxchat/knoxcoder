@@ -42,6 +42,11 @@ export async function getFsrsState(kind: FsrsMemoryKind, id: number): Promise<Fs
  * Used+helpful / used+harmful write S (and D). Retrieved-not-used is a no-op.
  * Does not bump retrieval_count or leftover importance.
  */
+/** `YYYY-MM-DD HH:MM:SS` in UTC, the form sqlite's CURRENT_TIMESTAMP writes. */
+function sqliteUtc(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+}
+
 export async function applyMemoryFsrsOn(
   db: DatabaseConnection,
   kind: FsrsMemoryKind,
@@ -55,7 +60,7 @@ export async function applyMemoryFsrsOn(
   const table = tableFor(kind);
   const row = (await db.get(
     kind === "episodic"
-      ? `SELECT stability, difficulty, created_at FROM ${table} WHERE id = ?`
+      ? `SELECT stability, difficulty, last_accessed_at, created_at FROM ${table} WHERE id = ?`
       : `SELECT stability, difficulty, category, last_accessed_at, created_at FROM ${table} WHERE id = ?`,
     [memId],
   )) as FsrsRow | undefined;
@@ -76,6 +81,17 @@ export async function applyMemoryFsrsOn(
 
   if (outcome === "unused") return next;
 
+  if (outcome === "helpful") {
+    // FIX-33: t in R(t, S) is the time since the last *useful* access. The
+    // gain above was computed from the old clock; the clock restarts now, so
+    // R is back at 1 and a second credit a minute later adds almost nothing
+    // (the spacing effect). A harmful use does not restart it.
+    await db.run(
+      `UPDATE ${table} SET stability = ?, difficulty = ?, last_accessed_at = ? WHERE id = ?`,
+      [next.stability, next.difficulty, sqliteUtc(nowMs), memId],
+    );
+    return next;
+  }
   await db.run(
     `UPDATE ${table} SET stability = ?, difficulty = ? WHERE id = ?`,
     [next.stability, next.difficulty, memId],

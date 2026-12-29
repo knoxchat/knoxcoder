@@ -70,16 +70,19 @@ async function fusionHits(query: string, id: number, type: "episodic" | "semanti
 }
 
 describe("MEM-04 live retrieve helpers", () => {
-  it("skips frozen and tombstoned rows", () => {
+  it("skips archived and tombstoned rows; the Frozen tier alone hides nothing (FIX-31)", () => {
     expect(isLiveRetrieveRow({ tier: "cold", tombstoned_at: null })).toBe(true);
-    expect(isLiveRetrieveRow({ tier: "frozen", tombstoned_at: null })).toBe(false);
+    // Frozen is a reading of R and Value: lower rank, still findable.
+    expect(isLiveRetrieveRow({ tier: "frozen", tombstoned_at: null })).toBe(true);
+    // Archived by the user: out of retrieval until restored.
+    expect(isLiveRetrieveRow({ tier: "frozen", tombstoned_at: null, archived_at: "2026-01-01" })).toBe(false);
     expect(isLiveRetrieveRow({ tier: "cold", tombstoned_at: "2020-01-01" })).toBe(false);
-    expect(liveRetrieveSql("e")).toBe("(e.tombstoned_at IS NULL AND e.tier != 'frozen')");
+    expect(liveRetrieveSql("e")).toBe("(e.tombstoned_at IS NULL AND e.archived_at IS NULL)");
   });
 });
 
 describe("MEM-04 stop age/retention DELETE", () => {
-  it("a cold episodic older than 90d is still SELECTable; default fusion skips it", async () => {
+  it("a cold episodic older than 90d is still SELECTable and still found by default fusion", async () => {
     await reset();
     const sessionId = "mem04-90d";
     const token = "quartzamber90dleaf";
@@ -136,7 +139,8 @@ describe("MEM-04 stop age/retention DELETE", () => {
     });
     expect(audit.length).toBe(0);
 
-    expect(await fusionHits(token, id, "episodic")).toBe(false);
+    // FIX-31: tiers change cost, never reachability.
+    expect(await fusionHits(token, id, "episodic")).toBe(true);
     expect(await fusionHits("auth jwt rotating", liveId, "episodic")).toBe(true);
   });
 
@@ -178,7 +182,8 @@ describe("MEM-04 stop age/retention DELETE", () => {
     expect(row.tombstoned_at).toBeNull();
     expect(row.tombstone_reason).toBeNull();
     expect(row.tier).toBe("frozen");
-    expect(await fusionHits(token, id, "episodic")).toBe(false);
+    // FIX-31: tiers change cost, never reachability.
+    expect(await fusionHits(token, id, "episodic")).toBe(true);
   });
 
   it("five-tier over-age frozen stays frozen and is not tombstoned", async () => {
@@ -215,10 +220,11 @@ describe("MEM-04 stop age/retention DELETE", () => {
     expect(row.tier).toBe("frozen");
     expect(row.tombstoned_at).toBeNull();
     expect(row.tombstone_reason).toBeNull();
-    expect(await fusionHits(token, id, "episodic")).toBe(false);
+    // FIX-31: tiers change cost, never reachability.
+    expect(await fusionHits(token, id, "episodic")).toBe(true);
   });
 
-  it("expired TTL is not deleted or tombstoned by age/retention paths", async () => {
+  it("expired TTL is erased by the TTL path of the cycle, never row-deleted (FIX-20)", async () => {
     await reset();
     const sessionId = "mem04-ttl";
     await BrainManager.trackSession(sessionId, "MEM-04 TTL", testDir);
@@ -239,12 +245,16 @@ describe("MEM-04 stop age/retention DELETE", () => {
     await BrainStore.consolidate();
     await SleepConsolidation.runCycle();
 
+    // The age/retention pass alone (store consolidate) leaves it; the full
+    // cycle's TTL step erases it: the row stays as a content-free tombstone.
     const row = (await db.get(
-      "SELECT id, tombstoned_at FROM brain_semantic WHERE id = ?",
+      "SELECT id, tombstoned_at, tombstone_reason, content FROM brain_semantic WHERE id = ?",
       [id],
-    )) as { id: number; tombstoned_at: string | null };
+    )) as { id: number; tombstoned_at: string | null; tombstone_reason: string | null; content: string };
     expect(row).toBeTruthy();
-    expect(row.tombstoned_at).toBeNull();
+    expect(row.tombstoned_at).not.toBeNull();
+    expect(row.tombstone_reason).toBe("ttl");
+    expect(row.content).not.toContain("expired");
   });
 
   it("pinned semantic is not tombstoned by NREM decay", async () => {

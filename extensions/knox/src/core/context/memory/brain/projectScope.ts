@@ -21,9 +21,9 @@ import type { EpisodicMemory, MemoryScope, SemanticCategory, SemanticMemory } fr
 /** Categories that follow the user across projects (relevance, not access). */
 export const USER_GLOBAL_CATEGORIES: readonly SemanticCategory[] = ["preference", "workflow"];
 
-export function isUserGlobalCategory(category: string | null | undefined): boolean {
-  return category === "preference" || category === "workflow";
-}
+import { isUserGlobalCategory } from "./userGlobal.js";
+
+export { isUserGlobalCategory };
 
 /** Stable local project identifier from workspace root path. */
 export function hashProjectId(workspaceDir: string): string {
@@ -118,9 +118,21 @@ export function appendRelevanceScope(
     extra.push(global);
     return "ok";
   }
-  const inList = `${column} IN (${sessionIds.map(() => "?").join(",")})`;
-  extra.push(global ? `(${inList} OR ${global})` : inList);
+  const marks = sessionIds.map(() => "?").join(",");
+  const inList = `${column} IN (${marks})`;
+  // FIX-15: a fact whose conversation was deleted has no session any more.
+  // It still belongs to its project, which `scope_key` records.
+  const orphan =
+    categoryColumn && /source_session_id$/.test(column)
+      ? (() => {
+          const scopeColumn = column.replace(/source_session_id$/, "scope_key");
+          return `(${column} IS NULL AND COALESCE(${scopeColumn}, '') != '' AND ${scopeColumn} IN (SELECT project_id FROM brain_sessions WHERE id IN (${marks})))`;
+        })()
+      : null;
+  const clauses = [inList, orphan, global].filter(Boolean);
+  extra.push(clauses.length > 1 ? `(${clauses.join(" OR ")})` : inList);
   params.push(...sessionIds);
+  if (orphan) params.push(...sessionIds);
   return "ok";
 }
 

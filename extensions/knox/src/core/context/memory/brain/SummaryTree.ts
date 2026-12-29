@@ -46,6 +46,9 @@ export const TREE_BEAM_DEFAULT = 4;
 export const TREE_ROOT_PREFIX = "tree-root:";
 const TREE_MAX_DEPTH = 16;
 
+/** Most conversation roots one search descends into (the widest beam, B_max). */
+export const TREE_ROOT_BEAM_MAX = 16;
+
 /** Hard node-visit cap: O(B · b · log_b N_q). */
 export function treeVisitBudget(beam: number, branching: number, leafCount: number): number {
   const b = Math.max(2, Math.floor(branching) || TREE_BRANCHING_DEFAULT);
@@ -247,6 +250,20 @@ export async function insertTreeLeaf(
   return true;
 }
 
+/**
+ * Rows that are no leaf of any tree yet (index on leaf_type, leaf_id). An
+ * ingest then costs what is new, not the size of the conversation, so it can
+ * run after every turn (FIX-31). A row that is a leaf of another structure
+ * (a summary pointer) is still offered to `insertTreeLeaf`, which checks this
+ * tree itself.
+ */
+function notYetLeafSql(type: "semantic" | "episodic"): string {
+  return `(NOT EXISTS (
+      SELECT 1 FROM brain_summary_tree t
+       WHERE t.kind = 'leaf' AND t.leaf_type = '${type}' AND t.leaf_id = CAST(id AS TEXT)
+         AND t.parent_id IS NOT NULL AND t.sketch_terms IS NOT NULL))`;
+}
+
 /** Place every live unlinked session leaf into the branched retrieval tree (φ₅). */
 export async function ingestSessionLeaves(
   sessionId: string,
@@ -261,7 +278,8 @@ export async function ingestSessionLeaves(
     `SELECT id, title, content, keywords FROM brain_semantic
      WHERE source_session_id = ?
        AND (expires_at IS NULL OR expires_at > datetime('now'))
-       AND ${notTombstonedSql()}`,
+       AND ${notTombstonedSql()}
+       AND ${notYetLeafSql("semantic")}`,
     [sessionId],
   )) as Array<{ id: number; title?: string; content?: string; keywords?: string }>;
   for (const row of semantic) {
@@ -275,7 +293,8 @@ export async function ingestSessionLeaves(
 
   const episodic = (await db.all(
     `SELECT id, content FROM brain_episodic
-     WHERE session_id = ? AND ${notTombstonedSql()}`,
+     WHERE session_id = ? AND ${notTombstonedSql()}
+       AND ${notYetLeafSql("episodic")}`,
     [sessionId],
   )) as Array<{ id: number; content?: string }>;
   for (const row of episodic) {
@@ -327,53 +346,6 @@ export interface TreeNodeHit {
   text: string;
   score: number;
   tokenCount: number;
-}
-
-/**
- * Scored summary **nodes** (pointers, not leaves) for MEM-29 assembly.
- * Silent when the scoped tree is smaller than `b`.
- */
-export async function searchSummaryNodes(options: TreeSearchOptions): Promise<TreeNodeHit[]> {
-  try {
-    const query = options.query ?? "";
-    if (!query.trim()) return [];
-    const db = options.db ?? (await BrainStore.get());
-    const theorem = getTheoremParams();
-    const branching = resolveTreeBranching(options.branching ?? theorem.treeBranchingB);
-    const beam = resolveTreeBeam(options.beam ?? theorem.treeBeamB);
-    const roots = await loadSessionRoots(db, options);
-    const leafCount = await countLeavesUnder(db, roots.map((r) => r.id));
-    if (!isTreeReady(leafCount, branching)) return [];
-
-    const hits: TreeNodeHit[] = [];
-    const seen = new Set<number>();
-    for (const root of roots) {
-      for (const id of await descendantNodeIds(db, root.id)) {
-        if (seen.has(id)) continue;
-        seen.add(id);
-        const row = (await db.get(
-          `SELECT id, parent_id, kind, leaf_type, leaf_id, text FROM brain_summary_tree WHERE id = ?`,
-          [id],
-        )) as TreeRow | undefined;
-        if (!row || row.kind !== "node") continue;
-        const text = displaySummaryNodeText(row.text);
-        if (!text) continue;
-        const score = scoreTreeText(query, text);
-        if (score <= 0) continue;
-        hits.push({
-          id: row.id,
-          text,
-          score,
-          tokenCount: estimateSummaryTokens(text),
-        });
-      }
-    }
-    return hits
-      .sort((a, b) => b.score - a.score || a.id - b.id)
-      .slice(0, Math.max(1, beam));
-  } catch {
-    return [];
-  }
 }
 
 export function displaySummaryNodeText(text: string): string {
@@ -519,7 +491,6 @@ export async function beamSearchTree(options: TreeSearchOptions): Promise<{
   if (!isTreeReady(leafCount, branching)) {
     return unpublishedBeam([], false, leafCount);
   }
-  const visitBudget = treeVisitBudget(beamWidth, branching, leafCount);
 
   const paths = options.relevantLeaves?.length
     ? await loadRelevantPaths(db, options.relevantLeaves)
@@ -537,10 +508,20 @@ export async function beamSearchTree(options: TreeSearchOptions): Promise<{
   };
 
   const qTerms = sketchTerms(query).slice(0, 32);
-  let beam = roots
+  // FIX-31: at the root level the beam is over conversations, and a project
+  // has many. Keeping only `beamWidth` of them left every other conversation
+  // unsearched. Every root whose sketch holds a query term stays, up to
+  // TREE_ROOT_BEAM_MAX; a root that holds none is not worth a descent.
+  const scoredRoots = roots
     .map((root) => ({ id: root.id, score: scoreTreeRow(query, qTerms, root) }))
-    .sort((a, b) => b.score - a.score || a.id - b.id)
-    .slice(0, beamWidth);
+    .sort((a, b) => b.score - a.score || a.id - b.id);
+  const matchingRoots = scoredRoots.filter((r) => r.score > 0);
+  let beam = (matchingRoots.length >= beamWidth ? matchingRoots : scoredRoots).slice(
+    0,
+    Math.max(beamWidth, Math.min(TREE_ROOT_BEAM_MAX, matchingRoots.length)),
+  );
+  // The cap follows the beam actually used at the root: O(B_max · b · log_b N_q) at most.
+  const visitBudget = treeVisitBudget(Math.max(beamWidth, beam.length), branching, leafCount);
   if (measure) {
     const rootBeam = new Set(beam.map((n) => n.id));
     let opp = 0;
@@ -1100,50 +1081,101 @@ async function childCount(db: DatabaseConnection, parentId: number): Promise<num
   return row?.n ?? 0;
 }
 
+/**
+ * Every node id under `rootId`, the root included. One recursive query
+ * (FIX-31): it used to be one round trip per node, and it ran for every
+ * leaf insert and every search.
+ */
 async function descendantNodeIds(db: DatabaseConnection, rootId: number): Promise<number[]> {
-  const ids = [rootId];
-  const queue = [rootId];
-  while (queue.length > 0) {
-    const id = queue.shift()!;
-    const children = await listChildren(db, id);
-    for (const child of children) {
-      if (child.kind !== "node") continue;
-      ids.push(child.id);
-      queue.push(child.id);
-    }
-  }
-  return ids;
+  const rows = (await db.all(
+    `WITH RECURSIVE sub(id) AS (
+       SELECT ?
+       UNION ALL
+       SELECT c.id FROM brain_summary_tree c JOIN sub ON c.parent_id = sub.id WHERE c.kind = 'node'
+     )
+     SELECT id FROM sub`,
+    [rootId],
+  )) as Array<{ id: number }>;
+  return rows.map((r) => Number(r.id));
 }
 
+/**
+ * Is this memory already a leaf of the tree under `rootId`? Walks up from the
+ * leaf rows of the memory (found by index) to their roots: O(depth) per row.
+ * The old check listed every node of the tree first, which made an ingest of
+ * n leaves quadratic (20,000 leaves did not finish in nine minutes).
+ */
 async function leafInTree(
   db: DatabaseConnection,
   rootId: number,
   type: SummaryLeafType,
   leafId: number,
 ): Promise<boolean> {
-  const nodeIds = await descendantNodeIds(db, rootId);
-  if (nodeIds.length === 0) return false;
-  const row = await db.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM brain_summary_tree
-     WHERE kind = 'leaf' AND leaf_type = ? AND leaf_id = ?
-       AND parent_id IN (${nodeIds.map(() => "?").join(",")})`,
-    [type, String(leafId), ...nodeIds],
-  );
-  return (row?.n ?? 0) > 0;
+  const leaves = (await db.all(
+    `SELECT parent_id FROM brain_summary_tree WHERE kind = 'leaf' AND leaf_type = ? AND leaf_id = ?`,
+    [type, String(leafId)],
+  )) as Array<{ parent_id: number | null }>;
+  for (const leaf of leaves) {
+    let current: number | null = leaf.parent_id;
+    const seen = new Set<number>();
+    while (current != null && current > 0 && !seen.has(current)) {
+      if (current === rootId) return true;
+      seen.add(current);
+      const row: { parent_id: number | null } | undefined = await db.get(
+        "SELECT parent_id FROM brain_summary_tree WHERE id = ?",
+        [current],
+      );
+      current = row?.parent_id ?? null;
+    }
+  }
+  return false;
+}
+
+/**
+ * Leaf counts per root, valid while no row was added to the tree (the
+ * table's autoincrement sequence is the version). A search only needs the
+ * count to know the tree is worth a beam and to size its visit cap, so a
+ * count that is a few erased leaves too high does no harm.
+ */
+const leafCountCache = new Map<number, { version: number; n: number }>();
+
+async function treeVersion(db: DatabaseConnection): Promise<number> {
+  try {
+    const row = await db.get<{ seq: number }>(
+      "SELECT seq FROM sqlite_sequence WHERE name = 'brain_summary_tree'",
+    );
+    return Number(row?.seq ?? 0);
+  } catch {
+    return -1;
+  }
 }
 
 async function countLeavesUnder(db: DatabaseConnection, rootIds: number[]): Promise<number> {
   if (rootIds.length === 0) return 0;
+  const version = await treeVersion(db);
   let total = 0;
   for (const rootId of rootIds) {
-    const nodeIds = await descendantNodeIds(db, rootId);
-    if (nodeIds.length === 0) continue;
+    const hit = leafCountCache.get(rootId);
+    if (version >= 0 && hit && hit.version === version) {
+      total += hit.n;
+      continue;
+    }
     const row = await db.get<{ n: number }>(
-      `SELECT COUNT(*) AS n FROM brain_summary_tree
-       WHERE kind = 'leaf' AND parent_id IN (${nodeIds.map(() => "?").join(",")})`,
-      nodeIds,
+      `WITH RECURSIVE sub(id) AS (
+         SELECT ?
+         UNION ALL
+         SELECT c.id FROM brain_summary_tree c JOIN sub ON c.parent_id = sub.id WHERE c.kind = 'node'
+       )
+       SELECT COUNT(*) AS n FROM brain_summary_tree
+        WHERE kind = 'leaf' AND parent_id IN (SELECT id FROM sub)`,
+      [rootId],
     );
-    total += row?.n ?? 0;
+    const n = row?.n ?? 0;
+    if (version >= 0) {
+      if (leafCountCache.size > 4096) leafCountCache.clear();
+      leafCountCache.set(rootId, { version, n });
+    }
+    total += n;
   }
   return total;
 }

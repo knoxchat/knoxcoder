@@ -436,6 +436,8 @@ export async function runSubagent(
           prompt,
           sessionId,
           2000,
+          // The parent's pending answer keeps its own injection record.
+          { ephemeral: true },
         );
         if (
           built.context &&
