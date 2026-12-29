@@ -203,9 +203,10 @@ suite('TerminalTabbedView', () => {
 		hiddenTerminals.length = 0;
 		registeredTerminal.fire(terminal);
 		const restored = measure();
+		// KnoxCoder ships no chat terminals entry below the list, so hidden chat terminals leave the viewport alone.
 		assert.deepStrictEqual([withoutChat, withChat, restored], [
 			{ gap: 4, viewport: 196, height: 196 },
-			{ gap: 4, viewport: 174, height: 174 },
+			{ gap: 4, viewport: 196, height: 196 },
 			{ gap: 4, viewport: 196, height: 196 }
 		]);
 		list.reveal(19);

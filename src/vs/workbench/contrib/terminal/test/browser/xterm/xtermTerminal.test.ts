@@ -30,6 +30,8 @@ import { IWorkbenchEnvironmentService } from '../../../../../services/environmen
 import { LayoutSettings } from '../../../../../services/layout/browser/layoutService.js';
 import { ILifecycleService } from '../../../../../services/lifecycle/common/lifecycle.js';
 import { TerminalInstanceColorProvider } from '../../../browser/terminalInstance.js';
+// The edge scrollbar tests hit-test xterm's layout. Nothing else in this test run loads the stylesheet in KnoxCoder.
+import '../../../browser/media/xterm.css';
 import { XtermTerminal } from '../../../browser/xterm/xtermTerminal.js';
 import { ITerminalConfiguration } from '../../../common/terminal.js';
 import { registerColors, TERMINAL_BACKGROUND_COLOR, TERMINAL_CURSOR_BACKGROUND_COLOR, TERMINAL_CURSOR_FOREGROUND_COLOR, TERMINAL_FOREGROUND_COLOR, TERMINAL_INACTIVE_SELECTION_BACKGROUND_COLOR, TERMINAL_SELECTION_BACKGROUND_COLOR, TERMINAL_SELECTION_FOREGROUND_COLOR } from '../../../common/terminalColorRegistry.js';

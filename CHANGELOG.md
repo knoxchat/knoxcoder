@@ -6,6 +6,7 @@ All notable changes to KnoxCoder are documented in this file.
 ### Fixed
 
 - **Linux RPM packaging.** The 1.150 spec always wrote `Recommends:` even when Knox has no recommended RPM packages, so GitHub Actions `rpmbuild` failed (`Empty tag: Recommends:`). The tag is omitted when the list is empty.
+- **Terminal pieces the 1.150 merge left behind.** The terminal appearance service that the 1.150 terminal view and tab list ask for was never registered. The tab list was laid out 4px taller than its box, Shift+F10 and the ContextMenu key did not open the tab menu with the appearance rows, a side-bar terminal ignored `modernSideBar.background` under Modern UI, and on Linux a middle press on an inactive split's background went to the active terminal. The matching Windows terminal unit tests pass again.
 
 ## [2.3.5] - 2026-12-14
 
