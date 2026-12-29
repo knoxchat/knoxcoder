@@ -323,6 +323,8 @@ export async function createTables(db: DatabaseConnection): Promise<void> {
   await createTheoremTables(db);
   // NEW-01: validity anchors (a memory tied to the version of a file or definition).
   await (await import("../anchors.js")).ensureAnchorTable(db);
+  // NEW-05: which memory showed each graph edge.
+  await (await import("./graph.js")).ensureEdgeEvidenceTable(db);
   // NEW-02: what each extracted memory was derived from.
   await (await import("./derivation.js")).ensureDerivationTable(db);
   // NEW-12: links from question words to the words of memories that answered them.

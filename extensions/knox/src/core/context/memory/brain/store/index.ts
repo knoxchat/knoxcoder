@@ -98,6 +98,7 @@ export class BrainStore {
   static listEntities = graph.listEntities;
   static deleteEntity = graph.deleteEntity;
   static addEdge = graph.addEdge;
+  static addEdgeEvidence = graph.addEdgeEvidence;
   static findEdge = graph.findEdge;
   static updateEdgeWeight = graph.updateEdgeWeight;
   static getEntityEdges = graph.getEntityEdges;

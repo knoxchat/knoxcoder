@@ -1,5 +1,6 @@
 /** Knowledge-graph entities and edges. MEM-26: aliases + validity. */
 
+import type { DatabaseConnection } from "../../../../util/refreshIndex.js";
 import { isValidAt } from "../entityResolution.js";
 import { entitySearchTerms, requiresBoundedEntityMatch } from "../GraphRetrieval.js";
 import type {
@@ -324,6 +325,60 @@ export async function addEdge(input: AddEdgeInput): Promise<number> {
     ],
   );
   return result.lastID!;
+}
+
+/**
+ * NEW-05: the memory that showed an edge. An edge with evidence on record is
+ * deleted when its last evidence is forgotten; one with none (written before
+ * evidence was kept) is left to the older name-based cleanup.
+ */
+export async function ensureEdgeEvidenceTable(db: DatabaseConnection): Promise<void> {
+  // Takes the connection: this runs while the database is being opened.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS brain_edge_evidence (
+      edge_id INTEGER NOT NULL,
+      mem_type TEXT NOT NULL,
+      mem_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (edge_id, mem_type, mem_id)
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_edge_evidence_mem ON brain_edge_evidence(mem_type, mem_id)");
+}
+
+export async function addEdgeEvidence(edgeId: number, memType: "semantic" | "episodic", memId: number): Promise<void> {
+  const db = await get();
+  await db.run("INSERT OR IGNORE INTO brain_edge_evidence (edge_id, mem_type, mem_id) VALUES (?, ?, ?)", [
+    edgeId,
+    memType,
+    memId,
+  ]);
+}
+
+/** Forget what these memories showed: their evidence, and every edge left with none. */
+export async function dropEdgeEvidence(memType: "semantic" | "episodic", memIds: readonly number[]): Promise<number> {
+  const db = await get();
+  let removed = 0;
+  for (let i = 0; i < memIds.length; i += 400) {
+    const chunk = memIds.slice(i, i + 400);
+    const marks = chunk.map(() => "?").join(",");
+    try {
+      const edges = (await db.all(
+        `SELECT DISTINCT edge_id FROM brain_edge_evidence WHERE mem_type = ? AND mem_id IN (${marks})`,
+        [memType, ...chunk],
+      )) as Array<{ edge_id: number }>;
+      await db.run(`DELETE FROM brain_edge_evidence WHERE mem_type = ? AND mem_id IN (${marks})`, [memType, ...chunk]);
+      for (const { edge_id } of edges) {
+        const left = (await db.get("SELECT 1 AS hit FROM brain_edge_evidence WHERE edge_id = ? LIMIT 1", [edge_id])) as unknown;
+        if (left) continue;
+        const res = await db.run("DELETE FROM brain_graph_edges WHERE id = ?", [edge_id]);
+        removed += res.changes ?? 0;
+      }
+    } catch {
+      // A store without the table has no evidence.
+    }
+  }
+  return removed;
 }
 
 export async function findEdge(sourceId: number, targetId: number, relationship: string): Promise<GraphEdge | null> {

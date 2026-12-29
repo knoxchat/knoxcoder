@@ -79,7 +79,10 @@ export class AutoMemory {
     const shouldLlmExtract = count % AutoMemory.LLM_EXTRACT_EVERY_N === 0 && content.length > 100;
 
     // 2. Extract entities for the knowledge graph (rule-based, always)
-    const entityResult = await KnowledgeGraph.extractAndStore(content);
+    const entityResult = await KnowledgeGraph.extractAndStore(
+      content,
+      sourceEpisodicId && sourceEpisodicId > 0 ? { type: "episodic", id: sourceEpisodicId } : undefined,
+    );
     entityCount = entityResult.added + entityResult.updated;
 
     // REL-05: tag extracts with the session's current topic (create if needed)

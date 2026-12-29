@@ -47,6 +47,48 @@ import type {
  *   person, organization, technology, concept, project, file,
  *   function, class, variable, location, event, product, custom
  */
+const CALL_KEYWORDS = new Set([
+  "if", "for", "while", "switch", "catch", "return", "throw", "new", "typeof", "instanceof", "delete", "void",
+  "import", "export", "from", "require", "function", "await", "async", "super", "this", "else", "elif", "def",
+  "print", "assert", "match", "sizeof",
+]);
+
+const DEFINITION_PATTERNS: Array<[RegExp, "function" | "class"]> = [
+  [/^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)/, "function"],
+  [/^\s*(?:async\s+)?def\s+([A-Za-z_][\w]*)\s*\(/, "function"],
+  [/^\s*(?:pub(?:\([a-z]+\))?\s+)?(?:async\s+)?(?:const\s+)?(?:unsafe\s+)?fn\s+([A-Za-z_][\w]*)/, "function"],
+  [/^\s*func\s+(?:\([^)]*\)\s*)?([A-Za-z_][\w]*)\s*\(/, "function"],
+  [/^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|[A-Za-z_$][\w$]*\s*=>)/, "function"],
+  [/^\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/, "class"],
+  [/^\s*(?:export\s+)?(?:interface|enum)\s+([A-Za-z_$][\w$]*)/, "class"],
+  [/^\s*(?:export\s+)?type\s+([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*=/, "class"],
+  [/^\s*(?:pub(?:\([a-z]+\))?\s+)?(?:struct|enum|trait|union)\s+([A-Za-z_][\w]*)/, "class"],
+  [/^\s*impl(?:<[^>]*>)?\s+(?:[A-Za-z_][\w:<>, ]*\s+for\s+)?([A-Za-z_][\w]*)/, "class"],
+  [/^\s*type\s+([A-Za-z_][\w]*)\s+(?:struct|interface)\b/, "class"],
+];
+
+/** Names defined in `text`, one per definition line. */
+export function scanDefinitions(text: string): Array<{ name: string; kind: "function" | "class" }> {
+  const out: Array<{ name: string; kind: "function" | "class" }> = [];
+  const seen = new Set<string>();
+  for (const line of String(text ?? "").split(/\r?\n/)) {
+    if (line.length > 400) continue;
+    for (const [pattern, kind] of DEFINITION_PATTERNS) {
+      const m = pattern.exec(line);
+      if (!m) continue;
+      const name = m[1];
+      if (name.length < 2 || CALL_KEYWORDS.has(name)) break;
+      const key = `${kind}:${name}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push({ name, kind });
+      }
+      break;
+    }
+  }
+  return out;
+}
+
 export class KnowledgeGraph {
   // ── Entity Operations ──────────────────────────────────────────────────────
 
@@ -571,20 +613,34 @@ export class KnowledgeGraph {
       }
     }
 
-    // Function-like patterns: word followed by ()
-    const fnPattern = /\b([a-z][a-zA-Z0-9_]+)\s*\(/g;
-    while ((match = fnPattern.exec(text)) !== null) {
-      const name = match[1];
-      // Filter common words that look like functions
-      const ignore = new Set(["if", "for", "while", "switch", "catch", "return", "throw", "new", "typeof", "instanceof", "delete", "void", "import", "export", "from", "require"]);
-      if (!ignore.has(name) && name.length >= 3) {
-        addUnique({
-          name,
-          entity_type: "function",
-          description: "Function call in text",
-          confidence: 0.55,
-        });
-      }
+    // NEW-05: names that code *defines* are entities, found by a line scanner
+    // over the common languages. A name with a plain word for a name
+    // (`fn retry`, `class Ledger`) is one too, which no case rule would see.
+    for (const def of scanDefinitions(text)) {
+      addUnique({
+        name: def.name,
+        entity_type: def.kind,
+        description: "Defined in code",
+        confidence: 0.8,
+      });
+    }
+
+    // A call is a mention of a function only when the name is recognisably an
+    // identifier: compound (`fetchWithRetry(`, `parse_config(`) or written in
+    // backticks. Every "word (" in prose used to become a function entity
+    // ("results (see below)", "note (again)").
+    const callPattern = /(`?)\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+    while ((match = callPattern.exec(text)) !== null) {
+      const name = match[2];
+      const backticked = match[1] === "`";
+      const compound = /[a-z0-9][A-Z]|_[A-Za-z0-9]/.test(name);
+      if (name.length < 3 || CALL_KEYWORDS.has(name) || !(backticked || compound)) continue;
+      addUnique({
+        name,
+        entity_type: "function",
+        description: "Function call in text",
+        confidence: 0.55,
+      });
     }
 
     // Environment variables
@@ -609,7 +665,11 @@ export class KnowledgeGraph {
    * Extract entities from text and add them to the graph.
    * Returns the number of entities added/updated.
    */
-  static async extractAndStore(text: string): Promise<{ added: number; updated: number; entities: GraphEntity[] }> {
+  static async extractAndStore(
+    text: string,
+    /** NEW-05: the memory the text is, recorded as evidence of the edges it shows. */
+    evidence?: { type: "semantic" | "episodic"; id: number },
+  ): Promise<{ added: number; updated: number; entities: GraphEntity[] }> {
     const extracted = KnowledgeGraph.extractEntitiesFromText(text);
     let added = 0;
     let updated = 0;
@@ -636,12 +696,15 @@ export class KnowledgeGraph {
     if (storedEntities.length >= 2) {
       for (let i = 0; i < storedEntities.length - 1; i++) {
         for (let j = i + 1; j < Math.min(i + 5, storedEntities.length); j++) {
-          await KnowledgeGraph.addEdge({
+          const edgeId = await KnowledgeGraph.addEdge({
             source_entity_id: storedEntities[i].id,
             target_entity_id: storedEntities[j].id,
             relationship: "co_mentioned",
             weight: 0.3,
           });
+          if (evidence && evidence.id > 0 && edgeId > 0) {
+            await BrainStore.addEdgeEvidence(edgeId, evidence.type, evidence.id).catch(() => undefined);
+          }
         }
       }
     }

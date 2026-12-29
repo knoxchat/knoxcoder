@@ -15,6 +15,7 @@ import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
 import { dropAnchors } from "../anchors.js";
+import { dropEdgeEvidence } from "./graph.js";
 import { dropDerivations, memoriesLeftWithoutSource } from "./derivation.js";
 import { dropAssociations as dropTermLinks } from "../associations.js";
 import { auditLog } from "./runtime.js";
@@ -345,8 +346,9 @@ export async function eraseMemories(
   // Step 2: drop Frozen postings. Ripgrep reads content; blanking drops it.
   steps.postings = await dropPostings(kind, rows);
 
-  // Step 3: graph evidence.
-  steps.graph = await dropOrphanGraph(kind, rows);
+  // Step 3: graph evidence. Edges this memory was the last evidence of go
+  // first (NEW-05), then entities nothing live names any more.
+  steps.graph = (await dropEdgeEvidence(kind, fresh)) + (await dropOrphanGraph(kind, rows));
 
   // Step 4: ancestor summaries from remaining children.
   steps.tree = await regenerateTree(kind, fresh);
