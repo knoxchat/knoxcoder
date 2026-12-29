@@ -1,3 +1,4 @@
+import { asksForTimeline, recentConversations, timelineText } from "./channels/timeline.js";
 import { standingPreferences } from "./channels/standing.js";
 import { scopeKeyForSession } from "./reconcile.js";
 import { getLastSearchMeta } from "./channelCost.js";
@@ -271,6 +272,20 @@ export class ContextBuilder {
     );
     omittedUnmatched = semantic.omittedUnmatched;
     pool.push(...semantic.candidates);
+
+    // NEW-10: a question about what happened before, naming no topic.
+    if (asksForTimeline(input.message)) {
+      try {
+        const entries = await recentConversations(
+          await BrainStore.get(),
+          input.session_id,
+          await getProjectSessionIds(input.session_id),
+        );
+        if (entries.length > 0) pool.push(ContextSections.timelineCandidate(timelineText(entries)));
+      } catch {
+        // The timeline is an addition.
+      }
+    }
 
     // NEW-09: the standing channel. Bounded on its own (6 memories, 300
     // tokens) and kept whatever the question is; a preference the question

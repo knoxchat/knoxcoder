@@ -745,6 +745,24 @@ export class ContextSections {
     return out;
   }
 
+  /** NEW-10: the recent conversations, for a question about what happened before. */
+  static timelineCandidate(text: string): ContextCandidate {
+    return toCandidate({
+      key: "timeline:recent",
+      kind: "summary",
+      score: 1,
+      text,
+      item: {
+        id: null,
+        kind: "episodic",
+        title: "Earlier conversations",
+        reason: "The question asks what happened before",
+        score: 1,
+      },
+      mustKeep: true,
+    });
+  }
+
   /** NEW-09: a standing preference as a prompt candidate that selection always keeps. */
   static standingCandidate(mem: SemanticMemory): ContextCandidate {
     const cite = memoryCiteToken("semantic", mem.id);
