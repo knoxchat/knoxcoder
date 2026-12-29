@@ -53,7 +53,13 @@ import { hasRipgrepHit, searchRipgrepChannel } from "./channels/ripgrep.js";
 import { searchTreeChannel } from "./SummaryTree.js";
 import { appendRelevanceScope, isUserGlobalCategory } from "./projectScope.js";
 import { AS_OF_HISTORY, queryScopeClause } from "./store/validity.js";
-import { mergeReservedCandidates, resolveReservedTreeSlots } from "./reservedSlots.js";
+import {
+  FULL_COVERAGE_MIN,
+  FULL_COVERAGE_MIN_TERMS,
+  keepFullCoverage,
+  mergeReservedCandidates,
+  resolveReservedTreeSlots,
+} from "./reservedSlots.js";
 import {
   emptyChannelCost,
   setLastSearchMeta,
@@ -125,6 +131,8 @@ export interface FusionResult {
   coverage?: number;
   /** The share reached the floor for this query. */
   coverageOk?: boolean;
+  /** NEW-07: holds every term of the question; kept through the cut. */
+  fullCoverage?: boolean;
   /** FIX-29: the topic / task priming factor applied to `score`, in [1, 1 + η_P]. */
   priming?: number;
   ranks?: ChannelRanks;
@@ -1312,12 +1320,19 @@ export class RetrievalFusion {
     const treeKeys = new Set(
       results.filter((r) => (r.scores.tree ?? 0) > 0).map((r) => candidateKey(r)),
     );
+    // NEW-07: memories that hold every term of the question keep a place.
+    const fullKeys = new Set(
+      coverage && coverage.known >= FULL_COVERAGE_MIN_TERMS
+        ? results.filter((r) => coverageOf(r) >= FULL_COVERAGE_MIN).map((r) => candidateKey(r))
+        : [],
+    );
     const admissionCut = (ranked: AdmissionRanked[]): AdmissionRanked[] => {
       const head = mergeReservedCandidates(ranked, fusedCap, treeKeys, reservedCap);
-      if (legacyCut) {
-        return head.filter((r) => passesCalibratedTheta(r.score, theta, scoreCeiling, r.pinned));
-      }
-      return applyCalibratedCut(head, calibration, theta, coldTopK);
+      const cut = legacyCut
+        ? head.filter((r) => passesCalibratedTheta(r.score, theta, scoreCeiling, r.pinned))
+        : applyCalibratedCut(head, calibration, theta, coldTopK);
+      // An explicit minScore is the caller's own threshold and is left alone.
+      return legacyCut ? cut : keepFullCoverage(ranked, cut, fullKeys, limit);
     };
 
     const byKey = new Map<string, FusionResult>();
@@ -1367,6 +1382,7 @@ export class RetrievalFusion {
         r.reserved = true;
         reservedTreeKept++;
       }
+      if (fullKeys.has(key)) r.fullCoverage = true;
       results.push(r);
     }
 
