@@ -36,9 +36,9 @@ suite('Knox LLM stack contract (KN-250–256)', () => {
 		assert.ok(anthropic.includes('thinking'));
 	});
 
-	test('KN-253: KnoxStudio provider hits api.knoxstudio.ai and caches /v1/models', () => {
-		assert.ok(repoFile('extensions/knox/src/core/llm/llms/KnoxChat.ts').includes('https://api.knoxstudio.ai/v1/'));
-		assert.ok(repoFile('extensions/knox/src/core/llm/knoxChatModels.ts').includes('https://api.knoxstudio.ai/v1/models'));
+	test('KN-253: KnoxStudio provider hits api.knoxos.com and caches /v1/models', () => {
+		assert.ok(repoFile('extensions/knox/src/core/llm/llms/KnoxChat.ts').includes('https://api.knoxos.com/v1/'));
+		assert.ok(repoFile('extensions/knox/src/core/llm/knoxChatModels.ts').includes('https://api.knoxos.com/v1/models'));
 		assert.ok(repoFile('extensions/knox/src/host/extension/VsCodeMessenger.ts').includes('getKnoxChatModels'));
 	});
 

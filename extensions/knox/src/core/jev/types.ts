@@ -2,7 +2,7 @@
  * Thin System One types (Jev). Kept local so tests and Core
  * do not depend on an SDK.
  *
- * KnoxStudio: POST https://api.knoxstudio.ai/v1/systemone
+ * KnoxStudio: POST https://api.knoxos.com/v1/systemone
  * OpenRouter: POST https://openrouter.ai/api/v1/systemone (TypeSafe System One
  * API; models typesafe/jev-1.14 and google/gemini-decision-1). See
  * https://openrouter.ai/docs/guides/community/typesafe-sdk
@@ -93,7 +93,7 @@ export interface JevYamlConfig {
   timeoutMs?: number;
   failOpen?: boolean;
   /**
-   * Optional origin. Runtime accepts KnoxStudio (`https://api.knoxstudio.ai`)
+   * Optional origin. Runtime accepts KnoxStudio (`https://api.knoxos.com`)
    * and OpenRouter (`https://openrouter.ai/api`). Other hosts are ignored.
    */
   baseUrl?: string;

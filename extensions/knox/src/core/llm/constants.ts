@@ -12,7 +12,7 @@ const CLAUDE_4_CTX_LEN = 1_000_000;
 
 /**
  * Static fallbacks for non-KnoxChat providers / offline use.
- * KnoxChat and knox.chat-compatible models prefer live /v1/models metadata.
+ * KnoxChat and Knox API-compatible models prefer live /v1/models metadata.
  */
 const CONTEXT_LENGTH_FOR_MODEL: { [name: string]: number } = {
   "gpt-6.1-sol": GPT_6_CTX_LEN,

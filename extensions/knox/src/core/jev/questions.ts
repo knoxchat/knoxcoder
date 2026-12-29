@@ -21,7 +21,7 @@ export const JEV_DEFAULT_MODEL = "jev-1.13.0";
 /** Knox Chat hop + System One (route, skills, guardrails). Fail-open if exceeded. */
 export const JEV_DEFAULT_TIMEOUT_MS = 8_000;
 /** KnoxStudio System One origin. Client POSTs `{base}/v1/systemone`. */
-export const JEV_DEFAULT_BASE_URL = "https://api.knoxstudio.ai";
+export const JEV_DEFAULT_BASE_URL = "https://api.knoxos.com";
 /**
  * OpenRouter System One origin (TypeSafe SDK base URL). Client POSTs
  * `{base}/v1/systemone` → https://openrouter.ai/api/v1/systemone.
@@ -32,8 +32,8 @@ export const OPENROUTER_JEV_BASE_URL = "https://openrouter.ai/api";
 export const OPENROUTER_JEV_MODEL = "typesafe/jev-1.14";
 /** Google Gemini Decision 1 on OpenRouter System One. */
 export { OPENROUTER_GEMINI_DECISION_MODEL } from "./models";
-/** Token allowlist / key management (same backend as knox.chat/keys). */
-export const KNOX_KEYS_URL = "https://knoxstudio.ai/keys";
+/** Token allowlist / key management (same backend as knoxos.com/keys). */
+export const KNOX_KEYS_URL = "https://knoxos.com/keys";
 export const OPENROUTER_KEYS_URL = "https://openrouter.ai/keys";
 /** One Choice holds ~182 skills in the skill_suggestion cookbook. */
 export const JEV_MAX_SKILL_OPTIONS = 200;

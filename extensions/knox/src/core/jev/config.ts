@@ -2,6 +2,7 @@ import type { ResolvedAgentProfile } from "../config/agentProfile";
 import { resolveKnoxChatApiKey } from "../auth/knoxOAuth/session";
 import { resolveOpenRouterApiKey } from "../auth/openrouterOAuth/session";
 import { isOpenRouterApiUrl } from "../../pkg/fetch/openrouterAttribution";
+import { isKnoxUrl } from "../../pkg/openai-adapters/knoxHosts";
 import {
   isGeminiDecisionModel,
   OPENROUTER_GEMINI_DECISION_MODEL,
@@ -39,22 +40,14 @@ export function looksLikeOpenRouterApiKey(key: string | undefined): boolean {
   return (key ?? "").trim().toLowerCase().startsWith("sk-or-");
 }
 
+/** Also true for the former knoxstudio.ai and knox.chat hosts, which a saved config may still name. */
 function isKnoxStudioApiUrl(raw: string): boolean {
-  try {
-    const hostname = new URL(raw).hostname.toLowerCase();
-    return (
-      hostname === "api.knoxstudio.ai" ||
-      hostname === "knoxstudio.ai" ||
-      hostname.endsWith(".knoxstudio.ai")
-    );
-  } catch {
-    return false;
-  }
+  return isKnoxUrl(raw);
 }
 
 /**
  * Origin for `POST {base}/v1/systemone`.
- * KnoxChat `apiBase` is `https://api.knoxstudio.ai/v1/` — strip `/v1` so we do not
+ * KnoxChat `apiBase` is `https://api.knoxos.com/v1/` — strip `/v1` so we do not
  * request `/v1/v1/systemone`. OpenRouter System One lives at
  * `https://openrouter.ai/api/v1/systemone`, so keep `/api`.
  */

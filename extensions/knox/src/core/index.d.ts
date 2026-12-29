@@ -1778,7 +1778,7 @@ export interface ExperimentalConfig {
   /**
    * Harness judgments (System One Decisions models). Default off.
    * Uses the selected knoxchat or openrouter API key unless `jev.apiKey` is set.
-   * KnoxStudio → api.knoxstudio.ai; OpenRouter → openrouter.ai/api
+   * KnoxStudio → api.knoxos.com; OpenRouter → openrouter.ai/api
    * (`typesafe/jev-1.14` or `google/gemini-decision-1`).
    * Fail-open to regex/token heuristics.
    */

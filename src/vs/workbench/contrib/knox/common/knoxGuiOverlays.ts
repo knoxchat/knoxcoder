@@ -276,7 +276,7 @@ const API_BASE_INPUT: IKnoxGuiAddModelInput = {
 	placeholderKey: 'apiBase',
 	required: false,
 	inputType: 'text',
-	defaultValue: 'https://api.knoxstudio.ai/v1/',
+	defaultValue: 'https://api.knoxos.com/v1/',
 };
 
 /** Matches completionParamsInputs — nested keys merge via setPathValue. */
@@ -334,7 +334,7 @@ export const ADD_MODEL_PROVIDERS: IKnoxGuiAddModelProvider[] = [
 		longDescriptionKey: 'knoxchatLongDescription',
 		icon: 'knoxchat.png',
 		tags: ['tagApiKeyRequired'],
-		apiKeyUrl: 'https://knoxstudio.ai/keys',
+		apiKeyUrl: 'https://knoxos.com/keys',
 		collectInputFor: [{ ...API_KEY_INPUT, required: false }, ...COMPLETION_PARAMS_INPUTS, API_BASE_INPUT],
 		packages: [{
 			title: 'KnoxStudio',
@@ -1375,7 +1375,7 @@ export function formatSessionExportMarkdown(session: {
 	assistantRole: 'Assistant',
 	noMessagesInSession: 'No messages in this session.',
 }[key] ?? key)): string {
-	let content = `### [Knox](https://knox.chat) ${t('knoxSessionTranscript')}\n ${t('exported')}: ${now.toLocaleString()}`;
+	let content = `### [Knox](https://knoxos.com) ${t('knoxSessionTranscript')}\n ${t('exported')}: ${now.toLocaleString()}`;
 	content += `\n\n**${t('sessionLabel')}:** ${session.title}`;
 	if (session.workspaceDirectory) {
 		content += `\n**${t('workspaceLabel')}:** ${workspaceBasename(session.workspaceDirectory)}`;

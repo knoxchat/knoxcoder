@@ -30,8 +30,8 @@ export const PKCE_METHOD = "S256";
 
 export const USER_AGENT = "KnoxStudio";
 
-const DEFAULT_AUTHORIZE_URL = "https://knoxstudio.ai/oauth2/authorize";
-const DEFAULT_API_BASE = "https://api.knoxstudio.ai";
+const DEFAULT_AUTHORIZE_URL = "https://knoxos.com/oauth2/authorize";
+const DEFAULT_API_BASE = "https://api.knoxos.com";
 
 /** Local website consent page (`frontend` `next dev -p 3001`). */
 export const LOCAL_AUTHORIZE_URL = "http://localhost:3001/oauth2/authorize";

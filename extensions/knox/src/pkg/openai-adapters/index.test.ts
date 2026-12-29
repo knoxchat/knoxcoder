@@ -132,7 +132,7 @@ describe("provider matrix (P1-6)", () => {
 
     const knoxchat = constructLlmApi({ provider: "knoxchat", apiKey: "sk" });
     expect(knoxchat).toBeInstanceOf(OpenAIApi);
-    expect((knoxchat as OpenAIApi).apiBase).toBe("https://api.knoxstudio.ai/v1/");
+    expect((knoxchat as OpenAIApi).apiBase).toBe("https://api.knoxos.com/v1/");
 
     const openrouter = constructLlmApi({ provider: "openrouter", apiKey: "sk" });
     expect(openrouter).toBeInstanceOf(OpenAIApi);

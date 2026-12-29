@@ -30,7 +30,7 @@ suite("collectPromptFileAtMentions", () => {
 
   test("skips URL mentions", () => {
     const mentions = collectPromptFileAtMentions(
-      "Docs at @https://knox.chat/x",
+      "Docs at @https://knoxos.com/x",
     );
     assert.strictEqual(mentions.length, 0);
   });

@@ -1,4 +1,5 @@
 import { LLMOptions } from "../../index.js";
+import { migrateLegacyKnoxApiBase } from "../../../pkg/openai-adapters/knoxHosts";
 import {
   findKnoxChatModelSync,
   modelSupportsParameter,
@@ -19,9 +20,19 @@ function generateKnoxSessionId(): string {
 }
 
 class KnoxChat extends OpenAI {
+  constructor(options: LLMOptions) {
+    // A config saved before the move to knoxos.com may still name a former API host.
+    // An absent base must stay absent, or it would hide the default one.
+    super(
+      options.apiBase
+        ? { ...options, apiBase: migrateLegacyKnoxApiBase(options.apiBase) }
+        : options,
+    );
+  }
+
   static providerName = "knoxchat";
   static defaultOptions: Partial<LLMOptions> = {
-    apiBase: "https://api.knoxstudio.ai/v1/",
+    apiBase: "https://api.knoxos.com/v1/",
     model: "anthropic/claude-sonnet-5.5",
     promptTemplates: {
       edit: osModelsEditPrompt,

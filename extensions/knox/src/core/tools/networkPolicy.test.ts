@@ -38,11 +38,11 @@ describe("network policy", () => {
   it("allowlist matches exact hosts and *.suffix", () => {
     const policy = resolveNetworkPolicy({
       mode: "allowlist",
-      allowlist: ["api.github.com", "*.knoxstudio.ai"],
+      allowlist: ["api.github.com", "*.knoxos.com"],
     });
     expect(isHostAllowed("api.github.com", policy)).toBe(true);
-    expect(isHostAllowed("foo.knoxstudio.ai", policy)).toBe(true);
-    expect(isHostAllowed("knoxstudio.ai", policy)).toBe(true);
+    expect(isHostAllowed("foo.knoxos.com", policy)).toBe(true);
+    expect(isHostAllowed("knoxos.com", policy)).toBe(true);
     expect(isHostAllowed("evil.com", policy)).toBe(false);
   });
 

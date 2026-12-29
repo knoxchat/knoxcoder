@@ -237,7 +237,7 @@ always asks. Bundles still clone a full reconstructable tree.
 
 ## Harness judgments (network calls)
 
-Routing and gates call `api.knoxstudio.ai` or, when the selected model is
+Routing and gates call `api.knoxos.com` or, when the selected model is
 OpenRouter, `openrouter.ai/api/v1/systemone`. The default Decisions model is
 TypeSafe Jev (`typesafe/jev-1.14` on OpenRouter, `jev-1.13.0` on Knox Chat).
 Knox Settings (Harness judgments, then Decisions model) and `knoxchat.jev.model`

@@ -56,7 +56,7 @@ describe("OpenRouter attribution headers", () => {
     expect(isOpenRouterApiUrl("https://openrouter.ai/api/v1/models")).toBe(
       true,
     );
-    expect(isOpenRouterApiUrl("https://api.knoxstudio.ai/v1/chat/completions")).toBe(
+    expect(isOpenRouterApiUrl("https://api.knoxos.com/v1/chat/completions")).toBe(
       false,
     );
   });

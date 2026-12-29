@@ -12,6 +12,8 @@ All notable changes to KnoxCoder are documented in this file.
 
   Not adopted from upstream: Copilot, Chat, Agents window, Agent Host, MCP, sessions and automations, the management modal they use, level-up walkthroughs, experiment and telemetry additions, agent-managed workspace sync in the TypeScript extension, GitHub environment tunnel sharing, and the pnpm changes. The Markdown editor package stays at 0.0.2-130, so its gutter insert actions and toggle commands are not included.
 
+- **knoxos.com.** knox.chat and knoxstudio.ai join knoxos.com on January 1, 2027. The Knox provider, model list, and harness judgments call `https://api.knoxos.com` (same paths, same `sk-` keys), sign-in opens `https://knoxos.com/oauth2/authorize`, and key, transcript, config, and docs links point at knoxos.com. A saved `apiBase` or Jev `baseUrl` that still names `api.knoxstudio.ai` or `api.knox.chat` is sent to `api.knoxos.com` without rewriting `config.yaml`.
+
 ### Fixed
 
 - **Linux RPM packaging.** The 1.150 spec always wrote `Recommends:` even when Knox has no recommended RPM packages, so GitHub Actions `rpmbuild` failed (`Empty tag: Recommends:`). The tag is omitted when the list is empty.

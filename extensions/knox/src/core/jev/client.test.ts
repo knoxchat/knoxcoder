@@ -18,7 +18,7 @@ describe("resolveJevRuntime", () => {
     expect(runtime.model).toBe("jev-1.13.0");
     expect(runtime.timeoutMs).toBe(8_000);
     expect(runtime.apiKey).toBe("");
-    expect(runtime.baseUrl).toBe("https://api.knoxstudio.ai");
+    expect(runtime.baseUrl).toBe("https://api.knoxos.com");
     expect(runtime.provider).toBe("knoxchat");
   });
 
@@ -39,7 +39,7 @@ describe("resolveJevRuntime", () => {
       enabled: true,
       baseUrl: "https://api.typesafe.ai",
     });
-    expect(runtime.baseUrl).toBe("https://api.knoxstudio.ai");
+    expect(runtime.baseUrl).toBe("https://api.knoxos.com");
     expect(runtime.provider).toBe("knoxchat");
   });
 
@@ -102,7 +102,7 @@ describe("createHttpJevClient", () => {
       },
     };
     const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
-      expect(_url).toBe("https://api.knoxstudio.ai/v1/systemone");
+      expect(_url).toBe("https://api.knoxos.com/v1/systemone");
       const body = JSON.parse(String(init?.body));
       expect(body.model).toBe("jev-1.13.0");
       expect(body.questions.billing.type).toBe("noul");
@@ -111,7 +111,7 @@ describe("createHttpJevClient", () => {
 
     const client = createHttpJevClient({
       apiKey: "sk-key",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
       model: "jev-1.13.0",
       fetch,
     });
@@ -144,7 +144,7 @@ describe("createHttpJevClient", () => {
     ) as unknown as typeof globalThis.fetch;
     const client = createHttpJevClient({
       apiKey: "sk-key",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
       model: "jev-1.13.0",
       fetch,
     });
@@ -177,7 +177,7 @@ describe("createHttpJevClient", () => {
       ) as unknown as typeof globalThis.fetch;
     const client = createHttpJevClient({
       apiKey: "sk-key",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
       model: "jev-1.13.0",
       fetch,
     });
@@ -202,7 +202,7 @@ describe("createHttpJevClient", () => {
     ) as unknown as typeof globalThis.fetch;
     const client = createHttpJevClient({
       apiKey: "sk-key",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
       model: "jev-1.13.0",
       fetch,
     });
@@ -213,9 +213,9 @@ describe("createHttpJevClient", () => {
     expect(result.answers.a).toEqual({ type: "noul", noul: 1 });
   });
 
-  it("ignores a TypeSafe host and still POSTs api.knoxstudio.ai", async () => {
+  it("ignores a TypeSafe host and still POSTs api.knoxos.com", async () => {
     const fetch = vi.fn(async (_url: string) => {
-      expect(_url).toBe("https://api.knoxstudio.ai/v1/systemone");
+      expect(_url).toBe("https://api.knoxos.com/v1/systemone");
       return new Response(
         JSON.stringify({
           model: "jev-1.13.0",
@@ -278,7 +278,7 @@ describe("createHttpJevClient", () => {
     ) as unknown as typeof globalThis.fetch;
     const client = createHttpJevClient({
       apiKey: "sk-key",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
       model: "jev-1.13.0",
       fetch,
     });
@@ -297,7 +297,7 @@ describe("createHttpJevClient", () => {
     ) as unknown as typeof globalThis.fetch;
     const client = createHttpJevClient({
       apiKey: "sk-key",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
       model: "jev-1.13.0",
       fetch,
     });

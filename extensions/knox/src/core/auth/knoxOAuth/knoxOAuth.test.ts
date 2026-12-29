@@ -66,7 +66,7 @@ describe("authorize url", () => {
   it("includes PKCE and no secret", () => {
     const secrets = generateAuthorizationSecrets();
     const url = buildAuthorizeUrl(
-      "https://knoxstudio.ai/oauth2/authorize",
+      "https://knoxos.com/oauth2/authorize",
       secrets,
     );
     const params = new URL(url).searchParams;

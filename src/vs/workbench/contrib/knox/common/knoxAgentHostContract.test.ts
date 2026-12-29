@@ -1068,7 +1068,7 @@ suite('Knox agent host contract (KN-380)', () => {
 		assert.ok(harness.includes('createScriptedLlm'));
 		assert.ok(harness.includes('eval-scripted'));
 		assert.ok(harness.includes('export async function runAgentEval'));
-		assert.ok(!harness.includes('api.knoxstudio.ai'));
+		assert.ok(!harness.includes('api.knoxos.com'));
 		assert.ok(honesty.includes('createScriptedLlm'));
 		assert.ok(honesty.includes('extensions/knox/src/host/agent/README.md'));
 		assert.ok(!honesty.includes('extensions/vscode/src/agent/README.md'));

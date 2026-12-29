@@ -1,4 +1,5 @@
 import { t } from "../i18n/index.js";
+import { isKnoxUrl } from "../../pkg/openai-adapters/knoxHosts";
 
 /**
  * Optional OpenRouter-style reasoning metadata on /v1/models entries.
@@ -14,7 +15,7 @@ export interface KnoxChatModelReasoningMetadata {
 
 /**
  * Model metadata from KnoxChat / OpenAI-compatible List Models endpoints
- * (https://api.knoxstudio.ai/v1/models?interactive=true).
+ * (https://api.knoxos.com/v1/models?interactive=true).
  */
 export interface KnoxChatModelMetadata {
   id: string;
@@ -122,7 +123,7 @@ export interface EnrichedModelParams {
 
 /** Interactive catalog — preferred for UI (pricing, modalities, capabilities). */
 export const KNOX_CHAT_MODELS_URL =
-  "https://api.knoxstudio.ai/v1/models?interactive=true";
+  "https://api.knoxos.com/v1/models?interactive=true";
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 const PERSIST_KEY = "knoxChatModelsCache.v1";
 
@@ -686,8 +687,7 @@ export function shouldEnrichFromKnoxChatApi(model: {
     return true;
   }
 
-  const apiBase = model.apiBase?.toLowerCase() ?? "";
-  return apiBase.includes("knox.chat") || apiBase.includes("api.knox");
+  return isKnoxUrl(model.apiBase);
 }
 
 type EnrichableModel = {

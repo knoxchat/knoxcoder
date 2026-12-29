@@ -30,8 +30,8 @@
   "inlineTip.chat": "Chat ",
   "inlineTip.edit": "Edit ",
 
-  "connection.timeout": "Connection timed out. If you expect the connection to take a long time, you can increase the timeout in config.json by setting \"requestOptions\": { \"timeout\": 10000 }. For details: https://docs.knox.chat/reference/config",
-  "connection.refused": "Connection refused. There may not be a server running at the URL specified. If you are running your own server, you need to set the \"apiBase\" parameter in config.json. You can set up an OpenAI-compatible server like this: https://docs.knox.chat/reference/Model%20Providers/openai#openai-compatible-servers--apis",
+  "connection.timeout": "Connection timed out. If you expect the connection to take a long time, you can increase the timeout in config.json by setting \"requestOptions\": { \"timeout\": 10000 }. For details: https://knoxos.com/docs",
+  "connection.refused": "Connection refused. There may not be a server running at the URL specified. If you are running your own server, you need to set the \"apiBase\" parameter in config.json. You can set up an OpenAI-compatible server like this: https://knoxos.com/docs",
   "connection.requestFailed": "Request failed with \"{{name}}\": {{message}}. If you are having trouble setting up KnoxStudio, see the troubleshooting guide for assistance.",
 
   "ide.showLog": "Show Log",
@@ -44,7 +44,7 @@
 
   "oauth.callbackTitle": "KnoxStudio",
   "oauth.callbackClose": "Returning to KnoxCoder. You can close this window if it stays open.",
-  "oauth.signedOutLocal": "Signed out locally. Revoke KnoxStudio on knoxstudio.ai → API Keys if this device was untrusted.",
+  "oauth.signedOutLocal": "Signed out locally. Revoke KnoxStudio on knoxos.com → API Keys if this device was untrusted.",
   "oauth.openrouterCallbackTitle": "KnoxCoder",
   "oauth.openrouterCallbackClose": "Returning to KnoxCoder. You can close this window if it stays open.",
   "oauth.openrouterSignedOutLocal": "Signed out locally. Disable the KnoxCoder key on OpenRouter if this device was untrusted.",

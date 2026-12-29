@@ -24,20 +24,20 @@ afterEach(() => {
 
 describe("normalizeJevBaseUrl", () => {
   it("strips trailing slashes and /v1", () => {
-    expect(normalizeJevBaseUrl("https://api.knoxstudio.ai")).toBe(
-      "https://api.knoxstudio.ai",
+    expect(normalizeJevBaseUrl("https://api.knoxos.com")).toBe(
+      "https://api.knoxos.com",
     );
-    expect(normalizeJevBaseUrl("https://api.knoxstudio.ai/")).toBe(
-      "https://api.knoxstudio.ai",
+    expect(normalizeJevBaseUrl("https://api.knoxos.com/")).toBe(
+      "https://api.knoxos.com",
     );
-    expect(normalizeJevBaseUrl("https://api.knoxstudio.ai/v1")).toBe(
-      "https://api.knoxstudio.ai",
+    expect(normalizeJevBaseUrl("https://api.knoxos.com/v1")).toBe(
+      "https://api.knoxos.com",
     );
-    expect(normalizeJevBaseUrl("https://api.knoxstudio.ai/v1/")).toBe(
-      "https://api.knoxstudio.ai",
+    expect(normalizeJevBaseUrl("https://api.knoxos.com/v1/")).toBe(
+      "https://api.knoxos.com",
     );
-    expect(normalizeJevBaseUrl("https://api.knoxstudio.ai/api/v1")).toBe(
-      "https://api.knoxstudio.ai",
+    expect(normalizeJevBaseUrl("https://api.knoxos.com/api/v1")).toBe(
+      "https://api.knoxos.com",
     );
   });
 
@@ -60,6 +60,20 @@ describe("normalizeJevBaseUrl", () => {
     expect(jevSystemOneUrl("https://openrouter.ai/api/v1")).toBe(
       "https://openrouter.ai/api/v1/systemone",
     );
+  });
+
+  it("sends a base saved for a former Knox host to api.knoxos.com", () => {
+    expect(
+      [
+        "https://api.knoxstudio.ai/v1/",
+        "https://api.knox.chat",
+        "https://api.knoxos.com/v1",
+      ].map(jevSystemOneUrl),
+    ).toEqual([
+      "https://api.knoxos.com/v1/systemone",
+      "https://api.knoxos.com/v1/systemone",
+      "https://api.knoxos.com/v1/systemone",
+    ]);
   });
 });
 
@@ -100,7 +114,7 @@ describe("pickKnoxChatJevFallback", () => {
     expect(
       pickKnoxChatJevFallback([
         { providerName: "openai", apiKey: "sk-openai" },
-        { providerName: "knoxchat", apiKey: "", apiBase: "https://api.knoxstudio.ai/v1/" },
+        { providerName: "knoxchat", apiKey: "", apiBase: "https://api.knoxos.com/v1/" },
         {
           providerName: "knoxchat",
           apiKey: " sk-knox ",
@@ -180,7 +194,7 @@ describe("pickKnoxChatJevFallback", () => {
 });
 
 describe("mergeJevConfigWithFallback", () => {
-  it("inherits the knoxchat key and uses api.knoxstudio.ai", () => {
+  it("inherits the knoxchat key and uses api.knoxos.com", () => {
     const merged = mergeJevConfigWithFallback(
       { enabled: true },
       { apiKey: "sk-knox" },
@@ -188,11 +202,11 @@ describe("mergeJevConfigWithFallback", () => {
     expect(merged).toEqual({
       enabled: true,
       apiKey: "sk-knox",
-      baseUrl: "https://api.knoxstudio.ai",
+      baseUrl: "https://api.knoxos.com",
     });
     const runtime = resolveJevRuntime(merged);
     expect(runtime.apiKey).toBe("sk-knox");
-    expect(runtime.baseUrl).toBe("https://api.knoxstudio.ai");
+    expect(runtime.baseUrl).toBe("https://api.knoxos.com");
     expect(runtime.provider).toBe("knoxchat");
     expect(runtime.model).toBe("jev-1.13.0");
     expect(runtime.enabled).toBe(true);
@@ -225,7 +239,7 @@ describe("mergeJevConfigWithFallback", () => {
       { apiKey: "sk-knox" },
     );
     expect(merged?.apiKey).toBe("sk-jev-only");
-    expect(merged?.baseUrl).toBe("https://api.knoxstudio.ai");
+    expect(merged?.baseUrl).toBe("https://api.knoxos.com");
   });
 
   it("does not route a TypeSafe key to api.typesafe.ai", () => {
@@ -234,15 +248,15 @@ describe("mergeJevConfigWithFallback", () => {
       { apiKey: "sk-knox" },
     );
     expect(merged?.apiKey).toBe("ts-legacy");
-    expect(merged?.baseUrl).toBe("https://api.knoxstudio.ai");
-    expect(resolveJevRuntime(merged).baseUrl).toBe("https://api.knoxstudio.ai");
+    expect(merged?.baseUrl).toBe("https://api.knoxos.com");
+    expect(resolveJevRuntime(merged).baseUrl).toBe("https://api.knoxos.com");
   });
 
   it("lets the selected OpenRouter model beat a leftover Knox yaml baseUrl", () => {
     const merged = mergeJevConfigWithFallback(
       {
         enabled: true,
-        baseUrl: "https://api.knoxstudio.ai",
+        baseUrl: "https://api.knoxos.com",
       },
       { apiKey: "sk-or-v1-chat", provider: "openrouter" },
     );

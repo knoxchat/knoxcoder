@@ -47,7 +47,7 @@ const ShareSlashCommand: SlashCommand = {
   run: async function* ({ ide, history, params }) {
     const now = new Date();
 
-    let content = `### [Knox](https://knox.chat) ${t("knoxSessionTranscript")}\n Exported: ${now.toLocaleString()}`;
+    let content = `### [Knox](https://knoxos.com) ${t("knoxSessionTranscript")}\n Exported: ${now.toLocaleString()}`;
 
     // As currently implemented, the /share command is by definition the last
     // message in the chat history, this will omit it

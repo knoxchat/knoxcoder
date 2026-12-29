@@ -4,7 +4,7 @@
 
 Contract for how Memory Brain, workspace file checkpoints, and recipes share identifiers **without becoming a second brain**.
 
-This is the file `AGENTS.md` points at. The rewrite plan is [`memory-impl.md`](memory-impl.md). The math is the revised [KMS Unlimited Context Theorem](https://docs.knoxstudio.ai/knox-ms-unlimited-formula/): bounded context (`C_use ≤ W`), unbounded addressable memory (`C_addr`), measured recall (`Rec`). Retrieval stays **local lexical** (FTS / BM25 / trigrams / synonyms / graph / tree). No embeddings, vector index, or neural rerank.
+This is the file `AGENTS.md` points at. The rewrite plan is [`memory-impl.md`](memory-impl.md). The math is the revised [KMS Unlimited Context Theorem](https://knoxos.com/docs/knox-ms-unlimited-formula): bounded context (`C_use ≤ W`), unbounded addressable memory (`C_addr`), measured recall (`Rec`). Retrieval stays **local lexical** (FTS / BM25 / trigrams / synonyms / graph / tree). No embeddings, vector index, or neural rerank.
 
 ---
 

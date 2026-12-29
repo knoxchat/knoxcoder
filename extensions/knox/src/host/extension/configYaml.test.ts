@@ -16,7 +16,7 @@ suite("KN-356 config.yaml watcher + document links", () => {
   test("watch interval and yaml language stay stable", () => {
     assert.strictEqual(CONFIG_YAML_WATCH_INTERVAL_MS, 1000);
     assert.strictEqual(CONFIG_YAML_LANGUAGE, "yaml");
-    assert.strictEqual(CONFIG_YAML_USES_HREF_BASE, "https://knox.chat/");
+    assert.strictEqual(CONFIG_YAML_USES_HREF_BASE, "https://knoxos.com/");
   });
 
   test("empty watch stats skip reload; config.yaml path matches", () => {
@@ -29,14 +29,14 @@ suite("KN-356 config.yaml watcher + document links", () => {
     assert.ok(pathsReferToSameFile("/tmp/config.yaml/", "/tmp/config.yaml"));
   });
 
-  test("uses: slugs become knox.chat document links", () => {
+  test("uses: slugs become knoxos.com document links", () => {
     assert.strictEqual(parseConfigYamlUsesLink("models:"), undefined);
     assert.strictEqual(parseConfigYamlUsesLink("  - uses:   "), undefined);
     assert.deepStrictEqual(parseConfigYamlUsesLink("  - uses: acme/tools"), {
       slug: "acme/tools",
       start: 10,
       end: 20,
-      href: "https://knox.chat/acme/tools",
+      href: "https://knoxos.com/acme/tools",
     });
     const commented = parseConfigYamlUsesLink("  # - uses: acme/tools");
     assert.strictEqual(commented?.slug, "acme/tools");

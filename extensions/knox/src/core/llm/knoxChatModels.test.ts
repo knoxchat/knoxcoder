@@ -140,7 +140,7 @@ describe("knoxChatModels cache + capabilities", () => {
 
   it("uses the interactive /v1/models catalog URL", () => {
     expect(KNOX_CHAT_MODELS_URL).toBe(
-      "https://api.knoxstudio.ai/v1/models?interactive=true",
+      "https://api.knoxos.com/v1/models?interactive=true",
     );
   });
 

@@ -15,7 +15,7 @@ jev:
   apiKey: sk-api-key
   timeoutMs: 400
   failOpen: true
-  baseUrl: https://api.knoxstudio.ai
+  baseUrl: https://api.knoxos.com
 `;
 
 describe("jev YAML config surface", () => {
@@ -27,7 +27,7 @@ describe("jev YAML config surface", () => {
         apiKey: "sk-api-key",
         timeoutMs: 400,
         failOpen: true,
-        baseUrl: "https://api.knoxstudio.ai",
+        baseUrl: "https://api.knoxos.com",
       },
     });
   });

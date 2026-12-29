@@ -52,7 +52,7 @@ const jevConfigYamlSchema = z
     apiKey: z.string().max(512).optional(),
     timeoutMs: z.number().int().min(50).max(30_000).optional(),
     failOpen: z.boolean().optional(),
-    /** KnoxStudio (`https://api.knoxstudio.ai`) or OpenRouter (`https://openrouter.ai/api`). */
+    /** KnoxStudio (`https://api.knoxos.com`) or OpenRouter (`https://openrouter.ai/api`). */
     baseUrl: z.string().url().optional(),
   })
   .optional();

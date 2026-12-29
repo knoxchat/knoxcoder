@@ -3,11 +3,11 @@
  *
  * `~/.knoxcoder/config.yaml` lives outside the workspace, so the host polls with
  * `fs.watchFile` (interval 1s) and reloads Core. YAML `uses:` slugs become
- * document links to knox.chat.
+ * document links to knoxos.com.
  */
 
 export const CONFIG_YAML_WATCH_INTERVAL_MS = 1000;
-export const CONFIG_YAML_USES_HREF_BASE = "https://knox.chat/";
+export const CONFIG_YAML_USES_HREF_BASE = "https://knoxos.com/";
 export const CONFIG_YAML_USES_PATTERN = /^\s*#?\s*-\s*uses:\s*(.+)$/;
 export const CONFIG_YAML_LANGUAGE = "yaml";
 

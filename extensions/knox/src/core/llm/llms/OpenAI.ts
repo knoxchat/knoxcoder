@@ -10,6 +10,7 @@ import {
   Tool,
 } from "../../index.js";
 import { renderChatMessage } from "../../util/messageContent.js";
+import { isKnoxUrl } from "../../../pkg/openai-adapters/knoxHosts";
 import { BaseLLM } from "../index.js";
 import {
   getMetadataContextLength,
@@ -202,11 +203,7 @@ class OpenAI extends BaseLLM {
 
     try {
       const host = this.apiBase ? new URL(this.apiBase).host : "";
-      return (
-        host.includes("knoxstudio.ai") ||
-        host.includes("knox.chat") ||
-        host.includes("openrouter.ai")
-      );
+      return isKnoxUrl(this.apiBase) || host.includes("openrouter.ai");
     } catch {
       return false;
     }
@@ -294,7 +291,7 @@ class OpenAI extends BaseLLM {
     const nextOptions = { ...options };
     const preferLive = this.shouldPreferLiveModelMetadata();
     const contextLength = getMetadataContextLength(metadata);
-    // Prefer live API metadata for KnoxChat hosts (and knox.chat apiBase),
+    // Prefer live API metadata for KnoxChat hosts (and a Knox apiBase),
     // including when config previously persisted a stale contextLength.
     if (
       contextLength !== undefined &&

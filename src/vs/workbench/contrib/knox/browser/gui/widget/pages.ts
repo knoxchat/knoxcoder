@@ -90,7 +90,7 @@ export function renderAddModel(widget: KnoxGuiWidget, body: HTMLElement, state: 
 	const options = DOM.append(box, DOM.$('ul.knox-gui-add-model-options'));
 	DOM.append(options, DOM.$('li', undefined, t(state, 'addModelOption1')));
 	DOM.append(options, DOM.$('li', undefined, t(state, 'addModelOption2')));
-	const docs = widget.chromeButton(box, { label: t(state, 'visitSetupDocs'), extraClass: 'knox-gui-ghost', onClick: () => void widget.openerService.open(URI.parse('https://docs.knox.chat/model-setup/overview')) });
+	const docs = widget.chromeButton(box, { label: t(state, 'visitSetupDocs'), extraClass: 'knox-gui-ghost', onClick: () => void widget.openerService.open(URI.parse('https://knoxos.com/docs')) });
 	docs.insertAdjacentText('afterend', ` ${t(state, 'toLearnMore')}`);
 	const toggle = DOM.append(body, DOM.$('.knox-gui-add-model-toggle'));
 	toggle.setAttribute('data-testid', 'knox-gui-add-model-toggle');
@@ -210,7 +210,7 @@ function renderModelCard(widget: KnoxGuiWidget, parent: HTMLElement, state: IKno
 			extraClass: 'knox-gui-provider-docs',
 			onClick: (_btn, event) => {
 				event?.stopPropagation();
-				void widget.openerService.open(URI.parse(`https://docs.knox.chat/reference/Model%20Providers/${card.refPage}`));
+				void widget.openerService.open(URI.parse('https://knoxos.com/docs'));
 			},
 		});
 	}

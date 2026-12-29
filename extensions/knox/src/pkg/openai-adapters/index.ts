@@ -4,6 +4,7 @@ import { AnthropicApi } from "./apis/Anthropic.js";
 import { BaseLlmApi } from "./apis/base.js";
 import { MockApi } from "./apis/Mock.js";
 import { OpenAIApi } from "./apis/OpenAI.js";
+import { migrateLegacyKnoxApiBase } from "./knoxHosts.js";
 import { LLMConfig, OpenAIConfigSchema } from "./types.js";
 
 dotenv.config({ quiet: true });
@@ -14,7 +15,7 @@ function openAICompatible(
 ): OpenAIApi {
   return new OpenAIApi({
     ...config,
-    apiBase: config.apiBase ?? apiBase,
+    apiBase: migrateLegacyKnoxApiBase(config.apiBase) ?? apiBase,
   });
 }
 
@@ -25,7 +26,7 @@ export function constructLlmApi(config: LLMConfig): BaseLlmApi | undefined {
     case "anthropic":
       return new AnthropicApi(config);
     case "knoxchat":
-      return openAICompatible("https://api.knoxstudio.ai/v1/", config);
+      return openAICompatible("https://api.knoxos.com/v1/", config);
     case "openrouter":
       return openAICompatible("https://openrouter.ai/api/v1/", config);
     case "mock":

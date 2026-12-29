@@ -26,7 +26,7 @@ const FIRST_TIME_DEFAULT_PROMPT_FILE = `# This is an example ".prompt" file
   # @os
   # @repo-map
 
-# To learn more, see the full .prompt file reference: https://docs.knox.chat/features/prompt-files
+# To learn more, see the full .prompt file reference: https://knoxos.com/docs
 name: Example
 description: Example prompt file
 ---

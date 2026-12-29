@@ -7,7 +7,7 @@ import {
 } from "./transcriptImport";
 
 const SAMPLE = [
-  "### [Knox](https://knox.chat) Session Transcript",
+  "### [Knox](https://knoxos.com) Session Transcript",
   " Exported: 1/1/2026",
   "",
   "#### _User_",
