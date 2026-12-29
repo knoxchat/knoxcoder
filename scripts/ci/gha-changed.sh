@@ -51,7 +51,16 @@ else
 	if ! git cat-file -e "${PRECOMMIT_BASE}^{commit}" 2>/dev/null; then
 		git fetch --no-tags --depth=1 origin "$PRECOMMIT_BASE"
 	fi
-	files="$(git diff --name-only --diff-filter=ACMR "${PRECOMMIT_BASE}...HEAD" || true)"
+	# A depth-1 checkout has no merge base, so the three-dot diff fails there. Compare the two
+	# trees instead, and run when neither diff works: a failed diff must not read as "no changes".
+	if files="$(git diff --name-only --diff-filter=ACMR "${PRECOMMIT_BASE}...HEAD" 2>/dev/null)"; then
+		:
+	elif files="$(git diff --name-only --diff-filter=ACMR "${PRECOMMIT_BASE}" HEAD)"; then
+		:
+	else
+		files=""
+		run=true
+	fi
 	while IFS= read -r f; do
 		[[ -z "$f" ]] && continue
 		for p in "${PATTERNS[@]}"; do
