@@ -411,8 +411,8 @@ class Editor extends Disposable {
 					)),
 				));
 			},
-			onOpenLink: url => {
-				this.#send('openLink', this.#host.openLink({ href: url }));
+			onOpenLink: (url, event) => {
+				this.#send('openLink', this.#host.openLink({ href: url, middleClick: event.button === 1 }));
 			},
 			onToggleCheckbox: (item, newChecked) => {
 				model.setTaskCheckboxChecked(item, newChecked);

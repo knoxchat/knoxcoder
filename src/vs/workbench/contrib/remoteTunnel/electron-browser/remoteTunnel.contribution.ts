@@ -109,6 +109,8 @@ export async function promptToRenameRemoteTunnel(
 	quickInputService: IQuickInputService,
 	configurationService: IConfigurationService,
 	currentName: string | undefined,
+	/** Whether to still apply the entered name, which can change while the prompt is open. */
+	shouldApply: () => boolean = () => true,
 ): Promise<void> {
 	const name = await quickInputService.input({
 		title: localize('renameTunnel.title', "Rename Tunnel"),
@@ -118,7 +120,7 @@ export async function promptToRenameRemoteTunnel(
 		validateInput: async input => validateRemoteTunnelName(input),
 	});
 
-	if (name !== undefined) {
+	if (name !== undefined && shouldApply()) {
 		await configurationService.updateValue(CONFIGURATION_KEY_HOST_NAME, name || undefined, ConfigurationTarget.USER);
 	}
 }

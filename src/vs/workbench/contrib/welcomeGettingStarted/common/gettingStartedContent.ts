@@ -81,7 +81,12 @@ export type BuiltinGettingStartedCategory = {
 	icon: ThemeIcon;
 	when?: string;
 	content:
-	| { type: 'steps'; steps: BuiltinGettingStartedStep[] };
+	| { type: 'steps'; steps: BuiltinGettingStartedStep[] }
+	/**
+	 * Runs the command with the `args` instead of showing steps, for a walkthrough that is its own editor. It stands out as new
+	 * until it's first opened. Its card shows the labels of the `levels` it goes through, from first to last.
+	 */
+	| { type: 'command'; command: string; args?: readonly unknown[]; levels?: readonly string[] };
 	walkthroughPageTitle: string;
 };
 

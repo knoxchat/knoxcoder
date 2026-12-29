@@ -53,6 +53,7 @@ import { AuthInfo, Credentials, IRequestService } from '../../request/common/req
 import { randomPath } from '../../../base/common/extpath.js';
 import { CancellationToken, CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { GPUCompositingState } from './gpuCompositingState.js';
+import { isValidAssignmentContext } from '../../telemetry/common/assignmentContext.js';
 
 export interface INativeHostMainService extends AddFirstParameterToFunctions<ICommonNativeHostService, Promise<unknown> /* only methods, not events */, number | undefined /* window ID */> { }
 
@@ -1166,6 +1167,16 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
 
 	async exit(windowId: number | undefined, code: number): Promise<void> {
 		await this.lifecycleMainService.kill(code);
+	}
+
+	//#endregion
+
+
+	//#region Telemetry
+
+	async setWindowAssignmentContext(windowId: number | undefined, assignmentContext: string | undefined): Promise<void> {
+		const window = this.codeWindowById(windowId);
+		window?.setAssignmentContext(typeof assignmentContext === 'string' && isValidAssignmentContext(assignmentContext) ? assignmentContext : undefined);
 	}
 
 	//#endregion

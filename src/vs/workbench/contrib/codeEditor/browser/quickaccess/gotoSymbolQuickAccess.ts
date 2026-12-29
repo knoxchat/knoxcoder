@@ -169,74 +169,88 @@ export class GotoSymbolQuickAccessProvider extends AbstractGotoSymbolQuickAccess
 				}
 			}));
 
-			const entries = outline.config.quickPickDataSource.getQuickPickElements();
+			const installPicks = (picks: DisposableStore): number => {
+				const entries = outline.config.quickPickDataSource.getQuickPickElements();
 
-			const items: IGotoSymbolQuickPickItem[] = entries.map((entry, idx) => {
-				return {
-					kind: SymbolKind.File,
-					index: idx,
-					score: 0,
-					label: entry.label,
-					description: entry.description,
-					ariaLabel: entry.ariaLabel,
-					iconClasses: entry.iconClasses
-				};
-			});
-
-			disposables.add(picker.onDidAccept(() => {
-				picker.hide();
-				const [entry] = picker.selectedItems;
-				if (entry && entries[entry.index]) {
-					outline.reveal(entries[entry.index].element, {}, false, false);
-				}
-			}));
-
-			const updatePickerItems = () => {
-				const filteredItems = items.filter(item => {
-					if (picker.value === '@') {
-						// default, no filtering, scoring...
-						item.score = 0;
-						item.highlights = undefined;
-						return true;
-					}
-
-					const trimmedQuery = picker.value.substring(AbstractGotoSymbolQuickAccessProvider.PREFIX.length).trim();
-					const parsedLabel = parseLabelWithIcons(item.label);
-					const score = fuzzyScore(trimmedQuery, trimmedQuery.toLowerCase(), 0,
-						parsedLabel.text, parsedLabel.text.toLowerCase(), 0,
-						{ firstMatchCanBeWeak: true, boostFullMatch: true });
-
-					if (!score) {
-						return false;
-					}
-
-					item.score = score[1];
-					item.highlights = { label: matchesFuzzyIconAware(trimmedQuery, parsedLabel) ?? undefined };
-					return true;
+				const items: IGotoSymbolQuickPickItem[] = entries.map((entry, idx) => {
+					return {
+						kind: SymbolKind.File,
+						index: idx,
+						score: 0,
+						label: entry.label,
+						description: entry.description,
+						ariaLabel: entry.ariaLabel,
+						iconClasses: entry.iconClasses
+					};
 				});
 
-				if (filteredItems.length === 0) {
-					const label = localize('empty', 'No matching entries');
-					picker.items = [{ label, index: -1, kind: SymbolKind.String }];
-					picker.ariaLabel = label;
-				} else {
-					picker.items = filteredItems;
-				}
+				picks.add(picker.onDidAccept(() => {
+					picker.hide();
+					const [entry] = picker.selectedItems;
+					if (entry && entries[entry.index]) {
+						outline.reveal(entries[entry.index].element, {}, false, false);
+					}
+				}));
+
+				const updatePickerItems = () => {
+					const filteredItems = items.filter(item => {
+						if (picker.value === '@') {
+							// default, no filtering, scoring...
+							item.score = 0;
+							item.highlights = undefined;
+							return true;
+						}
+
+						const trimmedQuery = picker.value.substring(AbstractGotoSymbolQuickAccessProvider.PREFIX.length).trim();
+						const parsedLabel = parseLabelWithIcons(item.label);
+						const score = fuzzyScore(trimmedQuery, trimmedQuery.toLowerCase(), 0,
+							parsedLabel.text, parsedLabel.text.toLowerCase(), 0,
+							{ firstMatchCanBeWeak: true, boostFullMatch: true });
+
+						if (!score) {
+							return false;
+						}
+
+						item.score = score[1];
+						item.highlights = { label: matchesFuzzyIconAware(trimmedQuery, parsedLabel) ?? undefined };
+						return true;
+					});
+
+					if (filteredItems.length === 0) {
+						const label = localize('empty', 'No matching entries');
+						picker.items = [{ label, index: -1, kind: SymbolKind.String }];
+						picker.ariaLabel = label;
+					} else {
+						picker.items = filteredItems;
+						picker.ariaLabel = undefined;
+					}
+				};
+				updatePickerItems();
+				picks.add(picker.onDidChangeValue(updatePickerItems));
+
+				const previewDisposable = new MutableDisposable();
+				picks.add(previewDisposable);
+
+				picks.add(picker.onDidChangeActive(() => {
+					const [entry] = picker.activeItems;
+					if (entry && entries[entry.index]) {
+						previewDisposable.value = outline.preview(entries[entry.index].element);
+					} else {
+						previewDisposable.clear();
+					}
+				}));
+
+				return entries.length;
 			};
-			updatePickerItems();
-			disposables.add(picker.onDidChangeValue(updatePickerItems));
 
-			const previewDisposable = new MutableDisposable();
-			disposables.add(previewDisposable);
-
-			disposables.add(picker.onDidChangeActive(() => {
-				const [entry] = picker.activeItems;
-				if (entry && entries[entry.index]) {
-					previewDisposable.value = outline.preview(entries[entry.index].element);
-				} else {
-					previewDisposable.clear();
-				}
-			}));
+			const picks = disposables.add(new DisposableStore());
+			// Opened before the editor has symbols, e.g. while it loads: show them once it has some
+			if (!installPicks(picks)) {
+				disposables.add(Event.onceIf(outline.onDidChange, () => outline.config.quickPickDataSource.getQuickPickElements().length > 0)(() => {
+					picks.clear();
+					installPicks(picks);
+				}));
+			}
 
 		}).catch(err => {
 			onUnexpectedError(err);

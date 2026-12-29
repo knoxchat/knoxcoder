@@ -13,7 +13,7 @@
     "runtime": "electron",
     "target": "43.8.13",
     "disturl": "https://electronjs.org/headers",
-    "msBuildId": "16141353",
+    "msBuildId": "16373930",
     "buildFromSource": true
   },
   "scripts": {
@@ -103,7 +103,7 @@
     "@types/semver": "^7.8.0",
     "@vscode/codicons": "^0.0.46-54",
     "@vscode/deviceid": "^0.1.5",
-    "@vscode/diff": "0.0.2-175",
+    "@vscode/diff": "0.0.2-176",
     "@vscode/fs-copyfile": "3.0.0",
     "@vscode/iconv-lite-umd": "0.7.1",
     "@vscode/native-watchdog": "^1.4.6",

@@ -30,6 +30,10 @@ export default new class NoBracketNotationForIdentifiers implements CreateRule {
 		 * Check if a string is a valid JavaScript identifier
 		 */
 		function isValidIdentifier(str: string): boolean {
+			// The TypeScript 7 package has no scanner API; keywords are identifier names too, so a pattern is enough.
+			if (typeof ts.createScanner !== 'function') {
+				return /^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u.test(str);
+			}
 			const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, str);
 			const token = scanner.scan();
 			const isIdentifierName = token === ts.SyntaxKind.Identifier

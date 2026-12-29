@@ -8,6 +8,8 @@ import * as lsp from 'vscode-languageclient';
 import { MdLanguageClient } from '../client/client';
 import * as proto from '../client/protocol';
 
+const MODAL_GROUP = -4;
+
 enum OpenMarkdownLinks {
 	beside = 'beside',
 	currentGroup = 'currentGroup',
@@ -55,6 +57,7 @@ export class MdLinkOpener {
 		fromResource: vscode.Uri,
 		resolved: proto.ResolvedDocumentLinkTarget | undefined,
 		viewColumn?: vscode.ViewColumn,
+		openInModal?: boolean,
 	): Promise<void> {
 		if (!resolved) {
 			return;
@@ -92,13 +95,27 @@ export class MdLinkOpener {
 
 		switch (resolved.kind) {
 			case 'external':
-				await openExternal(uri);
+				await openExternal(uri, openInModal);
 				return;
 
 			case 'folder':
 				return vscode.commands.executeCommand('revealInExplorer', uri);
 
 			case 'file': {
+				if (openInModal) {
+					return vscode.commands.executeCommand('_workbench.open', uri, [
+						MODAL_GROUP,
+						rangeSelection ? {
+							selection: {
+								startLineNumber: rangeSelection.start.line + 1,
+								startColumn: rangeSelection.start.character + 1,
+								endLineNumber: rangeSelection.end.line + 1,
+								endColumn: rangeSelection.end.character + 1,
+							},
+						} : undefined,
+					]);
+				}
+
 				// If no explicit viewColumn is given, check if the editor is already open in a tab
 				if (typeof viewColumn === 'undefined') {
 					for (const tab of vscode.window.tabGroups.all.flatMap(x => x.tabs)) {
@@ -147,9 +164,24 @@ function isValidPosition(position: lsp.Position): boolean {
 		&& Number.isInteger(position.character) && position.character >= 0;
 }
 
-async function openExternal(uri: vscode.Uri): Promise<void> {
+const MODAL_EDITOR_SCHEMES = new Set(['vscode-remote', 'vscode-vfs', 'untitled', 'git']);
+
+async function openExternal(uri: vscode.Uri, openInModal?: boolean): Promise<void> {
 	if (uri.scheme === 'http' || uri.scheme === 'https') {
-		await vscode.env.openExternal(uri, { allowContributedOpeners: true });
+		await vscode.env.openExternal(uri, { allowContributedOpeners: true, openInModal });
+	} else if (openInModal && MODAL_EDITOR_SCHEMES.has(uri.scheme)) {
+		const rangeSelection = uri.fragment ? getSelectionFromLocationFragment(uri.fragment) : undefined;
+		await vscode.commands.executeCommand('_workbench.open', uri, [
+			MODAL_GROUP,
+			rangeSelection ? {
+				selection: {
+					startLineNumber: rangeSelection.start.line + 1,
+					startColumn: rangeSelection.start.character + 1,
+					endLineNumber: rangeSelection.end.line + 1,
+					endColumn: rangeSelection.end.character + 1,
+				},
+			} : undefined,
+		]);
 	} else {
 		await vscode.commands.executeCommand('vscode.open', uri);
 	}

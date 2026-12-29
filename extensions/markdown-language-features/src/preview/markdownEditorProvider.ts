@@ -15,6 +15,7 @@ import { encodeWebviewInitialState } from './webviewInitialState';
 import type { ILogger } from '../logging';
 import type { ResolvedDocumentLinkTarget } from '../client/protocol';
 import {
+	codeBlockEditorInsertActionsEqual,
 	codeBlockEditorPresentationEqual,
 	type MarkdownCodeBlockEditorProvider,
 	type MarkdownCodeBlockEditorSandbox,
@@ -582,14 +583,15 @@ export class MarkdownEditorProvider extends Disposable implements vscode.CustomT
 				signal.throwIfAborted();
 				const target = await this.#linkOpener.resolveDocumentLink(message.href, document.uri);
 				signal.throwIfAborted();
-				if (message.href.includes('#')) {
+				const openInModal = Boolean(message.middleClick) && vscode.workspace.getConfiguration('workbench.editor').get<boolean>('openLinksInModalOnMiddleClick', false);
+				if (!openInModal && message.href.includes('#')) {
 					const range = getInDocumentLinkTargetRange(document, target, webviewText);
 					if (range) {
 						await editorWebview.renderer.revealLinkTarget(range);
 						return;
 					}
 				}
-				await this.#linkOpener.openResolvedDocumentLink(message.href, document.uri, target);
+				await this.#linkOpener.openResolvedDocumentLink(message.href, document.uri, target, undefined, openInModal);
 			},
 			edit: async message => {
 				const messageEdit = readMarkdownEditorEdit(message);
@@ -788,6 +790,7 @@ export class MarkdownEditorProvider extends Disposable implements vscode.CustomT
 					id: provider.id,
 					selector: provider.selector,
 					source: { kind: 'exportApi' },
+					insertActions: provider.insertActions,
 				});
 				continue;
 			}
@@ -808,6 +811,7 @@ export class MarkdownEditorProvider extends Disposable implements vscode.CustomT
 							sandbox: provider.sandbox,
 						},
 					},
+					insertActions: provider.insertActions,
 				});
 			} catch (error) {
 				this.#logger.trace('Markdown code block editor', `Failed to load ${provider.id} from ${provider.source.resource.toString()}`, error);
@@ -1140,6 +1144,7 @@ function codeBlockEditorDefinitionsEqual(
 			&& editor.selector.language === other.selector.language
 			&& editor.selector.languagePrefix === other.selector.languagePrefix
 			&& editor.source.kind === other.source.kind
+			&& codeBlockEditorInsertActionsEqual(editor.insertActions, other.insertActions)
 			&& (editor.source.kind !== 'static'
 				|| (other.source.kind === 'static' && resolvedCodeBlockEditorsEqual(editor.source.descriptor, other.source.descriptor)));
 	});

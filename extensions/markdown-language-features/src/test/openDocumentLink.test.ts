@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
-import 'mocha';
 import { getAbsoluteUri } from '../util/openDocumentLink';
 
 suite('Open Markdown document link', () => {

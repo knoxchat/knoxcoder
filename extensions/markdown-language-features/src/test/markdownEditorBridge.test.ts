@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
-import 'mocha';
 import * as vscode from 'vscode';
 import { HubRpcConnection } from '@vscode/hubrpc';
 import { MarkdownContributions } from '../markdownExtensions';

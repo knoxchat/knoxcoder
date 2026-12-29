@@ -3,6 +3,15 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+### Changed
+
+- **Upgrade editor host to VS Code 1.151.1**
+  Merged upstream `microsoft/vscode` 1.150.1-1.151.1 editor, workbench, terminal, Git, and Markdown changes while keeping Knox branding, Open VSX gallery, the native TypeScript 7 toolchain, npm, and Knox Agent isolated from upstream AI. Electron stays 43.8.13 (`ms_build_id` 16373930). Built-in js-debug is 1.151.0.
+
+  Editor-side additions from 1.151: a comment glyph context menu, Ctrl+arrow repeat after the Focus and Move Editor Group shortcuts, a Layout target for settings that a named layout may override, an Edit Tab... editor for terminal tab name, icon and color, an outline for custom editors (used by PDF preview), tree views that keep showing the children that loaded when one item fails, a quick fix after `npm audit` in the terminal, middle-click on a Markdown editor link opening in a modal editor (`workbench.editor.openLinksInModalOnMiddleClick`), experimental interactive Mermaid flowchart editing (`markdown-mermaid.interactiveEditing.enabled`), the proposed `extensionLock` and `customEditorOutline` extension APIs, and the 1.151 editor, terminal, Git, and Markdown fixes.
+
+  Not adopted from upstream: Copilot, Chat, Agents window, Agent Host, MCP, sessions and automations, the management modal they use, level-up walkthroughs, experiment and telemetry additions, agent-managed workspace sync in the TypeScript extension, GitHub environment tunnel sharing, and the pnpm changes. The Markdown editor package stays at 0.0.2-130, so its gutter insert actions and toggle commands are not included.
+
 ### Fixed
 
 - **Linux RPM packaging.** The 1.150 spec always wrote `Recommends:` even when Knox has no recommended RPM packages, so GitHub Actions `rpmbuild` failed (`Empty tag: Recommends:`). The tag is omitted when the list is empty.

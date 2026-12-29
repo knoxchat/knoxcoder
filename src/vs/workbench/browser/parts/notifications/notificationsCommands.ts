@@ -26,7 +26,7 @@ import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../platform/accessi
 // Center
 export const SHOW_NOTIFICATIONS_CENTER = 'notifications.showList';
 export const HIDE_NOTIFICATIONS_CENTER = 'notifications.hideList';
-const TOGGLE_NOTIFICATIONS_CENTER = 'notifications.toggleList';
+export const TOGGLE_NOTIFICATIONS_CENTER = 'notifications.toggleList';
 
 // Toasts
 export const HIDE_NOTIFICATION_TOAST = 'notifications.hideToasts';

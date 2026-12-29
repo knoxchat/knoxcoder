@@ -333,6 +333,10 @@ configurationExtPoint.setHandler((extensions, { added, removed }) => {
 				if (propertyConfiguration.agentsWindow) {
 					delete propertyConfiguration.agentsWindow;
 				}
+				if (propertyConfiguration.layoutOverridable) {
+					extension.collector.error(nls.localize('config.property.layoutOverridable.unsupported', "Extension '{0}' CANNOT use the 'layoutOverridable' property on configuration '{1}'.", extension.description.identifier.value, key));
+					delete propertyConfiguration.layoutOverridable;
+				}
 				seenProperties.add(key);
 				propertyConfiguration.scope = propertyConfiguration.scope ? parseScope(propertyConfiguration.scope.toString()) : ConfigurationScope.WINDOW;
 			}

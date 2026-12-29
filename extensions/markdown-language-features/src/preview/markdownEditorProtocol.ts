@@ -73,6 +73,12 @@ const resolvedCodeBlockEditor = z.object({
 	presentation: z.optional(codeBlockEditorPresentation),
 	sandbox: z.optional(sandbox),
 });
+export const codeBlockEditorInsertAction = z.object({
+	label: z.optional(z.string().check(z.minLength(1))),
+	content: z.optional(z.string()),
+});
+export const codeBlockEditorInsertActions = z.readonly(z.array(codeBlockEditorInsertAction));
+
 const codeBlockEditorProvider = z.object({
 	id: z.string(),
 	selector: z.union([
@@ -83,6 +89,7 @@ const codeBlockEditorProvider = z.object({
 		z.object({ kind: z.literal('static'), descriptor: resolvedCodeBlockEditor }),
 		z.object({ kind: z.literal('exportApi') }),
 	]),
+	insertActions: z.optional(codeBlockEditorInsertActions),
 });
 const highlightResult = z.object({
 	tokens: z.readonly(z.array(z.object({ length: offset, foreground: offset, fontStyle: offset }))),
@@ -119,7 +126,7 @@ export const markdownEditorHost = defineInterface({ id: 'markdown.editor.host' }
 	ready: requestType(z.object({ documentVersion: offset, editEpoch: offset }), z.void()),
 	edit: requestType(z.extend(range, { text: z.string(), editEpoch: offset }), z.void()),
 	history: requestType(z.object({ command: z.enum(['undo', 'redo']) }), z.void()),
-	openLink: requestType(z.object({ href: z.string() }), z.void()),
+	openLink: requestType(z.object({ href: z.string(), middleClick: z.optional(z.boolean()) }), z.void()),
 	setReadonly: requestType(z.object({ readonly: z.boolean() }), z.void()),
 	editorFocusChanged: requestType(z.object({ focused: z.boolean() }), z.void()),
 	selectionChanged: requestType(z.object({ editEpoch: offset, selection: z.optional(selection) }), z.void()),

@@ -34,6 +34,9 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { DEFAULT_CUSTOM_TITLEBAR_HEIGHT } from '../../../../platform/window/common/window.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { onDidChangeNotificationRowHeight } from './notificationsViewer.js';
+import { disposableTimeout } from '../../../../base/common/async.js';
+import { DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
+import { getNotificationActivityBarColumnWidth, observeNotificationActivityBarColumn } from './notificationsLayout.js';
 
 export class NotificationsCenter extends Themable implements INotificationsCenterController {
 
@@ -48,6 +51,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 	private notificationsCenterHeader: HTMLElement | undefined;
 	private notificationsCenterTitle: HTMLSpanElement | undefined;
 	private notificationsList: NotificationsList | undefined;
+	private readonly pendingListHide = this._register(new MutableDisposable<DisposableStore>());
 	private _isVisible: boolean | undefined;
 	private workbenchDimensions: Dimension | undefined;
 	private readonly notificationsCenterVisibleContextKey;
@@ -84,8 +88,14 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(NotificationsSettings.NOTIFICATIONS_POSITION)) {
 				this.updatePositionClass();
+				this.layout(this.workbenchDimensions);
 			}
 		}));
+		this._register(observeNotificationActivityBarColumn(this.container, () => this.layout(this.workbenchDimensions)));
+	}
+
+	private getNotificationCenterPosition(): NotificationsPosition {
+		return getNotificationsPosition(this.configurationService);
 	}
 
 	private updatePositionClass(): void {
@@ -93,7 +103,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 			return;
 		}
 
-		const position = getNotificationsPosition(this.configurationService);
+		const position = this.getNotificationCenterPosition();
 		this.notificationsCenterContainer.classList.remove('bottom-right', 'bottom-left', 'top-right');
 		this.notificationsCenterContainer.classList.add(position);
 
@@ -106,7 +116,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 			return;
 		}
 
-		const position = getNotificationsPosition(this.configurationService);
+		const position = this.getNotificationCenterPosition();
 		this.hideAction.class = ThemeIcon.asClassName(position === NotificationsPosition.TOP_RIGHT ? hideUpIcon : hideIcon);
 	}
 
@@ -115,7 +125,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 			return;
 		}
 
-		const position = getNotificationsPosition(this.configurationService);
+		const position = this.getNotificationCenterPosition();
 		if (position === NotificationsPosition.TOP_RIGHT) {
 			let topOffset = 7;
 			if (this.layoutService.isVisible(Parts.TITLEBAR_PART, mainWindow)) {
@@ -160,7 +170,12 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 		// Make visible
 		const [notificationsList, notificationsCenterContainer] = assertReturnsAllDefined(this.notificationsList, this.notificationsCenterContainer);
+		if (this.pendingListHide.value) {
+			this.pendingListHide.clear();
+			notificationsList.hide();
+		}
 		this._isVisible = true;
+		notificationsCenterContainer.inert = false;
 		notificationsCenterContainer.classList.add('visible');
 		notificationsList.show();
 
@@ -296,6 +311,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 		// Notifications List
 		this.notificationsList = this._register(this.instantiationService.createInstance(NotificationsList, this.notificationsCenterContainer, {
+			getPosition: () => this.getNotificationCenterPosition(),
 			widgetAriaLabel: localize('notificationsCenterWidgetAriaLabel', "Notifications Center")
 		}));
 		this._register(onDidChangeNotificationRowHeight(() => this.notificationsList?.updateNotificationHeights()));
@@ -358,26 +374,38 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 		// Hide if no more notifications to show
 		if (this.model.notifications.length === 0) {
-			this.hide();
-
-			// Restore focus to editor group if we had focus
-			if (focusEditor) {
-				this.editorGroupService.activeGroup.focus();
-			}
+			this.hide(focusEditor);
 		}
 	}
 
-	hide(): void {
+	hide(restoreFocus = false): void {
 		if (!this._isVisible || !this.notificationsCenterContainer || !this.notificationsList) {
 			return; // already hidden
 		}
 
-		const focusEditor = isAncestorOfActiveElement(this.notificationsCenterContainer);
+		const focusEditor = restoreFocus || isAncestorOfActiveElement(this.notificationsCenterContainer);
 
 		// Hide
 		this._isVisible = false;
+		this.notificationsCenterContainer.inert = true;
 		this.notificationsCenterContainer.classList.remove('visible');
-		this.notificationsList.hide();
+
+		// Keep the rendered rows until the exit transition finishes or is cancelled.
+		const animations = this.notificationsCenterContainer.getAnimations();
+		if (animations.length) {
+			const pending = new DisposableStore();
+			this.pendingListHide.value = pending;
+			const finish = () => {
+				if (this.pendingListHide.value === pending) {
+					this.pendingListHide.clear();
+					this.notificationsList?.hide();
+				}
+			};
+			pending.add(disposableTimeout(finish, 250));
+			void Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
+		} else {
+			this.notificationsList.hide();
+		}
 
 		// Mark as hidden
 		this.model.notifications.forEach(notification => notification.updateVisibility(false));
@@ -424,6 +452,9 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 				// Make sure notifications are not exceding available width
 				availableWidth = this.workbenchDimensions.width;
 				availableWidth -= (2 * 8); // adjust for paddings left and right
+				if (this.getNotificationCenterPosition() !== NotificationsPosition.BOTTOM_LEFT) {
+					availableWidth -= getNotificationActivityBarColumnWidth(this.container);
+				}
 
 				// Make sure notifications are not exceeding available height
 				availableHeight = this.workbenchDimensions.height - 35 /* header */;
@@ -443,7 +474,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 			// Apply to list
 			const notificationsList = assertReturnsDefined(this.notificationsList);
-			notificationsList.layout(Math.min(maxWidth, availableWidth), Math.min(maxHeight, availableHeight));
+			notificationsList.layout(Math.max(0, Math.min(maxWidth, availableWidth)), Math.min(maxHeight, availableHeight));
 		}
 	}
 

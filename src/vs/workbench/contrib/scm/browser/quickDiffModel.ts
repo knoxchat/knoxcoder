@@ -38,7 +38,7 @@ export interface QuickDiffModelOptions {
 }
 
 const decoratorQuickDiffModelOptions: QuickDiffModelOptions = {
-	algorithm: 'advanced',
+	algorithm: 'advanced-wasm',
 	maxComputationTimeMs: 1000
 };
 

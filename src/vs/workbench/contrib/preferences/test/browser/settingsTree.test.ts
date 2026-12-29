@@ -34,6 +34,7 @@ class TestSettingRenderer extends AbstractSettingRenderer {
 					updateWorkspaceTrust() { },
 					updateSyncIgnored() { },
 					updateDefaultOverrideIndicator() { },
+					updateManagedDefaultIndicator() { },
 					updatePreviewIndicator() { },
 					updateAdvancedIndicator() { },
 				})
