@@ -28,6 +28,7 @@
  * second tokenizer has to agree with the first.
  */
 import type { DatabaseConnection } from "../../../util/refreshIndex.js";
+import { COMMON_SOFTWARE_TERMS } from "./commonTerms.js";
 import { synonymsOf } from "./EnhancedSemantic.js";
 import { compoundIdentifiers } from "./identTerms.js";
 import { contentWords } from "./RetrievalQuery.js";
@@ -108,6 +109,30 @@ export interface QueryCoverage {
 export function coverageFloor(knownTerms: number): number {
   if (!Number.isFinite(knownTerms) || knownTerms <= 0) return 0;
   return Math.min(0.6, Math.max(0.1, 1.2 / knownTerms));
+}
+
+/** A question with at least this many specific terms needs more than one ordinary shared word. */
+export const LONE_WORD_MIN_TERMS = 5;
+
+/** The question's own term behind a held entry (`+term`, `~term`, `term→linked`, `term≈"parts"`). */
+function heldQueryTerm(entry: string): string {
+  return entry.replace(/^[+~]/, "").split(/[→≈]/)[0];
+}
+
+/**
+ * One shared word is weak support when the question says several specific
+ * things: "how do I undo my last commit but keep its changes" shares
+ * "commit" with a note on commit naming and nothing else. In a small store
+ * every word is rare, so the IDF share alone lets that through. A memory
+ * whose whole support is one word that is common in software work generally
+ * (`commonTerms.ts`; a project's own name, an identifier, a number or an
+ * error code is not on that list and stays full evidence) on a question
+ * with LONE_WORD_MIN_TERMS or more specific terms holds no share.
+ */
+export function loneOrdinaryWord(held: readonly string[], specificTerms: number): boolean {
+  if (specificTerms < LONE_WORD_MIN_TERMS) return false;
+  const specific = [...new Set(held.map(heldQueryTerm))].filter((t) => !GENERIC_TERMS.has(t));
+  return specific.length === 1 && COMMON_SOFTWARE_TERMS.has(specific[0]);
 }
 
 export function bm25Idf(df: number, n: number): number {
@@ -298,7 +323,8 @@ export async function measureCoverage(
   for (const candidate of candidates) {
     const key = `${candidate.type}:${candidate.id}`;
     const list = held.get(key) ?? [];
-    byKey.set(key, mass > 0 ? Math.min(1, list.reduce((sum, t) => sum + t.weight, 0) / mass) : 0);
+    const share = mass > 0 ? Math.min(1, list.reduce((sum, t) => sum + t.weight, 0) / mass) : 0;
+    byKey.set(key, loneOrdinaryWord(list.map((t) => t.term), specific) ? 0 : share);
     termsByKey.set(key, list.map((t) => t.term));
   }
   return {

@@ -60,13 +60,23 @@ describe("the eval, with scripted models", () => {
     // Measured 2026-12-29, and held as floors so a change that loses ground
     // fails here. Both are known gaps, not targets:
     //   package-manager  "add zod as a dependency" shares no word with "uses
-    //                    pnpm as its package manager", and "Test command" is
-    //                    recalled instead on the word "command".
-    //   false recalls    one shared common word ("commit", "changes", "http")
-    //                    is enough in a store this small: 3 memories across
-    //                    the 4 general questions.
+    //                    pnpm as its package manager". Expansion terms are
+    //                    what bridge that, and no model wrote any here.
+    //   false recalls    "what does HTTP status code 409 mean" still recalls
+    //                    the error-body decision ("http", "code").
     const missing = report.tasks.filter((t) => t.kind === "memory" && !t.surfaced).map((t) => t.id);
     expect(missing).toEqual(["package-manager"]);
-    expect(report.general.falseRecalls).toBeLessThanOrEqual(3);
+    expect(report.general.falseRecalls).toBeLessThanOrEqual(1);
+    expect(report.expanded).toBe(0);
+  });
+
+  it("with a background model the history is consolidated first, and the question's own words find the fact", async () => {
+    // The reply is scripted, so this shows the step runs and what it enables,
+    // not that a real model writes useful terms: the live run measures that.
+    const background = async (prompt: string) =>
+      /package manager/i.test(prompt) ? '["how do I install or add a dependency", "which tool adds packages"]' : "[]";
+    const report = await runMemoryEval({ model: reader, background, modelName: "reader (scripted)" });
+    expect(report.expanded).toBeGreaterThan(0);
+    expect(report.tasks.find((t) => t.id === "package-manager")?.surfaced).toBe(true);
   });
 });

@@ -35,6 +35,15 @@ import {
 } from "../worktree";
 import { createMutex } from "./scheduler";
 
+/**
+ * Patch files live in one shared temp folder and a label repeats: two
+ * workspaces, or two test workers, both have a ticket "KX-1". With the label
+ * alone as the name, one run deleted the patch the other was about to apply.
+ */
+function patchFileSuffix(): string {
+  return `${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export interface SubagentMergeResult {
   status: "applied" | "conflict" | "no-changes" | "skipped" | "error";
   files: string[];
@@ -104,7 +113,7 @@ export async function seedWorktreeWithLocalChanges(
       await mkdir(dir, { recursive: true });
       seedPath = path.join(
         dir,
-        `seed-${label.replace(/[^a-zA-Z0-9_-]/g, "_")}.patch`,
+        `seed-${label.replace(/[^a-zA-Z0-9_-]/g, "_")}-${patchFileSuffix()}.patch`,
       );
       await writeFile(
         seedPath,
@@ -310,7 +319,7 @@ export function mergePatchIntoWorkspace(
     await mkdir(dir, { recursive: true });
     const patchPath = path.join(
       dir,
-      `${label.replace(/[^a-zA-Z0-9_-]/g, "_")}.patch`,
+      `${label.replace(/[^a-zA-Z0-9_-]/g, "_")}-${patchFileSuffix()}.patch`,
     );
     await writeFile(patchPath, patch.endsWith("\n") ? patch : `${patch}\n`);
     const root = localPathOrUriToPath(state.workspaceUri);

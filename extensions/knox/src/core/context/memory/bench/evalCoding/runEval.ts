@@ -19,7 +19,8 @@
  * "surfaced" needs no model, so it is also the part that runs in CI with a
  * scripted reader. A model is supplied by the caller; `modelFromEnv` builds
  * one from KNOX_EVAL_* for a live run, which costs model calls:
- * tasks × arms × trials (32 calls at the defaults).
+ * tasks × arms × trials (32 at the defaults), plus one per memory for the
+ * consolidation step unless KNOX_EVAL_CONSOLIDATE=0.
  *
  * What this is not: an agent run. Each question gets one answer with no
  * tools, so it measures whether memory improves what the model says, not
@@ -41,6 +42,15 @@ export interface EvalModelInput {
 }
 
 export type EvalModel = (input: EvalModelInput) => Promise<string>;
+
+/**
+ * The model the product uses in the background. With one, the project's
+ * history goes through the consolidation step that needs a model before any
+ * question is asked: each memory gets its expansion terms, as it would have
+ * after the editor sat idle. Without one that step is skipped, as it is for
+ * a user with no model configured.
+ */
+export type BackgroundModel = (prompt: string) => Promise<string>;
 
 export interface EvalAnswer {
   arm: EvalArm;
@@ -70,6 +80,8 @@ export interface EvalReport {
   model: string;
   trials: number;
   calls: number;
+  /** Memories given expansion terms by the background model before the questions (0 = step not run). */
+  expanded: number;
   memory: { tasks: number; passOn: number; passOff: number; lift: number; surfaced: number; usedWhenSurfaced: number };
   general: {
     tasks: number;
@@ -103,11 +115,16 @@ export interface EvalProject {
    * standing preferences are there whatever is asked and are not counted).
    */
   contextFor(task: EvalTask): Promise<{ text: string; recalled: number }>;
+  /** Memories that were given expansion terms by the background model. */
+  expanded: number;
   close(): Promise<void>;
 }
 
 /** Build the project's history in a fresh, private Memory Brain. */
-export async function seedProject(history: readonly EvalConversation[] = EVAL_HISTORY): Promise<EvalProject> {
+export async function seedProject(
+  history: readonly EvalConversation[] = EVAL_HISTORY,
+  background?: BackgroundModel,
+): Promise<EvalProject> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "knox-memory-eval-"));
   const workspace = path.join(root, "project");
   fs.mkdirSync(path.join(root, "memory"), { recursive: true });
@@ -154,7 +171,19 @@ export async function seedProject(history: readonly EvalConversation[] = EVAL_HI
     );
   }
 
+  let expanded = 0;
+  if (background) {
+    const { expandMemories, expansionPrompt, parseExpansionReply, setExpansionWriter } = await import("../../brain/expansion.js");
+    setExpansionWriter(async (memory) => parseExpansionReply(await background(expansionPrompt(memory))));
+    try {
+      expanded = await expandMemories(db, 100);
+    } finally {
+      setExpansionWriter(undefined);
+    }
+  }
+
   return {
+    expanded,
     async contextFor(task) {
       const session = `probe-${task.id}`;
       await BrainManager.trackSession(session, "New conversation", workspace);
@@ -175,6 +204,7 @@ export async function seedProject(history: readonly EvalConversation[] = EVAL_HI
 
 export interface RunEvalOptions {
   model: EvalModel;
+  background?: BackgroundModel;
   modelName?: string;
   tasks?: readonly EvalTask[];
   history?: readonly EvalConversation[];
@@ -187,7 +217,7 @@ const rate = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 100
 export async function runMemoryEval(options: RunEvalOptions): Promise<EvalReport> {
   const tasks = options.tasks ?? EVAL_TASKS;
   const trials = Math.max(1, Math.floor(options.trials ?? 1));
-  const project = await seedProject(options.history ?? EVAL_HISTORY);
+  const project = await seedProject(options.history ?? EVAL_HISTORY, options.background);
   const results: EvalTaskResult[] = [];
   let calls = 0;
   try {
@@ -235,6 +265,7 @@ export async function runMemoryEval(options: RunEvalOptions): Promise<EvalReport
     model: options.modelName ?? "unnamed",
     trials,
     calls,
+    expanded: project.expanded,
     memory: {
       tasks: memory.length,
       passOn: mean(memory, (r) => r.passOn),
@@ -261,7 +292,11 @@ export function reportMarkdown(report: EvalReport): string {
   const lines = [
     `# Coding-memory eval: ${report.model}`,
     "",
-    `${report.calls} model calls, ${report.trials} trial(s) per arm.`,
+    `${report.calls} answer calls, ${report.trials} trial(s) per arm. ${
+      report.expanded > 0
+        ? `Consolidation ran first: ${report.expanded} memories were given expansion terms by the model.`
+        : "Consolidation did not run (no background model): memories have no expansion terms."
+    }`,
     "",
     `- Memory tasks (${report.memory.tasks}): ${pct(report.memory.passOn)} with memory, ${pct(report.memory.passOff)} without, lift ${pct(report.memory.lift)}.`,
     `- Evidence surfaced in the prompt: ${pct(report.memory.surfaced)}; answered correctly when surfaced: ${pct(report.memory.usedWhenSurfaced)}.`,
@@ -286,7 +321,9 @@ export function reportMarkdown(report: EvalReport): string {
  *   KNOX_EVAL_API_BASE  optional
  * Returns null when no provider is named.
  */
-export async function modelFromEnv(env: NodeJS.ProcessEnv = process.env): Promise<{ model: EvalModel; name: string } | null> {
+export async function modelFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ model: EvalModel; background: BackgroundModel; name: string } | null> {
   const provider = env.KNOX_EVAL_PROVIDER?.trim();
   const modelId = env.KNOX_EVAL_MODEL?.trim();
   if (!provider || !modelId) return null;
@@ -308,5 +345,9 @@ export async function modelFromEnv(env: NodeJS.ProcessEnv = process.env): Promis
     );
     return renderChatMessage(reply);
   };
-  return { model, name: `${provider}/${modelId}` };
+  const background: BackgroundModel = async (prompt) =>
+    renderChatMessage(
+      await llm.chat([{ role: "user", content: prompt }], new AbortController().signal, { temperature: 0, maxTokens: 300 }),
+    );
+  return { model, background, name: `${provider}/${modelId}` };
 }

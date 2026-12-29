@@ -7,7 +7,8 @@
  *   KNOX_EVAL_PROVIDER=anthropic KNOX_EVAL_MODEL=<model id> KNOX_EVAL_API_KEY=<key> \
  *     npx vitest run context/memory/bench/evalCoding/memoryEval.live.test.ts
  *
- *   KNOX_EVAL_TRIALS   answers per task and arm (default 1)
+ *   KNOX_EVAL_TRIALS        answers per task and arm (default 1)
+ *   KNOX_EVAL_CONSOLIDATE   0 skips the consolidation step (expansion terms) before the questions
  *   KNOX_EVAL_OUT      folder for report.md and report.json (default: the OS temp folder)
  *
  * Nothing is asserted about the model's score: the run is a measurement.
@@ -28,6 +29,7 @@ describe.skipIf(!named)("coding-memory eval, live", () => {
     expect(live).not.toBeNull();
     const report = await runMemoryEval({
       model: live!.model,
+      background: process.env.KNOX_EVAL_CONSOLIDATE === "0" ? undefined : live!.background,
       modelName: live!.name,
       trials: Number(process.env.KNOX_EVAL_TRIALS) || 1,
     });
