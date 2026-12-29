@@ -129,7 +129,12 @@ describe("shellJobs", () => {
     await waitForShellJob(id, { timeoutMs: 80 });
     expect(getShellJob(id)?.status).toBe("running");
     resetShellJobs();
-    fs.rmSync(dir, { recursive: true, force: true });
+    // Windows releases a killed process's working directory a moment after
+    // the kill returns; until then rm fails with EPERM. Retrying for up to a
+    // second still proves the directory was released: a job that kept running
+    // would hold it for its full 30 seconds.
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    expect(fs.existsSync(dir)).toBe(false);
   });
 
   it("killAllShellJobsNow SIGKILLs running job trees immediately", async () => {
