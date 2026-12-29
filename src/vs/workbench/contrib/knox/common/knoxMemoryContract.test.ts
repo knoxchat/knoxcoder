@@ -53,8 +53,9 @@ suite('Knox Memory Brain + Soul contract (KN-310–317)', () => {
 		assert.ok(fusion.includes('searchTreeChannel'));
 		assert.ok(fusion.includes('lexical: 1'));
 		assert.ok(fusion.includes('ripgrep: 1'));
-		assert.ok(fusion.includes('graph: 1'));
-		assert.ok(fusion.includes('tree: 1'));
+		// Tree and graph weigh 0.3: being on one of those short lists says less than a BM25 rank.
+		assert.ok(fusion.includes('graph: 0.3'));
+		assert.ok(fusion.includes('tree: 0.3'));
 		assert.ok(fusion.includes('FUSION_CANDIDATE_CUTOFF_DEFAULT = 50'));
 		assert.ok(fusion.includes('RETRIEVAL_THRESHOLD_DEFAULT = 0.35'));
 		assert.ok(fusion.includes('mergeReservedCandidates'));
