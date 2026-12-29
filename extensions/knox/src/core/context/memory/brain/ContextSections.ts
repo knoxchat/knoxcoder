@@ -1,5 +1,6 @@
 import { anchorNote, checkAnchors, workspaceRoot, type AnchorCheck } from "./anchors.js";
 import { keepAboveCoverageFloor } from "./coverage.js";
+import { neighbourLines, turnNeighbours, type TurnNeighbours } from "./neighbours.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import { LearningEngine } from "./LearningEngine.js";
@@ -524,6 +525,15 @@ export class ContextSections {
       (row) => row.ep.importance_score >= mode.minImportance,
     );
 
+    // NEW-08: the turns around the best recalled turns come with them.
+    const plainTurns = [...filtered]
+      .filter((row) => !isCheckpointPointerLeaf(row.ep.content, row.ep.metadata))
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .map((row) => ({ id: row.ep.id, session_id: row.ep.session_id }));
+    const neighbours = plainTurns.length > 0
+      ? await turnNeighbours(await BrainStore.get(), plainTurns).catch(() => new Map<number, TurnNeighbours>())
+      : new Map<number, TurnNeighbours>();
+
     return filtered.map((row) => {
       const ep = row.ep;
       const cite = memoryCiteToken("episodic", ep.id);
@@ -534,7 +544,7 @@ export class ContextSections {
             workspaceCheckpointId: pointer.workspaceCheckpointId,
             label: pointer.label,
           })
-        : `${cite} [Session ${ep.session_id.substring(0, 8)}, ${ep.role}]: ${ep.content.substring(0, mode.episodicSnippetLen)}`;
+        : `${cite} [Session ${ep.session_id.substring(0, 8)}, ${ep.role}]: ${ep.content.substring(0, mode.episodicSnippetLen)}${neighbourLines(neighbours.get(ep.id))}`;
       const overlap = row.evidence && contentWords(query).length > 0
         ? Math.min(1, row.evidence.length / contentWords(query).length)
         : 0;
