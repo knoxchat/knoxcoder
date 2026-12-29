@@ -24,7 +24,8 @@ export async function autoExtract(
   if (!config.auto_extract_enabled) {
     return { semantic_count: 0, entity_count: 0 };
   }
-  const result = await AutoMemory.extract(content, role, sessionId);
+  // `messageIndex` is the id of the episodic row just written for this message.
+  const result = await AutoMemory.extract(content, role, sessionId, undefined, messageIndex);
   if (result.semantic_count > 0 || result.entity_count > 0) {
     emit("auto_extract:completed", { session_id: sessionId, semantic_count: result.semantic_count, entity_count: result.entity_count });
   }

@@ -404,6 +404,10 @@ Respond with ONLY a JSON object: {"score": 0.X, "reason": "brief explanation"}`;
     actionDescription: string,
     actionResult: string,
     sessionId?: string,
+    /** NEW-02: the turns of the exchange and the memories that were in its prompt. */
+    derivedFrom?: Array<{ type: "semantic" | "episodic"; id: number }>,
+    /** Shown in the prompt but not cited: they bound the trust, they are not sources. */
+    trustSources?: Array<{ type: "semantic" | "episodic"; id: number }>,
   ): Promise<{ memories_created: number; entities_created: number; patterns_recorded: number; llm_used: boolean }> {
     // Check rate limit
     const allowed = await BrainStore.checkRateLimit(1000);
@@ -496,6 +500,8 @@ Only return the JSON, no other text. If nothing is worth remembering, return {"m
               ? Math.max(0, Math.min(1, mem.importance))
               : 0.6,
           keywords,
+          derived_from: derivedFrom,
+          trust_sources: trustSources,
         });
         if (!stored.deduplicated) memoriesCreated++;
       }

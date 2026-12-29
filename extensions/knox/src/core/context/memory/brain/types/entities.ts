@@ -396,6 +396,18 @@ export interface StoreInput {
   src?: "user" | "assistant" | "tool" | "external";
   /** ORG-080: scope provenance (`project`, `team:<id>`, `role:<id>`, `file:<path>`, `ticket:<id>`). */
   scopes?: string[];
+  /**
+   * NEW-02: the turns and memories this one was derived from. The memory takes
+   * the lowest trust among them and is forgotten when one of them is.
+   */
+  derived_from?: Array<{ type: "semantic" | "episodic"; id: number }>;
+  /**
+   * NEW-02: memories that were in the prompt without being relied on. They
+   * lower the trust of what is extracted (the model may have repeated them)
+   * but are not recorded as sources: forgetting one of them does not forget
+   * every fact learned in a turn where it happened to be shown.
+   */
+  trust_sources?: Array<{ type: "semantic" | "episodic"; id: number }>;
 }
 
 /** In-place edit of an existing semantic row. Does not insert a new table. */

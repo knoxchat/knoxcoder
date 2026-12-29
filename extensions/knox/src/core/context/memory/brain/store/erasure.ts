@@ -15,6 +15,7 @@ import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
 import { dropAnchors } from "../anchors.js";
+import { dropDerivations, memoriesLeftWithoutSource } from "./derivation.js";
 import { dropAssociations as dropTermLinks } from "../associations.js";
 import { auditLog } from "./runtime.js";
 import { collectBindChunks, forBindChunks, sqlPlaceholders } from "./sqlChunks.js";
@@ -355,6 +356,17 @@ export async function eraseMemories(
 
   if (derived.length > 0) {
     await eraseMemories("semantic", derived, reason, { ...options, includePinned: true });
+  }
+
+  // NEW-02: forgetting a source forgets what was derived from it, transitively.
+  // A TTL expiry is retention and a deleted conversation keeps its long-term
+  // facts: neither is a request to forget what was learned.
+  if (kind === "semantic") await dropDerivations(await get(), fresh);
+  if (via !== "ttl" && via !== "session_delete") {
+    const orphans = await memoriesLeftWithoutSource(await get(), kind, fresh);
+    if (orphans.length > 0) {
+      await eraseMemories("semantic", orphans, reason, { ...options, includePinned: true });
+    }
   }
 
   if (auditEach) {

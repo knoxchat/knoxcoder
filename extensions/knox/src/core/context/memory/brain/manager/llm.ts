@@ -61,13 +61,15 @@ export async function llmPostActionMemory(
   actionDescription: string,
   actionResult: string,
   sessionId?: string,
+  derivedFrom?: Array<{ type: "semantic" | "episodic"; id: number }>,
+  trustSources?: Array<{ type: "semantic" | "episodic"; id: number }>,
 ) {
   const config = BrainStore.getConfig();
   const llm = brainRuntime.llm;
   if (!llm || !config.llm_post_action_memory_enabled) {
     return { memories_created: 0, entities_created: 0, patterns_recorded: 0, llm_used: false };
   }
-  return LlmMemoryService.postActionMemory(llm, actionDescription, actionResult, sessionId);
+  return LlmMemoryService.postActionMemory(llm, actionDescription, actionResult, sessionId, derivedFrom, trustSources);
 }
 
 /**

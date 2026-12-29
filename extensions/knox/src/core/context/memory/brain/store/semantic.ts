@@ -23,6 +23,7 @@ import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
 import { anchorMemory } from "../anchors.js";
+import { addDerivation, lowestTrust } from "./derivation.js";
 import { rowToSemantic } from "./mappers.js";
 import { addTag } from "./organization.js";
 import { auditLog, getLatestSessionTopic, getOpenTask } from "./runtime.js";
@@ -463,6 +464,17 @@ export async function storeSemanticDeduped(
   const scopeKey = await scopeKeyForSession(db, input.session_id);
   // MEM-52: reconcile + insert + supersede are one unit per scope.
   return withScopeLock(scopeKey, async () => {
+    // NEW-02: trust cannot be raised by passing content through the model. A
+    // note extracted from a reply that read an `external` memory is `external`.
+    if (input.derived_from?.length || input.trust_sources?.length) {
+      input = {
+        ...input,
+        src: await lowestTrust(db, normalizeSrc(input.src), [
+          ...(input.derived_from ?? []),
+          ...(input.trust_sources ?? []),
+        ]),
+      };
+    }
     const verdict = await reconcileSemantic(input, scopeKey);
     const src = normalizeSrc(input.src);
     let id: number;
@@ -501,6 +513,18 @@ export async function storeSemanticDeduped(
         id = await insertSemantic(input, scopeKey);
         break;
     }
+    // NEW-02: record the derivation. A new row always gets it. An existing row
+    // gets a further one only if it is itself a derived memory: said again
+    // elsewhere, it is then supported twice. A fact the user stored by hand
+    // has no derivation and is not made forgettable by a later restatement.
+    if (input.derived_from?.length) {
+      const isNew = verdict.action === "ADD" || verdict.action === "SUPERSEDE";
+      const derived =
+        isNew ||
+        Boolean(await db.get("SELECT 1 AS hit FROM brain_memory_sources WHERE memory_id = ? LIMIT 1", [id]));
+      if (derived) await addDerivation(db, id, input.derived_from).catch(() => 0);
+    }
+
     // NEW-01: tie the fact to the version of the code it names. A restated
     // fact (NOOP / MERGE / UPDATE) is observed again, which clears a stale mark.
     await anchorMemory(db, id, `${input.title}\n${input.content}`, input.session_id);

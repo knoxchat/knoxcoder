@@ -60,6 +60,8 @@ export class AutoMemory {
     sessionId: string,
     /** MEM-47: provenance override (e.g. `tool` for tool output). Default follows `role`. */
     src?: MemorySrc,
+    /** NEW-02: the episodic row of the message the facts are extracted from. */
+    sourceEpisodicId?: number,
   ): Promise<{ semantic_count: number; entity_count: number; should_llm_extract: boolean }> {
     let semanticCount = 0;
     let entityCount = 0;
@@ -113,6 +115,9 @@ export class AutoMemory {
       mem.task_id = openTaskId;
       // MEM-47: provenance follows the turn the fact was extracted from.
       mem.src = src ?? srcFromRole(role);
+      if (sourceEpisodicId && sourceEpisodicId > 0) {
+        mem.derived_from = [{ type: "episodic", id: sourceEpisodicId }];
+      }
       if (entityResult.entities.length > 0) {
         mem.keywords = KnowledgeGraph.mergeEntityKeywords(
           mem.keywords ?? "",

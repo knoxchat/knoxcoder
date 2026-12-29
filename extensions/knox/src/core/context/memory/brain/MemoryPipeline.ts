@@ -188,6 +188,21 @@ export class MemoryPipeline {
   }
 
   /**
+   * NEW-02: the memories this session's pending answer was shown, as sources
+   * of what is extracted from the turn. Pinned memories are standing context:
+   * they are in every prompt, so nothing is derived from them in particular.
+   */
+  static injectedSourceRefs(sessionId: string | undefined | null): Array<{ type: "semantic" | "episodic"; id: number }> {
+    const snap = MemoryPipeline.injectSnapshotFor(sessionId);
+    const refs: Array<{ type: "semantic" | "episodic"; id: number }> = [];
+    for (const item of snap?.items ?? []) {
+      if (item.pinned || typeof item.id !== "number" || !(item.id > 0)) continue;
+      if (item.kind === "semantic" || item.kind === "episodic") refs.push({ type: item.kind, id: item.id });
+    }
+    return refs;
+  }
+
+  /**
    * FIX-09: notes a memory tool returned during the turn. They were shown to
    * the model, so they belong to what the turn's answer is attributed against.
    */

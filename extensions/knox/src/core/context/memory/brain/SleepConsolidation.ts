@@ -612,6 +612,11 @@ export class SleepConsolidation {
           text: content,
           sources: sourceRefs,
         });
+        // NEW-02: the insight quotes these turns; it is derived from them.
+        if (insightId) {
+          const { addDerivation } = await import("./store/derivation.js");
+          await addDerivation(db, insightId, sourceRefs.map((s) => ({ type: "episodic" as const, id: s.id }))).catch(() => 0);
+        }
         if (insightId && sourceRefs.length > 0) {
           const ids = [...new Set(sourceRefs.map((s) => s.id))];
           await forBindChunks(ids, 1, async (chunk) => {
