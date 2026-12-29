@@ -1,4 +1,4 @@
-# Known issues in 2.3.5
+# Known issues in 2.3.6
 
 - **Command guard limits.** One-hop `VAR=cmd; $VAR` / `eval "$VAR"` is denied. “Write a script, then run it” (`python evil.py` after a write this turn) is denied in Edits; Auto still runs it (K-091). Encoded scripts, `make` recipes, and deeper indirection are still open. Stay in Edits for untrusted work. See the [threat model](security/threat-model.md).
 - **Unsigned installers** may trigger SmartScreen (Windows) until a certificate is available.
@@ -16,3 +16,4 @@
 - **Host soak (K-101).** `eval/hostSoak.test.ts` runs 1000 `runChatTurn`s through `callTool`, turn checkpoints, headless `ChatTurnEvent` fold (chunk / assistant / tool_start / step / done), and the K-043 session JSON cap. Override with `KNOX_HOST_SOAK_TURNS`. `knoxGuiA11y.test.ts` folds 40 shared-loop events into the native GUI widget. Neither is a real VS Code process / host soak.
 - **Recipe cost on large repositories (bounded by test, not timed on a real 500k-file repo).** Per turn the recipe path reads the root listing once, each root manifest once, stats only the paths a recipe names, and runs one `git status -- <paths>`; it never walks the tree. Tested against a virtual 500,000-file tree that throws on any other access (`recipes/largeRepo.test.ts`). `git status` itself can still be slow on a huge working tree; it has a 5 s timeout and a failure refuses the replay.
 - **Accessibility:** composer, permission cards, jobs, checkpoints, and the recipe preview card now have labels, groups, landmarks, a skip-to-composer control, and (for checkpoint tabs) arrow-key movement (K-102). Built-in One Dark, Light+, and high-contrast palettes are contrast-checked in CI. A dedicated VoiceOver/NVDA session is still not verified. The chat UI was tuned for One Dark.
+- **Memory recall on general questions.** A general question can still recall a project memory that shares two of its words (measured: 2 recalls across 4 general questions in the end-to-end eval). The answer stays correct; the model may add the project rule to it.

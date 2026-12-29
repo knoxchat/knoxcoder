@@ -2,6 +2,15 @@
 
 Full detail is in `CHANGELOG.md`; upgrade steps in [upgrade.md](upgrade.md); caveats in [known-issues.md](known-issues.md).
 
+## 2.3.6
+
+- **Memory Brain repairs.** Memory injects what answers the question and learns from what helped: changed facts supersede old ones, earlier conversations of the project are searchable, a deleted chat erases its turns, and the Memory Brain switch is honoured on every path.
+- **Memory Brain recall.** Standing preferences in every prompt, "where did we leave off?", memories tied to the code they describe, memories found by words they do not contain, and the turns around a recalled turn. Retrieval stays local and lexical.
+- **Memory Brain learning.** Extraction once a conversation is idle, single-valued facts replaced by a new value, derived memories forgotten with their source, and credit only for citations the answer uses.
+- **Project identity.** A project's memories survive a moved, renamed, or re-cloned folder. Two clones of one repository share one memory.
+- **Editor host VS Code 1.151.1.** Electron 43.8.13, npm, no Copilot, chat, or telemetry.
+- **knoxos.com.** The Knox provider, sign-in, and links use knoxos.com. A saved knox.chat or knoxstudio.ai API base keeps working.
+
 ## 2.3.5
 
 - **Editor host VS Code 1.150.0.** Electron 43.8.13, npm (not pnpm), no Copilot, chat, or telemetry. Knox Agent stays isolated from upstream AI.

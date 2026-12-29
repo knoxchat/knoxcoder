@@ -3,7 +3,25 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+## [2.3.6] - 2026-12-29
+
+### Added
+
+- **Memory Brain: standing preferences.** A long-term preference you or the assistant stated ("write prose in British English") enters every prompt, whatever the question is about, capped at six memories. A preference about one project stands only in that project, and a memory a tool wrote never stands.
+- **Memory Brain: "where did we leave off?".** A question about what happened before, in English or Chinese, brings the project's two most recent other conversations into the prompt, with their summary or the last three messages you sent.
+- **Memory Brain: read and recent.** The memory tool can read one memory in full by id or cite, and list the project's latest conversations. A memory of another project, an erased one, and a missing one all answer "not found".
+- **Memory Brain: code-aware memories.** A memory that names a workspace file is tied to the definition it names. When that code changed, the memory is shown with a note naming what changed; when the file is gone, the memory is closed. The names code defines become graph entities, and an edge is deleted when the last memory that showed it is forgotten.
+- **Memory Brain: found by words it does not contain.** During idle consolidation a model writes the questions each long-term memory answers, and those words are indexed at half weight. The words of questions whose answer cited a memory and was accepted are also linked to it. Retrieval stays local and lexical (no embeddings).
+- **Memory Brain: single-valued facts.** A fact about one attribute of one thing (the package manager, the test command) is replaced when a new value is stated, however it is worded. A tool or web page cannot replace a value you stated.
+- **Memory Brain: derived memories forget with their source.** An extracted memory records the turn and memories it was derived from and takes the lowest trust among them. Forgetting a source forgets what was derived only from it.
+- **Memory Brain: end-to-end eval.** `bench/evalCoding` asks a model each question with and without the memory block and grades the answers by rule. The live run reads a provider, model, and key from the environment and is skipped without them.
+
 ### Changed
+
+- **Memory Brain: extraction once a conversation is idle.** Long-term memory is extracted from a whole conversation when it goes quiet, not from the first characters of each turn. What you stated is stored in your words. A fact that names a past start ("since March") is valid from that time. `extract_on_idle = false` restores the per-turn call.
+- **Memory Brain: what reaches the prompt.** A memory that holds every term of the question survives the retrieval cut. A recalled turn brings the turn before and after it. A memory over 1,500 characters contributes the passage that answers the question (pins, workflows, and verified recipes stay whole). An entry says when you stated it, since when it holds, and what it is about. Exact-match and association channels are weighed by whether the question names a symbol or asks how or why.
+- **Memory Brain: what counts as a helpful memory.** A citation counts only when the answer uses something the memory says. A turn whose checkpoint you restored, or whose message you sent again, gives its cited memories no credit. Before consolidation closes the older of two facts, a model is asked whether they really conflict; an unclear pair waits for review with nothing closed.
+- **Memory Brain: project identity.** A project is also known by its repository origin URL, so its memories survive a moved, renamed, or re-cloned folder. Two clones of one repository share one project memory. A folder without an origin is identified by its path as before.
 
 - **Upgrade editor host to VS Code 1.151.1**
   Merged upstream `microsoft/vscode` 1.150.1-1.151.1 editor, workbench, terminal, Git, and Markdown changes while keeping Knox branding, Open VSX gallery, the native TypeScript 7 toolchain, npm, and Knox Agent isolated from upstream AI. Electron stays 43.8.13 (`ms_build_id` 16373930). Built-in js-debug is 1.151.0.
@@ -18,6 +36,8 @@ All notable changes to KnoxCoder are documented in this file.
 
 - **Linux RPM packaging.** The 1.150 spec always wrote `Recommends:` even when Knox has no recommended RPM packages, so GitHub Actions `rpmbuild` failed (`Empty tag: Recommends:`). The tag is omitted when the list is empty.
 - **Terminal pieces the 1.150 merge left behind.** The terminal appearance service that the 1.150 terminal view and tab list ask for was never registered. The tab list was laid out 4px taller than its box, Shift+F10 and the ContextMenu key did not open the tab menu with the appearance rows, a side-bar terminal ignored `modernSideBar.background` under Modern UI, and on Linux a middle press on an inactive split's background went to the active terminal. The matching Windows terminal unit tests pass again.
+- **Memory Brain repairs.** Fenced memory text can no longer reach the system prompt, and earlier turns' memory blocks stay where they were shown. A changed fact supersedes the old one, an assistant write never rewrites your statement, reconcile stays inside one project, and deleting a chat erases its turns. Creating a session no longer deletes the turns it already had. Earlier conversations of the project are searchable, and the Frozen tier no longer hides a memory (only an archive does). A credited use restarts the forgetting clock, and consolidation survives restarts and expires TTLs. The Memory Brain switch is honoured on every path.
+- **Memory recall on general questions.** One word common in software work ("commit", "changes") no longer recalls a memory on a question with five or more specific terms.
 
 ## [2.3.5] - 2026-12-14
 
