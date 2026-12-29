@@ -88,6 +88,7 @@ export function rowToEpisodic(row: any): EpisodicMemory {
 export function rowToSemantic(row: any): SemanticMemory {
   return {
     id: row.id,
+    slot_key: row.slot_key ?? null,
     category: row.category as SemanticCategory,
     title: row.title,
     content: decompressContent(row.content),

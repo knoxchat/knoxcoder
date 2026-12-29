@@ -2,6 +2,7 @@ import { anchorNote, checkAnchors, workspaceRoot, type AnchorCheck } from "./anc
 import { keepAboveCoverageFloor } from "./coverage.js";
 import { neighbourLines, turnNeighbours, type TurnNeighbours } from "./neighbours.js";
 import { bestPassage, passageNote } from "./passage.js";
+import { itemHeader } from "./itemHeader.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import { LearningEngine } from "./LearningEngine.js";
@@ -334,7 +335,7 @@ export class ContextSections {
       const entry = (isUntrustedSrc(memSrc)
         ? `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${quoteUntrusted(body, memSrc)}`
         : `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${body}`)
-        + (passage ? passageNote(passage) : "") + stale;
+        + itemHeader(mem) + (passage ? passageNote(passage) : "") + stale;
       const item = ContextSections.semanticProvenance(mem, query, pinned, hit);
       const overlap = item.evidence && contentWords(query).length > 0
         ? Math.min(1, item.evidence.length / contentWords(query).length)

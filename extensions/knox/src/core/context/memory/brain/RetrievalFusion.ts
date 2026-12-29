@@ -1756,6 +1756,7 @@ export class RetrievalFusion {
   private static rowToSemantic(r: any): SemanticMemory {
     return {
       id: r.id,
+      slot_key: r.slot_key ?? null,
       category: r.category,
       title: r.title,
       content: r.content,

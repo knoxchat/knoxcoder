@@ -302,6 +302,8 @@ export interface EpisodicMemory {
 
 export interface SemanticMemory {
   id: number;
+  /** NEW-03 / NEW-14: `subject/attribute` of the slot this memory is a value of. */
+  slot_key?: string | null;
   category: SemanticCategory;
   title: string;
   content: string;
