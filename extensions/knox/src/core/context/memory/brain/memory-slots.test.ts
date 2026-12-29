@@ -124,3 +124,88 @@ describe("a new value of a single-valued slot replaces the old one", () => {
     expect(again.verdict?.action).toBe("NOOP");
   });
 });
+
+describe("when a stated fact became true", () => {
+  it("reads a start time only where the text says a state began or changed", async () => {
+    const { statedValidFrom } = await import("./when.js");
+    const now = new Date(Date.UTC(2026, 11, 29, 10));
+    const iso = (text: string) => statedValidFrom(text, now)?.toISOString().slice(0, 10) ?? null;
+    expect(iso("We have used pnpm since March.")).toBe("2026-03-01");
+    // "since December" said in December is this December; "since January 2025" is that one.
+    expect(iso("On the new cluster since December.")).toBe("2026-12-01");
+    expect(iso("Using Drizzle since January 2025.")).toBe("2025-01-01");
+    expect(iso("We moved to pnpm last week.")).toBe("2026-12-22");
+    expect(iso("Switched the queue to NATS 3 months ago.")).toBe("2026-09-29");
+    expect(iso("As of 2026-11-15 deploys need approval.")).toBe("2026-11-15");
+    // A date that is only mentioned, a future one, and no time at all.
+    expect(iso("The 2023 audit found three issues.")).toBeNull();
+    expect(iso("We will move to bun since February 2031.")).toBeNull();
+    expect(iso("Use tabs for indentation.")).toBeNull();
+  });
+
+  it("a fact stored with a past start is valid from then and learned now", async () => {
+    const stored = await BrainStore.storeSemanticDeduped({
+      category: "fact", title: "Queue backend", content: "The job queue has run on NATS since January 2025.", keywords: "nats", session_id: "sl-b", src: "user",
+    });
+    const saved = await row(stored.id);
+    expect(String(saved.valid_from).slice(0, 10)).toBe("2025-01-01");
+    expect(String(saved.recorded_at).slice(0, 4)).toBe(String(new Date().getUTCFullYear()));
+  });
+});
+
+describe("what the user stated is kept in the user's words", () => {
+  it("finds the user's sentence for a paraphrase, and declines a question or a weak match", async () => {
+    const { userSentenceFor } = await import("./when.js");
+    const { contentWords } = await import("./RetrievalQuery.js");
+    const message = "Quick note before we start. I always deploy on Tuesdays after the standup. Can you check the pipeline?";
+    expect(userSentenceFor(message, "The user deploys on Tuesdays after standup.", contentWords)).toBe(
+      "I always deploy on Tuesdays after the standup.",
+    );
+    expect(userSentenceFor(message, "The pipeline uses three stages and a canary.", contentWords)).toBeNull();
+    expect(userSentenceFor("Do we deploy on Tuesdays after the standup?", "The team deploys on Tuesdays after standup.", contentWords)).toBeNull();
+  });
+
+  it("the model extractor stores that sentence with user provenance, derived from the user's turn only", async () => {
+    const { LlmMemoryService } = await import("./LlmMemoryService.js");
+    const db = await BrainStore.get();
+    const said = await BrainStore.addEpisodic("sl-a", "user_message", "user", "I always deploy the osprey service on Tuesdays after the standup.", 10, 0.5, {});
+    const reply = await BrainStore.addEpisodic("sl-a", "assistant_message", "assistant", "Noted.", 2, 0.5, {});
+    const scripted = {
+      memories: [
+        { category: "workflow", title: "Deploy day", content: "The user deploys the osprey service on Tuesdays after standup.", importance: 0.7, slot: null },
+        { category: "fact", title: "Pipeline shape", content: "The pipeline has a canary stage before full rollout.", importance: 0.5, slot: null },
+      ],
+      entities: [],
+      pattern: null,
+    };
+    const llm = {
+      complete: async () => JSON.stringify(scripted),
+      streamComplete: async function* () { yield JSON.stringify(scripted); },
+      chat: async () => ({ content: JSON.stringify(scripted) }),
+    } as never;
+    const { ResilientLlm } = await import("./LlmResilience.js");
+    const original = ResilientLlm.complete;
+    ResilientLlm.complete = (async () => JSON.stringify(scripted)) as never;
+    try {
+      const result = await LlmMemoryService.postActionMemory(
+        llm,
+        "I always deploy the osprey service on Tuesdays after the standup.",
+        "Noted.",
+        "sl-a",
+        [{ type: "episodic", id: said }, { type: "episodic", id: reply }],
+      );
+      expect(result.memories_created).toBe(2);
+    } finally {
+      ResilientLlm.complete = original;
+    }
+    const own = (await db.get("SELECT id, content, src FROM brain_semantic WHERE title = 'Deploy day'")) as { id: number; content: string; src: string };
+    expect(own.content).toBe("I always deploy the osprey service on Tuesdays after the standup.");
+    expect(own.src).toBe("user");
+    const sources = (await db.all("SELECT source_id FROM brain_memory_sources WHERE memory_id = ?", [own.id])) as Array<{ source_id: number }>;
+    expect(sources.map((s) => s.source_id)).toEqual([said]);
+
+    const paraphrased = (await db.get("SELECT content, src FROM brain_semantic WHERE title = 'Pipeline shape'")) as { content: string; src: string };
+    expect(paraphrased.content).toBe("The pipeline has a canary stage before full rollout.");
+    expect(paraphrased.src).toBe("assistant");
+  });
+});

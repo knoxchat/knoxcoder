@@ -24,6 +24,7 @@ import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
 import { anchorMemory } from "../anchors.js";
 import { detectSlot, parseSlot, slotKey, type MemorySlot } from "../slots.js";
+import { sqliteUtc, statedValidFrom } from "../when.js";
 import { addDerivation, lowestTrust } from "./derivation.js";
 import { rowToSemantic } from "./mappers.js";
 import { addTag } from "./organization.js";
@@ -189,12 +190,13 @@ async function insertSemantic(input: StoreInput, scopeKey: string): Promise<numb
   const existing = await findValidByHash(scopeKey, hash);
   if (existing != null) return existing;
   const slot = resolveSlot(input);
+  const validFrom = statedValidFrom(`${cleanedTitle}. ${cleanedContent}`);
 
   let result;
   try {
     result = await db.run(
       `INSERT INTO brain_semantic (category, title, content, source_session_id, keywords, importance_score, emotional_valence, salience, expires_at, topic_id, task_id, summary_of, parent_id, stability, difficulty, i0, valid_from, tier, src, recorded_at, content_hash, scope_key, minhash, lex_extra, slot_key, slot_single)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), ?, ?, datetime('now'), ?, ?, ?, ?, ?, ?)`,
       [
         input.category,
         cleanedTitle,
@@ -212,6 +214,9 @@ async function insertSemantic(input: StoreInput, scopeKey: string): Promise<numb
         forgetting.stability,
         forgetting.difficulty,
         forgetting.i0,
+        // NEW-03: "since March" is valid from March. `recorded_at` stays now:
+        // valid time is when it was true, transaction time is when it was learned.
+        validFrom ? sqliteUtc(validFrom) : null,
         tier,
         normalizeSrc(input.src),
         hash,

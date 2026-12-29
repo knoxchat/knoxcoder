@@ -1,3 +1,5 @@
+import { contentWords } from "./RetrievalQuery.js";
+import { userSentenceFor } from "./when.js";
 import { parseSlot } from "./slots.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
@@ -490,22 +492,31 @@ Only return the JSON, no other text. If nothing is worth remembering, return {"m
             : "fact";
         if (!category) continue;
 
-        const keywords = LlmMemoryService.extractKeywords(`${title} ${content}`);
+        // NEW-03: what the user stated is kept in the user's words, with the
+        // user's provenance. The model's paraphrase is kept only when no one
+        // sentence of the message says it.
+        const own = userSentenceFor(actionDescription, content, contentWords);
+        const storedContent = own ?? content;
+        const keywords = LlmMemoryService.extractKeywords(`${title} ${storedContent}`);
         // FIX-11: no similarity pre-skip here. Reconcile decides: a changed
         // fact ("use pnpm" after "use npm") looks like its predecessor, and
         // skipping it meant the old value stayed current.
         const stored = await BrainStore.storeSemanticDeduped({
           category,
           title,
-          content,
+          content: storedContent,
+          src: own ? "user" : undefined,
           session_id: sessionId,
           importance:
             typeof mem.importance === "number"
               ? Math.max(0, Math.min(1, mem.importance))
               : 0.6,
           keywords,
-          derived_from: derivedFrom,
-          trust_sources: trustSources,
+          // The user's own sentence comes from the user's message alone: the
+          // reply and the memories in the prompt neither produced it nor
+          // bound its trust.
+          derived_from: own ? await LlmMemoryService.userTurnsOf(derivedFrom) : derivedFrom,
+          trust_sources: own ? undefined : trustSources,
           // undefined lets the rules look for a well-known slot.
           slot: parseSlot(mem.slot) ?? undefined,
         });
@@ -554,6 +565,24 @@ Only return the JSON, no other text. If nothing is worth remembering, return {"m
   /**
    * Local context-budget estimate (chars ÷ 4). KnoxChat bills at the provider.
    */
+  /** The episodic rows among `refs` that the user wrote. */
+  private static async userTurnsOf(
+    refs: Array<{ type: "semantic" | "episodic"; id: number }> | undefined,
+  ): Promise<Array<{ type: "semantic" | "episodic"; id: number }> | undefined> {
+    const ids = (refs ?? []).filter((r) => r.type === "episodic").map((r) => r.id);
+    if (ids.length === 0) return undefined;
+    try {
+      const db = await BrainStore.get();
+      const rows = (await db.all(
+        `SELECT id FROM brain_episodic WHERE role = 'user' AND id IN (${ids.map(() => "?").join(",")})`,
+        ids,
+      )) as Array<{ id: number }>;
+      return rows.map((row) => ({ type: "episodic" as const, id: Number(row.id) }));
+    } catch {
+      return undefined;
+    }
+  }
+
   static countTokens(_llm: ILLM, text: string): number {
     return Math.ceil(text.length / 4);
   }
