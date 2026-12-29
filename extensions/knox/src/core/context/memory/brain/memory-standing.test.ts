@@ -40,14 +40,14 @@ describe("standing preferences reach a prompt the question does not match", () =
       category: "preference",
       title: "Spelling",
       content: "Write prose in British English.",
-      source_session_id: "sa",
+      session_id: "sa",
       src: "user",
     } as never);
     await BrainManager.store({
       category: "fact",
       title: "Billing queue",
       content: "The billing worker reads the invoices queue.",
-      source_session_id: "sa",
+      session_id: "sa",
       src: "user",
     } as never);
 

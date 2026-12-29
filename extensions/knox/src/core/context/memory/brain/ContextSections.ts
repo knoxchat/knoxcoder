@@ -1,6 +1,7 @@
 import { anchorNote, checkAnchors, workspaceRoot, type AnchorCheck } from "./anchors.js";
 import { keepAboveCoverageFloor } from "./coverage.js";
 import { neighbourLines, turnNeighbours, type TurnNeighbours } from "./neighbours.js";
+import { bestPassage, passageNote } from "./passage.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import { LearningEngine } from "./LearningEngine.js";
@@ -324,9 +325,16 @@ export class ContextSections {
       // MEM-48: tool / external memories are quoted data, never instructions.
       const memSrc = normalizeSrc(mem.src);
       const stale = anchorNote(anchorCheck);
+      // NEW-13: a long memory gives its best passage for the question. Steps
+      // (a workflow, a verified recipe) and pins are kept whole.
+      const passage = pinned || mem.category === "workflow" || recipeMemoryIsVerified(mem.content)
+        ? null
+        : bestPassage(mem.content, query);
+      const body = passage ? passage.text : mem.content;
       const entry = (isUntrustedSrc(memSrc)
-        ? `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${quoteUntrusted(mem.content, memSrc)}`
-        : `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${mem.content}`) + stale;
+        ? `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${quoteUntrusted(body, memSrc)}`
+        : `${cite} ${pinned ? "[pinned] " : ""}[${mem.category}] ${mem.title}: ${body}`)
+        + (passage ? passageNote(passage) : "") + stale;
       const item = ContextSections.semanticProvenance(mem, query, pinned, hit);
       const overlap = item.evidence && contentWords(query).length > 0
         ? Math.min(1, item.evidence.length / contentWords(query).length)

@@ -56,14 +56,14 @@ describe("fusion marks the memories that hold the whole question", () => {
       category: "fact",
       title: "East rack pairing",
       content: "The quokka and the marmot share the east rack.",
-      source_session_id: "lr",
+      session_id: "lr",
       src: "user",
     } as never);
     await BrainManager.store({
       category: "fact",
       title: "Service runbook",
       content: "The quokka ledger uses a marmot throttle before the wombat exporter runs.",
-      source_session_id: "lr",
+      session_id: "lr",
       src: "user",
     } as never);
     const db = await BrainStore.get();
