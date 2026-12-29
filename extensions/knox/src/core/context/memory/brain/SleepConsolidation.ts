@@ -154,6 +154,17 @@ export class SleepConsolidation {
       // The next cycle continues.
     }
 
+    // NEW-12: links learned from the helpful citations logged since the last cycle.
+    try {
+      const { learnAssociations } = await import("./associations.js");
+      const linked = await learnAssociations(await BrainStore.get());
+      if (linked > 0) {
+        await BrainStore.auditLog("sleep:associate", "sleep", options.sessionId ?? null, { links: linked }).catch(() => {});
+      }
+    } catch {
+      // The next cycle continues.
+    }
+
     // NEW-12: expansion terms for a few long-term memories (full cycles only).
     if (!options.sessionId) {
       try {

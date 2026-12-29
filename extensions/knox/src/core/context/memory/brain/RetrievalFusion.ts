@@ -1,6 +1,7 @@
 import { BrainStore } from "./BrainStore.js";
 import { measureCoverage, type QueryCoverage } from "./coverage.js";
 import { compoundIdentifiers } from "./identTerms.js";
+import { linkedTerms } from "./associations.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import {
   getFusionParams,
@@ -778,7 +779,12 @@ export class RetrievalFusion {
 
     // REL-01: never concatenate synonyms into the AND query. OR them in FTS5 only.
     const searchQuery = options.query;
+    // NEW-12: words that earlier accepted answers linked to this question's words.
+    const links = options.intent === "continuation"
+      ? []
+      : await linkedTerms(db, options.originalQuery?.trim() || searchQuery).catch(() => []);
     const synonymExtras = [
+      ...new Set(links.map((link) => link.term)),
       ...(config.enable_enhanced_semantic
         ? getSynonymAdditions(searchQuery, { continuation: options.intent === "continuation" })
         : []),
@@ -1203,10 +1209,10 @@ export class RetrievalFusion {
     let coverage: QueryCoverage | null = null;
     if (requireLexical && results.length > 0) {
       const own = (options.originalQuery ?? "").trim();
-      coverage = await measureCoverage(db, own || searchQuery, results);
+      coverage = await measureCoverage(db, own || searchQuery, results, links);
       // A bare "continue" has no terms of its own: the expanded query is the question.
       if (coverage.known === 0 && own && own !== searchQuery) {
-        coverage = await measureCoverage(db, searchQuery, results);
+        coverage = await measureCoverage(db, searchQuery, results, links);
       }
       if (coverage.known === 0) coverage = null;
     }

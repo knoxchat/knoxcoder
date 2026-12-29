@@ -15,6 +15,7 @@ import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
 import { dropAnchors } from "../anchors.js";
+import { dropAssociations as dropTermLinks } from "../associations.js";
 import { auditLog } from "./runtime.js";
 import { collectBindChunks, forBindChunks, sqlPlaceholders } from "./sqlChunks.js";
 import { dropFrozenFts } from "./frozenSegment.js";
@@ -335,6 +336,7 @@ export async function eraseMemories(
   // supersession reason. The link stays; its text goes.
   if (kind === "semantic") await blankSupersessionReasons(fresh);
   if (kind === "semantic") await dropAnchors(await get(), fresh);
+  await dropTermLinks(await get(), kind, fresh);
   // FIX-17: an insight distilled from these rows quotes them. It is derived
   // from what was just forgotten, so it is forgotten too.
   const derived = await insightsDerivedFrom(kind, rows);

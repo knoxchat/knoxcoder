@@ -185,6 +185,12 @@ export async function measureCoverage(
   db: DatabaseConnection,
   queryText: string,
   candidates: ReadonlyArray<{ type: "semantic" | "episodic"; id: number }>,
+  /**
+   * Learned associations of the query's words (NEW-12): a memory that holds
+   * the linked word, and not the query's word itself, is credited with that
+   * word. Passed in so this module does not read the link table.
+   */
+  links: ReadonlyArray<{ source: string; term: string; weight: number }> = [],
 ): Promise<QueryCoverage> {
   const words = contentWords(queryText).slice(0, COVERAGE_TERM_CAP);
   // `ratelimiter` (as the query's content word) → "rate limiter" (a phrase).
@@ -247,6 +253,21 @@ export async function measureCoverage(
           const key = `${kind}:${id}`;
           const list = held.get(key) ?? [];
           list.push({ term: `${term}≈"${phrase}"`, weight: weight * IDENT_PARTS_STAND_IN_WEIGHT });
+          held.set(key, list);
+        }
+      }
+      for (const link of links) {
+        if (link.source !== term || !(link.weight > 0)) continue;
+        for (const id of await holders(db, TABLES[kind], link.term, ids[kind])) {
+          if (own.has(id)) continue;
+          own.add(id);
+          viaExpansion.add(term);
+          const key = `${kind}:${id}`;
+          const list = held.get(key) ?? [];
+          // The linked word stands in for the query's word: the memory holds
+          // what this question's word has led to before. `link.weight` is its
+          // reduced weight for ranking, not a discount on coverage.
+          list.push({ term: `${term}→${link.term}`, weight });
           held.set(key, list);
         }
       }

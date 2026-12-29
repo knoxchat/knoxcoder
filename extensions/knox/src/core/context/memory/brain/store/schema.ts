@@ -323,6 +323,8 @@ export async function createTables(db: DatabaseConnection): Promise<void> {
   await createTheoremTables(db);
   // NEW-01: validity anchors (a memory tied to the version of a file or definition).
   await (await import("../anchors.js")).ensureAnchorTable(db);
+  // NEW-12: links from question words to the words of memories that answered them.
+  await (await import("../associations.js")).ensureAssociationTable(db);
 
   // Indexes — cross-session backlog search optimization
   await db.exec(`CREATE INDEX IF NOT EXISTS idx_episodic_content ON brain_episodic(content)`);
