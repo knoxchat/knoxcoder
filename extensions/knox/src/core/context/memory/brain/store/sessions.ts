@@ -11,8 +11,9 @@ import { ensureSessionSummaryNode } from "./summaryTree.js";
 
 export async function createSession(id: string, title: string, workspaceDir: string): Promise<void> {
   const db = await get();
-  const { hashProjectId } = await import("../projectScope.js");
-  const projectId = hashProjectId(workspaceDir);
+  // NEW-24: the folder's own id, or the id of the project its repository already is.
+  const { resolveProjectId } = await import("../projectIdentity.js");
+  const projectId = await resolveProjectId(db, workspaceDir);
   // FIX-18: an upsert, not INSERT OR REPLACE. REPLACE deletes the existing
   // row first, and that delete cascades to every turn of the session: a
   // session row created by the first message (when tracking was slow) took
@@ -33,8 +34,9 @@ export async function createSession(id: string, title: string, workspaceDir: str
 export async function ensureSessionProjectId(sessionId: string, workspaceDir: string): Promise<void> {
   if (!workspaceDir) return;
   const db = await get();
-  const { hashProjectId } = await import("../projectScope.js");
-  const projectId = hashProjectId(workspaceDir);
+  // NEW-24: the folder's own id, or the id of the project its repository already is.
+  const { resolveProjectId } = await import("../projectIdentity.js");
+  const projectId = await resolveProjectId(db, workspaceDir);
   await db.run(
     `UPDATE brain_sessions
      SET workspace_directory = CASE WHEN workspace_directory = '' OR workspace_directory IS NULL THEN ? ELSE workspace_directory END,

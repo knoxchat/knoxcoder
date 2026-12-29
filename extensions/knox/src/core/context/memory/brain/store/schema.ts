@@ -323,6 +323,8 @@ export async function createTables(db: DatabaseConnection): Promise<void> {
   await createTheoremTables(db);
   // NEW-01: validity anchors (a memory tied to the version of a file or definition).
   await (await import("../anchors.js")).ensureAnchorTable(db);
+  // NEW-24: other identities (a repository, a new path) of a known project.
+  await (await import("../projectIdentity.js")).ensureProjectAliasTable(db);
   // NEW-18: turns whose answer the user threw away.
   await (await import("../turnVoid.js")).ensureTurnVoidTable(db);
   // NEW-06: model verdicts on flagged contradictions, and the review queue.

@@ -165,7 +165,7 @@ export function createBrainRecipePort(workspaceDir: string, options: BrainRecipe
     ]);
     return new RecipeStore(await BrainStore.get());
   };
-  const projectId = async () => (await import("../context/memory/brain/projectScope.js")).hashProjectId(workspaceDir);
+  const projectId = async () => (await import("../context/memory/brain/projectScope.js")).projectIdFor(workspaceDir);
   return {
     async match({ message, paths }) {
       const { matchRecipesFromChannel } = await import("../context/memory/recipes/RecipeMatcher.js");

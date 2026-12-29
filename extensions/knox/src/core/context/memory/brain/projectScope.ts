@@ -31,6 +31,17 @@ export function hashProjectId(workspaceDir: string): string {
   return crypto.createHash("sha256").update(workspaceDir).digest("hex").slice(0, 32);
 }
 
+/** NEW-24: the project a folder is, by its path or by its repository. */
+export async function projectIdFor(workspaceDir: string): Promise<string> {
+  if (!workspaceDir) return "";
+  try {
+    const { resolveProjectId } = await import("./projectIdentity.js");
+    return await resolveProjectId(await BrainStore.get(), workspaceDir);
+  } catch {
+    return hashProjectId(workspaceDir);
+  }
+}
+
 export interface ProjectScopeResolution {
   /** undefined = global mode (no filter); [] = project mode but unknown project; else allowed session IDs */
   sessionIds: string[] | undefined;
@@ -58,7 +69,7 @@ export async function resolveProjectScope(
     }
   }
   if (!projectId && workspaceDir) {
-    projectId = hashProjectId(workspaceDir);
+    projectId = await projectIdFor(workspaceDir);
   }
   if (!projectId) {
     return { sessionIds: [], projectId: null };

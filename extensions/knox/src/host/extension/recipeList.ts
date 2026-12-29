@@ -11,17 +11,17 @@ import { lastRecipeCapture, lastRecipeCaptures, lastRecipeMatch } from "./recipe
 /** MC-70: host side of the Memory page "Recipes" tab. Reads and status moves only; nothing is replayed here. */
 
 async function openStore() {
-  const [{ RecipeStore }, { get: getBrainDb }, { hashProjectId }] = await Promise.all([
+  const [{ RecipeStore }, { get: getBrainDb }, { projectIdFor }] = await Promise.all([
     import("core/context/memory/recipes/RecipeStore"),
     import("core/context/memory/brain/store/connection"),
     import("core/context/memory/brain/projectScope"),
   ]);
-  return { store: new RecipeStore(await getBrainDb()), hashProjectId };
+  return { store: new RecipeStore(await getBrainDb()), projectIdFor };
 }
 
 export async function listRecipes(workspaceDir: string): Promise<RecipeListOutput> {
-  const { store, hashProjectId } = await openStore();
-  let recipes = await store.listVisibleTo(hashProjectId(workspaceDir));
+  const { store, projectIdFor } = await openStore();
+  let recipes = await store.listVisibleTo((await projectIdFor(workspaceDir)));
   try {
     const [{ linkRecipeMemory }, { BrainManager }, { BrainStore }] = await Promise.all([
       import("core/context/memory/recipes/memoryLink"),
@@ -85,10 +85,10 @@ export async function setRecipeStatus(
   status: (typeof RECIPE_STATUS_MOVES)[number],
 ): Promise<RecipeSetStatusOutput> {
   if (!(RECIPE_STATUS_MOVES as readonly string[]).includes(status)) return { ok: false, reason: "not_allowed" };
-  const { store, hashProjectId } = await openStore();
+  const { store, projectIdFor } = await openStore();
   const recipe = await store.get(recipeId);
   // A recipe id from the webview is not trusted: another project's recipe looks like a missing one.
-  if (!recipe || (recipe.scope === "project" && recipe.projectId !== hashProjectId(workspaceDir))) {
+  if (!recipe || (recipe.scope === "project" && recipe.projectId !== (await projectIdFor(workspaceDir)))) {
     return { ok: false, reason: "not_found" };
   }
   try {
@@ -116,9 +116,9 @@ function patchReason(error: unknown): RecipePatchOutput["reason"] {
 export async function patchRecipe(workspaceDir: string, input: RecipePatchInput): Promise<RecipePatchOutput> {
   const recipeId = typeof input.recipeId === "string" ? input.recipeId : "";
   if (!recipeId) return { ok: false, reason: "not_found" };
-  const { store, hashProjectId } = await openStore();
+  const { store, projectIdFor } = await openStore();
   const recipe = await store.get(recipeId);
-  if (!recipe || (recipe.scope === "project" && recipe.projectId !== hashProjectId(workspaceDir))) {
+  if (!recipe || (recipe.scope === "project" && recipe.projectId !== (await projectIdFor(workspaceDir)))) {
     return { ok: false, reason: "not_found" };
   }
   try {
@@ -161,9 +161,9 @@ export async function acceptCandidateRecipesForFile(workspaceDir: string, fileUr
     return;
   }
   if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return;
-  const { store, hashProjectId } = await openStore();
+  const { store, projectIdFor } = await openStore();
   const { acceptRecipe } = await import("core/context/memory/recipes/promotion");
-  const recipes = await store.list({ projectId: hashProjectId(workspaceDir), status: "candidate" });
+  const recipes = await store.list({ projectId: (await projectIdFor(workspaceDir)), status: "candidate" });
   for (const recipe of recipes) {
     if (recipe.oracle && recipe.steps.some((s) => s.path === rel)) {
       await acceptRecipe(store, recipe.id).catch(() => undefined);
