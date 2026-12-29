@@ -237,9 +237,9 @@ describe("MEM-17 attribution log and [mem:id] cites", () => {
       turn_id: "t-delay-1",
     });
     await MemoryPipeline.runPostTurn({
-      message: `Used [mem:semantic:${id}] for the login path.`,
+      message: `Used the oauth refresh service [mem:semantic:${id}] for the login path.`,
       session_id: sessionId,
-      assistant_message: `Used [mem:semantic:${id}] for the login path.`,
+      assistant_message: `Used the oauth refresh service [mem:semantic:${id}] for the login path.`,
       turn_id: "t-delay-1",
     });
     const pending = await semanticState(id);
@@ -272,9 +272,9 @@ describe("MEM-17 attribution log and [mem:id] cites", () => {
       turn_id: "t-ok",
     });
     await MemoryPipeline.runPostTurn({
-      message: `Use [mem:semantic:${id}] for oauth.`,
+      message: `Use the oauth refresh service [mem:semantic:${id}] for login.`,
       session_id: sessionId,
-      assistant_message: `Use [mem:semantic:${id}] for oauth.`,
+      assistant_message: `Use the oauth refresh service [mem:semantic:${id}] for login.`,
       turn_id: "t-ok",
       turn_succeeded: true,
     });
@@ -310,9 +310,9 @@ describe("MEM-17 attribution log and [mem:id] cites", () => {
       turn_id: "t-idem",
     });
     const input = {
-      message: `cite [mem:semantic:${id}]`,
+      message: `The oauth refresh service stores login facts [mem:semantic:${id}]`,
       session_id: sessionId,
-      assistant_message: `cite [mem:semantic:${id}]`,
+      assistant_message: `The oauth refresh service stores login facts [mem:semantic:${id}]`,
       turn_id: "t-idem",
       turn_succeeded: true,
     };

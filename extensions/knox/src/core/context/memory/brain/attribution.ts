@@ -14,6 +14,7 @@
  *   Product tool `attribute` writes the same helper (MEM-19)
  */
 
+import { verifyCites } from "./citeCheck.js";
 import { isResend, turnVoidReason, voidLatestTurn } from "./turnVoid.js";
 import { BrainStore } from "./BrainStore.js";
 import { scopeKeyForSession } from "./reconcile.js";
@@ -52,6 +53,8 @@ export interface AttributionTurnResult {
   turn_id: string;
   injected: number;
   cited: number;
+  /** NEW-19: cite tokens the answer did not back with anything the memory says. */
+  unsupported_cites?: number;
   rows: number;
   outcome: TurnAttributionOutcome;
   applied: AttributionApplyCounts;
@@ -683,7 +686,9 @@ export async function recordTurnAttribution(
   const assistant = [input.assistant_message, input.turn_content, input.message]
     .filter((part): part is string => Boolean(part?.trim()))
     .join("\n");
-  const citedList = parseMemoryCites(assistant);
+  // NEW-19: a cite counts when the answer uses something the memory says.
+  const citeCheck = await verifyCites(assistant, parseMemoryCites(assistant), loadCiteText);
+  const citedList = citeCheck.verified;
   const injectedList = collectInjected(input, injectedItems);
   const outcome = inferTurnOutcome({
     turnSucceeded: input.turn_succeeded,
@@ -764,6 +769,7 @@ export async function recordTurnAttribution(
     turn_id: turnId,
     injected: injectedList.length,
     cited: citedList.length,
+    unsupported_cites: citeCheck.unsupported.length,
     outcome,
     applied,
     finalized_previous: finalized,
@@ -773,6 +779,7 @@ export async function recordTurnAttribution(
     turn_id: turnId,
     injected: injectedList.length,
     cited: citedList.length,
+    unsupported_cites: citeCheck.unsupported.length,
     rows: keys.size,
     outcome,
     applied,
