@@ -5,6 +5,8 @@
 export type MemoryBrainAction =
   | "store"
   | "recall"
+  | "read"
+  | "recent"
   | "search"
   | "summarize_session"
   | "list_sessions"
@@ -120,6 +122,8 @@ export type MemoryBrainAction =
 export type MemoryCoreAction =
   | "store"
   | "recall"
+  | "read"
+  | "recent"
   | "search"
   | "delete"
   | "archive"

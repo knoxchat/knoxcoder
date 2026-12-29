@@ -113,5 +113,5 @@ export function bestPassage(
 
 /** What the entry says after a passage, so the model knows there is more. */
 export function passageNote(passage: Passage): string {
-  return ` [passage of a ${passage.of}-character memory]`;
+  return ` [passage of a ${passage.of}-character memory; builtin_memory read returns all of it]`;
 }

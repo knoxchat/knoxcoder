@@ -5,6 +5,8 @@ import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
 export const MEMORY_PRODUCT_ACTIONS = [
   "store",
   "recall",
+  "read",
+  "recent",
   "search",
   "delete",
   "archive",
@@ -89,7 +91,7 @@ export const memoryTool: Tool = {
         id: {
           type: ["number", "string"],
           description:
-            "[delete/archive/pin/unpin/attribute] Memory id. delete erases; archive is reversible. attribute also accepts a [mem:type:id] cite.",
+            "[read/delete/archive/pin/unpin/attribute] Memory id. read returns the whole memory behind a passage or snippet. delete erases; archive is reversible. read and attribute also accept a [mem:type:id] cite.",
         },
         memory_id: {
           type: ["number", "string"],
@@ -101,7 +103,7 @@ export const memoryTool: Tool = {
         },
         limit: {
           type: "number",
-          description: "[recall/search/build_context] Max results",
+          description: "[recall/search/build_context/recent] Max results. recent lists the project's latest conversations.",
         },
       },
     },

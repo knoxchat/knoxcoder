@@ -173,6 +173,34 @@ export async function dispatch(action: MemoryBrainAction, params: any): Promise<
       return await closeSession(params.session_id);
     }
 
+    // NEW-16: the whole of one memory, by id or cite.
+    case "read": {
+      const { parseMemoryRef, readMemory } = await import("../memoryRead.js");
+      const ref = parseMemoryRef(params.id ?? params.memory_id, params.kind);
+      if (!ref) return "read needs id: a memory id or a [mem:type:id] cite.";
+      const sessionId = params.session_id ?? getActiveSessionId() ?? undefined;
+      const text = await readMemory(
+        await BrainStore.get(),
+        ref,
+        await getProjectSessionIds(sessionId, params.workspace_directory),
+      );
+      if (text == null) return `Memory ${ref.type} #${ref.id} not found.`;
+      await noteToolResults(params, [{ type: ref.type, id: ref.id, title: "" }]);
+      return text;
+    }
+
+    // NEW-16: the project's latest conversations.
+    case "recent": {
+      const { recentText } = await import("../memoryRead.js");
+      const sessionId = params.session_id ?? getActiveSessionId() ?? undefined;
+      return recentText(
+        await BrainStore.get(),
+        sessionId,
+        await getProjectSessionIds(sessionId, params.workspace_directory),
+        params.limit,
+      );
+    }
+
     case "pin": {
       const id = Number(params.id ?? params.memory_id);
       if (!Number.isFinite(id)) {

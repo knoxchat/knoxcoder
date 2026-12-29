@@ -74,7 +74,7 @@ describe("in the prompt", () => {
   it("a long fact gives its passage, a workflow stays whole", async () => {
     const built = await BrainManager.buildContextDetailed("promote the replica during database failover", "pg");
     expect(built.context).toContain("pgctl promote");
-    expect(built.context).toContain(`[passage of a ${runbook.length}-character memory]`);
+    expect(built.context).toContain(`[passage of a ${runbook.length}-character memory;`);
     expect(built.context).not.toContain("Paragraph 5 covers the onboarding");
     // Every step of the workflow is there.
     expect(built.context).toContain("Paragraph 21 covers the failover drill");

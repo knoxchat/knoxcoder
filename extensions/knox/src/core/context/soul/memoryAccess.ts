@@ -1,5 +1,7 @@
 const MEMORY_READONLY_ACTIONS = new Set<string>([
   "recall",
+  "read",
+  "recent",
   "search",
   "build_context",
   "get_stats",
