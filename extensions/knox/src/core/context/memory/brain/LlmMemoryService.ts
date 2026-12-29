@@ -1,3 +1,4 @@
+import { parseSlot } from "./slots.js";
 import { BrainStore } from "./BrainStore.js";
 import { KnowledgeGraph } from "./KnowledgeGraph.js";
 import { ResilientLlm } from "./LlmResilience.js";
@@ -428,7 +429,8 @@ Return a JSON object with:
       "category": "fact|preference|decision|insight|code_pattern|error_fix|project_context|workflow",
       "title": "brief title (max 80 chars)",
       "content": "what to remember",
-      "importance": 0.0-1.0
+      "importance": 0.0-1.0,
+      "slot": {"subject": "what the fact is about, e.g. project", "attribute": "which property, e.g. package manager", "single": true} or null
     }
   ],
   "entities": [
@@ -445,6 +447,8 @@ Return a JSON object with:
     "success": true
   } or null
 }
+
+Give "slot" only when the memory states the value of one attribute of one thing (the project's package manager, the user's city). "single" is true when the attribute has one value at a time, false when values coexist (libraries used). Otherwise use null.
 
 Only return the JSON, no other text. If nothing is worth remembering, return {"memories":[],"entities":[],"pattern":null}.`;
 
@@ -502,6 +506,8 @@ Only return the JSON, no other text. If nothing is worth remembering, return {"m
           keywords,
           derived_from: derivedFrom,
           trust_sources: trustSources,
+          // undefined lets the rules look for a well-known slot.
+          slot: parseSlot(mem.slot) ?? undefined,
         });
         if (!stored.deduplicated) memoriesCreated++;
       }

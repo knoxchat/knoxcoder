@@ -501,6 +501,10 @@ const THEOREM_LEAF_ALTERS = [
   // FIX-27: parts of the compound identifiers in the row's text, indexed by
   // FTS beside the content. NULL = not computed yet (backfill pending).
   "lex_extra TEXT",
+  // NEW-03: `subject/attribute` of the fact, and whether the attribute has
+  // one value at a time. NULL = the fact has no slot.
+  "slot_key TEXT",
+  "slot_single INTEGER",
   // NEW-12: index-only words a model wrote for the memory (semantic rows).
   // NULL = not expanded yet, '' = nothing to add.
   "expansion_terms TEXT",

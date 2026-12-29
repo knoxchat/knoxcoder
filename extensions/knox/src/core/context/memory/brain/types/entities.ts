@@ -397,6 +397,12 @@ export interface StoreInput {
   /** ORG-080: scope provenance (`project`, `team:<id>`, `role:<id>`, `file:<path>`, `ticket:<id>`). */
   scopes?: string[];
   /**
+   * NEW-03: the attribute of a thing this fact gives the value of. A new
+   * value of a single-valued slot supersedes the old one. When omitted, the
+   * rules in `slots.ts` look for a well-known one.
+   */
+  slot?: { subject: string; attribute: string; single?: boolean } | null;
+  /**
    * NEW-02: the turns and memories this one was derived from. The memory takes
    * the lowest trust among them and is forgotten when one of them is.
    */

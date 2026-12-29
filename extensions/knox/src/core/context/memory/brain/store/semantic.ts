@@ -23,6 +23,7 @@ import { contentWords } from "../RetrievalQuery.js";
 import { get } from "./connection.js";
 import { identifierPartsText } from "../identTerms.js";
 import { anchorMemory } from "../anchors.js";
+import { detectSlot, parseSlot, slotKey, type MemorySlot } from "../slots.js";
 import { addDerivation, lowestTrust } from "./derivation.js";
 import { rowToSemantic } from "./mappers.js";
 import { addTag } from "./organization.js";
@@ -137,6 +138,12 @@ export async function storeSemantic(input: StoreInput): Promise<number> {
   return withScopeLock(scopeKey, () => insertSemantic(input, scopeKey));
 }
 
+/** The slot the writer named, else a well-known one the rules find, else none. */
+function resolveSlot(input: StoreInput): MemorySlot | null {
+  if (input.slot === null) return null;
+  return parseSlot(input.slot) ?? detectSlot(input.category, input.title, input.content);
+}
+
 /** Unserialized insert. Callers hold the scope lock (see `storeSemantic`). */
 async function insertSemantic(input: StoreInput, scopeKey: string): Promise<number> {
   const db = await get();
@@ -181,12 +188,13 @@ async function insertSemantic(input: StoreInput, scopeKey: string): Promise<numb
   const hash = contentHash(input.category, cleanedContent);
   const existing = await findValidByHash(scopeKey, hash);
   if (existing != null) return existing;
+  const slot = resolveSlot(input);
 
   let result;
   try {
     result = await db.run(
-      `INSERT INTO brain_semantic (category, title, content, source_session_id, keywords, importance_score, emotional_valence, salience, expires_at, topic_id, task_id, summary_of, parent_id, stability, difficulty, i0, valid_from, tier, src, recorded_at, content_hash, scope_key, minhash, lex_extra)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?, ?, ?, ?)`,
+      `INSERT INTO brain_semantic (category, title, content, source_session_id, keywords, importance_score, emotional_valence, salience, expires_at, topic_id, task_id, summary_of, parent_id, stability, difficulty, i0, valid_from, tier, src, recorded_at, content_hash, scope_key, minhash, lex_extra, slot_key, slot_single)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, datetime('now'), ?, ?, ?, ?, ?, ?)`,
       [
         input.category,
         cleanedTitle,
@@ -210,6 +218,8 @@ async function insertSemantic(input: StoreInput, scopeKey: string): Promise<numb
         scopeKey,
         encodeMinhash(`${cleanedTitle} ${input.keywords ?? ""} ${cleanedContent}`),
         identifierPartsText(cleanedTitle, cleanedContent, input.keywords),
+        slot ? slotKey(slot) : null,
+        slot ? (slot.single ? 1 : 0) : null,
       ],
     );
   } catch (err) {
@@ -288,13 +298,14 @@ export async function updateSemantic(input: {
     encodeMinhash(`${cleanedTitle} ${keywords ?? ""} ${cleanedContent}`),
     identifierPartsText(cleanedTitle, cleanedContent, keywords),
   ];
+  const editedSlot = detectSlot(input.category, cleanedTitle, cleanedContent);
   const run = (hash: string | null) =>
     db.run(
       `UPDATE brain_semantic
        SET category = ?, title = ?, content = ?, keywords = ?, content_hash = ?, minhash = ?, lex_extra = ?,
-           expansion_terms = NULL
+           expansion_terms = NULL, slot_key = COALESCE(?, slot_key), slot_single = COALESCE(?, slot_single)
        WHERE id = ?`,
-      [input.category, cleanedTitle, cleanedContent, keywords, hash, ...derived, input.id],
+      [input.category, cleanedTitle, cleanedContent, keywords, hash, ...derived, editedSlot ? slotKey(editedSlot) : null, editedSlot ? 1 : null, input.id],
     );
   let result;
   try {
@@ -406,6 +417,39 @@ export async function reconcileSemantic(
   if (exact != null) return { action: "NOOP", targetId: exact, reason: "same content hash" };
 
   const db = await get();
+
+  // NEW-03: a new value of a single-valued slot supersedes the current one,
+  // however little text the two share.
+  const slot = resolveSlot(input);
+  if (slot?.single) {
+    const key = slotKey(slot);
+    const current = (await db.all(
+      `SELECT id, src FROM brain_semantic
+        WHERE slot_key = ? AND slot_single = 1
+          AND tombstoned_at IS NULL AND archived_at IS NULL
+          AND ${validAtSql()} AND ${notSupersededSql()}
+          AND (COALESCE(scope_key, '') = ? OR category IN ('preference', 'workflow'))`,
+      [key, scopeKey ?? ""],
+    )) as Array<{ id: number; src: string | null }>;
+    if (current.length > 0) {
+      const closable = current.filter((row) => canSupersede(src, row.src as MemorySrc | null));
+      if (closable.length === 0) {
+        return {
+          action: "ADD",
+          targetId: current[0].id,
+          reason: `${src} write cannot change a ${current[0].src ?? "user"} value of ${key}`,
+          trustBlocked: true,
+        };
+      }
+      return {
+        action: "SUPERSEDE",
+        targetId: closable[0].id,
+        targetIds: closable.map((row) => row.id),
+        reason: `new value of ${key}`,
+      };
+    }
+  }
+
   const target = await findNearDuplicate(input, scopeKey);
   if (!target) return { action: "ADD", reason: "no near-duplicate" };
 
@@ -503,8 +547,8 @@ export async function storeSemanticDeduped(
           [id],
         )) as any;
         await supersedeConflicts(db, row).catch(() => []);
-        if (verdict.targetId != null && verdict.targetId !== id) {
-          await markSuperseded(db, verdict.targetId, id, verdict.reason).catch(() => undefined);
+        for (const targetId of verdict.targetIds ?? (verdict.targetId != null ? [verdict.targetId] : [])) {
+          if (targetId !== id) await markSuperseded(db, targetId, id, verdict.reason).catch(() => undefined);
         }
         break;
       }

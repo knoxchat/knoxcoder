@@ -19,6 +19,8 @@ export interface ReconcileVerdict {
   action: ReconcileAction;
   /** Existing row the verdict acts on (NOOP / UPDATE / MERGE / SUPERSEDE). */
   targetId?: number;
+  /** NEW-03: every row a new value of a single-valued slot closes. */
+  targetIds?: number[];
   reason: string;
   /** True when the trust order (MEM-48) stopped a supersede / merge. */
   trustBlocked?: boolean;
