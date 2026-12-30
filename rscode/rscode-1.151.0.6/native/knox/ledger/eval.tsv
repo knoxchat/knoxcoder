@@ -1,0 +1,71 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/cli/background.test.ts	166	7		todo	
+extensions/knox/src/core/cli/background.ts	335			todo	
+extensions/knox/src/core/cli/backgroundRun.test.ts	79	1		todo	
+extensions/knox/src/core/cli/backgroundRun.ts	167			todo	
+extensions/knox/src/core/cli/credentials.test.ts	82	5		todo	
+extensions/knox/src/core/cli/credentials.ts	72			todo	
+extensions/knox/src/core/eval/autonomousTools.test.ts	111	1		todo	
+extensions/knox/src/core/eval/compactionQuality.test.ts	241	3		todo	
+extensions/knox/src/core/eval/goldenTasks.test.ts	401	9		todo	
+extensions/knox/src/core/eval/harness.ts	771			todo	
+extensions/knox/src/core/eval/honestyGate.test.ts	191	10		todo	
+extensions/knox/src/core/eval/hostSoak.test.ts	226	1		todo	
+extensions/knox/src/core/eval/live.eval.ts	151			todo	
+extensions/knox/src/core/eval/liveLlm.ts	150			todo	
+extensions/knox/src/core/eval/liveReport.test.ts	83	4		todo	
+extensions/knox/src/core/eval/liveReport.ts	168			todo	
+extensions/knox/src/core/eval/liveTasks.test.ts	69	1		todo	
+extensions/knox/src/core/eval/liveTasks.ts	353			todo	
+extensions/knox/src/core/eval/org/bench.test.ts	131	2		todo	
+extensions/knox/src/core/eval/org/bench.ts	439			todo	
+extensions/knox/src/core/eval/org/benchEpics.ts	423			todo	
+extensions/knox/src/core/eval/org/candidateBench.eval.ts	91			todo	
+extensions/knox/src/core/eval/org/checkpointTrees.test.ts	346	13		todo	
+extensions/knox/src/core/eval/org/designReview.test.ts	57	2		todo	
+extensions/knox/src/core/eval/org/fixtures.ts	361			todo	
+extensions/knox/src/core/eval/org/gitHosted.test.ts	197	2		todo	
+extensions/knox/src/core/eval/org/golden.test.ts	494	7		todo	
+extensions/knox/src/core/eval/org/hiring.test.ts	268	3		todo	
+extensions/knox/src/core/eval/org/hostFixtures.ts	179			todo	
+extensions/knox/src/core/eval/org/hostSmoke.test.ts	141	4		todo	
+extensions/knox/src/core/eval/org/humanSeats.test.ts	136	2		todo	
+extensions/knox/src/core/eval/org/liveBench.eval.ts	113			todo	
+extensions/knox/src/core/eval/org/liveBench.test.ts	59	3		todo	
+extensions/knox/src/core/eval/org/liveBench.ts	157			todo	
+extensions/knox/src/core/eval/org/marketplace.test.ts	256	4		todo	
+extensions/knox/src/core/eval/org/mergeQueue.test.ts	340	12		todo	
+extensions/knox/src/core/eval/org/multiRepo.test.ts	171	3		todo	
+extensions/knox/src/core/eval/org/multiTeam.test.ts	393	1		todo	
+extensions/knox/src/core/eval/org/oncall.test.ts	467	16		todo	
+extensions/knox/src/core/eval/org/phaseD.test.ts	345	12		todo	
+extensions/knox/src/core/eval/org/roadmap.test.ts	211	5		todo	
+extensions/knox/src/core/eval/org/soak.test.ts	212	1		todo	
+extensions/knox/src/core/eval/org/spec.test.ts	139	4		todo	
+extensions/knox/src/core/eval/org/treeBench.test.ts	76	1		todo	
+extensions/knox/src/core/eval/recipeGolden.test.ts	381	14		todo	
+extensions/knox/src/core/eval/recipeLive.eval.ts	134			todo	
+extensions/knox/src/core/eval/rustEvalMetrics.test.ts	60	2		todo	
+extensions/knox/src/core/eval/rustEvalMetrics.ts	84			todo	
+extensions/knox/src/core/eval/rustTasks.test.ts	864	18		todo	
+extensions/knox/src/core/eval/scoreTraceJob.test.ts	98	3		todo	
+extensions/knox/src/core/eval/scoreTraceJob.ts	173			todo	
+extensions/knox/src/core/eval/startupBudget.test.ts	101	3		todo	
+extensions/knox/src/core/eval/systemsTasks.test.ts	993	27		todo	
+extensions/knox/src/core/test/fixtures.ts	21			todo	
+extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sess-a.json	20			todo	
+extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sess-b.json	20			todo	
+extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sessions.json	18			todo	
+extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sess-a.json	20			todo	
+extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sess-b.json	20			todo	
+extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sessions.json	18			todo	
+extensions/knox/src/core/test/hermeticGlobalDir.ts	21			todo	
+extensions/knox/src/core/test/hermeticGlobalSetup.ts	32			todo	
+extensions/knox/src/core/test/tempRepo.ts	39			todo	
+extensions/knox/src/core/test/testDir.ts	52			todo	
+extensions/knox/src/host/stubs/SecretStorage.ts	115			todo	
+extensions/knox/src/host/test/runner/mochaRunner.ts	51			todo	
+extensions/knox/src/host/test/runner/remainingSmokeRunner.ts	26			todo	
+extensions/knox/src/host/test/runner/runRemainingSmokeOnKnoxCoder.ts	151			todo	
+extensions/knox/src/host/test/runner/runTestOnVSCodeHost.ts	129			todo	
+extensions/knox/src/host/test/vitest/vscodeStub.ts	34			todo	

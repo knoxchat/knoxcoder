@@ -1,0 +1,139 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/agent/autonomousApproval.test.ts	34	2		todo	
+extensions/knox/src/core/agent/autonomousApproval.ts	72			todo	
+extensions/knox/src/core/agent/permissionGate.test.ts	112	6		todo	
+extensions/knox/src/core/agent/permissionGate.ts	94			todo	
+extensions/knox/src/core/agent/permissions.test.ts	194	9		todo	
+extensions/knox/src/core/agent/permissions.ts	192			todo	
+extensions/knox/src/core/agent/planMode.test.ts	60	3		todo	
+extensions/knox/src/core/agent/planMode.ts	66			todo	
+extensions/knox/src/core/agent/sessionPermission.test.ts	48	3		todo	
+extensions/knox/src/core/agent/sessionPermission.ts	87			todo	
+extensions/knox/src/core/config/ConfigHandler.local.test.ts	63	1		todo	
+extensions/knox/src/core/config/ConfigHandler.ts	317			todo	
+extensions/knox/src/core/config/ProfileLifecycleManager.ts	132			todo	
+extensions/knox/src/core/config/agentProfile.test.ts	323	17		todo	
+extensions/knox/src/core/config/agentProfile.ts	513			todo	
+extensions/knox/src/core/config/agentYaml.test.ts	62	3		todo	
+extensions/knox/src/core/config/agentYaml.ts	113			todo	
+extensions/knox/src/core/config/agentsMd.ts	127			todo	
+extensions/knox/src/core/config/browserConfig.ts	76			todo	
+extensions/knox/src/core/config/default.ts	28			todo	
+extensions/knox/src/core/config/extensionName.ts	0			todo	
+extensions/knox/src/core/config/getSystemPromptDotFile.ts	28			todo	
+extensions/knox/src/core/config/instructionReport.test.ts	118	8		todo	
+extensions/knox/src/core/config/instructionReport.ts	165			todo	
+extensions/knox/src/core/config/jevYaml.test.ts	41	2		todo	
+extensions/knox/src/core/config/jevYaml.ts	56			todo	
+extensions/knox/src/core/config/loadLocalAssistants.ts	73			todo	
+extensions/knox/src/core/config/profile/IProfileLoader.ts	13			todo	
+extensions/knox/src/core/config/profile/LocalProfileLoader.ts	72			todo	
+extensions/knox/src/core/config/profile/doLoadConfig.ts	89			todo	
+extensions/knox/src/core/config/rules.test.ts	303	18		todo	
+extensions/knox/src/core/config/rules.ts	747			todo	
+extensions/knox/src/core/config/selectedModels.ts	77			todo	
+extensions/knox/src/core/config/settingGroups.test.ts	41	3		todo	
+extensions/knox/src/core/config/settingGroups.ts	123			todo	
+extensions/knox/src/core/config/settingIds.test.ts	70	4		todo	
+extensions/knox/src/core/config/settingIds.ts	164			todo	
+extensions/knox/src/core/config/sharedConfig.ts	179			todo	
+extensions/knox/src/core/config/teamBundle.test.ts	152	5		todo	
+extensions/knox/src/core/config/teamBundle.ts	357			todo	
+extensions/knox/src/core/config/types.ts	1163			todo	
+extensions/knox/src/core/config/util.test.ts	95	8		todo	
+extensions/knox/src/core/config/util.ts	247			todo	
+extensions/knox/src/core/config/verifyDiscovery.test.ts	81	7		todo	
+extensions/knox/src/core/config/verifyDiscovery.ts	190			todo	
+extensions/knox/src/core/config/yaml/loadYaml.ts	435			todo	
+extensions/knox/src/core/config/yaml/localPlatformClient.test.ts	52	3		todo	
+extensions/knox/src/core/config/yaml/models.ts	186			todo	
+extensions/knox/src/core/data/devdataSqlite.ts	91			todo	
+extensions/knox/src/core/data/log.ts	196			todo	
+extensions/knox/src/core/hooks/auditLog.ts	52			todo	
+extensions/knox/src/core/hooks/hooks.test.ts	229	13		todo	
+extensions/knox/src/core/hooks/hooks.ts	394			todo	
+extensions/knox/src/core/hooks/workspaceHooks.ts	103			todo	
+extensions/knox/src/core/promptFiles/v1/handlebarUtils.ts	117			todo	
+extensions/knox/src/core/promptFiles/v1/index.ts	1			todo	
+extensions/knox/src/core/promptFiles/v1/renderTemplatedString.ts	30			todo	
+extensions/knox/src/core/promptFiles/v2/createNewPromptFile.ts	77			todo	
+extensions/knox/src/core/promptFiles/v2/getPromptFiles.ts	87			todo	
+extensions/knox/src/core/promptFiles/v2/parsePromptFileV1V2.ts	24			todo	
+extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.test.ts	44	3		todo	
+extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.ts	39			todo	
+extensions/knox/src/core/skills/bundled.test.ts	52	3		todo	
+extensions/knox/src/core/skills/descriptionBuilder.ts	58			todo	
+extensions/knox/src/core/skills/discovery.test.ts	12	1		todo	
+extensions/knox/src/core/skills/discovery.ts	191			todo	
+extensions/knox/src/core/skills/frontmatter.ts	216			todo	
+extensions/knox/src/core/skills/index.ts	58			todo	
+extensions/knox/src/core/skills/integration-test.ts	255			todo	
+extensions/knox/src/core/skills/scope.ts	16			todo	
+extensions/knox/src/core/skills/skillManager.ts	456			todo	
+extensions/knox/src/core/skills/skillMatcher.test.ts	130	8		todo	
+extensions/knox/src/core/skills/skillMatcher.ts	234			todo	
+extensions/knox/src/core/skills/skills.test.ts	213	14		todo	
+extensions/knox/src/core/skills/skillsReloadFingerprint.test.ts	29	2		todo	
+extensions/knox/src/core/skills/types.ts	66			todo	
+extensions/knox/src/core/tools/commandGuard.bypass.test.ts	231	6		todo	
+extensions/knox/src/core/tools/commandGuard.test.ts	210	14		todo	
+extensions/knox/src/core/tools/commandGuard.ts	750			todo	
+extensions/knox/src/core/tools/globMatch.test.ts	41	6		todo	
+extensions/knox/src/core/tools/globMatch.ts	56			todo	
+extensions/knox/src/core/tools/networkPolicy.test.ts	59	4		todo	
+extensions/knox/src/core/tools/networkPolicy.ts	103			todo	
+extensions/knox/src/core/tools/toolPolicy.test.ts	355	18		todo	
+extensions/knox/src/core/tools/toolPolicy.ts	935			todo	
+extensions/knox/src/core/util/ca.ts	29			todo	
+extensions/knox/src/core/util/chatDescriber.ts	54			todo	
+extensions/knox/src/core/util/checkpointIgnore.test.ts	31	4		todo	
+extensions/knox/src/core/util/checkpointIgnore.ts	113			todo	
+extensions/knox/src/core/util/clipboardCache.ts	71			todo	
+extensions/knox/src/core/util/constants.ts	3			todo	
+extensions/knox/src/core/util/guiThemeContrast.test.ts	135	3		todo	
+extensions/knox/src/core/util/history.ts	246			todo	
+extensions/knox/src/core/util/ideUtils.test.ts	69	6		todo	
+extensions/knox/src/core/util/ideUtils.ts	198			todo	
+extensions/knox/src/core/util/ignore.ts	69			todo	
+extensions/knox/src/core/util/index.ts	213			todo	
+extensions/knox/src/core/util/merge.ts	62			todo	
+extensions/knox/src/core/util/messageContent.test.ts	32	3		todo	
+extensions/knox/src/core/util/messageContent.ts	110			todo	
+extensions/knox/src/core/util/migration.fixtures.test.ts	158	8		todo	
+extensions/knox/src/core/util/ranges.ts	103			todo	
+extensions/knox/src/core/util/refreshIndex.ts	9			todo	
+extensions/knox/src/core/util/renameRetry.test.ts	36	2		todo	
+extensions/knox/src/core/util/renameRetry.ts	42			todo	
+extensions/knox/src/core/util/sessionDisplayCap.test.ts	111	3		todo	
+extensions/knox/src/core/util/sessionDisplayCap.ts	285			todo	
+extensions/knox/src/core/util/sessionSearch.test.ts	50	5		todo	
+extensions/knox/src/core/util/sessionSearch.ts	81			todo	
+extensions/knox/src/core/util/sessionShareLink.test.ts	41	3		todo	
+extensions/knox/src/core/util/sessionShareLink.ts	50			todo	
+extensions/knox/src/core/util/sessionSizeCap.ts	61			todo	
+extensions/knox/src/core/util/testWorkers/fileLockWorker.ts	38			todo	
+extensions/knox/src/core/util/toolFilePath.test.ts	98	10		todo	
+extensions/knox/src/core/util/toolFilePath.ts	232			todo	
+extensions/knox/src/core/util/transcriptImport.test.ts	55	4		todo	
+extensions/knox/src/core/util/transcriptImport.ts	92			todo	
+extensions/knox/src/core/util/url.ts	11			todo	
+extensions/knox/src/core/util/walkDir.test.ts	147	7		todo	
+extensions/knox/src/core/util/walkDir.ts	136			todo	
+extensions/knox/src/core/util/walkIgnore.test.ts	56	3		todo	
+extensions/knox/src/core/util/walkIgnore.ts	151			todo	
+extensions/knox/src/core/util/withExponentialBackoff.test.ts	52	3		todo	
+extensions/knox/src/core/util/withExponentialBackoff.ts	54			todo	
+extensions/knox/src/pkg/config-yaml/index.ts	9			todo	
+extensions/knox/src/pkg/config-yaml/interfaces/SecretResult.ts	131			todo	
+extensions/knox/src/pkg/config-yaml/interfaces/index.ts	19			todo	
+extensions/knox/src/pkg/config-yaml/interfaces/slugs.ts	68			todo	
+extensions/knox/src/pkg/config-yaml/load/unroll.ts	362			todo	
+extensions/knox/src/pkg/config-yaml/registryClient.test.ts	74	4		todo	
+extensions/knox/src/pkg/config-yaml/registryClient.ts	89			todo	
+extensions/knox/src/pkg/config-yaml/schemas/data/base.ts	9			todo	
+extensions/knox/src/pkg/config-yaml/schemas/data/events.ts	74			todo	
+extensions/knox/src/pkg/config-yaml/schemas/data/index.ts	66			todo	
+extensions/knox/src/pkg/config-yaml/schemas/data/versions.ts	132			todo	
+extensions/knox/src/pkg/config-yaml/schemas/index.ts	121			todo	
+extensions/knox/src/pkg/config-yaml/schemas/models.ts	87			todo	
+extensions/knox/src/pkg/config-yaml/validation.ts	53			todo	

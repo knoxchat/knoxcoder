@@ -1,0 +1,40 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/tools/agentJobs.test.ts	144	9		todo	
+extensions/knox/src/core/tools/agentJobs.ts	210			todo	
+extensions/knox/src/core/tools/build/classifyTerminalError.test.ts	60	6		todo	
+extensions/knox/src/core/tools/build/classifyTerminalError.ts	247			todo	
+extensions/knox/src/core/tools/build/crossCompile.test.ts	51	4		todo	
+extensions/knox/src/core/tools/build/crossCompile.ts	105			todo	
+extensions/knox/src/core/tools/build/formatShellLog.test.ts	73	5		todo	
+extensions/knox/src/core/tools/build/formatShellLog.ts	109			todo	
+extensions/knox/src/core/tools/build/oracleDetect.test.ts	41	6		todo	
+extensions/knox/src/core/tools/build/oracleDetect.ts	136			todo	
+extensions/knox/src/core/tools/build/parseDiagnostics.test.ts	203	14		todo	
+extensions/knox/src/core/tools/build/parseDiagnostics.ts	702			todo	
+extensions/knox/src/core/tools/build/parseOops.test.ts	88	6		todo	
+extensions/knox/src/core/tools/build/parseOops.ts	310			todo	
+extensions/knox/src/core/tools/build/parseQemuMonitor.test.ts	43	3		todo	
+extensions/knox/src/core/tools/build/parseQemuMonitor.ts	81			todo	
+extensions/knox/src/core/tools/build/parseToolchain.ts	118			todo	
+extensions/knox/src/core/tools/build/rustGate.test.ts	195	12		todo	
+extensions/knox/src/core/tools/build/rustGate.ts	197			todo	
+extensions/knox/src/core/tools/build/rustVerify.test.ts	219	12		todo	
+extensions/knox/src/core/tools/build/rustVerify.ts	153			todo	
+extensions/knox/src/core/tools/build/rustcRemedies.test.ts	74	4		todo	
+extensions/knox/src/core/tools/build/rustcRemedies.ts	73			todo	
+extensions/knox/src/core/tools/build/rustdoc.test.ts	90	5		todo	
+extensions/knox/src/core/tools/build/rustdoc.ts	324			todo	
+extensions/knox/src/core/tools/build/testRunner.test.ts	440	31		todo	
+extensions/knox/src/core/tools/build/testRunner.ts	858			todo	
+extensions/knox/src/core/tools/build/verifyCommand.cargoAction.test.ts	39	3		todo	
+extensions/knox/src/core/tools/build/verifyCommand.test.ts	226	16		todo	
+extensions/knox/src/core/tools/build/verifyCommand.ts	489			todo	
+extensions/knox/src/core/tools/compileCommands.ts	94			todo	
+extensions/knox/src/core/tools/maintainersParse.ts	239			todo	
+extensions/knox/src/core/tools/nativePty.test.ts	105	5		todo	
+extensions/knox/src/core/tools/nativePty.ts	234			todo	
+extensions/knox/src/core/tools/ptySession.ts	115			todo	
+extensions/knox/src/core/tools/shellJobs.test.ts	423	24		todo	
+extensions/knox/src/core/tools/shellJobs.ts	1002			todo	
+extensions/knox/src/core/tools/shellSession.test.ts	88	6		todo	
+extensions/knox/src/core/tools/shellSession.ts	168			todo	

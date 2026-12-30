@@ -1,0 +1,256 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+//! JavaScript behaviour that saved data, hashes and prompts depend on.
+
+use icu_collator::{Collator, CollatorBorrowed, options::CollatorOptions};
+use serde::Serialize;
+use serde_json::ser::{CompactFormatter, Formatter, PrettyFormatter};
+use std::cmp::Ordering;
+use std::io::{self, Write};
+use std::sync::LazyLock;
+
+/// `String(number)`: `1` for 1.0, `1e+21`, `1.5e-7`.
+pub fn number_to_string(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".into();
+    }
+    if value.is_infinite() {
+        return if value > 0.0 { "Infinity".into() } else { "-Infinity".into() };
+    }
+    if value == 0.0 {
+        return "0".into();
+    }
+    let magnitude = value.abs();
+    if (1e-6..1e21).contains(&magnitude) {
+        return format!("{value}");
+    }
+    let text = format!("{value:e}");
+    match text.split_once('e') {
+        Some((digits, exponent)) if !exponent.starts_with('-') => format!("{digits}e+{exponent}"),
+        _ => text,
+    }
+}
+
+struct JsNumbers<F>(F);
+
+macro_rules! forward {
+    ($($name:ident($($arg:ident: $ty:ty),*)),* $(,)?) => {
+        $(fn $name<W: ?Sized + Write>(&mut self, writer: &mut W $(, $arg: $ty)*) -> io::Result<()> { self.0.$name(writer $(, $arg)*) })*
+    };
+}
+
+impl<F: Formatter> Formatter for JsNumbers<F> {
+    fn write_f64<W: ?Sized + Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
+        writer.write_all(number_to_string(value).as_bytes())
+    }
+    fn write_f32<W: ?Sized + Write>(&mut self, writer: &mut W, value: f32) -> io::Result<()> {
+        self.write_f64(writer, f64::from(value))
+    }
+    forward!(
+        begin_array(),
+        end_array(),
+        begin_array_value(first: bool),
+        end_array_value(),
+        begin_object(),
+        end_object(),
+        begin_object_key(first: bool),
+        end_object_key(),
+        begin_object_value(),
+        end_object_value()
+    );
+}
+
+fn write_json<T: Serialize + ?Sized, F: Formatter>(value: &T, formatter: F) -> serde_json::Result<String> {
+    let mut out = Vec::new();
+    value.serialize(&mut serde_json::Serializer::with_formatter(&mut out, JsNumbers(formatter)))?;
+    Ok(String::from_utf8(out).unwrap_or_default())
+}
+
+/// `JSON.stringify(value)`. Keys keep their order; JavaScript puts keys that are whole numbers first.
+pub fn stringify<T: Serialize + ?Sized>(value: &T) -> serde_json::Result<String> {
+    write_json(value, CompactFormatter)
+}
+
+/// `JSON.stringify(value, null, 2)`.
+pub fn stringify_pretty<T: Serialize + ?Sized>(value: &T) -> serde_json::Result<String> {
+    write_json(value, PrettyFormatter::with_indent(b"  "))
+}
+
+/// `text.length`: UTF-16 units.
+pub fn len(text: &str) -> usize {
+    if text.is_ascii() { text.len() } else { text.chars().map(char::len_utf16).sum() }
+}
+
+/// Byte offset of UTF-16 index `index`, rounded down to a character boundary.
+pub fn byte_index(text: &str, index: usize) -> usize {
+    if text.is_ascii() {
+        return index.min(text.len());
+    }
+    let mut units = 0;
+    for (at, c) in text.char_indices() {
+        units += c.len_utf16();
+        if units > index {
+            return at;
+        }
+    }
+    text.len()
+}
+
+/// `text.slice(start, end)`, where a negative index counts from the end. A surrogate pair is never split.
+pub fn slice(text: &str, start: isize, end: Option<isize>) -> &str {
+    let length = len(text);
+    let resolve = |index: isize| if index < 0 { length.saturating_sub(index.unsigned_abs()) } else { index.unsigned_abs().min(length) };
+    let (from, to) = (resolve(start), end.map_or(length, resolve));
+    if from >= to { "" } else { &text[byte_index(text, from)..byte_index(text, to)] }
+}
+
+/// `text.slice(0, max)`.
+pub fn truncate(text: &str, max: usize) -> &str {
+    &text[..byte_index(text, max)]
+}
+
+/// `Math.round`: halves go up, also below zero.
+pub fn round(value: f64) -> f64 {
+    let floor = value.floor();
+    if value - floor >= 0.5 { floor + 1.0 } else { floor }
+}
+
+/// `value.toFixed(digits)`, exact on the binary value like JavaScript's, with ties away from zero.
+pub fn to_fixed(value: f64, digits: usize) -> String {
+    let text = format!("{value:.digits$}");
+    // Rust rounds exact ties to even: 0.5 -> "0" where JavaScript gives "1".
+    let exact = format!("{:.1$}", value.abs(), digits + 60);
+    let tail = &exact[exact.len() - 60..];
+    if tail.starts_with('5') && tail[1..].bytes().all(|b| b == b'0') {
+        let kept: String = exact[..exact.len() - 60].chars().filter(char::is_ascii_digit).collect();
+        if let Ok(kept) = kept.parse::<u128>() {
+            let up = format!("{:0>1$}", kept + 1, digits + 1);
+            let (whole, fraction) = up.split_at(up.len() - digits);
+            let sign = if value < 0.0 { "-" } else { "" };
+            return if digits == 0 { format!("{sign}{whole}") } else { format!("{sign}{whole}.{fraction}") };
+        }
+    }
+    text
+}
+
+/// `new Date(ms).toISOString()`.
+pub fn iso_string(ms: i64) -> String {
+    let (days, in_day) = (ms.div_euclid(86_400_000), ms.rem_euclid(86_400_000));
+    // Howard Hinnant's civil_from_days.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let year = if (0..=9999).contains(&year) { format!("{year:04}") } else { format!("{}{:06}", if year < 0 { '-' } else { '+' }, year.abs()) };
+    let (hour, minute, second, milli) = (in_day / 3_600_000, in_day / 60_000 % 60, in_day / 1000 % 60, in_day % 1000);
+    format!("{year}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}Z")
+}
+
+/// Order of `array.sort()` on strings: by UTF-16 units.
+pub fn compare(a: &str, b: &str) -> Ordering {
+    if a.is_ascii() && b.is_ascii() { a.cmp(b) } else { a.encode_utf16().cmp(b.encode_utf16()) }
+}
+
+/// `a.localeCompare(b)` in English.
+pub fn locale_compare(a: &str, b: &str) -> Ordering {
+    static COLLATOR: LazyLock<Option<CollatorBorrowed<'static>>> =
+        LazyLock::new(|| Collator::try_new(icu_locale_core::locale!("en").into(), CollatorOptions::default()).ok());
+    COLLATOR.as_ref().map_or_else(|| compare(a, b), |collator| collator.compare(a, b))
+}
+
+/// `encodeURIComponent`.
+pub fn encode_uri_component(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+/// `decodeURIComponent`; `None` where it throws.
+pub fn decode_uri_component(text: &str) -> Option<String> {
+    let mut out = Vec::with_capacity(text.len());
+    let mut bytes = text.bytes();
+    while let Some(byte) = bytes.next() {
+        if byte == b'%' {
+            let digits = [bytes.next()?, bytes.next()?];
+            let hex = |digit: u8| char::from(digit).to_digit(16);
+            out.push(u8::try_from(hex(digits[0])? * 16 + hex(digits[1])?).ok()?);
+        } else {
+            out.push(byte);
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn numbers_print_as_in_javascript() {
+        for (value, text) in [
+            (1.0, "1"),
+            (-0.0, "0"),
+            (0.1, "0.1"),
+            (1e21, "1e+21"),
+            (123456789012345680000.0, "123456789012345680000"),
+            (1e-6, "0.000001"),
+            (1.5e-7, "1.5e-7"),
+            (-2.5, "-2.5"),
+            (1.7976931348623157e308, "1.7976931348623157e+308"),
+            (5e-324, "5e-324"),
+        ] {
+            assert_eq!(number_to_string(value), text);
+        }
+        assert_eq!(stringify(&json!({"b": 1.0, "a": [0.5, null, "é\u{1f}\n"]})).unwrap(), "{\"b\":1,\"a\":[0.5,null,\"é\\u001f\\n\"]}");
+        assert_eq!(stringify_pretty(&json!({"a": [], "b": {"c": 2.0}})).unwrap(), "{\n  \"a\": [],\n  \"b\": {\n    \"c\": 2\n  }\n}");
+    }
+
+    #[test]
+    fn strings_are_cut_by_utf16_units() {
+        assert_eq!(len("a😀b"), 4);
+        assert_eq!(slice("a😀b", 1, Some(3)), "😀");
+        assert_eq!(slice("a😀b", 0, Some(2)), "a");
+        assert_eq!(slice("hello", -3, None), "llo");
+        assert_eq!(slice("hello", 1, Some(-1)), "ell");
+        assert_eq!(slice("hello", 4, Some(2)), "");
+        assert_eq!(truncate("héllo", 2), "hé");
+    }
+
+    #[test]
+    fn rounding_and_dates() {
+        assert_eq!((round(2.5), round(-2.5), round(-2.6), round(0.49999999999999994)), (3.0, -2.0, -3.0, 0.0));
+        assert_eq!((to_fixed(0.5, 0), to_fixed(2.5, 0), to_fixed(1.005, 2), to_fixed(-1.125, 2)), ("1".into(), "3".into(), "1.00".into(), "-1.13".into()));
+        assert_eq!((to_fixed(12.0, 1), to_fixed(0.05, 1), to_fixed(0.125, 2)), ("12.0".into(), "0.1".into(), "0.13".into()));
+        assert_eq!(iso_string(0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(iso_string(1_709_210_096_789), "2024-02-29T12:34:56.789Z");
+        assert_eq!(iso_string(-1), "1969-12-31T23:59:59.999Z");
+    }
+
+    #[test]
+    fn string_order() {
+        let mut names = vec!["b.ts", "A.ts", "a.ts", "_x", "B.ts", "é"];
+        names.sort_by(|a, b| locale_compare(a, b));
+        assert_eq!(names, ["_x", "a.ts", "A.ts", "b.ts", "B.ts", "é"]);
+        names.sort_by(|a, b| compare(a, b));
+        assert_eq!(names, ["A.ts", "B.ts", "_x", "a.ts", "b.ts", "é"]);
+        assert_eq!(compare("\u{ffee}", "😀"), Ordering::Greater);
+    }
+
+    #[test]
+    fn uri_components() {
+        assert_eq!(encode_uri_component("a b/é(1)"), "a%20b%2F%C3%A9(1)");
+        assert_eq!(decode_uri_component("a%20b%2F%C3%A9").as_deref(), Some("a b/é"));
+        assert_eq!(decode_uri_component("50%"), None);
+    }
+}

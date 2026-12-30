@@ -1,0 +1,391 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/context/memory/MemoryManager.ts	271			todo	
+extensions/knox/src/core/context/memory/MemoryStore.ts	215			todo	
+extensions/knox/src/core/context/memory/bench/accuracy/accuracy.test.ts	76	5		todo	
+extensions/knox/src/core/context/memory/bench/accuracy/adapters.ts	230			todo	
+extensions/knox/src/core/context/memory/bench/accuracy/baseline.json	4			todo	
+extensions/knox/src/core/context/memory/bench/accuracy/grader.ts	44			todo	
+extensions/knox/src/core/context/memory/bench/accuracy/runAccuracyBench.ts	121			todo	
+extensions/knox/src/core/context/memory/bench/baseline.json	282			todo	
+extensions/knox/src/core/context/memory/bench/brainScale.test.ts	168	3		todo	
+extensions/knox/src/core/context/memory/bench/codingBench.test.ts	38	1		todo	
+extensions/knox/src/core/context/memory/bench/erasure.test.ts	28	1		todo	
+extensions/knox/src/core/context/memory/bench/errors.test.ts	198	13		todo	
+extensions/knox/src/core/context/memory/bench/errors.ts	587			todo	
+extensions/knox/src/core/context/memory/bench/evalCoding/memoryEval.live.test.ts	44	1		todo	
+extensions/knox/src/core/context/memory/bench/evalCoding/memoryEval.test.ts	82	4		todo	
+extensions/knox/src/core/context/memory/bench/evalCoding/runEval.ts	353			todo	
+extensions/knox/src/core/context/memory/bench/evalCoding/tasks.ts	137			todo	
+extensions/knox/src/core/context/memory/bench/fixtures.ts	97			todo	
+extensions/knox/src/core/context/memory/bench/fixturesCoding.ts	83			todo	
+extensions/knox/src/core/context/memory/bench/fixturesRealWorld.ts	60			todo	
+extensions/knox/src/core/context/memory/bench/gate.test.ts	286	29		todo	
+extensions/knox/src/core/context/memory/bench/gate.ts	549			todo	
+extensions/knox/src/core/context/memory/bench/horizon.test.ts	161	4		todo	
+extensions/knox/src/core/context/memory/bench/memoryBench.test.ts	181	4		todo	
+extensions/knox/src/core/context/memory/bench/release.test.ts	50	2		todo	
+extensions/knox/src/core/context/memory/bench/runBrainScaleBench.ts	216			todo	
+extensions/knox/src/core/context/memory/bench/runErasureBench.ts	173			todo	
+extensions/knox/src/core/context/memory/bench/runHorizonBench.ts	452			todo	
+extensions/knox/src/core/context/memory/bench/runMemoryBench.ts	254			todo	
+extensions/knox/src/core/context/memory/bench/runRecallScaleBench.ts	651			todo	
+extensions/knox/src/core/context/memory/brain/AdvancedFeatures.ts	17			todo	
+extensions/knox/src/core/context/memory/brain/AutoMemory.ts	718			todo	
+extensions/knox/src/core/context/memory/brain/AutonomousExecutor.ts	407			todo	
+extensions/knox/src/core/context/memory/brain/BatchOperations.ts	426			todo	
+extensions/knox/src/core/context/memory/brain/BrainManager.ts	5			todo	
+extensions/knox/src/core/context/memory/brain/BrainStore.ts	5			todo	
+extensions/knox/src/core/context/memory/brain/CheckpointManager.ts	684			todo	
+extensions/knox/src/core/context/memory/brain/ContextBuilder.ts	613			todo	
+extensions/knox/src/core/context/memory/brain/ContextSections.ts	973			todo	
+extensions/knox/src/core/context/memory/brain/Ebbinghaus.ts	252			todo	
+extensions/knox/src/core/context/memory/brain/EnhancedSemantic.ts	128			todo	
+extensions/knox/src/core/context/memory/brain/Forgetting.ts	214			todo	
+extensions/knox/src/core/context/memory/brain/Fsrs.ts	274			todo	
+extensions/knox/src/core/context/memory/brain/GraphRetrieval.ts	142			todo	
+extensions/knox/src/core/context/memory/brain/InputSanitizer.ts	334			todo	
+extensions/knox/src/core/context/memory/brain/KnowledgeGraph.ts	811			todo	
+extensions/knox/src/core/context/memory/brain/LearningEngine.ts	188			todo	
+extensions/knox/src/core/context/memory/brain/LlmMemoryService.ts	730			todo	
+extensions/knox/src/core/context/memory/brain/LlmResilience.ts	443			todo	
+extensions/knox/src/core/context/memory/brain/LocalAutonomousLoop.ts	337			todo	
+extensions/knox/src/core/context/memory/brain/MemoryHierarchy.ts	390			todo	
+extensions/knox/src/core/context/memory/brain/MemoryPipeline.ts	1032			todo	
+extensions/knox/src/core/context/memory/brain/MemorySnapshot.ts	154			todo	
+extensions/knox/src/core/context/memory/brain/PerformanceMonitor.ts	476			todo	
+extensions/knox/src/core/context/memory/brain/RelevanceGate.ts	319			todo	
+extensions/knox/src/core/context/memory/brain/RetrievalFusion.ts	1820			todo	
+extensions/knox/src/core/context/memory/brain/RetrievalQuery.ts	463			todo	
+extensions/knox/src/core/context/memory/brain/SensoryBuffer.ts	163			todo	
+extensions/knox/src/core/context/memory/brain/SleepConsolidation.ts	838			todo	
+extensions/knox/src/core/context/memory/brain/SummaryTree.ts	1231			todo	
+extensions/knox/src/core/context/memory/brain/TaskContext.ts	97			todo	
+extensions/knox/src/core/context/memory/brain/TaskRouter.test.ts	48	2		todo	
+extensions/knox/src/core/context/memory/brain/TaskRouter.ts	311			todo	
+extensions/knox/src/core/context/memory/brain/Tiers.ts	276			todo	
+extensions/knox/src/core/context/memory/brain/Value.ts	327			todo	
+extensions/knox/src/core/context/memory/brain/WorkingMemory.ts	420			todo	
+extensions/knox/src/core/context/memory/brain/ablation.ts	412			todo	
+extensions/knox/src/core/context/memory/brain/admission.ts	116			todo	
+extensions/knox/src/core/context/memory/brain/advanced/fiveTierHierarchy.ts	119			todo	
+extensions/knox/src/core/context/memory/brain/advanced/lruCache.ts	218			todo	
+extensions/knox/src/core/context/memory/brain/advanced/metricsStorage.ts	254			todo	
+extensions/knox/src/core/context/memory/brain/advanced/rootCause.ts	237			todo	
+extensions/knox/src/core/context/memory/brain/advanced/sessionDiscovery.ts	155			todo	
+extensions/knox/src/core/context/memory/brain/advanced/spacedRepetition.ts	155			todo	
+extensions/knox/src/core/context/memory/brain/anchors.ts	363			todo	
+extensions/knox/src/core/context/memory/brain/associations.ts	235			todo	
+extensions/knox/src/core/context/memory/brain/attribution.ts	809			todo	
+extensions/knox/src/core/context/memory/brain/autonomousEvents.ts	39			todo	
+extensions/knox/src/core/context/memory/brain/autonomousStream.test.ts	168	4		todo	
+extensions/knox/src/core/context/memory/brain/beamCapacity.ts	62			todo	
+extensions/knox/src/core/context/memory/brain/calibration.ts	346			todo	
+extensions/knox/src/core/context/memory/brain/channelCost.ts	62			todo	
+extensions/knox/src/core/context/memory/brain/channels/ppr.test.ts	122	7		todo	
+extensions/knox/src/core/context/memory/brain/channels/ppr.ts	378			todo	
+extensions/knox/src/core/context/memory/brain/channels/ripgrep.test.ts	149	10		todo	
+extensions/knox/src/core/context/memory/brain/channels/ripgrep.ts	852			todo	
+extensions/knox/src/core/context/memory/brain/channels/standing.ts	78			todo	
+extensions/knox/src/core/context/memory/brain/channels/timeline.ts	103			todo	
+extensions/knox/src/core/context/memory/brain/citeCheck.ts	63			todo	
+extensions/knox/src/core/context/memory/brain/cjkFts.test.ts	112	7		todo	
+extensions/knox/src/core/context/memory/brain/cjkFts.ts	95			todo	
+extensions/knox/src/core/context/memory/brain/commonTerms.ts	44			todo	
+extensions/knox/src/core/context/memory/brain/contradictionCheck.ts	212			todo	
+extensions/knox/src/core/context/memory/brain/coverage.ts	357			todo	
+extensions/knox/src/core/context/memory/brain/entityResolution.test.ts	57	6		todo	
+extensions/knox/src/core/context/memory/brain/entityResolution.ts	156			todo	
+extensions/knox/src/core/context/memory/brain/expansion.ts	145			todo	
+extensions/knox/src/core/context/memory/brain/exportCrypto.test.ts	27	2		todo	
+extensions/knox/src/core/context/memory/brain/exportCrypto.ts	66			todo	
+extensions/knox/src/core/context/memory/brain/identTerms.ts	74			todo	
+extensions/knox/src/core/context/memory/brain/idleSleep.ts	122			todo	
+extensions/knox/src/core/context/memory/brain/index.ts	285			todo	
+extensions/knox/src/core/context/memory/brain/injectFormat.ts	62			todo	
+extensions/knox/src/core/context/memory/brain/invariants.ts	895			todo	
+extensions/knox/src/core/context/memory/brain/itemHeader.ts	41			todo	
+extensions/knox/src/core/context/memory/brain/m5Surface.test.ts	46	3		todo	
+extensions/knox/src/core/context/memory/brain/m5Surface.ts	96			todo	
+extensions/knox/src/core/context/memory/brain/manager/associations.ts	20			todo	
+extensions/knox/src/core/context/memory/brain/manager/checkpoints.ts	89			todo	
+extensions/knox/src/core/context/memory/brain/manager/consolidation.ts	141			todo	
+extensions/knox/src/core/context/memory/brain/manager/context.ts	285			todo	
+extensions/knox/src/core/context/memory/brain/manager/dispatch.ts	872			todo	
+extensions/knox/src/core/context/memory/brain/manager/episodic.ts	98			todo	
+extensions/knox/src/core/context/memory/brain/manager/events.ts	57			todo	
+extensions/knox/src/core/context/memory/brain/manager/extraction.ts	53			todo	
+extensions/knox/src/core/context/memory/brain/manager/format.ts	470			todo	
+extensions/knox/src/core/context/memory/brain/manager/graph.ts	54			todo	
+extensions/knox/src/core/context/memory/brain/manager/health.ts	46			todo	
+extensions/knox/src/core/context/memory/brain/manager/helpers.ts	86			todo	
+extensions/knox/src/core/context/memory/brain/manager/index.ts	274			todo	
+extensions/knox/src/core/context/memory/brain/manager/io.ts	67			todo	
+extensions/knox/src/core/context/memory/brain/manager/learning.ts	50			todo	
+extensions/knox/src/core/context/memory/brain/manager/llm.ts	80			todo	
+extensions/knox/src/core/context/memory/brain/manager/metrics.ts	134			todo	
+extensions/knox/src/core/context/memory/brain/manager/organization.ts	45			todo	
+extensions/knox/src/core/context/memory/brain/manager/runtime.ts	239			todo	
+extensions/knox/src/core/context/memory/brain/manager/semantic.ts	332			todo	
+extensions/knox/src/core/context/memory/brain/manager/sessions.ts	140			todo	
+extensions/knox/src/core/context/memory/brain/manager/state.ts	31			todo	
+extensions/knox/src/core/context/memory/brain/manager/summarize.ts	74			todo	
+extensions/knox/src/core/context/memory/brain/manager/telemetry.ts	32			todo	
+extensions/knox/src/core/context/memory/brain/memory-ablation.test.ts	297	11		todo	
+extensions/knox/src/core/context/memory/brain/memory-addressable.test.ts	224	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-anchors.test.ts	201	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-archive-tombstone.test.ts	296	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-associations.test.ts	131	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-attribution-refit.test.ts	316	8		todo	
+extensions/knox/src/core/context/memory/brain/memory-attribution.test.ts	389	10		todo	
+extensions/knox/src/core/context/memory/brain/memory-batch-m.test.ts	346	18		todo	
+extensions/knox/src/core/context/memory/brain/memory-buffer-gauges.test.ts	190	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-buffer-lifetimes.test.ts	149	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-calibration.test.ts	409	19		todo	
+extensions/knox/src/core/context/memory/brain/memory-checkpoint-leaf.test.ts	206	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-checkpoint.test.ts	716	12		todo	
+extensions/knox/src/core/context/memory/brain/memory-cite-check.test.ts	90	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-code-entities.test.ts	104	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-contradiction-check.test.ts	168	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-derivation.test.ts	193	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-ebbinghaus.test.ts	316	13		todo	
+extensions/knox/src/core/context/memory/brain/memory-entity-resolution.test.ts	255	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-erasure.test.ts	322	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-expansion.test.ts	175	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-extraction.test.ts	397	19		todo	
+extensions/knox/src/core/context/memory/brain/memory-fix-learning.test.ts	472	18		todo	
+extensions/knox/src/core/context/memory/brain/memory-fix-write.test.ts	561	24		todo	
+extensions/knox/src/core/context/memory/brain/memory-forget-tombstone.test.ts	248	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-forgetting-math.test.ts	274	20		todo	
+extensions/knox/src/core/context/memory/brain/memory-fsrs.test.ts	223	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-fusion-scores.test.ts	278	12		todo	
+extensions/knox/src/core/context/memory/brain/memory-graph-leakage.test.ts	212	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-graph-list.test.ts	97	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-health-cap.test.ts	154	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-inject-format.test.ts	62	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-inject-no-strengthen.test.ts	231	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-invariants.test.ts	367	15		todo	
+extensions/knox/src/core/context/memory/brain/memory-item-header.test.ts	58	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-lexical-route.test.ts	80	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-lone-word.test.ts	37	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-m5-recipes.test.ts	284	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-m5-surface.test.ts	236	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-mismatch.test.ts	487	17		todo	
+extensions/knox/src/core/context/memory/brain/memory-neighbours.test.ts	87	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-outcomes.test.ts	107	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-overflow.test.ts	229	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-passage.test.ts	82	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-pipeline-order.test.ts	232	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-pipeline.test.ts	218	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-ppr.test.ts	118	1		todo	
+extensions/knox/src/core/context/memory/brain/memory-prefrontal-goal.test.ts	70	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-project-identity.test.ts	122	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-query-class.test.ts	58	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-read.test.ts	108	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-recipe-hint-attribution.test.ts	276	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-refit.test.ts	309	13		todo	
+extensions/knox/src/core/context/memory/brain/memory-regressions.test.ts	1767	57		todo	
+extensions/knox/src/core/context/memory/brain/memory-relevance-gate.test.ts	218	14		todo	
+extensions/knox/src/core/context/memory/brain/memory-retrieval-priors.test.ts	294	9		todo	
+extensions/knox/src/core/context/memory/brain/memory-retrieval-query.test.ts	268	12		todo	
+extensions/knox/src/core/context/memory/brain/memory-retrieval-theta.test.ts	202	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-ripgrep.test.ts	181	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-routing-audit.test.ts	105	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-rrf.test.ts	254	12		todo	
+extensions/knox/src/core/context/memory/brain/memory-scope-tags.test.ts	131	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-select-context.test.ts	274	9		todo	
+extensions/knox/src/core/context/memory/brain/memory-session-extract.test.ts	156	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-sleep-distill.test.ts	107	2		todo	
+extensions/knox/src/core/context/memory/brain/memory-slots.test.ts	211	11		todo	
+extensions/knox/src/core/context/memory/brain/memory-sprint-d.test.ts	404	12		todo	
+extensions/knox/src/core/context/memory/brain/memory-sql-bind-chunks.test.ts	113	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-standing.test.ts	120	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-summary-pointers.test.ts	287	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-summary-tree.test.ts	347	9		todo	
+extensions/knox/src/core/context/memory/brain/memory-synonym.test.ts	64	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-task.test.ts	163	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-theorem-config.test.ts	79	2		todo	
+extensions/knox/src/core/context/memory/brain/memory-theorem-params-v2.test.ts	82	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-tiers.test.ts	307	9		todo	
+extensions/knox/src/core/context/memory/brain/memory-timeline.test.ts	94	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-tokenizer.test.ts	27	2		todo	
+extensions/knox/src/core/context/memory/brain/memory-topic.test.ts	317	10		todo	
+extensions/knox/src/core/context/memory/brain/memory-turn-void.test.ts	103	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-value.test.ts	227	9		todo	
+extensions/knox/src/core/context/memory/brain/memory-window.test.ts	153	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-wmem-floor.test.ts	167	7		todo	
+extensions/knox/src/core/context/memory/brain/memory-wmem.test.ts	135	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-working-memory.test.ts	278	13		todo	
+extensions/knox/src/core/context/memory/brain/memory-write-path.test.ts	598	26		todo	
+extensions/knox/src/core/context/memory/brain/memoryConfigAccess.ts	780			todo	
+extensions/knox/src/core/context/memory/brain/memoryOutcomes.ts	476			todo	
+extensions/knox/src/core/context/memory/brain/memoryRead.ts	105			todo	
+extensions/knox/src/core/context/memory/brain/memoryToolActive.ts	35			todo	
+extensions/knox/src/core/context/memory/brain/minhash.ts	173			todo	
+extensions/knox/src/core/context/memory/brain/monitor/healing.ts	359			todo	
+extensions/knox/src/core/context/memory/brain/monitor/tracking.ts	185			todo	
+extensions/knox/src/core/context/memory/brain/neighbours.ts	72			todo	
+extensions/knox/src/core/context/memory/brain/passage.ts	117			todo	
+extensions/knox/src/core/context/memory/brain/postTurnWrite.ts	192			todo	
+extensions/knox/src/core/context/memory/brain/projectIdentity.ts	175			todo	
+extensions/knox/src/core/context/memory/brain/projectScope.ts	197			todo	
+extensions/knox/src/core/context/memory/brain/provenance.ts	99			todo	
+extensions/knox/src/core/context/memory/brain/queryClass.ts	57			todo	
+extensions/knox/src/core/context/memory/brain/reconcile.ts	87			todo	
+extensions/knox/src/core/context/memory/brain/refit.ts	719			todo	
+extensions/knox/src/core/context/memory/brain/regions/Amygdala.ts	49			todo	
+extensions/knox/src/core/context/memory/brain/regions/BasalGanglia.ts	74			todo	
+extensions/knox/src/core/context/memory/brain/regions/Brainstem.ts	40			todo	
+extensions/knox/src/core/context/memory/brain/regions/Hippocampus.ts	252			todo	
+extensions/knox/src/core/context/memory/brain/regions/NeuralArchitecture.ts	76			todo	
+extensions/knox/src/core/context/memory/brain/regions/PrefrontalCortex.ts	163			todo	
+extensions/knox/src/core/context/memory/brain/regions/SensoryCortex.ts	27			todo	
+extensions/knox/src/core/context/memory/brain/regions/Thalamus.ts	133			todo	
+extensions/knox/src/core/context/memory/brain/regions/flow.ts	25			todo	
+extensions/knox/src/core/context/memory/brain/regions/index.ts	23			todo	
+extensions/knox/src/core/context/memory/brain/relevanceGate.generic.test.ts	52	8		todo	
+extensions/knox/src/core/context/memory/brain/reservedSlots.ts	95			todo	
+extensions/knox/src/core/context/memory/brain/selectContext.ts	406			todo	
+extensions/knox/src/core/context/memory/brain/sessionExtract.ts	240			todo	
+extensions/knox/src/core/context/memory/brain/sleepCycleHook.test.ts	86	2		todo	
+extensions/knox/src/core/context/memory/brain/slots.ts	96			todo	
+extensions/knox/src/core/context/memory/brain/store/associations.ts	31			todo	
+extensions/knox/src/core/context/memory/brain/store/attribution.ts	361			todo	
+extensions/knox/src/core/context/memory/brain/store/checkpoints.ts	834			todo	
+extensions/knox/src/core/context/memory/brain/store/compression.ts	118			todo	
+extensions/knox/src/core/context/memory/brain/store/config.ts	68			todo	
+extensions/knox/src/core/context/memory/brain/store/connection.ts	87			todo	
+extensions/knox/src/core/context/memory/brain/store/dbSafety.test.ts	327	17		todo	
+extensions/knox/src/core/context/memory/brain/store/dbSafety.ts	482			todo	
+extensions/knox/src/core/context/memory/brain/store/derivation.ts	159			todo	
+extensions/knox/src/core/context/memory/brain/store/episodic.ts	285			todo	
+extensions/knox/src/core/context/memory/brain/store/erasure.ts	423			todo	
+extensions/knox/src/core/context/memory/brain/store/frozenSegment.ts	243			todo	
+extensions/knox/src/core/context/memory/brain/store/fsrs.ts	109			todo	
+extensions/knox/src/core/context/memory/brain/store/graph.ts	500			todo	
+extensions/knox/src/core/context/memory/brain/store/index.ts	195			todo	
+extensions/knox/src/core/context/memory/brain/store/io.ts	404			todo	
+extensions/knox/src/core/context/memory/brain/store/learning.ts	171			todo	
+extensions/knox/src/core/context/memory/brain/store/lexBackfill.ts	48			todo	
+extensions/knox/src/core/context/memory/brain/store/maintenance.ts	255			todo	
+extensions/knox/src/core/context/memory/brain/store/mappers.ts	259			todo	
+extensions/knox/src/core/context/memory/brain/store/orgKnowledge.ts	152			todo	
+extensions/knox/src/core/context/memory/brain/store/organization.ts	107			todo	
+extensions/knox/src/core/context/memory/brain/store/recipeRollback.test.ts	174	6		todo	
+extensions/knox/src/core/context/memory/brain/store/recipeSchema.test.ts	217	7		todo	
+extensions/knox/src/core/context/memory/brain/store/runtime.ts	295			todo	
+extensions/knox/src/core/context/memory/brain/store/schema.theorem.test.ts	440	8		todo	
+extensions/knox/src/core/context/memory/brain/store/schema.ts	728			todo	
+extensions/knox/src/core/context/memory/brain/store/scopeTags.ts	216			todo	
+extensions/knox/src/core/context/memory/brain/store/semantic.ts	943			todo	
+extensions/knox/src/core/context/memory/brain/store/sessions.ts	201			todo	
+extensions/knox/src/core/context/memory/brain/store/sqlChunks.ts	62			todo	
+extensions/knox/src/core/context/memory/brain/store/state.ts	226			todo	
+extensions/knox/src/core/context/memory/brain/store/summaryTree.ts	219			todo	
+extensions/knox/src/core/context/memory/brain/store/tiers.ts	361			todo	
+extensions/knox/src/core/context/memory/brain/store/tombstone.ts	351			todo	
+extensions/knox/src/core/context/memory/brain/store/treeSketches.ts	172			todo	
+extensions/knox/src/core/context/memory/brain/store/valence.ts	69			todo	
+extensions/knox/src/core/context/memory/brain/store/validity.ts	110			todo	
+extensions/knox/src/core/context/memory/brain/store/wipe.ts	44			todo	
+extensions/knox/src/core/context/memory/brain/theoremWindow.ts	111			todo	
+extensions/knox/src/core/context/memory/brain/thompson.ts	118			todo	
+extensions/knox/src/core/context/memory/brain/treeSketch.ts	174			todo	
+extensions/knox/src/core/context/memory/brain/turnVoid.ts	93			todo	
+extensions/knox/src/core/context/memory/brain/types.ts	24			todo	
+extensions/knox/src/core/context/memory/brain/types/actions.ts	222			todo	
+extensions/knox/src/core/context/memory/brain/types/config.ts	343			todo	
+extensions/knox/src/core/context/memory/brain/types/entities.ts	518			todo	
+extensions/knox/src/core/context/memory/brain/types/misc.ts	161			todo	
+extensions/knox/src/core/context/memory/brain/types/pipeline.ts	382			todo	
+extensions/knox/src/core/context/memory/brain/userGlobal.ts	10			todo	
+extensions/knox/src/core/context/memory/brain/when.ts	111			todo	
+extensions/knox/src/core/context/memory/brain/window.ts	188			todo	
+extensions/knox/src/core/context/memory/recipes/RecipeMatcher.test.ts	243	16		todo	
+extensions/knox/src/core/context/memory/recipes/RecipeMatcher.ts	284			todo	
+extensions/knox/src/core/context/memory/recipes/RecipeStore.test.ts	243	17		todo	
+extensions/knox/src/core/context/memory/recipes/RecipeStore.ts	843			todo	
+extensions/knox/src/core/context/memory/recipes/adapt.test.ts	195	14		todo	
+extensions/knox/src/core/context/memory/recipes/adapt.ts	248			todo	
+extensions/knox/src/core/context/memory/recipes/agentView.test.ts	58	3		todo	
+extensions/knox/src/core/context/memory/recipes/agentView.ts	138			todo	
+extensions/knox/src/core/context/memory/recipes/blobPins.ts	23			todo	
+extensions/knox/src/core/context/memory/recipes/budget.ts	240			todo	
+extensions/knox/src/core/context/memory/recipes/budgetAndScope.test.ts	161	8		todo	
+extensions/knox/src/core/context/memory/recipes/bundle.test.ts	116	6		todo	
+extensions/knox/src/core/context/memory/recipes/bundle.ts	138			todo	
+extensions/knox/src/core/context/memory/recipes/capture.test.ts	483	28		todo	
+extensions/knox/src/core/context/memory/recipes/capture.ts	539			todo	
+extensions/knox/src/core/context/memory/recipes/compose.test.ts	99	3		todo	
+extensions/knox/src/core/context/memory/recipes/compose.ts	66			todo	
+extensions/knox/src/core/context/memory/recipes/family.test.ts	153	5		todo	
+extensions/knox/src/core/context/memory/recipes/family.ts	247			todo	
+extensions/knox/src/core/context/memory/recipes/feedback.ts	133			todo	
+extensions/knox/src/core/context/memory/recipes/fuzz.test.ts	108	7		todo	
+extensions/knox/src/core/context/memory/recipes/inspector.test.ts	57	4		todo	
+extensions/knox/src/core/context/memory/recipes/inspector.ts	82			todo	
+extensions/knox/src/core/context/memory/recipes/intentFingerprint.test.ts	72	11		todo	
+extensions/knox/src/core/context/memory/recipes/intentFingerprint.ts	154			todo	
+extensions/knox/src/core/context/memory/recipes/largeRepo.test.ts	149	6		todo	
+extensions/knox/src/core/context/memory/recipes/memoryLink.test.ts	123	6		todo	
+extensions/knox/src/core/context/memory/recipes/memoryLink.ts	159			todo	
+extensions/knox/src/core/context/memory/recipes/merge3.test.ts	35	6		todo	
+extensions/knox/src/core/context/memory/recipes/merge3.ts	139			todo	
+extensions/knox/src/core/context/memory/recipes/metrics.test.ts	100	6		todo	
+extensions/knox/src/core/context/memory/recipes/metrics.ts	144			todo	
+extensions/knox/src/core/context/memory/recipes/preconditions.test.ts	135	9		todo	
+extensions/knox/src/core/context/memory/recipes/preconditions.ts	255			todo	
+extensions/knox/src/core/context/memory/recipes/promotion.test.ts	152	13		todo	
+extensions/knox/src/core/context/memory/recipes/promotion.ts	50			todo	
+extensions/knox/src/core/context/memory/recipes/recipe-value.test.ts	265	7		todo	
+extensions/knox/src/core/context/memory/recipes/recipeChannel.test.ts	220	9		todo	
+extensions/knox/src/core/context/memory/recipes/recipeFts.ts	204			todo	
+extensions/knox/src/core/context/memory/recipes/recipeHint.test.ts	90	4		todo	
+extensions/knox/src/core/context/memory/recipes/recipeHint.ts	144			todo	
+extensions/knox/src/core/context/memory/recipes/replayPreview.test.ts	103	5		todo	
+extensions/knox/src/core/context/memory/recipes/replayPreview.ts	167			todo	
+extensions/knox/src/core/context/memory/recipes/replayer.test.ts	312	20		todo	
+extensions/knox/src/core/context/memory/recipes/replayer.ts	276			todo	
+extensions/knox/src/core/context/memory/recipes/restoreFeedback.test.ts	25	2		todo	
+extensions/knox/src/core/context/memory/recipes/selfReview.test.ts	62	7		todo	
+extensions/knox/src/core/context/memory/recipes/selfReview.ts	184			todo	
+extensions/knox/src/core/context/memory/recipes/selfReviewApply.test.ts	174	9		todo	
+extensions/knox/src/core/context/memory/recipes/selfReviewApply.ts	159			todo	
+extensions/knox/src/core/context/memory/recipes/skillFromRecipe.test.ts	124	9		todo	
+extensions/knox/src/core/context/memory/recipes/skillFromRecipe.ts	197			todo	
+extensions/knox/src/core/context/memory/recipes/skillWrite.ts	38			todo	
+extensions/knox/src/core/context/memory/recipes/slots.test.ts	209	21		todo	
+extensions/knox/src/core/context/memory/recipes/slots.ts	396			todo	
+extensions/knox/src/core/context/memory/recipes/soak.test.ts	216	1		todo	
+extensions/knox/src/core/context/memory/recipes/types.ts	136			todo	
+extensions/knox/src/core/context/memory/selfImprove/attributionLoad.test.ts	51	2		todo	
+extensions/knox/src/core/context/memory/selfImprove/attributionLoad.ts	108			todo	
+extensions/knox/src/core/context/memory/selfImprove/attributionStats.test.ts	48	2		todo	
+extensions/knox/src/core/context/memory/selfImprove/attributionStats.ts	146			todo	
+extensions/knox/src/core/context/memory/selfImprove/ghHandoff.test.ts	43	4		todo	
+extensions/knox/src/core/context/memory/selfImprove/ghHandoff.ts	71			todo	
+extensions/knox/src/core/context/memory/selfImprove/healthReport.test.ts	125	7		todo	
+extensions/knox/src/core/context/memory/selfImprove/healthReport.ts	320			todo	
+extensions/knox/src/core/context/memory/selfImprove/issueDraft.test.ts	61	4		todo	
+extensions/knox/src/core/context/memory/selfImprove/issueDraft.ts	117			todo	
+extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.test.ts	94	3		todo	
+extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.ts	93			todo	
+extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.test.ts	166	4		todo	
+extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.ts	264			todo	
+extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.test.ts	136	7		todo	
+extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.ts	375			todo	
+extensions/knox/src/core/context/memory/types.ts	51			todo	
+extensions/knox/src/core/context/soul/checkpointPointer.ts	233			todo	
+extensions/knox/src/core/context/soul/extractToolFiles.ts	178			todo	
+extensions/knox/src/core/context/soul/index.ts	27			todo	
+extensions/knox/src/core/context/soul/memoryAccess.ts	31			todo	
+extensions/knox/src/core/context/soul/oracleEvents.test.ts	81	6		todo	
+extensions/knox/src/core/context/soul/oracleEvents.ts	110			todo	
+extensions/knox/src/core/context/soul/oracleVerdict.test.ts	102	9		todo	
+extensions/knox/src/core/context/soul/oracleVerdict.ts	89			todo	
+extensions/knox/src/core/context/soul/recordSoulEvent.ts	479			todo	
+extensions/knox/src/core/context/soul/soulEvent.test.ts	178	8		todo	
+extensions/knox/src/core/context/soul/turnIntent.test.ts	83	11		todo	
+extensions/knox/src/core/context/soul/turnIntent.ts	121			todo	
+extensions/knox/src/core/context/soul/turnOutcome.test.ts	40	3		todo	
+extensions/knox/src/core/context/soul/turnOutcome.ts	49			todo	
+extensions/knox/src/core/context/soul/types.ts	38			todo	

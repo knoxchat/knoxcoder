@@ -1,0 +1,144 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/org/auditExport.test.ts	77	3		todo	
+extensions/knox/src/core/org/auditExport.ts	265			todo	
+extensions/knox/src/core/org/benchMetrics.test.ts	116	2		todo	
+extensions/knox/src/core/org/benchMetrics.ts	265			todo	
+extensions/knox/src/core/org/board.test.ts	240	11		todo	
+extensions/knox/src/core/org/board.ts	809			todo	
+extensions/knox/src/core/org/budget.ts	92			todo	
+extensions/knox/src/core/org/checkpointPins.test.ts	35	1		todo	
+extensions/knox/src/core/org/checkpointPins.ts	86			todo	
+extensions/knox/src/core/org/checkpointTrees.ts	386			todo	
+extensions/knox/src/core/org/contracts.test.ts	167	5		todo	
+extensions/knox/src/core/org/contracts.ts	177			todo	
+extensions/knox/src/core/org/decisionEffects.ts	108			todo	
+extensions/knox/src/core/org/department.ts	332			todo	
+extensions/knox/src/core/org/dependencies.test.ts	124	7		todo	
+extensions/knox/src/core/org/dependencies.ts	463			todo	
+extensions/knox/src/core/org/dispatcher.test.ts	350	11		todo	
+extensions/knox/src/core/org/dispatcher.ts	414			todo	
+extensions/knox/src/core/org/docsFollow.test.ts	161	7		todo	
+extensions/knox/src/core/org/docsFollow.ts	379			todo	
+extensions/knox/src/core/org/dossier.test.ts	151	2		todo	
+extensions/knox/src/core/org/dossier.ts	169			todo	
+extensions/knox/src/core/org/driveTicket.ts	314			todo	
+extensions/knox/src/core/org/durableJson.ts	16			todo	
+extensions/knox/src/core/org/epicUndo.ts	179			todo	
+extensions/knox/src/core/org/gc.ts	72			todo	
+extensions/knox/src/core/org/gitHosted.ts	249			todo	
+extensions/knox/src/core/org/handoff.test.ts	119	2		todo	
+extensions/knox/src/core/org/handoff.ts	139			todo	
+extensions/knox/src/core/org/hiring.ts	395			todo	
+extensions/knox/src/core/org/hooks.test.ts	89	3		todo	
+extensions/knox/src/core/org/hooks.ts	121			todo	
+extensions/knox/src/core/org/host.test.ts	159	8		todo	
+extensions/knox/src/core/org/host.ts	275			todo	
+extensions/knox/src/core/org/humanSeats.ts	202			todo	
+extensions/knox/src/core/org/jobs.ts	153			todo	
+extensions/knox/src/core/org/killSwitch.test.ts	102	3		todo	
+extensions/knox/src/core/org/killSwitch.ts	80			todo	
+extensions/knox/src/core/org/lander.test.ts	67	3		todo	
+extensions/knox/src/core/org/landingJournal.ts	224			todo	
+extensions/knox/src/core/org/landings.ts	280			todo	
+extensions/knox/src/core/org/librarian.test.ts	164	2		todo	
+extensions/knox/src/core/org/memory.test.ts	61	2		todo	
+extensions/knox/src/core/org/memory.ts	316			todo	
+extensions/knox/src/core/org/memoryBrain.test.ts	115	6		todo	
+extensions/knox/src/core/org/mergeQueue.test.ts	100	8		todo	
+extensions/knox/src/core/org/mergeQueue.ts	874			todo	
+extensions/knox/src/core/org/multiRepo.ts	362			todo	
+extensions/knox/src/core/org/oncall.ts	486			todo	
+extensions/knox/src/core/org/orgChart.test.ts	259	14		todo	
+extensions/knox/src/core/org/orgChart.ts	651			todo	
+extensions/knox/src/core/org/orgConfig.test.ts	124	11		todo	
+extensions/knox/src/core/org/orgConfig.ts	375			todo	
+extensions/knox/src/core/org/orgReport.test.ts	110	4		todo	
+extensions/knox/src/core/org/orgReport.ts	299			todo	
+extensions/knox/src/core/org/orgTools.test.ts	309	16		todo	
+extensions/knox/src/core/org/orgTools.ts	606			todo	
+extensions/knox/src/core/org/outputs.ts	453			todo	
+extensions/knox/src/core/org/ownership.ts	208			todo	
+extensions/knox/src/core/org/pastWork.ts	51			todo	
+extensions/knox/src/core/org/permissionMatrix.test.ts	204	4		todo	
+extensions/knox/src/core/org/policy.test.ts	285	15		todo	
+extensions/knox/src/core/org/policy.ts	356			todo	
+extensions/knox/src/core/org/ports.ts	534			todo	
+extensions/knox/src/core/org/preLive.test.ts	491	26		todo	
+extensions/knox/src/core/org/preflight.ts	124			todo	
+extensions/knox/src/core/org/recipes.test.ts	172	3		todo	
+extensions/knox/src/core/org/recipes.ts	234			todo	
+extensions/knox/src/core/org/release.test.ts	190	6		todo	
+extensions/knox/src/core/org/reorg.test.ts	218	7		todo	
+extensions/knox/src/core/org/reorg.ts	388			todo	
+extensions/knox/src/core/org/replayTicket.ts	143			todo	
+extensions/knox/src/core/org/resume.test.ts	114	3		todo	
+extensions/knox/src/core/org/resume.ts	97			todo	
+extensions/knox/src/core/org/retro.test.ts	101	4		todo	
+extensions/knox/src/core/org/revertJournal.ts	114			todo	
+extensions/knox/src/core/org/revertRecovery.ts	118			todo	
+extensions/knox/src/core/org/risk.ts	171			todo	
+extensions/knox/src/core/org/rituals.test.ts	260	13		todo	
+extensions/knox/src/core/org/rituals/acceptance.ts	135			todo	
+extensions/knox/src/core/org/rituals/designReview.ts	240			todo	
+extensions/knox/src/core/org/rituals/intake.ts	145			todo	
+extensions/knox/src/core/org/rituals/librarian.ts	276			todo	
+extensions/knox/src/core/org/rituals/planning.ts	263			todo	
+extensions/knox/src/core/org/rituals/postmortem.ts	266			todo	
+extensions/knox/src/core/org/rituals/release.ts	327			todo	
+extensions/knox/src/core/org/rituals/retro.ts	328			todo	
+extensions/knox/src/core/org/rituals/spec.ts	326			todo	
+extensions/knox/src/core/org/rituals/statusReport.ts	137			todo	
+extensions/knox/src/core/org/roadmap.ts	491			todo	
+extensions/knox/src/core/org/roles/charter.test.ts	277	14		todo	
+extensions/knox/src/core/org/roles/charter.ts	601			todo	
+extensions/knox/src/core/org/rounds.ts	204			todo	
+extensions/knox/src/core/org/runEpic.ts	292			todo	
+extensions/knox/src/core/org/runLease.ts	147			todo	
+extensions/knox/src/core/org/sanitize.ts	56			todo	
+extensions/knox/src/core/org/scopeChanges.test.ts	164	7		todo	
+extensions/knox/src/core/org/scopeChanges.ts	239			todo	
+extensions/knox/src/core/org/scopeOverlap.test.ts	66	4		todo	
+extensions/knox/src/core/org/scopeOverlap.ts	143			todo	
+extensions/knox/src/core/org/scorecard.test.ts	119	3		todo	
+extensions/knox/src/core/org/scorecard.ts	282			todo	
+extensions/knox/src/core/org/seat.test.ts	219	9		todo	
+extensions/knox/src/core/org/seat.ts	471			todo	
+extensions/knox/src/core/org/security.test.ts	83	7		todo	
+extensions/knox/src/core/org/security.ts	201			todo	
+extensions/knox/src/core/org/settings.test.ts	28	2		todo	
+extensions/knox/src/core/org/settings.ts	31			todo	
+extensions/knox/src/core/org/staffing.test.ts	79	6		todo	
+extensions/knox/src/core/org/staffing.ts	196			todo	
+extensions/knox/src/core/org/stages/common.ts	237			todo	
+extensions/knox/src/core/org/stages/engineer.ts	241			todo	
+extensions/knox/src/core/org/stages/land.ts	14			todo	
+extensions/knox/src/core/org/stages/qa.ts	132			todo	
+extensions/knox/src/core/org/stages/review.ts	157			todo	
+extensions/knox/src/core/org/stages/security.ts	171			todo	
+extensions/knox/src/core/org/store/db.ts	150			todo	
+extensions/knox/src/core/org/store/events.test.ts	302	13		todo	
+extensions/knox/src/core/org/store/events.ts	128			todo	
+extensions/knox/src/core/org/store/fts.ts	131			todo	
+extensions/knox/src/core/org/store/orgStore.test.ts	358	23		todo	
+extensions/knox/src/core/org/store/orgStore.ts	864			todo	
+extensions/knox/src/core/org/store/schema.ts	50			todo	
+extensions/knox/src/core/org/threatModel.test.ts	199	7		todo	
+extensions/knox/src/core/org/ticketTrees.ts	40			todo	
+extensions/knox/src/core/org/treeLock.ts	24			todo	
+extensions/knox/src/core/org/treeSetup.ts	267			todo	
+extensions/knox/src/core/org/trees/treeDiff.ts	75			todo	
+extensions/knox/src/core/org/trees/treeIgnore.ts	75			todo	
+extensions/knox/src/core/org/trees/treeStore.test.ts	376	19		todo	
+extensions/knox/src/core/org/trees/treeStore.ts	728			todo	
+extensions/knox/src/core/org/trees/treeWorkers.ts	193			todo	
+extensions/knox/src/core/org/types.test.ts	399	15		todo	
+extensions/knox/src/core/org/types.ts	916			todo	
+extensions/knox/src/core/org/viewRuntime.test.ts	73	3		todo	
+extensions/knox/src/core/org/whyFile.ts	79			todo	
+extensions/knox/src/core/org/work.ts	261			todo	
+extensions/knox/src/core/org/workBrain.test.ts	542	25		todo	
+extensions/knox/src/core/org/workReconcile.ts	114			todo	
+extensions/knox/src/core/org/workflow.test.ts	502	16		todo	
+extensions/knox/src/core/org/workflow.ts	629			todo	
+extensions/knox/src/core/org/worktrees.test.ts	208	7		todo	
+extensions/knox/src/core/org/worktrees.ts	506			todo	

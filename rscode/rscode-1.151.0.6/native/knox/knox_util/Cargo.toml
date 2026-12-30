@@ -1,0 +1,32 @@
+[package]
+name = "knox_util"
+version = "0.1.0"
+edition.workspace = true
+license = "GPL-3.0-only"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait = "0.1"
+gethostname = "1"
+hmac = "0.13"
+icu_collator = { version = "2", features = ["compiled_data"] }
+icu_locale_core = "2"
+indexmap = "2"
+knox_types = { path = "../knox_types" }
+log = "0.4"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

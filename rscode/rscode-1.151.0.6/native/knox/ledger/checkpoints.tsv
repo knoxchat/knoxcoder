@@ -1,0 +1,155 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/host/checkpoints/AutoCheckpointSystem.ts	672			todo	
+extensions/knox/src/host/checkpoints/CheckpointManager.ts	53			todo	
+extensions/knox/src/host/checkpoints/ConflictResolver.ts	414			todo	
+extensions/knox/src/host/checkpoints/EnterpriseMonitor.ts	664			todo	
+extensions/knox/src/host/checkpoints/IgnorePatternPresets.ts	497			todo	
+extensions/knox/src/host/checkpoints/SessionManager.ts	512			todo	
+extensions/knox/src/host/checkpoints/SmartCheckpointManager.ts	698			todo	
+extensions/knox/src/host/checkpoints/auditDashboard.test.ts	184	2		todo	
+extensions/knox/src/host/checkpoints/autoCheckpoint.vitest.ts	158	4		todo	
+extensions/knox/src/host/checkpoints/autoCheckpointBranches.ts	201			todo	
+extensions/knox/src/host/checkpoints/autoCheckpointDescriptions.ts	45			todo	
+extensions/knox/src/host/checkpoints/autoCheckpointUndoStore.ts	63			todo	
+extensions/knox/src/host/checkpoints/chatRestoreOps.ts	296			todo	
+extensions/knox/src/host/checkpoints/checkpointAge.test.ts	23	2		todo	
+extensions/knox/src/host/checkpoints/checkpointAnalysis.test.ts	149	2		todo	
+extensions/knox/src/host/checkpoints/checkpointBaseline.test.ts	1360	27		todo	
+extensions/knox/src/host/checkpoints/checkpointBranching.test.ts	247	3		todo	
+extensions/knox/src/host/checkpoints/checkpointBundle.test.ts	378	6		todo	
+extensions/knox/src/host/checkpoints/checkpointCheckout.test.ts	187	5		todo	
+extensions/knox/src/host/checkpoints/checkpointCherryPick.test.ts	108	3		todo	
+extensions/knox/src/host/checkpoints/checkpointConfiguration.ts	174			todo	
+extensions/knox/src/host/checkpoints/checkpointEncoding.test.ts	173	1		todo	
+extensions/knox/src/host/checkpoints/checkpointEncryption.test.ts	147	1		todo	
+extensions/knox/src/host/checkpoints/checkpointI18n.test.ts	50	1		todo	
+extensions/knox/src/host/checkpoints/checkpointId.test.ts	22	3		todo	
+extensions/knox/src/host/checkpoints/checkpointId.ts	21			todo	
+extensions/knox/src/host/checkpoints/checkpointIgnore.test.ts	83	7		todo	
+extensions/knox/src/host/checkpoints/checkpointIgnore.ts	79			todo	
+extensions/knox/src/host/checkpoints/checkpointIntegration.test.ts	806	20		todo	
+extensions/knox/src/host/checkpoints/checkpointPath.test.ts	102	11		todo	
+extensions/knox/src/host/checkpoints/checkpointPath.ts	115			todo	
+extensions/knox/src/host/checkpoints/checkpointRename.test.ts	185	2		todo	
+extensions/knox/src/host/checkpoints/checkpointReplay.test.ts	173	5		todo	
+extensions/knox/src/host/checkpoints/checkpointReplay.ts	74			todo	
+extensions/knox/src/host/checkpoints/checkpointSettings.test.ts	130	5		todo	
+extensions/knox/src/host/checkpoints/checkpointSettings.ts	197			todo	
+extensions/knox/src/host/checkpoints/checkpointTestHarness.ts	171			todo	
+extensions/knox/src/host/checkpoints/checkpointTree.test.ts	176	10		todo	
+extensions/knox/src/host/checkpoints/checkpoints.test.ts	540	11		todo	
+extensions/knox/src/host/checkpoints/conflictResolver.test.ts	143	4		todo	
+extensions/knox/src/host/checkpoints/createApi.test.ts	296	5		todo	
+extensions/knox/src/host/checkpoints/fileHistory.test.ts	295	6		todo	
+extensions/knox/src/host/checkpoints/graphClickPath.test.ts	129	1		todo	
+extensions/knox/src/host/checkpoints/graphMessages.ts	600			todo	
+extensions/knox/src/host/checkpoints/historyEvents.ts	32			todo	
+extensions/knox/src/host/checkpoints/implementationPlan.test.ts	137	2		todo	
+extensions/knox/src/host/checkpoints/inlineDiffLines.test.ts	40	3		todo	
+extensions/knox/src/host/checkpoints/inlineDiffLines.ts	100			todo	
+extensions/knox/src/host/checkpoints/manager/CheckpointManager.ts	1521			todo	
+extensions/knox/src/host/checkpoints/manager/aiSessionMetrics.test.ts	85	4		todo	
+extensions/knox/src/host/checkpoints/manager/aiSessionMetrics.ts	117			todo	
+extensions/knox/src/host/checkpoints/manager/analysis.test.ts	117	4		todo	
+extensions/knox/src/host/checkpoints/manager/analysis.ts	696			todo	
+extensions/knox/src/host/checkpoints/manager/bisect.ts	307			todo	
+extensions/knox/src/host/checkpoints/manager/bisect.vitest.ts	172	3		todo	
+extensions/knox/src/host/checkpoints/manager/blame.ts	283			todo	
+extensions/knox/src/host/checkpoints/manager/blame.vitest.ts	211	7		todo	
+extensions/knox/src/host/checkpoints/manager/blobCrypto.ts	102			todo	
+extensions/knox/src/host/checkpoints/manager/blobPins.vitest.ts	138	5		todo	
+extensions/knox/src/host/checkpoints/manager/branchLogic.merge.vitest.ts	30	3		todo	
+extensions/knox/src/host/checkpoints/manager/branchLogic.test.ts	177	9		todo	
+extensions/knox/src/host/checkpoints/manager/branchLogic.ts	504			todo	
+extensions/knox/src/host/checkpoints/manager/branches.ts	744			todo	
+extensions/knox/src/host/checkpoints/manager/bundleTransfer.ts	669			todo	
+extensions/knox/src/host/checkpoints/manager/capture.ts	750			todo	
+extensions/knox/src/host/checkpoints/manager/captureHash.vitest.ts	47	2		todo	
+extensions/knox/src/host/checkpoints/manager/checkout.vitest.ts	285	6		todo	
+extensions/knox/src/host/checkpoints/manager/checkpointAge.ts	25			todo	
+extensions/knox/src/host/checkpoints/manager/cherryPick.ts	563			todo	
+extensions/knox/src/host/checkpoints/manager/cherryPick.vitest.ts	470	12		todo	
+extensions/knox/src/host/checkpoints/manager/config.ts	148			todo	
+extensions/knox/src/host/checkpoints/manager/create.ts	342			todo	
+extensions/knox/src/host/checkpoints/manager/dashboard.ts	245			todo	
+extensions/knox/src/host/checkpoints/manager/diff.ts	250			todo	
+extensions/knox/src/host/checkpoints/manager/events.ts	142			todo	
+extensions/knox/src/host/checkpoints/manager/fileClassification.test.ts	110	8		todo	
+extensions/knox/src/host/checkpoints/manager/fileClassification.ts	181			todo	
+extensions/knox/src/host/checkpoints/manager/fileDiffTarget.test.ts	50	3		todo	
+extensions/knox/src/host/checkpoints/manager/fileDiffTarget.ts	28			todo	
+extensions/knox/src/host/checkpoints/manager/fileHistory.ts	261			todo	
+extensions/knox/src/host/checkpoints/manager/format.ts	47			todo	
+extensions/knox/src/host/checkpoints/manager/graphPayload.test.ts	283	7		todo	
+extensions/knox/src/host/checkpoints/manager/graphPayload.ts	218			todo	
+extensions/knox/src/host/checkpoints/manager/graphShell.test.ts	49	4		todo	
+extensions/knox/src/host/checkpoints/manager/graphShell.ts	33			todo	
+extensions/knox/src/host/checkpoints/manager/host.ts	120			todo	
+extensions/knox/src/host/checkpoints/manager/landing.ts	228			todo	
+extensions/knox/src/host/checkpoints/manager/landing.vitest.ts	299	14		todo	
+extensions/knox/src/host/checkpoints/manager/lifecycle.ts	150			todo	
+extensions/knox/src/host/checkpoints/manager/listQuery.test.ts	105	7		todo	
+extensions/knox/src/host/checkpoints/manager/listQuery.ts	180			todo	
+extensions/knox/src/host/checkpoints/manager/mergeState.ts	506			todo	
+extensions/knox/src/host/checkpoints/manager/patch.ts	268			todo	
+extensions/knox/src/host/checkpoints/manager/patch.vitest.ts	172	4		todo	
+extensions/knox/src/host/checkpoints/manager/pathFilter.test.ts	73	5		todo	
+extensions/knox/src/host/checkpoints/manager/pathFilter.ts	113			todo	
+extensions/knox/src/host/checkpoints/manager/persistence.migration.vitest.ts	256	6		todo	
+extensions/knox/src/host/checkpoints/manager/persistence.ts	969			todo	
+extensions/knox/src/host/checkpoints/manager/renameDetect.ts	476			todo	
+extensions/knox/src/host/checkpoints/manager/renameDetect.vitest.ts	203	11		todo	
+extensions/knox/src/host/checkpoints/manager/restore.ts	737			todo	
+extensions/knox/src/host/checkpoints/manager/restoreJournal.ts	95			todo	
+extensions/knox/src/host/checkpoints/manager/restorePreview.ts	234			todo	
+extensions/knox/src/host/checkpoints/manager/retention.ts	476			todo	
+extensions/knox/src/host/checkpoints/manager/shareBundles.ts	193			todo	
+extensions/knox/src/host/checkpoints/manager/stash.test.ts	119	6		todo	
+extensions/knox/src/host/checkpoints/manager/stash.ts	463			todo	
+extensions/knox/src/host/checkpoints/manager/stash.vitest.ts	234	6		todo	
+extensions/knox/src/host/checkpoints/manager/storeHealth.ts	175			todo	
+extensions/knox/src/host/checkpoints/manager/storeHealthReport.test.ts	69	3		todo	
+extensions/knox/src/host/checkpoints/manager/storeHealthReport.ts	70			todo	
+extensions/knox/src/host/checkpoints/manager/timeline.test.ts	138	3		todo	
+extensions/knox/src/host/checkpoints/manager/timeline.ts	149			todo	
+extensions/knox/src/host/checkpoints/manager/types.ts	719			todo	
+extensions/knox/src/host/checkpoints/manager/watcher.ts	128			todo	
+extensions/knox/src/host/checkpoints/manager/whatIf.vitest.ts	58	3		todo	
+extensions/knox/src/host/checkpoints/manager/workspace.ts	95			todo	
+extensions/knox/src/host/checkpoints/manager/workspaceScan.test.ts	101	3		todo	
+extensions/knox/src/host/checkpoints/manager/workspaceScan.ts	276			todo	
+extensions/knox/src/host/checkpoints/manager/workspaceScan.vitest.ts	51	2		todo	
+extensions/knox/src/host/checkpoints/manager/worktree.ts	188			todo	
+extensions/knox/src/host/checkpoints/manager/worktree.vitest.ts	165	3		todo	
+extensions/knox/src/host/checkpoints/orgCheckpointPins.ts	8			todo	
+extensions/knox/src/host/checkpoints/phase4.test.ts	470	14		todo	
+extensions/knox/src/host/checkpoints/phase7.test.ts	233	10		todo	
+extensions/knox/src/host/checkpoints/recipeBlobPins.ts	16			todo	
+extensions/knox/src/host/checkpoints/restorePreview.test.ts	214	3		todo	
+extensions/knox/src/host/checkpoints/sessionDurability.test.ts	248	5		todo	
+extensions/knox/src/host/checkpoints/shareBundles.test.ts	212	2		todo	
+extensions/knox/src/host/checkpoints/smartSessionMetrics.test.ts	242	3		todo	
+extensions/knox/src/host/checkpoints/store/atomicWrite.test.ts	43	3		todo	
+extensions/knox/src/host/checkpoints/store/atomicWrite.ts	103			todo	
+extensions/knox/src/host/checkpoints/store/auditLog.test.ts	120	4		todo	
+extensions/knox/src/host/checkpoints/store/auditLog.ts	210			todo	
+extensions/knox/src/host/checkpoints/store/blobEncryption.test.ts	67	4		todo	
+extensions/knox/src/host/checkpoints/store/blobEncryption.ts	141			todo	
+extensions/knox/src/host/checkpoints/store/blobPins.ts	37			todo	
+extensions/knox/src/host/checkpoints/store/blobStore.test.ts	175	10		todo	
+extensions/knox/src/host/checkpoints/store/blobStore.ts	388			todo	
+extensions/knox/src/host/checkpoints/store/bundleHmac.test.ts	100	4		todo	
+extensions/knox/src/host/checkpoints/store/bundleHmac.ts	91			todo	
+extensions/knox/src/host/checkpoints/store/bundleRecipes.vitest.ts	48	3		todo	
+extensions/knox/src/host/checkpoints/store/checkpointBundle.test.ts	132	7		todo	
+extensions/knox/src/host/checkpoints/store/checkpointBundle.ts	395			todo	
+extensions/knox/src/host/checkpoints/store/checkpointIntegrity.test.ts	124	6		todo	
+extensions/knox/src/host/checkpoints/store/checkpointIntegrity.ts	101			todo	
+extensions/knox/src/host/checkpoints/store/checkpointPins.ts	41			todo	
+extensions/knox/src/host/checkpoints/store/durableState.test.ts	67	2		todo	
+extensions/knox/src/host/checkpoints/store/durableState.ts	140			todo	
+extensions/knox/src/host/checkpoints/store/stashIndex.ts	209			todo	
+extensions/knox/src/host/checkpoints/store/storeLock.ts	18			todo	
+extensions/knox/src/host/checkpoints/store/workspaceStore.test.ts	117	9		todo	
+extensions/knox/src/host/checkpoints/store/workspaceStore.ts	128			todo	
+extensions/knox/src/host/checkpoints/storeHealth.test.ts	299	5		todo	

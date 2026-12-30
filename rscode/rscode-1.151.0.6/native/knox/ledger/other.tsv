@@ -1,0 +1,14 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/api/knox.d.ts	91			todo	
+extensions/knox/src/core/package.json	73			todo	
+extensions/knox/src/core/shims.d.ts	4			todo	
+extensions/knox/src/core/tsconfig.json	30			todo	
+extensions/knox/src/core/tsconfig.npm.json	25			todo	
+extensions/knox/src/core/vitest.config.ts	60			todo	
+extensions/knox/src/core/vitest.live.config.ts	13			todo	
+extensions/knox/src/core/vitest.org-live.config.ts	14			todo	
+extensions/knox/src/core/vitest.recipe-live.config.ts	14			todo	
+extensions/knox/src/extension.ts	9			todo	
+extensions/knox/src/pkg/package.json	12			todo	
+extensions/knox/src/pkg/thirdPartyNotices.test.ts	24	1		todo	
+extensions/knox/src/pkg/vitest.config.ts	13			todo	

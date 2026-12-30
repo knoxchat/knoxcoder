@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "knox/knox_*"]
 # vendor/gpui-fast is its own small workspace the vendored GPUI crates inherit from.
 exclude = ["vendor"]
 

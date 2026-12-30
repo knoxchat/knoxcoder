@@ -1,0 +1,182 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/tools/applyPatchFormat.test.ts	285	18		todo	
+extensions/knox/src/core/tools/applyPatchFormat.ts	756			todo	
+extensions/knox/src/core/tools/builtIn.test.ts	158	11		todo	
+extensions/knox/src/core/tools/builtIn.ts	466			todo	
+extensions/knox/src/core/tools/callTool.routing.test.ts	72	5		todo	
+extensions/knox/src/core/tools/callTool.ts	296			todo	
+extensions/knox/src/core/tools/catalog.ts	75			todo	
+extensions/knox/src/core/tools/catalogSchema.test.ts	86	3		todo	
+extensions/knox/src/core/tools/debug/mockDap.ts	169			todo	
+extensions/knox/src/core/tools/debug/types.ts	90			todo	
+extensions/knox/src/core/tools/deferred.test.ts	128	10		todo	
+extensions/knox/src/core/tools/deferred.ts	325			todo	
+extensions/knox/src/core/tools/definitions/advanced/enhancedSearch.ts	169			todo	
+extensions/knox/src/core/tools/definitions/advanced/index.ts	79			todo	
+extensions/knox/src/core/tools/definitions/applyPatch.ts	49			todo	
+extensions/knox/src/core/tools/definitions/askUser.ts	71			todo	
+extensions/knox/src/core/tools/definitions/awaitShell.ts	53			todo	
+extensions/knox/src/core/tools/definitions/build.ts	104			todo	
+extensions/knox/src/core/tools/definitions/composite/index.ts	412			todo	
+extensions/knox/src/core/tools/definitions/createNewFile.ts	43			todo	
+extensions/knox/src/core/tools/definitions/debug.ts	88			todo	
+extensions/knox/src/core/tools/definitions/deleteFile.ts	32			todo	
+extensions/knox/src/core/tools/definitions/editFile.ts	64			todo	
+extensions/knox/src/core/tools/definitions/exactSearch.ts	68			todo	
+extensions/knox/src/core/tools/definitions/fetchUrl.ts	25			todo	
+extensions/knox/src/core/tools/definitions/git.ts	227			todo	
+extensions/knox/src/core/tools/definitions/glob.ts	49			todo	
+extensions/knox/src/core/tools/definitions/kconfig.ts	50			todo	
+extensions/knox/src/core/tools/definitions/lsp.ts	122			todo	
+extensions/knox/src/core/tools/definitions/maintainers.ts	51			todo	
+extensions/knox/src/core/tools/definitions/memory.ts	111			todo	
+extensions/knox/src/core/tools/definitions/org.ts	198			todo	
+extensions/knox/src/core/tools/definitions/plan.ts	72			todo	
+extensions/knox/src/core/tools/definitions/pty.ts	106			todo	
+extensions/knox/src/core/tools/definitions/qemu.ts	81			todo	
+extensions/knox/src/core/tools/definitions/readCurrentlyOpenFile.ts	22			todo	
+extensions/knox/src/core/tools/definitions/readFile.ts	56			todo	
+extensions/knox/src/core/tools/definitions/recipe.ts	57			todo	
+extensions/knox/src/core/tools/definitions/runTerminalCommand.ts	43			todo	
+extensions/knox/src/core/tools/definitions/searchWeb.ts	28			todo	
+extensions/knox/src/core/tools/definitions/skill.ts	47			todo	
+extensions/knox/src/core/tools/definitions/task.ts	89			todo	
+extensions/knox/src/core/tools/definitions/viewDiff.ts	21			todo	
+extensions/knox/src/core/tools/definitions/viewRepoMap.ts	36			todo	
+extensions/knox/src/core/tools/definitions/viewSubdirectory.ts	58			todo	
+extensions/knox/src/core/tools/definitions/workspaceCheckpoint.ts	162			todo	
+extensions/knox/src/core/tools/definitions/writeFile.ts	43			todo	
+extensions/knox/src/core/tools/editArgs.ts	123			todo	
+extensions/knox/src/core/tools/fileEditCore.test.ts	85	7		todo	
+extensions/knox/src/core/tools/fileEditCore.ts	574			todo	
+extensions/knox/src/core/tools/implementations/applyPatch.test.ts	165	7		todo	
+extensions/knox/src/core/tools/implementations/applyPatch.ts	290			todo	
+extensions/knox/src/core/tools/implementations/askUser.test.ts	83	5		todo	
+extensions/knox/src/core/tools/implementations/askUser.ts	298			todo	
+extensions/knox/src/core/tools/implementations/awaitShell.test.ts	82	5		todo	
+extensions/knox/src/core/tools/implementations/awaitShell.ts	147			todo	
+extensions/knox/src/core/tools/implementations/build.gateAction.test.ts	247	5		todo	
+extensions/knox/src/core/tools/implementations/build.rustdoc.test.ts	74	3		todo	
+extensions/knox/src/core/tools/implementations/build.testAction.test.ts	249	10		todo	
+extensions/knox/src/core/tools/implementations/build.ts	757			todo	
+extensions/knox/src/core/tools/implementations/composite/composite.test.ts	71	5		todo	
+extensions/knox/src/core/tools/implementations/composite/index.ts	1414			todo	
+extensions/knox/src/core/tools/implementations/createNewFile.test.ts	51	2		todo	
+extensions/knox/src/core/tools/implementations/createNewFile.ts	171			todo	
+extensions/knox/src/core/tools/implementations/debug.test.ts	116	6		todo	
+extensions/knox/src/core/tools/implementations/debug.ts	75			todo	
+extensions/knox/src/core/tools/implementations/deleteFile.test.ts	74	5		todo	
+extensions/knox/src/core/tools/implementations/deleteFile.ts	121			todo	
+extensions/knox/src/core/tools/implementations/editFile.test.ts	583	32		todo	
+extensions/knox/src/core/tools/implementations/editFile.ts	720			todo	
+extensions/knox/src/core/tools/implementations/enhancedTools.ts	154			todo	
+extensions/knox/src/core/tools/implementations/exactSearch.test.ts	97	4		todo	
+extensions/knox/src/core/tools/implementations/exactSearch.ts	105			todo	
+extensions/knox/src/core/tools/implementations/fetchUrl.test.ts	152	13		todo	
+extensions/knox/src/core/tools/implementations/fetchUrl.ts	323			todo	
+extensions/knox/src/core/tools/implementations/generateTests.test.ts	17	2		todo	
+extensions/knox/src/core/tools/implementations/generateTests.ts	170			todo	
+extensions/knox/src/core/tools/implementations/git.test.ts	252	14		todo	
+extensions/knox/src/core/tools/implementations/git.ts	363			todo	
+extensions/knox/src/core/tools/implementations/gitBisect.test.ts	143	3		todo	
+extensions/knox/src/core/tools/implementations/gitBisect.ts	248			todo	
+extensions/knox/src/core/tools/implementations/gitStatusFromModel.test.ts	40	2		todo	
+extensions/knox/src/core/tools/implementations/gitStatusFromModel.ts	143			todo	
+extensions/knox/src/core/tools/implementations/glob.test.ts	228	10		todo	
+extensions/knox/src/core/tools/implementations/glob.ts	302			todo	
+extensions/knox/src/core/tools/implementations/index.ts	6			todo	
+extensions/knox/src/core/tools/implementations/kconfig.test.ts	80	4		todo	
+extensions/knox/src/core/tools/implementations/kconfig.ts	238			todo	
+extensions/knox/src/core/tools/implementations/lsp.test.ts	163	7		todo	
+extensions/knox/src/core/tools/implementations/lsp.ts	313			todo	
+extensions/knox/src/core/tools/implementations/maintainers.test.ts	110	4		todo	
+extensions/knox/src/core/tools/implementations/maintainers.ts	210			todo	
+extensions/knox/src/core/tools/implementations/memory.ts	95			todo	
+extensions/knox/src/core/tools/implementations/plan.test.ts	324	20		todo	
+extensions/knox/src/core/tools/implementations/plan.ts	256			todo	
+extensions/knox/src/core/tools/implementations/pty.test.ts	128	4		todo	
+extensions/knox/src/core/tools/implementations/pty.ts	222			todo	
+extensions/knox/src/core/tools/implementations/qemu.test.ts	122	5		todo	
+extensions/knox/src/core/tools/implementations/qemu.ts	224			todo	
+extensions/knox/src/core/tools/implementations/readCurrentlyOpenFile.ts	29			todo	
+extensions/knox/src/core/tools/implementations/readFile.test.ts	86	5		todo	
+extensions/knox/src/core/tools/implementations/readFile.ts	375			todo	
+extensions/knox/src/core/tools/implementations/recipe.test.ts	55	4		todo	
+extensions/knox/src/core/tools/implementations/recipe.ts	62			todo	
+extensions/knox/src/core/tools/implementations/runTerminalCommand.test.ts	224	10		todo	
+extensions/knox/src/core/tools/implementations/runTerminalCommand.ts	418			todo	
+extensions/knox/src/core/tools/implementations/searchWeb.test.ts	136	7		todo	
+extensions/knox/src/core/tools/implementations/searchWeb.ts	79			todo	
+extensions/knox/src/core/tools/implementations/skill.ts	173			todo	
+extensions/knox/src/core/tools/implementations/skillSingleton.ts	27			todo	
+extensions/knox/src/core/tools/implementations/task.ts	399			todo	
+extensions/knox/src/core/tools/implementations/viewDiff.ts	13			todo	
+extensions/knox/src/core/tools/implementations/viewRepoMap.ts	28			todo	
+extensions/knox/src/core/tools/implementations/viewSubdirectory.ts	911			todo	
+extensions/knox/src/core/tools/implementations/workspaceCheckpoint.test.ts	689	40		todo	
+extensions/knox/src/core/tools/implementations/workspaceCheckpoint.ts	954			todo	
+extensions/knox/src/core/tools/implementations/writeFile.test.ts	142	9		todo	
+extensions/knox/src/core/tools/implementations/writeFile.ts	124			todo	
+extensions/knox/src/core/tools/index.ts	198			todo	
+extensions/knox/src/core/tools/largeRepo.test.ts	233	6		todo	
+extensions/knox/src/core/tools/memoryCatalog.test.ts	220	6		todo	
+extensions/knox/src/core/tools/middleware.hooks.test.ts	37	2		todo	
+extensions/knox/src/core/tools/middleware.logging.test.ts	63	2		todo	
+extensions/knox/src/core/tools/middleware.narrowing.test.ts	49	3		todo	
+extensions/knox/src/core/tools/middleware.schema.test.ts	131	6		todo	
+extensions/knox/src/core/tools/middleware.timeout.test.ts	167	8		todo	
+extensions/knox/src/core/tools/middleware.ts	1652			todo	
+extensions/knox/src/core/tools/middleware.validation.test.ts	306	24		todo	
+extensions/knox/src/core/tools/modelRouting.ts	397			todo	
+extensions/knox/src/core/tools/mutatingToolHooks.oracle.test.ts	77	3		todo	
+extensions/knox/src/core/tools/mutatingToolHooks.test.ts	295	12		todo	
+extensions/knox/src/core/tools/mutatingToolHooks.ts	393			todo	
+extensions/knox/src/core/tools/orchestration/IntelligentChainOrchestrator.ts	713			todo	
+extensions/knox/src/core/tools/orchestration/MultiStrategySearch.ts	884			todo	
+extensions/knox/src/core/tools/orchestration/RelevanceEngine.ts	791			todo	
+extensions/knox/src/core/tools/orchestration/ToolCache.ts	392			todo	
+extensions/knox/src/core/tools/orchestration/ToolConditions.ts	378			todo	
+extensions/knox/src/core/tools/orchestration/ToolEvents.ts	503			todo	
+extensions/knox/src/core/tools/orchestration/ToolExecutor.test.ts	25	2		todo	
+extensions/knox/src/core/tools/orchestration/ToolExecutor.ts	791			todo	
+extensions/knox/src/core/tools/orchestration/index.ts	26			todo	
+extensions/knox/src/core/tools/orchestration/types.ts	283			todo	
+extensions/knox/src/core/tools/pathBoundary.test.ts	141	11		todo	
+extensions/knox/src/core/tools/planDraft.test.ts	92	5		todo	
+extensions/knox/src/core/tools/planDraft.ts	304			todo	
+extensions/knox/src/core/tools/planPersist.ts	154			todo	
+extensions/knox/src/core/tools/planStore.ts	544			todo	
+extensions/knox/src/core/tools/postEditVerification.test.ts	171	7		todo	
+extensions/knox/src/core/tools/postEditVerification.ts	259			todo	
+extensions/knox/src/core/tools/reviewStore.ts	104			todo	
+extensions/knox/src/core/tools/ripgrep.test.ts	457	33		todo	
+extensions/knox/src/core/tools/ripgrep.ts	846			todo	
+extensions/knox/src/core/tools/rustEditGuard.test.ts	102	6		todo	
+extensions/knox/src/core/tools/rustEditGuard.ts	158			todo	
+extensions/knox/src/core/tools/schemaArgs.test.ts	164	17		todo	
+extensions/knox/src/core/tools/schemaArgs.ts	433			todo	
+extensions/knox/src/core/tools/stagedEdits.test.ts	159	7		todo	
+extensions/knox/src/core/tools/stagedEdits.ts	332			todo	
+extensions/knox/src/core/tools/subagent/customAgents.ts	175			todo	
+extensions/knox/src/core/tools/subagent/isolation.test.ts	289	11		todo	
+extensions/knox/src/core/tools/subagent/isolation.ts	442			todo	
+extensions/knox/src/core/tools/subagent/jobs.ts	210			todo	
+extensions/knox/src/core/tools/subagent/parallelExplore.test.ts	110	4		todo	
+extensions/knox/src/core/tools/subagent/profiles.test.ts	76	4		todo	
+extensions/knox/src/core/tools/subagent/profiles.ts	138			todo	
+extensions/knox/src/core/tools/subagent/runSubagent.test.ts	458	12		todo	
+extensions/knox/src/core/tools/subagent/runSubagent.ts	551			todo	
+extensions/knox/src/core/tools/subagent/scheduler.ts	72			todo	
+extensions/knox/src/core/tools/subagent/workPool.test.ts	102	7		todo	
+extensions/knox/src/core/tools/subagent/workPool.ts	208			todo	
+extensions/knox/src/core/tools/tagsQuery.test.ts	28	2		todo	
+extensions/knox/src/core/tools/tagsQuery.ts	193			todo	
+extensions/knox/src/core/tools/templates/fileTemplates.test.ts	53	5		todo	
+extensions/knox/src/core/tools/templates/fileTemplates.ts	586			todo	
+extensions/knox/src/core/tools/testEditGuard.test.ts	117	6		todo	
+extensions/knox/src/core/tools/testEditGuard.ts	115			todo	
+extensions/knox/src/core/tools/truncateOutput.test.ts	75	5		todo	
+extensions/knox/src/core/tools/truncateOutput.ts	91			todo	
+extensions/knox/src/core/tools/turnWrites.ts	44			todo	
+extensions/knox/src/core/tools/worktree.test.ts	217	8		todo	
+extensions/knox/src/core/tools/worktree.ts	407			todo	

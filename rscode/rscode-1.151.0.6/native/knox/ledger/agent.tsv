@@ -1,0 +1,236 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/agent/chatTurn.test.ts	608	17		todo	
+extensions/knox/src/core/agent/chatTurn.ts	381			todo	
+extensions/knox/src/core/agent/contextBudget.test.ts	134	8		todo	
+extensions/knox/src/core/agent/contextBudget.ts	170			todo	
+extensions/knox/src/core/agent/decisionEngine.test.ts	204	21		todo	
+extensions/knox/src/core/agent/decisionEngine.ts	175			todo	
+extensions/knox/src/core/agent/doomLoop.k036.test.ts	190	14		todo	
+extensions/knox/src/core/agent/doomLoop.ts	529			todo	
+extensions/knox/src/core/agent/loop.args.test.ts	93	6		todo	
+extensions/knox/src/core/agent/loop.soak.test.ts	129	1		todo	
+extensions/knox/src/core/agent/loop.test.ts	1199	35		todo	
+extensions/knox/src/core/agent/loop.ts	1289			todo	
+extensions/knox/src/core/agent/offlineByoKey.test.ts	145	1		todo	
+extensions/knox/src/core/agent/recipeDecisionTurn.test.ts	302	20		todo	
+extensions/knox/src/core/agent/recipeDecisionTurn.ts	239			todo	
+extensions/knox/src/core/agent/streamRetry.test.ts	28	3		todo	
+extensions/knox/src/core/agent/streamRetry.ts	208			todo	
+extensions/knox/src/core/agent/toolBatch.test.ts	41	2		todo	
+extensions/knox/src/core/agent/toolBatch.ts	52			todo	
+extensions/knox/src/core/commands/index.ts	36			todo	
+extensions/knox/src/core/commands/slash/autonomous.ts	17			todo	
+extensions/knox/src/core/commands/slash/catalog.test.ts	24	1		todo	
+extensions/knox/src/core/commands/slash/changelog.ts	105			todo	
+extensions/knox/src/core/commands/slash/cmd.ts	63			todo	
+extensions/knox/src/core/commands/slash/commit.ts	47			todo	
+extensions/knox/src/core/commands/slash/draftIssue.ts	63			todo	
+extensions/knox/src/core/commands/slash/hooks.ts	35			todo	
+extensions/knox/src/core/commands/slash/http.ts	34			todo	
+extensions/knox/src/core/commands/slash/index.ts	29			todo	
+extensions/knox/src/core/commands/slash/init.ts	48			todo	
+extensions/knox/src/core/commands/slash/instructions.ts	25			todo	
+extensions/knox/src/core/commands/slash/pr.ts	124			todo	
+extensions/knox/src/core/commands/slash/review.ts	73			todo	
+extensions/knox/src/core/commands/slash/share.test.ts	49	1		todo	
+extensions/knox/src/core/commands/slash/share.ts	106			todo	
+extensions/knox/src/core/commands/slash/skills.ts	41			todo	
+extensions/knox/src/core/compaction/compaction.test.ts	665	24		todo	
+extensions/knox/src/core/compaction/contextPruner.ts	265			todo	
+extensions/knox/src/core/compaction/deduplicator.ts	177			todo	
+extensions/knox/src/core/compaction/index.ts	687			todo	
+extensions/knox/src/core/compaction/loopState.ts	477			todo	
+extensions/knox/src/core/compaction/summarizer.ts	387			todo	
+extensions/knox/src/core/compaction/tokenBudget.ts	79			todo	
+extensions/knox/src/core/compaction/toolPairs.ts	116			todo	
+extensions/knox/src/core/compaction/types.ts	139			todo	
+extensions/knox/src/core/context/autoContext.test.ts	56	1		todo	
+extensions/knox/src/core/context/autoContext.ts	416			todo	
+extensions/knox/src/core/context/cargoCard.test.ts	114	6		todo	
+extensions/knox/src/core/context/cargoCard.ts	162			todo	
+extensions/knox/src/core/context/codebaseCard.test.ts	205	12		todo	
+extensions/knox/src/core/context/codebaseCard.ts	435			todo	
+extensions/knox/src/core/context/dependencyGraph.test.ts	91	1		todo	
+extensions/knox/src/core/context/dependencyGraph.ts	297			todo	
+extensions/knox/src/core/context/index.ts	34			todo	
+extensions/knox/src/core/context/memoryBlockHistory.test.ts	114	6		todo	
+extensions/knox/src/core/context/memoryBlockHistory.ts	116			todo	
+extensions/knox/src/core/context/providers/ClipboardContextProvider.ts	58			todo	
+extensions/knox/src/core/context/providers/CurrentFileContextProvider.ts	56			todo	
+extensions/knox/src/core/context/providers/DatabaseContextProvider.ts	131			todo	
+extensions/knox/src/core/context/providers/DebugLocalsProvider.test.ts	40	3		todo	
+extensions/knox/src/core/context/providers/DebugLocalsProvider.ts	84			todo	
+extensions/knox/src/core/context/providers/DiffContextProvider.ts	37			todo	
+extensions/knox/src/core/context/providers/DiscordContextProvider.ts	140			todo	
+extensions/knox/src/core/context/providers/FileFolderContextProvider.test.ts	205	9		todo	
+extensions/knox/src/core/context/providers/FileFolderContextProvider.ts	215			todo	
+extensions/knox/src/core/context/providers/FileTreeContextProvider.ts	93			todo	
+extensions/knox/src/core/context/providers/GitCommitContextProvider.ts	77			todo	
+extensions/knox/src/core/context/providers/GitHubIssuesContextProvider.ts	104			todo	
+extensions/knox/src/core/context/providers/GoogleContextProvider.ts	66			todo	
+extensions/knox/src/core/context/providers/GreptileContextProvider.ts	201			todo	
+extensions/knox/src/core/context/providers/HttpContextProvider.ts	69			todo	
+extensions/knox/src/core/context/providers/OSContextProvider.ts	37			todo	
+extensions/knox/src/core/context/providers/OpenFilesContextProvider.ts	49			todo	
+extensions/knox/src/core/context/providers/PostgresContextProvider.ts	138			todo	
+extensions/knox/src/core/context/providers/ProblemsContextProvider.ts	61			todo	
+extensions/knox/src/core/context/providers/ProjectMemoryContextProvider.ts	77			todo	
+extensions/knox/src/core/context/providers/RecipeContextProvider.ts	67			todo	
+extensions/knox/src/core/context/providers/RepoMapContextProvider.test.ts	77	2		todo	
+extensions/knox/src/core/context/providers/RepoMapContextProvider.ts	98			todo	
+extensions/knox/src/core/context/providers/SearchContextProvider.ts	33			todo	
+extensions/knox/src/core/context/providers/SerialContextProvider.ts	38			todo	
+extensions/knox/src/core/context/providers/TerminalContextProvider.ts	32			todo	
+extensions/knox/src/core/context/providers/URLContextProvider.ts	67			todo	
+extensions/knox/src/core/context/providers/WebContextProvider.ts	54			todo	
+extensions/knox/src/core/context/providers/defaultProviders.test.ts	86	5		todo	
+extensions/knox/src/core/context/providers/defaultProviders.ts	209			todo	
+extensions/knox/src/core/context/providers/index.ts	38			todo	
+extensions/knox/src/core/context/relevanceScorer.ts	204			todo	
+extensions/knox/src/core/context/rustDefaults.test.ts	92	8		todo	
+extensions/knox/src/core/context/rustDefaults.ts	186			todo	
+extensions/knox/src/core/context/rustGitignore.test.ts	146	15		todo	
+extensions/knox/src/core/context/rustGitignore.ts	199			todo	
+extensions/knox/src/core/context/rustNewProject.test.ts	129	8		todo	
+extensions/knox/src/core/context/rustNewProject.ts	178			todo	
+extensions/knox/src/core/context/rustPolicy.test.ts	38	3		todo	
+extensions/knox/src/core/context/rustPolicy.ts	76			todo	
+extensions/knox/src/core/context/searchWorkspaceMentions.test.ts	71	4		todo	
+extensions/knox/src/core/context/searchWorkspaceMentions.ts	115			todo	
+extensions/knox/src/core/context/serialContext.test.ts	46	2		todo	
+extensions/knox/src/core/context/serialContext.ts	81			todo	
+extensions/knox/src/core/context/turnBudget.test.ts	372	17		todo	
+extensions/knox/src/core/context/turnBudget.ts	524			todo	
+extensions/knox/src/core/context/turnContext.test.ts	101	4		todo	
+extensions/knox/src/core/context/turnContext.ts	146			todo	
+extensions/knox/src/core/context/turnScope.test.ts	45	2		todo	
+extensions/knox/src/core/context/turnScope.ts	83			todo	
+extensions/knox/src/core/core/Core.ts	96			todo	
+extensions/knox/src/core/core/agent.ts	455			todo	
+extensions/knox/src/core/core/brain.ts	391			todo	
+extensions/knox/src/core/core/brainAdmin.ts	228			todo	
+extensions/knox/src/core/core/brainLoop.ts	265			todo	
+extensions/knox/src/core/core/config.ts	108			todo	
+extensions/knox/src/core/core/context.ts	122			todo	
+extensions/knox/src/core/core/files.ts	99			todo	
+extensions/knox/src/core/core/history.ts	32			todo	
+extensions/knox/src/core/core/index.ts	3			todo	
+extensions/knox/src/core/core/llm.ts	104			todo	
+extensions/knox/src/core/core/memory.ts	34			todo	
+extensions/knox/src/core/core/org.ts	1080			todo	
+extensions/knox/src/core/core/register.ts	32			todo	
+extensions/knox/src/core/core/runtime.ts	41			todo	
+extensions/knox/src/core/core/startup.ts	240			todo	
+extensions/knox/src/core/core/stats.ts	27			todo	
+extensions/knox/src/core/core/terminal.ts	90			todo	
+extensions/knox/src/core/core/tools.ts	270			todo	
+extensions/knox/src/core/diff/myers.ts	44			todo	
+extensions/knox/src/core/diff/streamDiff.ts	83			todo	
+extensions/knox/src/core/diff/streamTransforms/lineStream.test.ts	47	2		todo	
+extensions/knox/src/core/diff/streamTransforms/lineStream.ts	584			todo	
+extensions/knox/src/core/diff/util.ts	141			todo	
+extensions/knox/src/core/edit/assist/editAssist.test.ts	114	8		todo	
+extensions/knox/src/core/edit/assist/editAssist.ts	300			todo	
+extensions/knox/src/core/edit/lazy/applyCodeBlock.ts	47			todo	
+extensions/knox/src/core/edit/lazy/deterministic.ts	458			todo	
+extensions/knox/src/core/edit/lazy/findInAst.ts	21			todo	
+extensions/knox/src/core/edit/lazy/prompts.ts	62			todo	
+extensions/knox/src/core/edit/lazy/replace.test.ts	71	5		todo	
+extensions/knox/src/core/edit/lazy/replace.ts	137			todo	
+extensions/knox/src/core/edit/lazy/streamLazyApply.ts	140			todo	
+extensions/knox/src/core/edit/lazy/unifiedDiffApply.ts	153			todo	
+extensions/knox/src/core/edit/streamDiffLines.ts	145			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-c-tags.scm	9			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-c_sharp-tags.scm	46			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-cpp-tags.scm	15			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-elisp-tags.scm	8			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-elixir-tags.scm	54			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-elm-tags.scm	19			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-go-tags.scm	30			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-java-tags.scm	20			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-javascript-tags.scm	88			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-ocaml-tags.scm	114			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-php-tags.scm	26			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-python-tags.scm	12			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-ql-tags.scm	26			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-ruby-tags.scm	64			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-rust-tags.scm	78			todo	
+extensions/knox/src/core/tag-qry/tree-sitter-typescript-tags.scm	23			todo	
+extensions/knox/src/core/util/ast.ts	96			todo	
+extensions/knox/src/core/util/generateRepoMap.test.ts	268	9		todo	
+extensions/knox/src/core/util/generateRepoMap.ts	385			todo	
+extensions/knox/src/core/util/languageInfo.ts	181			todo	
+extensions/knox/src/core/util/repoMapCache.ts	86			todo	
+extensions/knox/src/core/util/repoMapRank.test.ts	68	5		todo	
+extensions/knox/src/core/util/repoMapRank.ts	149			todo	
+extensions/knox/src/core/util/systemsSignatures.test.ts	41	3		todo	
+extensions/knox/src/core/util/systemsSignatures.ts	185			todo	
+extensions/knox/src/core/util/treeSitter.test.ts	46	2		todo	
+extensions/knox/src/core/util/treeSitter.ts	400			todo	
+extensions/knox/src/host/agent/AgentModeManager.ts	614			todo	
+extensions/knox/src/host/agent/CodeIntelligenceService.ts	1052			todo	
+extensions/knox/src/host/agent/CommandHistoryService.ts	381			todo	
+extensions/knox/src/host/agent/DebugIntegrationService.ts	344			todo	
+extensions/knox/src/host/agent/DiagnosticChecker.ts	164			todo	
+extensions/knox/src/host/agent/DiagnosticFixManager.ts	285			todo	
+extensions/knox/src/host/agent/ErrorPatternDetector.ts	264			todo	
+extensions/knox/src/host/agent/RefactoringService.ts	565			todo	
+extensions/knox/src/host/agent/ScreenshotService.ts	100			todo	
+extensions/knox/src/host/agent/ShadowWorkspaceManager.ts	553			todo	
+extensions/knox/src/host/agent/TerminalMonitor.ts	229			todo	
+extensions/knox/src/host/agent/VerificationService.ts	298			todo	
+extensions/knox/src/host/agent/agentModeStatus.test.ts	24	3		todo	
+extensions/knox/src/host/agent/agentModeStatus.ts	17			todo	
+extensions/knox/src/host/agent/debugIntegration.test.ts	197	10		todo	
+extensions/knox/src/host/agent/debugIntegration.ts	478			todo	
+extensions/knox/src/host/agent/diagnostics.test.ts	309	12		todo	
+extensions/knox/src/host/agent/diagnostics.ts	515			todo	
+extensions/knox/src/host/agent/diagnostics.vitest.ts	69	5		todo	
+extensions/knox/src/host/agent/fileSnapshots.test.ts	105	5		todo	
+extensions/knox/src/host/agent/fileSnapshots.ts	227			todo	
+extensions/knox/src/host/agent/index.ts	522			todo	
+extensions/knox/src/host/agent/mutatingToolUndo.test.ts	79	4		todo	
+extensions/knox/src/host/agent/mutatingToolUndo.ts	108			todo	
+extensions/knox/src/host/agent/operationHistory.test.ts	219	7		todo	
+extensions/knox/src/host/agent/operationHistory.ts	277			todo	
+extensions/knox/src/host/agent/orgRedBuild.ts	44			todo	
+extensions/knox/src/host/agent/orgRedBuild.vitest.ts	36	2		todo	
+extensions/knox/src/host/agent/postEditVerification.ts	144			todo	
+extensions/knox/src/host/agent/refactoring.test.ts	144	6		todo	
+extensions/knox/src/host/agent/refactoring.ts	340			todo	
+extensions/knox/src/host/agent/screenshot.test.ts	117	6		todo	
+extensions/knox/src/host/agent/screenshot.ts	130			todo	
+extensions/knox/src/host/agent/shadowWorkspace.test.ts	334	12		todo	
+extensions/knox/src/host/agent/shadowWorkspace.ts	324			todo	
+extensions/knox/src/host/extension/ConfigYamlDocumentLinkProvider.ts	34			todo	
+extensions/knox/src/host/extension/VsCodeExtension.ts	751			todo	
+extensions/knox/src/host/extension/VsCodeMessenger.ts	1436			todo	
+extensions/knox/src/host/extension/configYaml.test.ts	80	4		todo	
+extensions/knox/src/host/extension/configYaml.ts	98			todo	
+extensions/knox/src/host/extension/memoryBrainSettings.ts	38			todo	
+extensions/knox/src/host/extension/nativeAgentRequest.ts	354			todo	
+extensions/knox/src/host/extension/nativeTurn.ts	195			todo	
+extensions/knox/src/host/extension/orgSettings.ts	46			todo	
+extensions/knox/src/host/extension/recipeAgent.ts	249			todo	
+extensions/knox/src/host/extension/recipeBundle.ts	44			todo	
+extensions/knox/src/host/extension/recipeCapture.ts	654			todo	
+extensions/knox/src/host/extension/recipeCapture.vitest.ts	60	5		todo	
+extensions/knox/src/host/extension/recipeFeedback.ts	119			todo	
+extensions/knox/src/host/extension/recipeList.ts	172			todo	
+extensions/knox/src/host/extension/recipeList.vitest.ts	104	5		todo	
+extensions/knox/src/host/extension/recipeReplay.ts	497			todo	
+extensions/knox/src/host/extension/recipeReplay.vitest.ts	200	17		todo	
+extensions/knox/src/host/extension/recipeSettings.ts	31			todo	
+extensions/knox/src/host/extension/recipeSkill.ts	40			todo	
+extensions/knox/src/host/extension/selfReviewHook.ts	79			todo	
+extensions/knox/src/host/extension/sharedChatTurn.runId.vitest.ts	28	2		todo	
+extensions/knox/src/host/extension/sharedChatTurn.stop.vitest.ts	218	8		todo	
+extensions/knox/src/host/extension/sharedChatTurn.test.ts	376	15		todo	
+extensions/knox/src/host/extension/sharedChatTurn.ts	398			todo	
+extensions/knox/src/host/extension/turnLabels.ts	30			todo	
+extensions/knox/src/host/memory/MemoryView.ts	36			todo	
+extensions/knox/src/host/memory/hooksLog.ts	28			todo	
+extensions/knox/src/host/memory/memoryEvents.test.ts	27	3		todo	
+extensions/knox/src/host/memory/memoryEvents.ts	53			todo	
+extensions/knox/src/host/memory/statusBar.ts	84			todo	
+extensions/knox/src/host/memory/statusBar.vitest.ts	126	5		todo	

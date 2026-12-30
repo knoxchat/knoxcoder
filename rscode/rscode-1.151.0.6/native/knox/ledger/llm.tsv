@@ -1,0 +1,129 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/auth/knoxOAuth/client.ts	281			todo	
+extensions/knox/src/core/auth/knoxOAuth/constants.ts	103			todo	
+extensions/knox/src/core/auth/knoxOAuth/http.ts	258			todo	
+extensions/knox/src/core/auth/knoxOAuth/index.ts	26			todo	
+extensions/knox/src/core/auth/knoxOAuth/knoxOAuth.test.ts	436	20		todo	
+extensions/knox/src/core/auth/knoxOAuth/loopback.ts	245			todo	
+extensions/knox/src/core/auth/knoxOAuth/pkce.ts	88			todo	
+extensions/knox/src/core/auth/knoxOAuth/session.ts	58			todo	
+extensions/knox/src/core/auth/openrouterOAuth/client.ts	249			todo	
+extensions/knox/src/core/auth/openrouterOAuth/constants.ts	75			todo	
+extensions/knox/src/core/auth/openrouterOAuth/http.ts	238			todo	
+extensions/knox/src/core/auth/openrouterOAuth/index.ts	33			todo	
+extensions/knox/src/core/auth/openrouterOAuth/openrouterOAuth.test.ts	477	23		todo	
+extensions/knox/src/core/auth/openrouterOAuth/session.ts	46			todo	
+extensions/knox/src/core/jev/answers.test.ts	23	3		todo	
+extensions/knox/src/core/jev/answers.ts	60			todo	
+extensions/knox/src/core/jev/citation.test.ts	255	11		todo	
+extensions/knox/src/core/jev/citation.ts	489			todo	
+extensions/knox/src/core/jev/cjk.test.ts	21	3		todo	
+extensions/knox/src/core/jev/cjk.ts	26			todo	
+extensions/knox/src/core/jev/client.test.ts	356	17		todo	
+extensions/knox/src/core/jev/client.ts	437			todo	
+extensions/knox/src/core/jev/compactionScore.test.ts	97	4		todo	
+extensions/knox/src/core/jev/compactionScore.ts	121			todo	
+extensions/knox/src/core/jev/config.test.ts	381	26		todo	
+extensions/knox/src/core/jev/config.ts	411			todo	
+extensions/knox/src/core/jev/doomSemantic.test.ts	192	10		todo	
+extensions/knox/src/core/jev/doomSemantic.ts	174			todo	
+extensions/knox/src/core/jev/errors.ts	6			todo	
+extensions/knox/src/core/jev/fixtures/labeledTurns.ts	197			todo	
+extensions/knox/src/core/jev/guard.test.ts	94	5		todo	
+extensions/knox/src/core/jev/guard.ts	236			todo	
+extensions/knox/src/core/jev/guardrail.test.ts	122	7		todo	
+extensions/knox/src/core/jev/guardrail.ts	214			todo	
+extensions/knox/src/core/jev/index.ts	104			todo	
+extensions/knox/src/core/jev/labeledTurns.test.ts	59	1		todo	
+extensions/knox/src/core/jev/models.test.ts	63	3		todo	
+extensions/knox/src/core/jev/models.ts	145			todo	
+extensions/knox/src/core/jev/profileConfirm.test.ts	130	10		todo	
+extensions/knox/src/core/jev/profileConfirm.ts	155			todo	
+extensions/knox/src/core/jev/promptLog.test.ts	57	1		todo	
+extensions/knox/src/core/jev/promptLog.ts	99			todo	
+extensions/knox/src/core/jev/questions.ts	659			todo	
+extensions/knox/src/core/jev/skillSuggest.test.ts	220	9		todo	
+extensions/knox/src/core/jev/skillSuggest.ts	242			todo	
+extensions/knox/src/core/jev/toolGate.test.ts	76	3		todo	
+extensions/knox/src/core/jev/toolGate.ts	54			todo	
+extensions/knox/src/core/jev/traceScore.test.ts	82	3		todo	
+extensions/knox/src/core/jev/traceScore.ts	132			todo	
+extensions/knox/src/core/jev/turn.test.ts	530	26		todo	
+extensions/knox/src/core/jev/turn.ts	364			todo	
+extensions/knox/src/core/jev/types.ts	110			todo	
+extensions/knox/src/core/llm/autodetect.test.ts	90	9		todo	
+extensions/knox/src/core/llm/autodetect.ts	314			todo	
+extensions/knox/src/core/llm/compileChatMessages.test.ts	224	8		todo	
+extensions/knox/src/core/llm/constants.ts	37			todo	
+extensions/knox/src/core/llm/constructMessages.test.ts	363	15		todo	
+extensions/knox/src/core/llm/constructMessages.ts	167			todo	
+extensions/knox/src/core/llm/countTokens.prune.test.ts	120	5		todo	
+extensions/knox/src/core/llm/countTokens.ts	606			todo	
+extensions/knox/src/core/llm/data/reasoningEffortOverrides.json	42			todo	
+extensions/knox/src/core/llm/healToolCallMessages.test.ts	113	5		todo	
+extensions/knox/src/core/llm/healToolCallMessages.ts	189			todo	
+extensions/knox/src/core/llm/imageSupport.test.ts	92	7		todo	
+extensions/knox/src/core/llm/index.ts	871			todo	
+extensions/knox/src/core/llm/knoxChatModels.test.ts	288	15		todo	
+extensions/knox/src/core/llm/knoxChatModels.ts	800			todo	
+extensions/knox/src/core/llm/knoxChatModelsDisk.ts	40			todo	
+extensions/knox/src/core/llm/llmInfo.ts	35			todo	
+extensions/knox/src/core/llm/llms/Anthropic.ts	300			todo	
+extensions/knox/src/core/llm/llms/CustomLLM.ts	90			todo	
+extensions/knox/src/core/llm/llms/KnoxChat.test.ts	26	1		todo	
+extensions/knox/src/core/llm/llms/KnoxChat.ts	92			todo	
+extensions/knox/src/core/llm/llms/Mock.ts	69			todo	
+extensions/knox/src/core/llm/llms/OpenAI.ts	639			todo	
+extensions/knox/src/core/llm/llms/OpenRouter.test.ts	94	4		todo	
+extensions/knox/src/core/llm/llms/OpenRouter.ts	60			todo	
+extensions/knox/src/core/llm/llms/Test.ts	44			todo	
+extensions/knox/src/core/llm/llms/index.ts	83			todo	
+extensions/knox/src/core/llm/llms/providerMatrix.test.ts	31	3		todo	
+extensions/knox/src/core/llm/modelPricing.json	57			todo	
+extensions/knox/src/core/llm/openaiTypeConverters.test.ts	107	3		todo	
+extensions/knox/src/core/llm/openaiTypeConverters.ts	233			todo	
+extensions/knox/src/core/llm/openrouterModels.test.ts	251	11		todo	
+extensions/knox/src/core/llm/openrouterModels.ts	482			todo	
+extensions/knox/src/core/llm/openrouterModelsDisk.ts	40			todo	
+extensions/knox/src/core/llm/parseTextToolCalls.test.ts	589	34		todo	
+extensions/knox/src/core/llm/parseTextToolCalls.ts	809			todo	
+extensions/knox/src/core/llm/promptCache.test.ts	82	4		todo	
+extensions/knox/src/core/llm/promptCache.ts	112			todo	
+extensions/knox/src/core/llm/pruneLines.test.ts	33	4		todo	
+extensions/knox/src/core/llm/reasoningEffortConfig.ts	159			todo	
+extensions/knox/src/core/llm/reasoningEffortParams.test.ts	58	5		todo	
+extensions/knox/src/core/llm/reasoningEffortParams.ts	54			todo	
+extensions/knox/src/core/llm/stream.test.ts	58	5		todo	
+extensions/knox/src/core/llm/stream.ts	130			todo	
+extensions/knox/src/core/llm/streamChat.ts	472			todo	
+extensions/knox/src/core/llm/systemPrompt.test.ts	60	6		todo	
+extensions/knox/src/core/llm/systemPrompt.ts	113			todo	
+extensions/knox/src/core/llm/templates/chat.ts	73			todo	
+extensions/knox/src/core/llm/templates/edit.ts	121			todo	
+extensions/knox/src/core/llm/templates/edit/gpt.ts	71			todo	
+extensions/knox/src/core/llm/tokenTracking.test.ts	146	13		todo	
+extensions/knox/src/core/llm/tokenTracking.ts	214			todo	
+extensions/knox/src/core/llm/toolSupport.ts	104			todo	
+extensions/knox/src/host/oauth/KnoxOAuthController.ts	195			todo	
+extensions/knox/src/host/oauth/OpenRouterOAuthController.test.ts	217	5		todo	
+extensions/knox/src/host/oauth/OpenRouterOAuthController.ts	197			todo	
+extensions/knox/src/host/oauth/knoxOAuthPersistence.test.ts	128	5		todo	
+extensions/knox/src/host/oauth/knoxOAuthPersistence.ts	75			todo	
+extensions/knox/src/host/oauth/openrouterOAuthPersistence.test.ts	116	5		todo	
+extensions/knox/src/host/oauth/openrouterOAuthPersistence.ts	70			todo	
+extensions/knox/src/pkg/fetch/fetch.test.ts	133	10		todo	
+extensions/knox/src/pkg/fetch/fetch.ts	158			todo	
+extensions/knox/src/pkg/fetch/index.ts	29			todo	
+extensions/knox/src/pkg/fetch/openrouterAttribution.ts	66			todo	
+extensions/knox/src/pkg/fetch/stream.ts	133			todo	
+extensions/knox/src/pkg/openai-adapters/apis/Anthropic.test.ts	99	3		todo	
+extensions/knox/src/pkg/openai-adapters/apis/Anthropic.ts	396			todo	
+extensions/knox/src/pkg/openai-adapters/apis/Mock.ts	113			todo	
+extensions/knox/src/pkg/openai-adapters/apis/OpenAI.ts	134			todo	
+extensions/knox/src/pkg/openai-adapters/apis/base.ts	43			todo	
+extensions/knox/src/pkg/openai-adapters/index.test.ts	163	5		todo	
+extensions/knox/src/pkg/openai-adapters/index.ts	55			todo	
+extensions/knox/src/pkg/openai-adapters/knoxHosts.test.ts	59	2		todo	
+extensions/knox/src/pkg/openai-adapters/knoxHosts.ts	55			todo	
+extensions/knox/src/pkg/openai-adapters/types.ts	59			todo	
+extensions/knox/src/pkg/openai-adapters/util.ts	163			todo	

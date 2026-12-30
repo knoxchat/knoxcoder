@@ -1,0 +1,64 @@
+file	lines	tests	rust	status	note
+extensions/knox/src/core/i18n/index.ts	112		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/localeParity.test.ts	122	6	knox_util::i18n	partial	core keys and placeholders; the UI tables and the check for hardcoded messages come with the app
+extensions/knox/src/core/i18n/localeParity.ts	242		knox_util::i18n	partial	see localeParity.test.ts
+extensions/knox/src/core/i18n/locales/en/commands.json	21		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/en/config.json	22		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/en/core.json	19		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/en/errors.json	47		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/en/implementations.json	75		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/en/providers.json	58		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/en/tools.json	163		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/commands.json	21		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/config.json	22		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/core.json	19		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/errors.json	47		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/implementations.json	75		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/providers.json	58		knox_util::i18n	ported	
+extensions/knox/src/core/i18n/locales/zh/tools.json	163		knox_util::i18n	ported	
+extensions/knox/src/core/ide.ts	118		knox_types	ported	
+extensions/knox/src/core/index.d.ts	1927		knox_types	ported	
+extensions/knox/src/core/protocol/agentJobs.ts	59		knox_types	ported	
+extensions/knox/src/core/protocol/core.ts	851		knox_types	ported	
+extensions/knox/src/core/protocol/coreWebview.ts	14		knox_types	ported	
+extensions/knox/src/core/protocol/describeProtocolError.test.ts	56	5		todo	see describeProtocolError.ts
+extensions/knox/src/core/protocol/describeProtocolError.ts	64			todo	for the app, with the errors of the HTTP client
+extensions/knox/src/core/protocol/dispatchHandlers.test.ts	106	6		dropped	see dispatchHandlers.ts
+extensions/knox/src/core/protocol/dispatchHandlers.ts	70			dropped	one handler per request type, and streams have their own types
+extensions/knox/src/core/protocol/ide.ts	157		knox_types	ported	
+extensions/knox/src/core/protocol/ideCore.ts	5		knox_types	ported	
+extensions/knox/src/core/protocol/ideWebview.ts	810		knox_types	ported	
+extensions/knox/src/core/protocol/index.ts	32		knox_types	ported	
+extensions/knox/src/core/protocol/knoxCoderIdentity.test.ts	133	5		todo	the product checks belong to the app; the packaging checks go with the extension
+extensions/knox/src/core/protocol/knoxOAuth.ts	85		knox_types	ported	
+extensions/knox/src/core/protocol/messenger/index.ts	155			todo	knox_agent looks handlers up by request type
+extensions/knox/src/core/protocol/nativeAgent.ts	318		knox_types	ported	
+extensions/knox/src/core/protocol/openrouterOAuth.ts	81		knox_types	ported	
+extensions/knox/src/core/protocol/org.ts	554		knox_types	ported	
+extensions/knox/src/core/protocol/passThrough.ts	149		knox_types::protocol	dropped	no webview between the UI and the core; CORE, TURN and HOST list the requests
+extensions/knox/src/core/protocol/summarizeMessage.test.ts	37	3		dropped	see summarizeMessage.ts
+extensions/knox/src/core/protocol/summarizeMessage.ts	70			dropped	messages are typed values in one process and are not logged as JSON
+extensions/knox/src/core/protocol/util.ts	53		knox_types	ported	
+extensions/knox/src/core/protocol/webview.ts	89		knox_types	ported	
+extensions/knox/src/core/tools/errors.classify.test.ts	79	6	knox_types::error	ported	
+extensions/knox/src/core/tools/errors.ts	430		knox_types::error	ported	
+extensions/knox/src/core/tools/toolPorts.test.ts	102	3	knox_types::tool	dropped	ToolExtras is cloned with another ide
+extensions/knox/src/core/tools/toolPorts.ts	71		knox_types::tool	dropped	ToolExtras is cloned with another ide
+extensions/knox/src/core/util/GlobalContext.test.ts	26	2	knox_util::global_context	ported	
+extensions/knox/src/core/util/GlobalContext.ts	190		knox_util::global_context	ported	
+extensions/knox/src/core/util/atomicWrite.ts	28		knox_util::atomic	ported	
+extensions/knox/src/core/util/fileLock.crossProcess.test.ts	90	4	knox_util::lock	ported	
+extensions/knox/src/core/util/fileLock.test.ts	101	7	knox_util::lock	ported	
+extensions/knox/src/core/util/fileLock.ts	272		knox_util::lock	ported	
+extensions/knox/src/core/util/filesystem.ts	296		knox_util::fs_ide	ported	
+extensions/knox/src/core/util/globalDirName.ts	10		knox_util::paths	ported	
+extensions/knox/src/core/util/knoxLog.test.ts	62	5	knox_util::log	ported	the `log` crate filters by level; IS_BINARY went with the Node build
+extensions/knox/src/core/util/knoxLog.ts	80		knox_util::log	ported	
+extensions/knox/src/core/util/pathToUri.ts	34		knox_util::uri	ported	
+extensions/knox/src/core/util/paths.ts	337		knox_util::paths	ported	
+extensions/knox/src/core/util/redactSecrets.formats.test.ts	88	4	knox_util::redact	ported	
+extensions/knox/src/core/util/redactSecrets.test.ts	117	9	knox_util::redact	ported	
+extensions/knox/src/core/util/redactSecrets.ts	131		knox_util::redact	ported	
+extensions/knox/src/core/util/schemaVersions.ts	48		knox_util::schema	ported	
+extensions/knox/src/core/util/uri.ts	215		knox_util::uri	ported	
+extensions/knox/src/core/util/uriApi.ts	39		knox_util::uri	ported	

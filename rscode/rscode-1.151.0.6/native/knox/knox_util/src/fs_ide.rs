@@ -1,0 +1,209 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+//! An [`Ide`] over one folder, for tests, evals and the command line (`core/util/filesystem.ts`). It has files and
+//! search, and nothing else that an editor has.
+
+use crate::uri;
+use anyhow::Result;
+use async_trait::async_trait;
+use indexmap::IndexMap;
+use knox_types::*;
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::UNIX_EPOCH;
+
+/// Searches `folder`; `knox_tools` has the one over ripgrep.
+pub type Search = Arc<dyn Fn(PathBuf, String, SearchOptions) -> Pin<Box<dyn Future<Output = Result<String>> + Send>> + Send + Sync>;
+
+#[derive(Clone)]
+pub struct FileSystemIde {
+    workspace_dir: String,
+    search: Option<Search>,
+}
+
+impl FileSystemIde {
+    /// `workspace_dir` is a file URI.
+    pub fn new(workspace_dir: impl Into<String>) -> Self {
+        Self { workspace_dir: workspace_dir.into(), search: None }
+    }
+
+    pub fn with_search(mut self, search: Search) -> Self {
+        self.search = Some(search);
+        self
+    }
+}
+
+#[async_trait]
+impl Ide for FileSystemIde {
+    async fn ide_info(&self) -> Result<IdeInfo> {
+        Ok(IdeInfo { ide_type: "vscode".into(), name: "na".into(), version: "0.1".into(), remote_name: "na".into(), extension_version: "na".into() })
+    }
+    async fn ide_settings(&self) -> Result<IdeSettings> {
+        Ok(IdeSettings::default())
+    }
+    async fn unique_id(&self) -> Result<String> {
+        Ok("NOT_UNIQUE".into())
+    }
+    async fn workspace_dirs(&self) -> Result<Vec<String>> {
+        Ok(vec![self.workspace_dir.clone()])
+    }
+
+    async fn file_exists(&self, uri: &str) -> Result<bool> {
+        Ok(uri::to_path(uri).exists())
+    }
+    async fn read_file(&self, uri: &str) -> Result<String> {
+        Ok(String::from_utf8_lossy(&std::fs::read(uri::to_path(uri))?).into_owned())
+    }
+    async fn read_range_in_file(&self, _uri: &str, _range: Range) -> Result<String> {
+        Ok(String::new())
+    }
+    async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
+        Ok(std::fs::write(uri::to_path(uri), contents)?)
+    }
+    async fn save_file(&self, _uri: &str) -> Result<()> {
+        Ok(())
+    }
+    async fn list_dir(&self, dir: &str) -> Result<Vec<(String, FileType)>> {
+        let mut entries = Vec::new();
+        for entry in std::fs::read_dir(uri::to_path(dir))? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let kind = if kind.is_symlink() {
+                FileType::SymbolicLink
+            } else if kind.is_dir() {
+                FileType::Directory
+            } else {
+                FileType::File
+            };
+            entries.push((entry.file_name().to_string_lossy().into_owned(), kind));
+        }
+        entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+        Ok(entries)
+    }
+    async fn file_stats(&self, files: &[String]) -> Result<IndexMap<String, FileStats>> {
+        let stats = |file: &String| {
+            let metadata = std::fs::metadata(uri::to_path(file)).ok()?;
+            let modified = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis();
+            Some((file.clone(), FileStats { size: metadata.len(), last_modified: i64::try_from(modified).ok()? }))
+        };
+        Ok(files.iter().filter_map(stats).collect())
+    }
+    async fn remove_file(&self, uri: &str) -> Result<()> {
+        match std::fs::remove_file(uri::to_path(uri)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+            _ => Ok(()),
+        }
+    }
+
+    async fn show_virtual_file(&self, _title: &str, _contents: &str) -> Result<()> {
+        Ok(())
+    }
+    async fn open_file(&self, _path: &str) -> Result<()> {
+        Ok(())
+    }
+    async fn open_url(&self, _url: &str) -> Result<()> {
+        Ok(())
+    }
+    async fn show_lines(&self, _uri: &str, _start_line: u32, _end_line: u32) -> Result<()> {
+        Ok(())
+    }
+    async fn open_files(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+    async fn current_file(&self) -> Result<Option<CurrentFile>> {
+        Ok(None)
+    }
+    async fn pinned_files(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+    async fn clipboard_content(&self) -> Result<ClipboardContent> {
+        Ok(ClipboardContent { text: String::new(), copied_at: crate::clock::now_iso() })
+    }
+    async fn show_toast(&self, _kind: ToastType, _message: &str, _actions: &[String]) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn on_did_change_active_text_editor(&self, _callback: Arc<dyn Fn(String) + Send + Sync>) {}
+
+    async fn run_command(&self, _command: &str, _options: TerminalOptions) -> Result<()> {
+        Ok(())
+    }
+    async fn terminal_contents(&self) -> Result<String> {
+        Ok(String::new())
+    }
+    async fn search_results(&self, query: &str, options: SearchOptions) -> Result<String> {
+        match &self.search {
+            Some(search) => search(uri::to_path(&self.workspace_dir), query.to_string(), options).await,
+            None => Err(Unsupported("getSearchResults").into()),
+        }
+    }
+    async fn subprocess(&self, _command: &str, _cwd: Option<&str>) -> Result<(String, String)> {
+        Ok(Default::default())
+    }
+
+    async fn diff(&self, _include_unstaged: bool) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+    async fn git_changed_files(&self) -> Result<Vec<GitChangedFile>> {
+        Ok(Vec::new())
+    }
+    async fn branch(&self, _dir: &str) -> Result<String> {
+        Ok(String::new())
+    }
+    async fn repo_name(&self, _dir: &str) -> Result<Option<String>> {
+        Ok(None)
+    }
+    async fn git_root_path(&self, dir: &str) -> Result<Option<String>> {
+        Ok(Some(dir.to_string()))
+    }
+
+    async fn problems(&self, _uri: Option<&str>) -> Result<Vec<Problem>> {
+        Ok(Vec::new())
+    }
+    async fn goto_definition(&self, _location: Location) -> Result<Vec<RangeInFile>> {
+        Ok(Vec::new())
+    }
+    async fn goto_implementation(&self, _location: Location) -> Result<Vec<RangeInFile>> {
+        Ok(Vec::new())
+    }
+    async fn find_references(&self, _location: Location) -> Result<Vec<RangeInFile>> {
+        Ok(Vec::new())
+    }
+    async fn hover(&self, _location: Location) -> Result<Option<String>> {
+        Ok(None)
+    }
+    async fn document_symbols(&self, _filepath: &str) -> Result<Vec<LspSymbol>> {
+        Ok(Vec::new())
+    }
+    async fn workspace_symbols(&self, _query: &str) -> Result<Vec<LspSymbol>> {
+        Ok(Vec::new())
+    }
+    async fn prepare_call_hierarchy(&self, _location: Location) -> Result<Vec<CallHierarchyItem>> {
+        Ok(Vec::new())
+    }
+    async fn incoming_calls(&self, _location: Location) -> Result<Vec<CallHierarchyCall>> {
+        Ok(Vec::new())
+    }
+    async fn outgoing_calls(&self, _location: Location) -> Result<Vec<CallHierarchyCall>> {
+        Ok(Vec::new())
+    }
+
+    async fn debug_locals(&self, _thread_index: usize) -> Result<String> {
+        Ok(String::new())
+    }
+    async fn call_stack_sources(&self, _thread_index: usize, _stack_depth: usize) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+    async fn available_threads(&self) -> Result<Vec<DebugThread>> {
+        Ok(Vec::new())
+    }
+    async fn debug_control(&self, _request: DebugControlRequest) -> Result<DebugControlResult> {
+        Ok(DebugControlResult { ok: false, content: "No DAP backend in filesystem IDE.".into(), session_active: Some(false), frames: None })
+    }
+
+    async fn read_secrets(&self, _keys: &[String]) -> Result<IndexMap<String, String>> {
+        Ok(IndexMap::new())
+    }
+    async fn write_secrets(&self, _secrets: IndexMap<String, String>) -> Result<()> {
+        Ok(())
+    }
+}
