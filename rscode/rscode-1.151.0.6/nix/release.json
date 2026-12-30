@@ -1,0 +1,7 @@
+{
+  "hashes": {
+    "aarch64-linux": "sha256:170a2eaebd65049ee42bdd34840a79ed6caf28f0086e87577139d5532951089e",
+    "x86_64-linux": "sha256:f8e2db834aff73436fda7116a53b5c308b80310004fe53dca269244ce1873a43"
+  },
+  "version": "1.151.0.5"
+}

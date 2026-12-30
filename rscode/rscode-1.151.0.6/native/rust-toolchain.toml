@@ -1,0 +1,5 @@
+[toolchain]
+# gpui-fast c606fa6 pins 1.100.0: gpui_macros uses `trim_prefix`, stable from 1.100.
+channel = "1.100.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

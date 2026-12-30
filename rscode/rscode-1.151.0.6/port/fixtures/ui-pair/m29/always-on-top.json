@@ -1,0 +1,10 @@
+[
+  {"wait":15000},
+  {"hotkey":["cmd","shift","p"],"foreground":true},
+  {"wait":800},
+  {"type":"Toggle Window Always on Top"},
+  {"wait":800},
+  {"key":"return","foreground":true},
+  {"wait":1500},
+  {"shot":"on"}
+]

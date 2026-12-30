@@ -1,0 +1,67 @@
+#!/usr/bin/env bun
+// Makes an RPM package of a port/tools/linux/package-linux folder, as VS Code 1.150.0's build/gulpfile.vscode.linux.ts
+// `prepareRpmPackage` and `buildRpmPackage` do: the folder in /usr/share/<applicationName>, /usr/bin/<applicationName>
+// linked to its bin/<applicationName>, and the files the .deb has (port/tools/linux/system-files.ts) with zsh's
+// completion in site-functions, in port/tools/linux/code.spec.template. Requires is what rpm's find-requires finds for
+// the folder's ELF files, as upstream's calculate-deps.ts, plus what the app runs without linking it (`unlinked`).
+// The version is the display version with `-insider` written `~insider`, the release upstream's revision.
+// Usage: port/tools/linux/rpm <folder> <file.rpm>, on the folder's arch (package-linux runs it). Needs rpm (rpmbuild).
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { displayVersion } from '../package/app-files.ts';
+import { elfFiles, fill, writeSystemFiles } from './system-files.ts';
+
+function fail(message: string): never {
+	console.error(`rpm: ${message}`);
+	process.exit(1);
+}
+
+const [folderArg, outArg] = process.argv.slice(2);
+if (!folderArg || !outArg) {
+	fail('usage: port/tools/linux/rpm <folder> <file.rpm>');
+}
+const folder = resolve(folderArg);
+const out = resolve(outArg);
+const productFile = join(folder, 'resources/app/product.json');
+if (!existsSync(productFile)) {
+	fail(`no ${productFile}: not a port/tools/linux/package-linux folder`);
+}
+const product = JSON.parse(readFileSync(productFile, 'utf8'));
+const name: string = product.applicationName;
+const rpmArch = ({ x64: 'x86_64', arm64: 'aarch64' } as Record<string, string>)[process.arch] ?? fail(`no RPM arch for ${process.arch}`);
+// Run, not linked: upstream's dep-lists.ts `getAdditionalDeps` without Chromium's libraries (libX11-xcb, libnss3,
+// libcurl), plus curl for the extension host's HTTP (exthost/src/request/linux.rs). Vulkan is loaded, not linked.
+const unlinked = ['ca-certificates', 'curl', 'libvulkan.so.1()(64bit)', 'xdg-utils'];
+
+const work = mkdtempSync(join(tmpdir(), 'rpm-'));
+try {
+	const root = join(work, 'root');
+	const app = join(root, 'usr/share', name);
+	mkdirSync(join(root, 'usr/bin'), { recursive: true });
+	mkdirSync(join(root, 'usr/share'));
+	await Bun.$`cp -a ${folder} ${app}`;
+	symlinkSync(`/usr/share/${name}/bin/${name}`, join(root, 'usr/bin', name));
+	writeSystemFiles(root, folder, product, 'usr/share/zsh/site-functions');
+	// The payload keeps each file's mode: a folder made under umask 077 would install 0700.
+	await Bun.$`chmod -R u+rwX,go+rX,go-w ${root}`;
+
+	const elves = await elfFiles(app);
+	// A library the folder carries is no dependency, as dpkg-shlibdeps' -l folders for the .deb.
+	const bundled = new Set(elves.map(file => basename(file)));
+	const found = (await Bun.$`/usr/lib/rpm/find-requires < ${new Response(elves.join('\n') + '\n')}`.text()).split('\n');
+	const requires = [...new Set([...found.filter(dependency => dependency && !bundled.has(dependency.split('(')[0])), ...unlinked])].sort();
+
+	const spec = join(work, `${name}.spec`);
+	writeFileSync(spec, fill(product, readFileSync(join(import.meta.dir, 'code.spec.template'), 'utf8'))
+		.replaceAll('@@VERSION@@', displayVersion(product).replace('-', '~'))
+		// gulpfile.vscode.linux.ts `linuxPackageRevision`: a rebuild of the same version still upgrades.
+		.replaceAll('@@RELEASE@@', String(Math.floor(Date.now() / 1000)))
+		.replaceAll('@@DEPENDENCIES@@', requires.join(', '))
+		.replaceAll('@@ROOT@@', root));
+	await Bun.$`rpmbuild -bb ${spec} --target=${rpmArch} --define ${`_topdir ${join(work, 'rpmbuild')}`}`.quiet();
+	const built = join(work, 'rpmbuild/RPMS', rpmArch);
+	copyFileSync(join(built, readdirSync(built)[0]), out);
+} finally {
+	rmSync(work, { recursive: true, force: true });
+}

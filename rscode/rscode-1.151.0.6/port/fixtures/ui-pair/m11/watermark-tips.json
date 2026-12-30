@@ -1,0 +1,7 @@
+[
+	{ "wait": 4000 },
+	{ "shot": "watermark" },
+	{ "hover": [512, 470] },
+	{ "wait": 800 },
+	{ "shot": "watermark-hover" }
+]

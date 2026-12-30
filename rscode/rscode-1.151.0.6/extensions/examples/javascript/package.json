@@ -1,0 +1,26 @@
+{
+  "name": "example-javascript",
+  "publisher": "example",
+  "author": {
+    "name": "rokartur",
+    "url": "https://github.com/rokartur"
+  },
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "rscode": ">=1.151.0.1",
+    "vscode": "^1.151.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "example.javascript.answer",
+        "title": "Return the Answer",
+        "category": "JavaScript"
+      }
+    ]
+  },
+  "main": "./extension.js",
+  "displayName": "RSCode JavaScript Example",
+  "description": "Run a command written in JavaScript that returns 42."
+}

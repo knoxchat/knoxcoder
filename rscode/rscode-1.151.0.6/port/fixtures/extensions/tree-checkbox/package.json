@@ -1,0 +1,13 @@
+{
+	"name": "tree-checkbox",
+	"publisher": "port",
+	"displayName": "Port Tree Checkbox",
+	"version": "0.0.1",
+	"description": "A tree view with checkboxes, tooltips resolved on hover and drag and drop, for port/tools/ui/ui-pair.",
+	"engines": { "vscode": "^1.100.0" },
+	"main": "./extension.js",
+	"activationEvents": ["onStartupFinished"],
+	"contributes": {
+		"views": { "explorer": [{ "id": "portTreeCheckbox.view", "name": "Tree Checkbox" }] }
+	}
+}

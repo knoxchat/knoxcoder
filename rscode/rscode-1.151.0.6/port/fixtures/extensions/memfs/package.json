@@ -1,0 +1,9 @@
+{
+	"name": "memfs",
+	"publisher": "port",
+	"version": "0.0.1",
+	"main": "./extension.js",
+	"activationEvents": ["onFileSystem:memfs"],
+	"capabilities": { "virtualWorkspaces": true },
+	"engines": { "vscode": "^1.90.0" }
+}

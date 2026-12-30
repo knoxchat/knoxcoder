@@ -1,0 +1,17 @@
+[
+  {"wait": 6000},
+  {"click": [118, 716]},
+  {"wait": 2000},
+  {"shot": "tree"},
+  {"click": [99, 643]},
+  {"wait": 1000},
+  {"shot": "checked"},
+  {"hover": [140, 709]},
+  {"wait": 1200},
+  {"shot": "hover-loading"},
+  {"wait": 2500},
+  {"shot": "hover-resolved"},
+  {"dragShot": [140, 709, 140, 621], "shot": "drag"},
+  {"wait": 1500},
+  {"shot": "dropped"}
+]

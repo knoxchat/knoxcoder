@@ -1,0 +1,61 @@
+#!/bin/sh
+# AppRun of the AppImage (port/tools/linux/appimage fills in @@NAME@@, the executable). Even with bundled libraries,
+# when the system lacks a required library or version, the dynamic loader can fail before any of the app's code
+# runs, with stderr invisible on a double-click (rscode#248). Wait for the app as upstream's
+# resources/linux/bin/code.sh does, and check for a loader error before showing the diagnostic dialog.
+root=${APPDIR:-$(dirname "$0")}
+app="$root/@@NAME@@"
+if [ -d "$root/webkit" ]; then
+  # Mesa's software Vulkan driver can present black frames under X11 on Jammy.
+  # Let wgpu fall back to EGL when there is no GPU and no explicit driver choice.
+  # Virtual desktops can expose a display-only card without a DRM render node.
+  has_render_node() {
+    for node in /dev/dri/renderD* /dev/nvidiactl; do
+      if [ -c "$node" ]; then return 0; fi
+    done
+    return 1
+  }
+  if [ -n "$DISPLAY" ] && [ -z "$WAYLAND_DISPLAY" ] && ! has_render_node &&
+     [ -z "${VK_ICD_FILENAMES+x}${VK_DRIVER_FILES+x}${VK_ADD_DRIVER_FILES+x}" ]; then
+    for driver in /usr/share/vulkan/icd.d/lvp_icd*.json; do
+      if [ -f "$driver" ]; then export VK_ICD_FILENAMES=/dev/null; fi
+    done
+  fi
+  exec 9<"$root/webkit"
+  export WEBKIT_INJECTED_BUNDLE_PATH="$root/webkit/injected-bundle"
+  export GIO_EXTRA_MODULES="$root/gio${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
+  export GSETTINGS_SCHEMA_DIR="$root/schemas"
+fi
+"$app" "$@"
+code=$?
+case "$code" in
+  # ld.so exits 1 on a library version mismatch, 127 on a missing library.
+  1|127) ;;
+  *) exit "$code" ;;
+esac
+checks=$(LC_ALL=C ldd "$app" 2>&1)
+incompatible=$(printf '%s\n' "$checks" | sed -n 's/^.*: \([^:]*\): version \(.*\) not found (required by .*)$/  \1: \2 not found/p')
+if [ -n "$incompatible" ]; then
+  message="RSCode cannot start: incompatible library versions:
+$incompatible
+Use a compatible RSCode build or update your Linux distribution."
+else
+  missing=$(printf '%s\n' "$checks" | sed -n 's/^[[:space:]]*\([^[:space:]]*\) => not found$/  \1/p')
+  [ -n "$missing" ] || exit "$code"
+  message="RSCode cannot start: these libraries are missing:
+$missing
+Install the packages that provide them. RSCode needs WebKitGTK 4.1, GTK 3 and OpenSSL 3:
+  Ubuntu, Debian: sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0t64 libssl3t64
+  Fedora: sudo dnf install webkit2gtk4.1 gtk3 'libssl.so.3()(64bit)'"
+fi
+printf '%s\n' "$message" >&2
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --error --title=RSCode --no-markup --text="$message"
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --title RSCode --error "$message"
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send --urgency=critical RSCode "$message"
+  fi
+fi
+exit "$code"

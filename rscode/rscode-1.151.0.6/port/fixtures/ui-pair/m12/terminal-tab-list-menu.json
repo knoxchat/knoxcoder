@@ -1,0 +1,15 @@
+[
+	{ "wait": 4000 },
+	{ "click": [600, 300], "foreground": true },
+	{ "wait": 600 },
+	{ "hotkey": ["ctrl", "`"], "foreground": true },
+	{ "wait": 3000 },
+	{ "hotkey": ["ctrl", "shift", "`"], "foreground": true },
+	{ "wait": 3000 },
+	{ "hover": [600, 300] },
+	{ "wait": 600 },
+	{ "shot": "tab-list" },
+	{ "rightClick": [950, 554], "foreground": true },
+	{ "wait": 1200 },
+	{ "shot": "tab-list-menu" }
+]

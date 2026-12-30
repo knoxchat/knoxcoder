@@ -1,0 +1,4 @@
+interface:
+  display_name: "RSCode Team"
+  short_description: "Coordinate issue batches and independent reviews"
+  default_prompt: "Use $rscode-team to plan the issues in this GitHub filter, identify blockers and assign independent checks."

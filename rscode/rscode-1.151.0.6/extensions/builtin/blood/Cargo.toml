@@ -1,0 +1,22 @@
+# extension.wasm is this crate, committed so that no packaging step needs the wasm32-wasip2 target. After a change, from native/:
+# RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo gc build --locked --release --target wasm32-wasip2 --manifest-path ../extensions/builtin/blood/Cargo.toml --target-dir target/blood && cp target/blood/wasm32-wasip2/release/rscode_blood.wasm ../extensions/builtin/blood/extension.wasm
+[package]
+name = "rscode_blood"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zed_extension_api = "=0.7.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]

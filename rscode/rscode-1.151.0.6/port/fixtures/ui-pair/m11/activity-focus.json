@@ -1,0 +1,12 @@
+[
+  {"wait": 15000},
+  {"hotkey": ["cmd", "shift", "p"], "foreground": true},
+  {"wait": 800},
+  {"type": "Focus Activity Bar"},
+  {"wait": 800},
+  {"key": "return", "foreground": true},
+  {"wait": 1000},
+  {"key": "down", "foreground": true},
+  {"wait": 1000},
+  {"shot": "activity-focus"}
+]

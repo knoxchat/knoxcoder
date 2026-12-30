@@ -1,0 +1,64 @@
+--- a/extensions/typescript-language-features/package.json
++++ b/extensions/typescript-language-features/package.json
+@@ -65,6 +65,7 @@
+     "onLanguage:javascriptreact",
+     "onLanguage:typescript",
+     "onLanguage:typescriptreact",
++    "onLanguage:mdx",
+     "onLanguage:jsx-tags",
+     "onCommand:typescript.tsserverRequest",
+     "onCommand:_typescript.configurePlugin",
+@@ -155,6 +156,18 @@
+       {
+         "type": "object",
+         "properties": {
++          "js/ts.experimental.useTsrs": {
++            "type": "boolean",
++            "default": true,
++            "description": "Use the bundled tsrs language server for JavaScript and TypeScript. Reload the window after changing this setting.",
++            "scope": "window"
++          },
++          "js/ts.contentMappers.enabled": {
++            "type": "boolean",
++            "default": true,
++            "description": "Enable external content mappers that transform otherwise unsupported file types for the bundled tsrs language server. Content mappers are configured in tsconfig.json and jsconfig.json files.",
++            "scope": "window"
++          },
+           "js/ts.tsdk.path": {
+             "type": "string",
+             "markdownDescription": "%typescript.tsdk.desc%",
+--- a/extensions/typescript-language-features/out/extension.js
++++ b/extensions/typescript-language-features/out/extension.js
+@@ -103,7 +103,7 @@
+         const disposables = new dispose_1.DisposableStore();
+         const commandManager = disposables.add(new commandManager_1.CommandManager());
+         const activeJsTsEditorTracker = disposables.add(new activeJsTsEditorTracker_1.ActiveJsTsEditorTracker());
+-        const lazyClientHost = (0, lazyClientHost_1.createLazyClientHost)(context, (0, fs_electron_1.onCaseInsensitiveFileSystem)(), {
++        const tsserverHost = (0, lazyClientHost_1.createLazyClientHost)(context, (0, fs_electron_1.onCaseInsensitiveFileSystem)(), {
+             pluginManager,
+             commandManager,
+             logDirectoryProvider,
+@@ -119,12 +119,20 @@
+         }).map(clientHost => {
+             return disposables.add(clientHost);
+         });
++        const lazyClientHost = new lazy_1.Lazy(() => {
++            // Both register typescript.goToSourceDefinition and the import commands, so tsrs releases them first.
++            tsrs?.dispose();
++            return tsserverHost.value;
++        });
++        const tsrs = require('./tsrs').create({ pluginManager, lazyClientHost, workspaceState: context.workspaceState });
++        if (tsrs) disposables.add(tsrs);
++        const commandHost = tsrs?.clientHost ?? lazyClientHost;
+         // Register features
+-        (0, index_1.registerBaseCommands)(commandManager, lazyClientHost, pluginManager, activeJsTsEditorTracker);
++        (0, index_1.registerBaseCommands)(commandManager, commandHost, pluginManager, activeJsTsEditorTracker);
+         Promise.resolve().then(() => __importStar(require('./task/taskProvider'))).then(module => {
+-            disposables.add(module.register(new lazy_1.Lazy(() => lazyClientHost.value.serviceClient)));
++            disposables.add(module.register({ get value() { return commandHost.value.serviceClient; } }));
+         });
+-        disposables.add((0, lazyClientHost_1.lazilyActivateClient)(lazyClientHost, pluginManager, activeJsTsEditorTracker));
++        disposables.add((0, lazyClientHost_1.lazilyActivateClient)(tsrs?.activation ?? lazyClientHost, pluginManager, activeJsTsEditorTracker));
+         return disposables;
+     }));
+     return (0, api_1.getExtensionApi)(onCompletionAccepted.event, pluginManager);

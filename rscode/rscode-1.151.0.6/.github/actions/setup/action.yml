@@ -1,0 +1,173 @@
+name: Setup
+description: Toolchains, VS Code 1.151.0 in upstream/ (full tree, test fixtures or compile-only source) and optionally the extension host bundle.
+inputs:
+  macos-reference:
+    description: Build the reference Info.plist before trimming the upstream dependencies.
+    default: 'false'
+  save-rust-cache:
+    description: Save the Rust cache on main.
+    default: 'true'
+  rust-cache-job:
+    description: Restore the Rust cache of this job instead of the caller's own.
+    default: ''
+  upstream-mode:
+    description: "'full' installs and compiles VS Code 1.151.0 (for smoke and packages); 'tests' loads Rust test fixtures and their pinned packages; 'source' fetches only upstream/src/vs and package.json (for clippy)."
+    default: 'full'
+  build-exthost:
+    description: Fetch built-in extensions and bundle out-exthost/ (needed by smoke and packaging, not by cargo test or clippy).
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: System packages
+      if: runner.os == 'Linux'
+      # port/tools/linux/Dockerfile's list; source mode (clippy) skips Mesa Vulkan, Xvfb and node native module headers.
+      shell: bash
+      # The x64 image's azure.archive.ubuntu.com mirror stalled at ~100 kB/s for 12-15 min in 2 of 3 runs; arm64 uses
+      # ports.ubuntu.com. Fix from awalsh128/cache-apt-pkgs-action docs/caveats.md "Stalled mirrors".
+      env:
+        UPSTREAM_MODE: ${{ inputs.upstream-mode }}
+      run: |
+        sudo sed -i 's#mirror+file:/etc/apt/apt-mirrors.txt#http://archive.ubuntu.com/ubuntu/#' /etc/apt/sources.list.d/ubuntu.sources
+        if [[ $RUNNER_ARCH == X64 ]] && ! grep -q archive.ubuntu.com /etc/apt/sources.list.d/ubuntu.sources; then
+          echo "::warning::apt sources changed layout, still on the image's mirror"
+        fi
+        pkgs=(pkg-config clang libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxkbcommon-x11-dev libssl-dev libzstd-dev libdbus-1-dev libwebkit2gtk-4.1-dev libsecret-1-dev)
+        if [[ $UPSTREAM_MODE != source ]]; then
+          pkgs+=(libvulkan1 mesa-vulkan-drivers xvfb xauth file)
+        fi
+        if [[ $UPSTREAM_MODE == full ]]; then
+          pkgs+=(libkrb5-dev libxkbfile-dev)
+        fi
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+    - if: inputs.upstream-mode == 'full'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+    - if: inputs.upstream-mode != 'source'
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version: 1.4.5
+        # Default caching saves a 47 MB entry per PR ref and pollutes the 10 GB repo cache limit; download takes ~1.5 s.
+        no-cache: true
+    # Pinned by SHA, the action no longer reads the toolchain from its ref.
+    - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      with:
+        toolchain: stable
+        components: clippy
+    - id: zig
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/zig-0.17.1
+        key: zig-0.17.1-${{ runner.os }}-${{ runner.arch }}
+    - name: Zig 0.17.1
+      # libghostty-vt-sys's build.rs builds libghostty-vt with it.
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.zig.outputs.cache-hit }}
+      run: |
+        echo "$RUNNER_TEMP/zig-0.17.1" >> "$GITHUB_PATH"
+        if [[ $CACHE_HIT == true ]]; then
+          exit 0
+        fi
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          macOS-ARM64) zig=zig-aarch64-macos-0.17.1.tar.xz sha=75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d ;;
+          Linux-X64) zig=zig-x86_64-linux-0.17.1.tar.xz sha=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a ;;
+          Linux-ARM64) zig=zig-aarch64-linux-0.17.1.tar.xz sha=a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 ;;
+          Windows-X64) zig=zig-x86_64-windows-0.17.1.zip sha=b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e ;;
+          Windows-ARM64) zig=zig-aarch64-windows-0.17.1.zip sha=4789895bdb1e312a2ea73b2a7c0a0cc8d2ab62ba6976e834a7c54cf443377c15 ;;
+          *) echo "::error::no Zig 0.17.1 archive for $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
+        esac
+        curl -fsSL -o "$RUNNER_TEMP/$zig" "https://ziglang.org/download/0.17.1/$zig"
+        # macOS has shasum, not sha256sum; Git Bash on Windows has sha256sum, not shasum.
+        sha256=(shasum -a 256)
+        command -v sha256sum > /dev/null && sha256=(sha256sum)
+        echo "$sha  $RUNNER_TEMP/$zig" | "${sha256[@]}" -c -
+        case "$zig" in
+          # Git Bash on the Windows runners has no unzip; 7-Zip is on their PATH.
+          *.zip) 7z x -y -bso0 -o"$RUNNER_TEMP" "$RUNNER_TEMP/$zig"; dir=${zig%.zip} ;;
+          *) tar xJf "$RUNNER_TEMP/$zig" -C "$RUNNER_TEMP"; dir=${zig%.tar.xz} ;;
+        esac
+        mv "$RUNNER_TEMP/$dir" "$RUNNER_TEMP/zig-0.17.1"
+    - if: steps.zig.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/zig-0.17.1
+        key: ${{ steps.zig.outputs.cache-primary-key }}
+    # Windows keeps Zig's global cache in %LOCALAPPDATA%, not where the script writes.
+    - if: runner.os != 'Windows'
+      shell: bash
+      run: port/tools/build/fetch-ghostty-zig-packages
+    # Saved from main only, as longbridge/gpui-component's CI does: PR caches scoped to their ref would evict main's.
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: native
+        shared-key: ${{ inputs.rust-cache-job }}
+        cache-on-failure: true
+        save-if: ${{ github.ref == 'refs/heads/main' && inputs.save-rust-cache == 'true' }}
+    # Clippy reads src/vs. Tests also read extension manifests, grammars and standalone npm assets.
+    # The test tarballs include every platform, so Linux and macOS can restore the same tree.
+    - id: upstream-source
+      if: inputs.upstream-mode != 'full'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: upstream
+        key: upstream-1.151.0-${{ inputs.upstream-mode == 'source' && 'source' || format('tests-{0}', hashFiles('.github/actions/setup/action.yml', '.github/actions/setup/test-packages.ts')) }}
+    - name: VS Code 1.151.0 sources and fixtures
+      if: inputs.upstream-mode != 'full' && steps.upstream-source.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        UPSTREAM_MODE: ${{ inputs.upstream-mode }}
+      run: |
+        git clone --branch 1.151.0 --depth 1 --filter=blob:none --sparse https://github.com/microsoft/vscode upstream
+        if [[ $UPSTREAM_MODE == tests ]]; then
+          git -C upstream sparse-checkout set src/vs extensions
+          bun .github/actions/setup/test-packages.ts upstream
+        else
+          git -C upstream sparse-checkout set src/vs
+        fi
+        rm -rf upstream/.git
+    - if: inputs.upstream-mode != 'full' && steps.upstream-source.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: upstream
+        key: ${{ steps.upstream-source.outputs.cache-primary-key }}
+    # port/patches apply in build-exthost, after this cache, so the key has only what the install and compile read.
+    # Not on Windows: a restored cache leaves pnpm's junctions unreadable (EPERM reading node_modules\.pnpm\...\debug).
+    - id: upstream
+      if: inputs.upstream-mode == 'full' && runner.os != 'Windows'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: upstream
+        key: upstream-1.151.0-pnpm12.26.0-node24-${{ inputs.macos-reference == 'true' && 'electron' || 'trimmed' }}-${{ runner.os }}-${{ runner.arch }}
+    - name: VS Code 1.151.0
+      if: inputs.upstream-mode == 'full' && steps.upstream.outputs.cache-hit != 'true'
+      shell: bash
+      # @vscode/ripgrep's postinstall downloads from the GitHub API, which answers 403 to runners without a token.
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        git clone --branch 1.151.0 --depth 1 https://github.com/microsoft/vscode upstream
+        cd upstream
+        VSCODE_SKIP_NODE_VERSION_CHECK=1 npx -y pnpm@12.26.0 install
+        npx -y pnpm@12.26.0 run compile
+        if [[ '${{ inputs.macos-reference }}' == true ]]; then
+          node build/lib/electron.ts
+        fi
+        # Nothing the tests, build-exthost or the smoke run read (port/notes.md "CI"): about half of the cache.
+        rm -rf .git out build/node_modules node_modules/.pnpm/{electron@,@openai+codex,@github+copilot,@anthropic-ai+claude-agent-sdk,@microsoft+copilot-sdk,foundry-local-sdk}*
+    # Saved here, not in a post step, so a failing test run later in the job still keeps it.
+    - if: inputs.upstream-mode == 'full' && runner.os != 'Windows' && steps.upstream.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: upstream
+        key: ${{ steps.upstream.outputs.cache-primary-key }}
+    # After the cache too: it fetches only what port/product.json lists at another version, which the cache key leaves out.
+    - if: inputs.upstream-mode == 'full' && inputs.build-exthost == 'true'
+      shell: bash
+      run: port/tools/build/fetch-builtin-extensions
+    - if: inputs.upstream-mode == 'full' && inputs.build-exthost == 'true'
+      shell: bash
+      run: bun port/tools/build/build-exthost

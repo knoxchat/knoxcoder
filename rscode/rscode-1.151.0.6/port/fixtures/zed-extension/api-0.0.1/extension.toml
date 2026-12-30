@@ -1,0 +1,11 @@
+id = "fixture-first"
+name = "Fixture First"
+version = "0.1.0"
+schema_version = 1
+authors = ["RSCode"]
+description = "A Zed extension on API 0.0.1."
+repository = "https://github.com/rokartur/rscode"
+
+[language_servers.first-ls]
+name = "First Server"
+languages = ["TOML"]

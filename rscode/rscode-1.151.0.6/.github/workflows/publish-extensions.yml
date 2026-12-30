@@ -1,0 +1,112 @@
+name: Publish Extensions
+on:
+  pull_request:
+    paths:
+      - extensions/**
+      - '!extensions/builtin/**'
+      - registry/**
+      - port/tools/extensions/*.py
+      - port/tools/extensions/registry.py.lock
+      - .github/workflows/publish-extensions.yml
+      - site/nginx.conf
+      - site/Dockerfile
+  workflow_dispatch:
+    inputs:
+      extension:
+        description: Directory under extensions (leave empty for refresh or withdrawal)
+        type: string
+      restore_revision:
+        description: Restore the site from this exact latest GitHub registry revision without signing
+        type: string
+      bootstrap:
+        description: Allow the first registry release with empty history
+        type: boolean
+        default: false
+      withdraw:
+        description: Extension ID to withdraw
+        type: string
+      version:
+        description: Version to withdraw
+        type: string
+      reason:
+        description: Public reason for withdrawal
+        type: string
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+env:
+  EXTENSION: ${{ inputs.extension }}
+
+jobs:
+  build:
+    if: github.event_name != 'schedule' || vars.REGISTRY_ENABLED == 'true'
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.14.0'
+          enable-cache: false
+      - run: sudo apt-get update && sudo apt-get install -y nginx
+      - run: uv run --python 3.12 --with cryptography==46.0.5 python -B port/tools/extensions/registry_test.py
+      - run: python3 port/tools/extensions/publish_test.py
+      - id: pack
+        run: python3 port/tools/extensions/publish.py build
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+      - if: github.event_name == 'workflow_dispatch' && inputs.extension != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: vsix-${{ github.sha }}
+          path: artifacts/*.vsix
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'rokartur/rscode'
+    permissions:
+      contents: write
+    environment: extension-registry
+    concurrency:
+      group: extension-registry
+      cancel-in-progress: false
+    runs-on:
+      group: extension-registry
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            port/tools/extensions/registry.py
+            port/tools/extensions/registry.py.lock
+            port/tools/extensions/publish.py
+            registry/
+          sparse-checkout-cone-mode: false
+      - if: inputs.extension != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: vsix-${{ github.sha }}
+          path: artifacts
+      - run: uv run --locked --script port/tools/extensions/registry.py --help
+      - run: python3 -I port/tools/extensions/publish.py publish
+        env:
+          UV_OFFLINE: 'true'
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+          RESTORE_REVISION: ${{ inputs.restore_revision }}
+          REGISTRY_PUBLIC_KEY: ${{ vars.REGISTRY_PUBLIC_KEY }}
+          REGISTRY_SIGNING_KEY: ${{ inputs.restore_revision == '' && secrets.REGISTRY_SIGNING_KEY || '' }}
+          BOOTSTRAP: ${{ inputs.bootstrap }}
+          WITHDRAW: ${{ inputs.withdraw }}
+          VERSION: ${{ inputs.version }}
+          REASON: ${{ inputs.reason }}

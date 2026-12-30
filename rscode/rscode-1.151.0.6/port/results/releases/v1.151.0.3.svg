@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="796" height="373" viewBox="0 0 796 373" role="img" aria-labelledby="title description">
+<title id="title">RSCode 1.151.0.3 compared with VS Code and Zed</title>
+<desc id="description">First window (s) in that order: 0.55, 0.73, 0.51. Ready (s) in that order: 1.14, 11.98, 0.53. Peak footprint (MiB) in that order: 215, 1190, 181. Idle CPU (% of a core) in that order: 0.3, 0.9, 0.6</desc>
+<style>
+:root{--fg:#1f2328;--card:#f6f8fa;--track:#dfe5ec}
+@media(prefers-color-scheme:dark){:root{--fg:#e6edf3;--card:#161b22;--track:#30363d}}
+text{fill:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;font-variant-numeric:tabular-nums}
+.heading{font-size:18px;font-weight:600}
+</style>
+<text x="14" y="31" class="heading">RSCode 1.151.0.3</text>
+<text x="782" y="31" text-anchor="end">Median · Lower is better</text>
+<g transform="translate(12 51)">
+<rect width="380" height="149" rx="12" fill="var(--card)"/>
+<text x="16" y="29" class="heading">First window</text>
+<g transform="translate(16 59)">
+<text>RSCode</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="129.59" height="10" rx="5" fill="#f3632f"/>
+<text x="348" text-anchor="end" font-weight="600">0.55 s</text>
+</g>
+<g transform="translate(16 92)">
+<text>VS Code</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="172.00" height="10" rx="5" fill="#418bd6"/>
+<text x="348" text-anchor="end" font-weight="600">0.73 s</text>
+</g>
+<g transform="translate(16 125)">
+<text>Zed</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="120.16" height="10" rx="5" fill="#879299"/>
+<text x="348" text-anchor="end" font-weight="600">0.51 s</text>
+</g>
+</g>
+<g transform="translate(404 51)">
+<rect width="380" height="149" rx="12" fill="var(--card)"/>
+<text x="16" y="29" class="heading">Ready (CPU settled)</text>
+<g transform="translate(16 59)">
+<text>RSCode</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="16.37" height="10" rx="5" fill="#f3632f"/>
+<text x="348" text-anchor="end" font-weight="600">1.14 s</text>
+</g>
+<g transform="translate(16 92)">
+<text>VS Code</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="172.00" height="10" rx="5" fill="#418bd6"/>
+<text x="348" text-anchor="end" font-weight="600">11.98 s</text>
+</g>
+<g transform="translate(16 125)">
+<text>Zed</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="7.61" height="10" rx="5" fill="#879299"/>
+<text x="348" text-anchor="end" font-weight="600">0.53 s</text>
+</g>
+</g>
+<g transform="translate(12 212)">
+<rect width="380" height="149" rx="12" fill="var(--card)"/>
+<text x="16" y="29" class="heading">Peak memory</text>
+<g transform="translate(16 59)">
+<text>RSCode</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="31.08" height="10" rx="5" fill="#f3632f"/>
+<text x="348" text-anchor="end" font-weight="600">215 MiB</text>
+</g>
+<g transform="translate(16 92)">
+<text>VS Code</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="172.00" height="10" rx="5" fill="#418bd6"/>
+<text x="348" text-anchor="end" font-weight="600">1190 MiB</text>
+</g>
+<g transform="translate(16 125)">
+<text>Zed</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="26.16" height="10" rx="5" fill="#879299"/>
+<text x="348" text-anchor="end" font-weight="600">181 MiB</text>
+</g>
+</g>
+<g transform="translate(404 212)">
+<rect width="380" height="149" rx="12" fill="var(--card)"/>
+<text x="16" y="29" class="heading">Idle CPU</text>
+<g transform="translate(16 59)">
+<text>RSCode</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="57.33" height="10" rx="5" fill="#f3632f"/>
+<text x="348" text-anchor="end" font-weight="600">0.3%</text>
+</g>
+<g transform="translate(16 92)">
+<text>VS Code</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="172.00" height="10" rx="5" fill="#418bd6"/>
+<text x="348" text-anchor="end" font-weight="600">0.9%</text>
+</g>
+<g transform="translate(16 125)">
+<text>Zed</text>
+<rect x="76" y="-10" width="172" height="10" rx="5" fill="var(--track)"/>
+<rect x="76" y="-10" width="114.67" height="10" rx="5" fill="#879299"/>
+<text x="348" text-anchor="end" font-weight="600">0.6%</text>
+</g>
+</g>
+</svg>

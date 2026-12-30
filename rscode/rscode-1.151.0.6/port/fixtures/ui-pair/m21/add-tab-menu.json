@@ -1,0 +1,15 @@
+[
+	{ "wait": 5000 },
+	{ "shot": "tabs" },
+	{ "hover": [456, 51] },
+	{ "wait": 1500 },
+	{ "shot": "hover" },
+	{ "click": [456, 51] },
+	{ "wait": 800 },
+	{ "shot": "menu" },
+	{ "click": [480, 80] },
+	{ "wait": 1500 },
+	{ "click": [570, 51] },
+	{ "wait": 800 },
+	{ "shot": "recent" }
+]

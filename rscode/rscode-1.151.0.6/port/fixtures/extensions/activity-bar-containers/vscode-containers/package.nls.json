@@ -1,0 +1,10 @@
+{
+  "vscode-containers.views.containers": "Containers",
+  "vscode-containers.views.activityBar": "Containers",
+  "vscode-containers.views.images": "Images",
+  "vscode-containers.views.registries": "Registries",
+  "vscode-containers.views.networks": "Networks",
+  "vscode-containers.views.volumes": "Volumes",
+  "vscode-containers.views.dockerContexts": "Docker Contexts",
+  "vscode-containers.views.help": "Help and Feedback"
+}

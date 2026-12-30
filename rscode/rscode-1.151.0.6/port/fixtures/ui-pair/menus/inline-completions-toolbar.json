@@ -1,0 +1,13 @@
+[
+  {"wait": 8000},
+  {"click": [700, 116]},
+  {"type": "port"},
+  {"wait": 2500},
+  {"shot": "ghost"},
+  {"hover": [430, 117]},
+  {"wait": 2000},
+  {"shot": "hover"},
+  {"click": [695, 89]},
+  {"wait": 1000},
+  {"shot": "more"}
+]

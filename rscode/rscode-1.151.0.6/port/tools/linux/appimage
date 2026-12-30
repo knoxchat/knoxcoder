@@ -1,0 +1,57 @@
+#!/bin/bash
+# Makes an AppImage of a port/tools/linux/package-linux folder, which is its AppDir as it is: the .desktop file and its icon
+# at the top, AppRun port/tools/linux/AppRun with the executable's name (added in the image only, the folder stays the
+# archive's). The folder goes in a squashfs behind AppImage's static type 2 runtime, which mounts it with FUSE and
+# starts AppRun; it needs no libfuse on the user's system, only fusermount or fusermount3. Release builds stage a private AppDir on Jammy.
+# Usage: port/tools/linux/appimage <folder> <executable> <file.AppImage> <display-version>, on the folder's arch (package-linux runs it).
+# Needs mksquashfs (squashfs-tools), curl, readelf (binutils) and zsyncmake (zsync). Bundling also uses Python 3, patchelf and glib-compile-schemas.
+set -euo pipefail
+dir=$1 executable=$2 out=$3 version=$4
+# AppImage/type2-runtime release 20251108, pinned by its SHA-256.
+arch=$(uname -m)
+case $arch in
+  x86_64) asset=x64 sum=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d ;;
+  aarch64) asset=arm64 sum=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;;
+  *) echo "appimage: no AppImage runtime for $arch" >&2; exit 1 ;;
+esac
+[[ -x $dir/$executable ]] || { echo "appimage: no executable $dir/$executable" >&2; exit 1; }
+stage=
+runtime=$(mktemp) apprun=$(mktemp) entry=$(mktemp)
+trap 'rm -f "$runtime" "$apprun" "$entry" "$out.squashfs"; if [[ -n $stage ]]; then rm -rf "$stage"; fi' EXIT
+if [[ ${BUNDLE_APPIMAGE:-0} == 1 ]]; then
+  stage=$(mktemp -d)
+  cp -a --reflink=auto "$dir/." "$stage/"
+  dir=$stage
+  "$(dirname "$0")/bundle-appimage" "$dir" "$executable"
+fi
+sed "s/@@NAME@@/$executable/g" "$(dirname "$0")/AppRun" >"$apprun"
+curl -fsSL -o "$runtime" "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-$arch"
+echo "$sum  $runtime" | sha256sum -c --quiet -
+# AppImageUpdate's GithubReleasesUpdateInformation::buildUrl selects a release before matching assets.
+channel=latest
+[[ $version != *-insider ]] || channel=latest-pre
+update="gh-releases-zsync|rokartur|rscode|$channel|RSCode-*-linux-$asset.AppImage.zsync"
+# Write into the pinned runtime's reserved section in place. Rewriting the ELF can move the squashfs offset.
+read -r offset size < <(readelf -SW "$runtime" | awk '{for (i=1; i<=NF; i++) if ($i==".upd_info") print $(i+3), $(i+4)}')
+(( ${#update} < 16#$size )) || { echo "appimage: update information too long" >&2; exit 1; }
+printf '%s\0' "$update" | dd of="$runtime" bs=1 seek="$((16#$offset))" conv=notrunc status=none
+
+# Replace only the image's copy of resources/linux/code.desktop, before its Desktop Action group.
+desktop=$(basename "$dir"/*.desktop)
+awk -v version="$version" -v arch="$arch" -v homepage=https://github.com/rokartur/rscode '
+  { print }
+  $0 == "[Desktop Entry]" {
+    print "X-AppImage-Homepage=" homepage
+    print "X-AppImage-Name=RSCode"
+    print "X-AppImage-Version=" version
+    print "X-AppImage-Arch=" arch
+    print "X-AppImage-UpdateURL=" homepage
+  }
+' "$dir/$desktop" >"$entry"
+icon=$(awk -F= '/^Icon=/ { print $2 ".png"; exit }' "$entry")
+[[ -f $dir/$icon ]] || { echo "appimage: missing PNG for Icon in $desktop" >&2; exit 1; }
+mksquashfs "$dir" "$out.squashfs" -root-owned -noappend -comp zstd -quiet -no-progress \
+  -p ".DirIcon s 777 0 0 $icon" -p "AppRun f 755 0 0 cat $apprun" -p "$desktop f 644 0 0 cat $entry" -e "$desktop"
+cat "$runtime" "$out.squashfs" >"$out"
+chmod 755 "$out"
+zsyncmake -u "$(basename "$out")" -o "$out.zsync" "$out"

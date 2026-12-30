@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 566" role="img" aria-labelledby="title description">
+<title id="title">Estimated cost by model · November 23–December 20, 2026</title>
+<desc id="description">Claude Code, Codex and Antigravity recorded 159,058 calls across 2,349 sessions. Claude Opus 5.5 accounts for about 90% of the cost. Token counts are rounded. Cache reads cost $3,973 versus $80,427 at full input rates.</desc>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--panel:#f6f8fa;--track:#d1d9e0;--blue:#0969da;--green:#1a7f37}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#a0a9b3;--panel:#161b22;--track:#3d444d;--blue:#58a6ff;--green:#3fb950}}
+text{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;fill:var(--fg);text-anchor:end}
+.left{text-anchor:start}
+.label{fill:var(--muted);font-size:14px}
+.heading{font-size:18px;font-weight:600}
+.cost{font-weight:600}
+</style>
+<rect width="880" height="566" rx="10" fill="var(--bg)"/>
+<rect width="880" height="60" rx="10" fill="var(--panel)"/>
+<text x="16" y="37" class="heading left">≈ $11,251</text>
+<text x="864" y="36">2,349 sessions · 159,058 calls · 20.3 billion tokens · Nov 23 – Dec 20, 2026</text>
+<text x="16" y="88" class="label left">Model</text>
+<text x="256" y="88" class="label">Calls</text>
+<text x="344" y="88" class="label">Input</text>
+<text x="450" y="88" class="label">Cache read</text>
+<text x="554" y="88" class="label">Cache write</text>
+<text x="640" y="88" class="label">Output</text>
+<text x="864" y="88" class="label">Cost (USD)</text>
+<g>
+<title>Claude Opus 5.5&#10;December 16–20 · Antigravity · 96 calls, 325,092 input, 12,670,760 cache read, 0 cache write, 49,148 output, $4.82&#10;December 12–16 · Claude Code · 843 calls, 1,734 input, 152,817,181 cache read, 1,907,628 cache write, 423,498 output, $54.30&#10;December 12–16 · Antigravity · 57 calls, 685,162 input, 5,577,111 cache read, 0 cache write, 28,415 output, $4.42&#10;November 23–December 11 · 135,350 calls, 0.27 M input, 17,009 M cache read, 1,034 M cache write, 68.6 M output, $10,055</title>
+<text class="left" x="16" y="119">Claude Opus 5.5</text>
+<text x="256" y="119">136,346</text><text x="344" y="119">1.28M</text><text x="450" y="119">17.18B</text><text x="554" y="119">1.04B</text><text x="640" y="119">69.1M</text>
+<rect x="660" y="109" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="109" width="106.00000" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="119" class="cost">$10,118.54</text>
+</g>
+<g>
+<title>GPT-6.3 Astra&#10;December 16–20 · Codex · 4,952 calls, 6,761,874 input, 524,049,292 cache read, 0 cache write, 887,720 output, $299.22&#10;December 12–16 · Codex · 2,982 calls, 3,534,090 input, 378,020,268 cache read, 0 cache write, 547,148 output, $201.37</title>
+<text class="left" x="16" y="149">GPT-6.3 Astra</text>
+<text x="256" y="149">7,934</text><text x="344" y="149">10.3M</text><text x="450" y="149">902.07M</text><text x="554" y="149">0</text><text x="640" y="149">1.43M</text>
+<rect x="660" y="139" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="139" width="5.24409" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="149" class="cost">$500.59</text>
+</g>
+<g>
+<title>Claude Mythos 5.2&#10;November 23–December 11 · 2,159 calls, 0.0046 M input, 192.4 M cache read, 14.4 M cache write, 2.4 M output, $310</title>
+<text class="left" x="16" y="179">Claude Mythos 5.2</text>
+<text x="256" y="179">2,159</text><text x="344" y="179">4.6K</text><text x="450" y="179">192.4M</text><text x="554" y="179">14.4M</text><text x="640" y="179">2.4M</text>
+<rect x="660" y="169" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="169" width="3.24750" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="179" class="cost">$310.00</text>
+</g>
+<g>
+<title>Gemini 4 Neon&#10;December 16–20 · Antigravity · 1,520 calls, 10,391,905 input, 183,709,436 cache read, 0 cache write, 1,680,905 output, $83.95&#10;December 12–16 · Antigravity · 353 calls, 3,141,389 input, 119,888,511 cache read, 0 cache write, 295,244 output, $31.84</title>
+<text class="left" x="16" y="209">Gemini 4 Neon</text>
+<text x="256" y="209">1,873</text><text x="344" y="209">13.53M</text><text x="450" y="209">303.6M</text><text x="554" y="209">0</text><text x="640" y="209">1.98M</text>
+<rect x="660" y="199" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="199" width="1.21300" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="209" class="cost">$115.79</text>
+</g>
+<g>
+<title>GPT-6.2 Astra&#10;December 16–20 · Codex · 2,023 calls, 2,677,743 input, 195,773,015 cache read, 0 cache write, 286,120 output, $111.18</title>
+<text class="left" x="16" y="239">GPT-6.2 Astra</text>
+<text x="256" y="239">2,023</text><text x="344" y="239">2.68M</text><text x="450" y="239">195.77M</text><text x="554" y="239">0</text><text x="640" y="239">286.12K</text>
+<rect x="660" y="229" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="229" width="1.16470" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="239" class="cost">$111.18</text>
+</g>
+<g>
+<title>Claude Fable 5.2&#10;November 23–December 11 · 227 calls, 0.0005 M input, 49.7 M cache read, 2.4 M cache write, 0.2 M output, $42</title>
+<text class="left" x="16" y="269">Claude Fable 5.2</text>
+<text x="256" y="269">227</text><text x="344" y="269">500</text><text x="450" y="269">49.7M</text><text x="554" y="269">2.4M</text><text x="640" y="269">200K</text>
+<rect x="660" y="259" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="259" width="0.43998" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="269" class="cost">$42.00</text>
+</g>
+<g>
+<title>Gemini 4 Hydrogen&#10;December 16–20 · Antigravity · 1,059 calls, 6,663,909 input, 31,723,244 cache read, 0 cache write, 1,739,072 output, $25.42</title>
+<text class="left" x="16" y="299">Gemini 4 Hydrogen</text>
+<text x="256" y="299">1,059</text><text x="344" y="299">6.66M</text><text x="450" y="299">31.72M</text><text x="554" y="299">0</text><text x="640" y="299">1.74M</text>
+<rect x="660" y="289" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="289" width="0.26630" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="299" class="cost">$25.42</text>
+</g>
+<g>
+<title>Claude Haiku 5.5&#10;December 12–16 · Claude Code · 3 calls, 6 input, 54,289 cache read, 82,563 cache write, 17,293 output, $0.02&#10;November 23–December 11 · 5,793 calls, 89.0 M input, 48.7 M cache read, 14.9 M cache write, 10.1 M output, $25</title>
+<text class="left" x="16" y="329">Claude Haiku 5.5</text>
+<text x="256" y="329">5,796</text><text x="344" y="329">89M</text><text x="450" y="329">48.75M</text><text x="554" y="329">14.98M</text><text x="640" y="329">10.12M</text>
+<rect x="660" y="319" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="319" width="0.26211" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="329" class="cost">$25.02</text>
+</g>
+<g>
+<title>GPT-6 Luna&#10;December 12–16 · Codex · 65 calls, 79,250 input, 3,965,206 cache read, 0 cache write, 13,789 output, $0.05&#10;November 23–December 11 · 1,567 calls, 5.4 M input, 126.1 M cache read, 0 cache write, 0.7 M output, $2</title>
+<text class="left" x="16" y="359">GPT-6 Luna</text>
+<text x="256" y="359">1,632</text><text x="344" y="359">5.48M</text><text x="450" y="359">130.07M</text><text x="554" y="359">0</text><text x="640" y="359">713.79K</text>
+<rect x="660" y="349" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="349" width="0.02148" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="359" class="cost">$2.05</text>
+</g>
+<g>
+<title>Gemini 4 Carbon&#10;December 16–20 · Antigravity · 5 calls, 42,486 input, 116,858 cache read, 0 cache write, 32,889 output, $0.85</title>
+<text class="left" x="16" y="389">Gemini 4 Carbon</text>
+<text x="256" y="389">5</text><text x="344" y="389">42.49K</text><text x="450" y="389">116.86K</text><text x="554" y="389">0</text><text x="640" y="389">32.89K</text>
+<rect x="660" y="379" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="379" width="0.00890" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="389" class="cost">$0.85</text>
+</g>
+<g>
+<title>GPT-6.2 Sol&#10;December 16–20 · Codex · 4 calls, 26,154 input, 70,577 cache read, 0 cache write, 834 output, $0.07</title>
+<text class="left" x="16" y="419">GPT-6.2 Sol</text>
+<text x="256" y="419">4</text><text x="344" y="419">26.15K</text><text x="450" y="419">70.58K</text><text x="554" y="419">0</text><text x="640" y="419">834</text>
+<rect x="660" y="409" width="106" height="8" rx="3" fill="var(--panel)"/>
+<rect x="660" y="409" width="0.00073" height="8" rx="3" fill="var(--blue)"/>
+<text x="864" y="419" class="cost">$0.07</text>
+</g>
+<rect y="442" width="880" height="124" rx="10" fill="var(--panel)"/>
+<text x="16" y="473" class="heading left">Reading 19.0 billion cached tokens</text>
+<text x="16" y="508" class="left">Full input price</text>
+<rect x="166" y="496" width="600" height="13" rx="4" fill="var(--track)"/>
+<text x="864" y="508" class="cost">$80,427</text>
+<text x="16" y="541" class="left">Cache price</text>
+<rect x="166" y="529" width="29.64" height="13" rx="4" fill="var(--green)"/>
+<text x="864" y="541" class="cost" style="fill:var(--green)">$3,973</text>
+</svg>

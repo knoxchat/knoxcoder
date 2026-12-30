@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RSCode signed static registry",
+  "type": "object",
+  "required": ["keyId", "payload", "signature"],
+  "additionalProperties": false,
+  "properties": {
+    "keyId": { "$ref": "#/$defs/sha256", "description": "SHA-256 of raw pinned Ed25519 public key" },
+    "payload": { "type": "string", "contentEncoding": "base64", "contentMediaType": "application/json", "contentSchema": { "$ref": "#/$defs/catalog" } },
+    "signature": { "$ref": "#/$defs/signature", "description": "Ed25519 over exact decoded payload bytes" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*[.][a-z0-9][a-z0-9-]*$" },
+    "ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+    "catalog": {
+      "type": "object",
+      "required": ["schemaVersion", "registryId", "revision", "expiresAt", "extensions"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "registryId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "revision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "extensions": { "type": "array", "items": { "$ref": "#/$defs/extension" } },
+        "withdrawals": { "type": "array", "items": {
+          "type": "object", "required": ["id", "version", "reason"],
+          "properties": { "id": { "$ref": "#/$defs/id" }, "version": { "type": "string" }, "reason": { "type": "string", "minLength": 1 } }
+        } }
+      }
+    },
+    "extension": {
+      "type": "object",
+      "required": ["id", "displayName", "description", "categories", "versions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "displayName": { "type": "string" },
+        "icon": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "readme": { "type": "string" },
+        "changelog": { "type": "string" },
+        "description": { "type": "string" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "versions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/release" } }
+      }
+    },
+    "release": {
+      "type": "object",
+      "required": ["packageType", "version", "targetPlatform", "preRelease", "engines", "url", "sha256", "signature"],
+      "properties": {
+        "packageType": { "const": "vsix" },
+        "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)([.](0|[1-9][0-9]*)){2}$" },
+        "targetPlatform": { "type": "string" },
+        "preRelease": { "type": "boolean" },
+        "engines": { "type": "object", "required": ["rscode"], "properties": { "rscode": { "type": "string", "pattern": "^>=[0-9]+([.][0-9]+){3}$" } } },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "signature": { "$ref": "#/$defs/signature", "description": "Ed25519 over complete VSIX bytes" },
+        "runtime": { "enum": ["javascript", "wasm"] },
+        "readme": { "type": "string" },
+        "changelog": { "type": "string" },
+        "dependencies": { "$ref": "#/$defs/ids" },
+        "extensionPack": { "$ref": "#/$defs/ids" }
+      }
+    }
+  }
+}

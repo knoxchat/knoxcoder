@@ -1,0 +1,11 @@
+[
+  {"wait": 4000},
+  {"hotkey": ["cmd", "shift", "d"], "foreground": true},
+  {"wait": 2000},
+  {"shot": "title"},
+  {"click": [287, 51], "foreground": true},
+  {"wait": 1000},
+  {"shot": "more"},
+  {"key": "escape", "foreground": true},
+  {"wait": 500}
+]

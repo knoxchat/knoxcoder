@@ -1,0 +1,12 @@
+[
+  {"hotkey": ["ctrl", "shift", "g"]},
+  {"wait": 3000},
+  {"hover": [150, 199]},
+  {"wait": 800},
+  {"shot": "hover"},
+  {"rightClick": [150, 199], "foreground": true},
+  {"wait": 1000},
+  {"shot": "menu"},
+  {"key": "escape"},
+  {"wait": 500}
+]

@@ -1,0 +1,18 @@
+[
+  {"hotkey": ["cmd", "shift", "p"], "foreground": true},
+  {"wait": 800},
+  {"type": "Open User Settings (JSON)"},
+  {"wait": 800},
+  {"key": "return", "foreground": true},
+  {"wait": 2500},
+  {"hotkey": ["cmd", "\\"], "foreground": true},
+  {"wait": 1500},
+  {"shot": "split-settings-copy"},
+  {"hotkey": ["cmd", "w"], "foreground": true},
+  {"wait": 800},
+  {"hotkey": ["cmd", "w"], "foreground": true},
+  {"wait": 800},
+  {"hotkey": ["cmd", "shift", "t"], "foreground": true},
+  {"wait": 2000},
+  {"shot": "split-settings-reopened"}
+]

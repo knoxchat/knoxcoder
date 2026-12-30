@@ -1,0 +1,8 @@
+{
+  "name": "registry-tests",
+  "publisher": "port",
+  "version": "0.0.1",
+  "activationEvents": ["onStartupFinished"],
+  "main": "./recommendation.js",
+  "engines": { "vscode": "^1.151.0" }
+}

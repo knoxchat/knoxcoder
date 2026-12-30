@@ -1,0 +1,27 @@
+#!/bin/bash
+# Match AppImageHub's small desktop. A mapped window and a live host can still give a blank frame.
+set -euo pipefail
+mkdir -p "$HOME/.icewm"
+echo 'ShowTaskBar = 0' >"$HOME/.icewm/preferences"
+"$APP" &
+app=$!
+window=$(timeout 30 xdotool search --sync --onlyvisible --class 'com\.rokartur\.rscode' | head -1)
+# The catalog starts the window manager after the app has mapped its window.
+icewm &
+wm=$!
+trap 'kill "$wm" 2>/dev/null || true' EXIT
+timeout 10 xdotool search --sync --class icewm >/dev/null
+xdotool windowmove "$window" 0 0
+xdotool windowsize "$window" 796 570
+for attempt in {1..20}; do
+  sleep 0.5
+  colors=$(import -window "$window" -depth 8 png:- | identify -format '%k' -)
+  if (( colors > 256 )); then
+    echo "RSCode window has $colors colors after resize"
+    xdotool key alt+F4
+    wait "$app"
+    exit 0
+  fi
+done
+echo "RSCode window has only $colors colors after resize" >&2
+exit 1

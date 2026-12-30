@@ -1,0 +1,23 @@
+[package]
+name = "treesitter"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tree-sitter.workspace = true
+wasmtime = { workspace = true, features = ["cache"] }
+
+[dev-dependencies]
+bench_metrics.workspace = true
+config = { path = "../config" }
+criterion.workspace = true
+serde_json.workspace = true
+textmate = { path = "../textmate" }
+
+[[bench]]
+name = "tokenization"
+harness = false

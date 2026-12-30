@@ -1,0 +1,13 @@
+[
+  { "wait": 9000 },
+  { "hotkey": ["cmd", "p"], "foreground": true },
+  { "wait": 700 },
+  { "type": "links.md" },
+  { "wait": 900 },
+  { "key": "return", "foreground": true },
+  { "wait": 6500 },
+  { "shot": "link" },
+  { "dragShot": [430, 134, 430, 134], "button": "middle", "foreground": true },
+  { "wait": 3000 },
+  { "shot": "modal" }
+]

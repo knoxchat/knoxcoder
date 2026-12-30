@@ -1,0 +1,342 @@
+# Path labels for .github/workflows/labeler.yml (actions/labeler v5).
+# Only paths that belong to that label. area:ai and area:remote have no rule:
+# those parts are removed (port/notes.md, Copilot Chat) and the files that remain are editor code.
+
+"layer:native":
+  - changed-files:
+      - any-glob-to-any-file: native/**
+
+"layer:port":
+  - changed-files:
+      - any-glob-to-any-file:
+          - port/**
+          - extensions/**
+
+"layer:infra":
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - nix/**
+          - site/**
+          - flake.nix
+          - flake.lock
+
+"area:editor":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/editor.rs
+          - native/crates/app/src/editor/**
+          - native/crates/app/src/diff_editor.rs
+          - native/crates/app/src/diff_editor/**
+          - native/crates/app/src/merge_editor.rs
+          - native/crates/app/src/merge_editor/**
+          - native/crates/app/src/multi_diff_editor.rs
+          - native/crates/app/src/brackets.rs
+          - native/crates/app/src/brackets/**
+          - native/crates/app/src/decorations.rs
+          - native/crates/app/src/ghost_text.rs
+          - native/crates/app/src/ghost_text/**
+          - native/crates/app/src/workbench/editor_view.rs
+          - native/crates/app/src/workbench/editor_view/**
+          - native/crates/app/src/workbench/inline_completions.rs
+          - native/crates/app/src/workbench/inline_completions/**
+          - native/crates/diff/**
+          - docs/editor.md
+
+"area:workbench":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/editor_grid.rs
+          - native/crates/app/src/menus.rs
+          - native/crates/app/src/menus/**
+          - native/crates/app/src/command_palette.rs
+          - native/crates/app/src/command_palette/**
+          - native/crates/app/src/theme.rs
+          - native/crates/app/src/theme/**
+          - native/crates/app/src/workbench/layout.rs
+          - native/crates/app/src/workbench/layout/**
+          - native/crates/app/src/workbench/part_grid.rs
+          - native/crates/app/src/workbench/part_grid/**
+          - native/crates/app/src/workbench/part_view.rs
+          - native/crates/app/src/workbench/part_view/**
+          - native/crates/app/src/workbench/part_navigation.rs
+          - native/crates/app/src/workbench/part_navigation/**
+          - native/crates/app/src/workbench/editor_groups.rs
+          - native/crates/app/src/workbench/activity.rs
+          - native/crates/app/src/workbench/activity/**
+          - native/crates/app/src/workbench/activity_bar_menu.rs
+          - native/crates/app/src/workbench/side_bar.rs
+          - native/crates/app/src/workbench/panel.rs
+          - native/crates/app/src/workbench/banner.rs
+          - native/crates/app/src/workbench/banner/**
+          - native/crates/app/src/workbench/menubar.rs
+          - native/crates/app/src/workbench/menubar/**
+          - native/crates/app/src/workbench/title_bar_actions.rs
+          - native/crates/app/src/workbench/title_bar_actions/**
+          - native/crates/app/src/workbench/title_bar_style.rs
+          - native/crates/app/src/workbench/title_bar_style/**
+          - native/crates/app/src/workbench/status_entries.rs
+          - native/crates/app/src/workbench/customize_layout.rs
+          - native/crates/app/src/workbench/zen_mode.rs
+          - native/crates/app/src/workbench/centered_layout.rs
+          - native/crates/app/src/workbench/named_layouts.rs
+          - native/crates/app/src/workbench/named_layouts/**
+          - native/crates/app/src/workbench/context_menu.rs
+          - native/crates/app/src/workbench/context_menu/**
+          - native/crates/app/src/workbench/themes.rs
+          - native/crates/app/src/workbench/editor_group_watermark.rs
+          - docs/workbench.md
+
+"area:extensions":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/exthost/**
+          - native/crates/app/src/extensions_model.rs
+          - native/crates/app/src/extensions_model/**
+          - native/crates/app/src/extension_enablement.rs
+          - native/crates/app/src/extension_enablement/**
+          - native/crates/app/src/extension_recommendations.rs
+          - native/crates/app/src/extension_recommendations/**
+          - native/crates/app/src/extension_host_start.rs
+          - native/crates/app/src/extension_point_messages.rs
+          - native/crates/app/src/host_sync.rs
+          - native/crates/app/src/main_thread.rs
+          - native/crates/app/src/main_thread/**
+          - native/crates/app/src/main_thread_commands.rs
+          - native/crates/app/src/main_thread_commands/**
+          - port/tools/extensions/**
+          - port/fixtures/extensions/**
+          - docs/extension-host.md
+          - docs/extensions.md
+
+"area:webviews":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/webview.rs
+          - native/crates/app/src/webview/**
+          - native/crates/app/src/workbench/webview_panels.rs
+          - native/crates/app/src/workbench/webview_views.rs
+          - port/fixtures/webviews/**
+          - port/tools/extensions/webview-check
+          - docs/webviews.md
+
+"area:window-platform":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/win32.rs
+          - native/crates/app/src/x11.rs
+          - native/crates/app/src/dialog.rs
+          - native/crates/app/src/dialog/**
+          - native/crates/app/src/launch.rs
+          - native/crates/app/src/windows_state.rs
+          - native/crates/app/src/touch_bar.rs
+          - native/crates/app/src/app_icon.rs
+          - native/crates/app/src/app_icon/**
+          - native/crates/app/src/power.rs
+          - native/crates/app/src/power/**
+          - native/crates/app/src/policy.rs
+          - native/crates/app/src/policy/**
+          - native/crates/app/src/workbench/auxiliary_windows.rs
+          - docs/platform.md
+
+"area:performance":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/perf.rs
+          - native/crates/app/src/workbench/scroll_frame_time.rs
+          - port/tools/perf/**
+          - port/budgets.json
+          - port/results/project/benchmark.md
+          - docs/performance.md
+
+"area:workspace-files":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/files/**
+          - native/crates/app/src/explorer.rs
+          - native/crates/app/src/explorer/**
+          - native/crates/app/src/backups.rs
+          - native/crates/app/src/backups/**
+          - native/crates/app/src/workspace_trust.rs
+          - native/crates/app/src/workspace_trust/**
+          - native/crates/app/src/local_history.rs
+          - native/crates/app/src/local_history/**
+          - native/crates/app/src/file_actions.rs
+          - native/crates/app/src/file_dialog.rs
+          - native/crates/app/src/file_dialog/**
+          - native/crates/app/src/cli.rs
+          - native/crates/app/src/cli_process.rs
+          - native/crates/app/src/cli_process/**
+          - native/crates/app/src/workbench/explorer_*.rs
+          - native/crates/app/src/workbench/explorer_*/**
+          - port/fixtures/workspace/**
+          - docs/files-and-search.md
+
+"area:terminal":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/terminal.rs
+          - native/crates/app/src/terminal/**
+          - native/crates/ghostty_vt/**
+          - native/crates/app/src/workbench/terminal_*.rs
+          - native/crates/app/src/workbench/terminal_*/**
+          - docs/terminal.md
+
+"area:localization":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/nls.rs
+          - native/crates/app/src/nls/**
+          - native/crates/exthost/src/language_packs.rs
+          - native/crates/exthost/src/language_packs/**
+          - port/tools/translation/**
+          - port/results/settings/display-language.md
+
+"area:install-updates":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/update.rs
+          - native/crates/app/src/update/**
+          - native/crates/app/src/workbench/update.rs
+          - native/crates/app/src/workbench/update_title_bar.rs
+          - native/crates/app/src/workbench/update_title_bar/**
+          - port/tools/release/**
+          - port/tools/package/**
+          - port/tools/linux/package-linux
+          - port/tools/linux/deb
+          - port/tools/linux/deb.test.ts
+          - port/tools/linux/debian/**
+          - port/tools/linux/rpm
+          - port/tools/linux/rpm.test.ts
+          - port/tools/linux/code.spec.template
+          - port/tools/linux/store-packages
+          - port/tools/linux/store-packages.test.ts
+          - port/tools/macos/package-app
+          - port/tools/macos/package-app.test.ts
+          - port/tools/macos/dmg.py
+          - port/tools/macos/macos-sign
+          - port/tools/windows/package-windows
+          - port/tools/windows/code.iss
+          - port/tools/windows/store.ps1
+          - port/product.json
+          - docs/packaging.md
+          - .github/workflows/linux.yml
+          - .github/workflows/macos.yml
+          - .github/workflows/windows.yml
+          - .github/workflows/microsoft-store.yml
+
+"area:git-scm":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/scm.rs
+          - native/crates/app/src/scm_history.rs
+          - native/crates/app/src/scm_history/**
+          - native/crates/app/src/workbench/scm_*.rs
+          - native/crates/app/src/workbench/scm_*/**
+          - docs/scm.md
+
+"area:settings-keybindings":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/config/**
+          - native/crates/storage/**
+          - native/crates/app/src/keybindings.rs
+          - native/crates/app/src/keybindings/**
+          - native/crates/app/src/keybindings_editor.rs
+          - native/crates/app/src/keybindings_editor/**
+          - native/crates/app/src/keybinding_editing.rs
+          - native/crates/app/src/keybinding_editing/**
+          - native/crates/app/src/settings_editor.rs
+          - native/crates/app/src/settings_editor/**
+          - native/crates/app/src/settings_import.rs
+          - native/crates/app/src/settings_import/**
+          - native/crates/app/src/default_settings.rs
+          - native/crates/app/src/default_settings/**
+          - native/crates/app/src/user_data_profile.rs
+          - native/crates/app/src/user_data_profile/**
+          - native/crates/app/src/keyboard_layout.rs
+          - native/crates/app/src/keyboard_layout/**
+          - native/crates/app/src/keyboard_mapper.rs
+          - native/crates/app/src/keyboard_mapper/**
+          - native/crates/app/src/system_wide_keybindings.rs
+          - native/crates/app/src/system_wide_keybindings/**
+          - native/crates/app/src/contextkey.rs
+          - native/crates/app/src/contextkey/**
+          - native/crates/app/src/workbench/configuration.rs
+          - native/crates/app/src/workbench/keyboard.rs
+          - native/crates/app/src/workbench/define_keybinding.rs
+          - port/tools/generate/default-keybindings
+          - docs/settings-and-storage.md
+
+"area:debug-tasks":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/debug.rs
+          - native/crates/app/src/debug/**
+          - native/crates/app/src/tasks.rs
+          - native/crates/app/src/tasks/**
+          - native/crates/app/src/testing.rs
+          - native/crates/app/src/testing/**
+          - native/crates/app/src/testing_coverage.rs
+          - native/crates/app/src/testing_coverage/**
+          - native/crates/app/src/diagnostics.rs
+          - native/crates/app/src/diagnostics/**
+          - native/crates/app/src/markers.rs
+          - native/crates/app/src/markers_filter.rs
+          - native/crates/app/src/markers_filter/**
+          - native/crates/app/src/workbench/debug_*.rs
+          - native/crates/app/src/workbench/debug_*/**
+          - native/crates/app/src/workbench/diagnostics.rs
+          - native/crates/app/src/workbench/problems_table.rs
+          - docs/debug.md
+          - docs/test-explorer.md
+
+"area:rendering":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/vendor/gpui-fast/**
+          - native/crates/pixeldiff/**
+          - native/crates/app/src/retained_check.rs
+          - native/crates/app/src/workbench/part_view.rs
+          - native/crates/app/src/workbench/part_view/**
+          - port/tools/ui/pixel-check
+          - port/tools/ui/ui-pair
+
+"area:notebooks":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/app/src/notebook.rs
+          - native/crates/app/src/notebook/**
+          - native/crates/app/src/workbench/notebook*.rs
+          - native/crates/app/src/workbench/notebook*/**
+          - docs/notebooks.md
+
+"area:languages":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/textmate/**
+          - native/crates/treesitter/**
+          - native/crates/app/src/languages.rs
+          - native/crates/app/src/languages/**
+          - native/crates/app/src/language_features.rs
+          - native/crates/app/src/language_features/**
+          - native/crates/app/src/language_detection.rs
+          - native/crates/app/src/language_detection/**
+          - native/crates/app/src/language_feature_debounce.rs
+          - native/crates/app/src/syntax.rs
+          - native/crates/app/src/syntax/**
+          - native/crates/app/src/semantic_tokens.rs
+          - native/crates/app/src/semantic_tokens/**
+          - docs/tree-sitter.md
+
+"area:search":
+  - changed-files:
+      - any-glob-to-any-file:
+          - native/crates/search/**
+          - native/crates/app/src/search_model.rs
+          - native/crates/app/src/search_model/**
+          - native/crates/app/src/search_editor.rs
+          - native/crates/app/src/search_editor/**
+          - native/crates/app/src/workbench/search_*.rs
+          - native/crates/app/src/workbench/search_*/**
+          - docs/files-and-search.md

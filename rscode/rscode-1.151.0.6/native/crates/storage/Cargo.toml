@@ -1,0 +1,24 @@
+[package]
+name = "storage"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Ubuntu 22.04 lacks sqlite3_error_offset, which rusqlite calls on SQL errors.
+bundled-sqlite = ["rusqlite/bundled"]
+
+[dependencies]
+getrandom = "0.4"
+# SQLite as macOS ships it, like upstream's @vscode/sqlite3 behind base/parts/storage.
+rusqlite = { version = "0.44", features = ["backup"] }
+tempfile = "3"
+serde.workspace = true
+serde_json.workspace = true
+
+# Windows ships no SQLite library to link; upstream's @vscode/sqlite3 builds its own copy there too.
+[target.'cfg(target_os = "windows")'.dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }

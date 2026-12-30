@@ -1,0 +1,33 @@
+#!/bin/bash
+# Runs a command (a cargo run, from port/tools/infra/studio) once one of the Studio's build slots is free.
+# Parallel sessions' builds and test runs take turns: six at once swapped 32 GB and got SIGKILLed.
+# PORT_BUILD_SLOTS sets the count; a command started inside a held slot runs at once (no deadlock on nested cargo).
+set -uo pipefail
+[[ -z ${PORT_BUILD_SLOT_HELD:-} ]] || exec "$@"
+slots=${PORT_BUILD_SLOTS:-2}
+slot=
+trap '[[ -z $slot ]] || rm -rf "$slot"' EXIT
+trap 'exit 1' INT TERM HUP
+
+take() {
+  mkdir "$1" 2>/dev/null && echo $$ > "$1/pid" && return
+  local owner
+  owner=$(cat "$1/pid" 2>/dev/null || true)
+  [[ -n $owner ]] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$1" && take "$1"
+}
+
+waiting=
+until [[ -n $slot ]]; do
+  for i in $(seq "$slots"); do
+    if take "/tmp/port-build-slot-$i.lock"; then
+      slot=/tmp/port-build-slot-$i.lock
+      break
+    fi
+  done
+  if [[ -z $slot ]]; then
+    [[ -n $waiting ]] || echo "build-slot: all $slots slots are busy, waiting" >&2
+    waiting=1
+    sleep 2
+  fi
+done
+PORT_BUILD_SLOT_HELD=1 "$@"

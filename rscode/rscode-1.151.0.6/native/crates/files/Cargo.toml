@@ -1,0 +1,24 @@
+[package]
+name = "files"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+config = { path = "../config" }
+# iconv-lite's role: the encodings of files.encoding.
+encoding_rs = "0.8"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+# FSEvents on macOS, as upstream's @parcel/watcher.
+notify = "9"
+# NSFileManager trashItemAtURL, as Electron's shell.trashItem.
+trash = "5"
+
+[target.'cfg(unix)'.dependencies]
+# errno.h's EMFILE, which std's io::ErrorKind names only on nightly.
+libc = "0.2"

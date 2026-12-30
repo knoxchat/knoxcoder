@@ -1,0 +1,6 @@
+[
+  {"wait": 6000},
+  {"click": [118, 716]},
+  {"wait": 2000},
+  {"shot": "tree-message"}
+]

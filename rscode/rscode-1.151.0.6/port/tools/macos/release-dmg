@@ -1,0 +1,32 @@
+#!/bin/bash
+# Make a Finder installer beside the signed macOS update ZIP.
+set -euo pipefail
+
+if [[ $# != 1 || ! -f $1 || $1 != *.zip ]]; then
+  echo 'Usage: release-dmg <signed-update.zip>' >&2
+  exit 1
+fi
+zip="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+cd "$(dirname "$0")/../../.."
+work=$(mktemp -d)
+mounted=false
+cleanup() {
+  if [[ $mounted == true ]]; then
+    hdiutil detach -quiet "$work/volume" || return 1
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+ditto -x -k "$zip" "$work"
+uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D "app=$work/RSCode.app" RSCode "$work/RSCode.dmg"
+hdiutil verify -quiet "$work/RSCode.dmg"
+mkdir "$work/volume"
+hdiutil attach -quiet -readonly -nobrowse -mountpoint "$work/volume" "$work/RSCode.dmg"
+mounted=true
+codesign --verify --deep --strict "$work/volume/RSCode.app"
+xcrun stapler validate "$work/volume/RSCode.app"
+[[ $(readlink "$work/volume/Applications") == /Applications ]]
+hdiutil detach -quiet "$work/volume"
+mounted=false
+mv "$work/RSCode.dmg" "${zip%.zip}.dmg"

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Downloads product.json `builtInExtensions` (js-debug, js-debug-companion, vscode-js-profile-table) and
+# port/product.json `portBuiltInExtensions` (tombi, path-intellisense, MDX) from Open VSX into <folder>, by default
+# .build/builtInExtensions of the VS Code tree (VSCODE_SRC), where the app scans them as upstream's dev build does.
+# A platform-specific extension (tombi) is downloaded for <target>, VS Code's target platform name, by default the
+# host's (darwin-arm64). All of them are MIT (port/notes.md).
+# Usage: port/tools/build/fetch-builtin-extensions [<folder> <target>]
+set -euo pipefail
+source "$(dirname "$0")/../lib/vscode-src.sh"
+port_product=$(cd "$(dirname "$0")/../../.." && pwd)/port/product.json
+folder=${1:-$VSCODE_SRC/.build/builtInExtensions}
+mkdir -p "$folder"
+folder=$(cd "$folder" && pwd)
+case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) os=win32 ;; esac
+case "$(uname -m)" in arm64 | aarch64) arch=arm64 ;; *) arch=x64 ;; esac
+target=${2:-$os-$arch}
+cd "$VSCODE_SRC"
+# The `main` and `browser` files the extension in <dir> names that it lacks; one with no extension, as tombi's ./dist/main,
+# is loaded with .js added.
+missing_entries() {
+  jq -r '.main, .browser | values' "$1/package.json" 2>/dev/null | tr -d '\r' | while read -r entry; do
+    [[ -f $1/$entry || -f $1/$entry.js ]] || echo "$entry"
+  done
+}
+# jq on Windows ends lines with CRLF, and the \r in the version made curl exit 3 (malformed URL).
+jq -r '(.builtInExtensions // []) + (.portBuiltInExtensions // []) | .[] | "\(.name) \(.version) \(.sha256 // "-") \(.activationEvents | tojson)"' product.json "$port_product" | tr -d '\r' | while read -r name version sha256 events; do
+  # A shared folder can be retargeted without changing versions; Tombi ships a different binary per target.
+  target_file=$folder/.$name.target
+  # An extension missing its main file, as an extraction that dropped subfolders left it, is fetched again.
+  if [[ "$(jq -r .version "$folder/$name/package.json" 2>/dev/null)" != "$version" || -n "$(missing_entries "$folder/$name")" ||
+        "$(cat "$target_file" 2>/dev/null)" != "$target" ]]; then
+    publisher=${name%%.*}
+    extension=${name#*.}
+    url=$(curl -sf "https://open-vsx.org/api/$publisher/$extension/$version" | jq -r --arg target "$target" '.downloads[$target] // .downloads.universal')
+    vsix=$(mktemp)
+    curl -sfL -o "$vsix" "$url"
+    # Upstream's product.json names the hash of each of its extensions; macOS has shasum, Git Bash and Linux sha256sum.
+    if [[ $sha256 != - ]]; then
+      actual=$(if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi <"$vsix" | cut -d' ' -f1)
+      if [[ $actual != "$sha256" ]]; then
+        echo "$name $version: sha256 $actual, product.json has $sha256" >&2
+        rm "$vsix"
+        exit 1
+      fi
+    fi
+    unpacked=$(mktemp -d)
+    # Git Bash on the Windows runners has no unzip; 7-Zip is on their PATH. Both extract the whole VSIX: in Git for
+    # Windows' unzip `*` matches no `/`, and `extension/*` dropped every subfolder (rscode#1187).
+    if command -v unzip > /dev/null; then
+      unzip -q "$vsix" -d "$unpacked"
+    else
+      7z x -y -bso0 -o"$unpacked" "$vsix"
+    fi
+    rm -rf "${folder:?}/$name" "$target_file"
+    mv "$unpacked/extension" "$folder/$name"
+    rm -rf "$vsix" "$unpacked"
+    missing=$(missing_entries "$folder/$name")
+    if [[ -n $missing ]]; then
+      echo "$name $version: package.json names ${missing//$'\n'/, }, which the VSIX does not hold" >&2
+      exit 1
+    fi
+    printf '%s\n' "$target" >"$target_file"
+    echo "$name $version $target"
+  fi
+  # js-debug bundles the experimentation client (vscode-tas-client), which the host cannot serve as an inert module. It
+  # stays off while `env.isTelemetryEnabled` is false; its endpoint goes too, so no build holds one (telemetry-source-check).
+  bundle=$folder/$name/src/extension.js
+  if [[ $name == ms-vscode.js-debug ]] && grep -q 'https://default\.exp-tas\.com/vscode/ab' "$bundle"; then
+    LC_ALL=C sed 's#https://default\.exp-tas\.com/vscode/ab##g' "$bundle" >"$bundle.tmp"
+    mv "$bundle.tmp" "$bundle"
+  fi
+  # port/product.json may narrow an extension's activation events: tombi's `workspaceContains:**/*.toml` searched every
+  # opened folder and started its server with no TOML file open.
+  if [[ $events != null ]]; then
+    manifest=$(jq --argjson events "$events" '.activationEvents = $events' "$folder/$name/package.json")
+    printf '%s\n' "$manifest" >"$folder/$name/package.json"
+  fi
+done

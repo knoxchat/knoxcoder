@@ -1,0 +1,54 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Artur Rok",
+    "email": "rokartur@icloud.com",
+    "description": "Independent developer who builds and maintains RSCode, a Rust port of Visual Studio Code.",
+    "webpageUrl": {
+      "url": "https://github.com/rokartur",
+      "wellKnown": "https://github.com/rokartur/rscode/blob/main/.well-known/funding-manifest-urls"
+    }
+  },
+  "projects": [
+    {
+      "guid": "rscode",
+      "name": "RSCode",
+      "description": "Visual Studio Code, rebuilt in Rust on GPUI. Use your VS Code settings, shortcuts and extensions on macOS, Linux and Windows, with lower startup time and memory use.",
+      "webpageUrl": {
+        "url": "https://rscode.app",
+        "wellKnown": "https://rscode.app/.well-known/funding-manifest-urls"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/rokartur/rscode",
+        "wellKnown": "https://github.com/rokartur/rscode/blob/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": ["spdx:Apache-2.0"],
+      "tags": ["code-editor", "developer-tools", "ide", "rust", "vscode", "desktop"]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/rokartur",
+        "description": "GitHub Sponsors, one-time or monthly."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "supporter",
+        "status": "active",
+        "name": "Supporter",
+        "description": "Any amount toward RSCode development, signing certificates and build machines.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "monthly",
+        "channels": ["github-sponsors"]
+      }
+    ]
+  }
+}

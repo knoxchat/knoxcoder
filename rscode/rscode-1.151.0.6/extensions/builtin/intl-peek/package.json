@@ -1,0 +1,80 @@
+{
+	"name": "intl-peek",
+	"displayName": "Intl Peek",
+	"description": "Inline translations, hovers, definitions, key completion and missing-key warnings for next-intl, i18next, vue-i18n, react-intl, svelte-i18n, ngx-translate and Transloco.",
+	"version": "0.2.0",
+	"publisher": "rokartur",
+	"author": {
+		"name": "rokartur",
+		"url": "https://github.com/rokartur"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/rokartur/intl-peek"
+	},
+	"engines": {
+		"vscode": "^1.148.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"main": "./extension.js",
+	"activationEvents": [
+		"onLanguage:typescript",
+		"onLanguage:typescriptreact",
+		"onLanguage:javascript",
+		"onLanguage:javascriptreact",
+		"onLanguage:vue",
+		"onLanguage:svelte",
+		"onLanguage:html"
+	],
+	"contributes": {
+		"commands": [
+			{
+				"command": "intl-peek.addTranslation",
+				"title": "Add Translation",
+				"icon": "$(add)"
+			}
+		],
+		"menus": {
+			"commandPalette": [
+				{
+					"command": "intl-peek.addTranslation",
+					"when": "false"
+				}
+			],
+			"view/item/context": [
+				{
+					"command": "intl-peek.addTranslation",
+					"when": "view == intl-peek.progress && viewItem == missingKey",
+					"group": "inline"
+				}
+			]
+		},
+		"views": {
+			"explorer": [
+				{
+					"id": "intl-peek.progress",
+					"name": "Translations",
+					"when": "intl-peek.hasLocales"
+				}
+			]
+		},
+		"configuration": {
+			"title": "Intl Peek",
+			"properties": {
+				"intl-peek.localesPath": {
+					"type": "string",
+					"default": "",
+					"markdownDescription": "Folder with the message files, relative to the workspace root. Empty: any `locales`, `locale`, `messages`, `i18n`, `lang`, `langs` or `translations` folder. Layouts: `<folder>/<locale>.json`, `<folder>/<locale>/<namespace>.json` or `<folder>/<scope>/<locale>.json`."
+				},
+				"intl-peek.displayLocale": {
+					"type": "string",
+					"default": "",
+					"markdownDescription": "Default locale: shown inline, offered in completion and the base of the translation progress. `pl` also matches `pl-PL` or `pl_PL`. Empty: the display language. Without a match, the first locale found."
+				}
+			}
+		}
+	}
+}

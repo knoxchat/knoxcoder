@@ -1,0 +1,38 @@
+#!/usr/bin/env bun
+// Compile the user setup (default) or system setup without changing the portable package.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { displayVersion, writeFeedEntries } from '../package/app-files.ts';
+import { vscodeSrc } from '../lib/vscode-src.ts';
+
+const target = process.argv[2] ?? 'user';
+if (target !== 'system' && target !== 'user') throw new Error('Expected user or system');
+const arch = process.env.SIGNING_ARCH ?? (process.arch === 'arm64' ? 'arm64' : 'x64');
+if (arch !== 'x64' && arch !== 'arm64') throw new Error('Expected x64 or arm64');
+const targetDir = process.env.CARGO_TARGET_DIR ?? join(process.cwd(), 'native/target');
+const source = join(targetDir, `RSCode-win32-${arch}`);
+const out = process.env.OUT ?? targetDir;
+const productPath = join(source, 'resources/app/product.json');
+const product = JSON.parse(readFileSync(productPath, 'utf8'));
+product.target = target;
+if (process.env.RELEASE) {
+	product.release = Number(process.env.RELEASE);
+}
+if (process.env.UPDATE_URL) {
+	product.updateUrl = process.env.UPDATE_URL;
+}
+
+const version = displayVersion(product);
+const rawVersion = `${product.version.split('-')[0]}.${product.release}`;
+const temp = mkdtempSync(join(tmpdir(), 'rscode-setup-'));
+try {
+	const manifest = join(temp, 'product.json');
+	writeFileSync(manifest, JSON.stringify(product, null, '\t'));
+	await Bun.$`iscc -Q -DInstallTarget=${target} -DProductFile=${manifest} -DSourceDir=${source} -DOutputDir=${out} -DArch=${arch} -DVersion=${version} -DRawVersion=${rawVersion} -DNameLong=${product.nameLong} -DNameShort=${product.nameShort} -DApplicationName=${product.applicationName} -DRepoDir=${process.cwd()} -DUpstream=${vscodeSrc} port/tools/windows/code.iss`;
+} finally {
+	rmSync(temp, { recursive: true, force: true });
+}
+if (target === 'user' && !process.env.SIGNING_ARCH) {
+	await writeFeedEntries(join(out, `${product.nameShort}UserSetup-${arch}-${version}.exe`), product, 'win32', `${arch}-user`);
+}

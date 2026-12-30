@@ -1,0 +1,7 @@
+#!/bin/bash
+# Winc reads its macOS configuration, state and caches relative to HOME.
+set -euo pipefail
+config="$1/Library/Application Support/winc"
+mkdir -p "$config"
+echo '{"update":{"autoCheck":false},"plugins":{"checkUpdates":false}}' > "$config/config.json"
+HOME="$1" exec "${WINC:-/Applications/Winc.app/Contents/MacOS/winc}" --new-instance "$2"

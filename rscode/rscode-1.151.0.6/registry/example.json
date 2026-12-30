@@ -1,0 +1,14 @@
+{
+  "publicKey": "8d16601561066ad3792999084822dc4494b260e200ef66b34229093123718ca5",
+  "envelope": {
+    "keyId": "a24a4f625ecbce0fcb99fcf02ab4f7d1783cefc99e4cd97aad9a64bb05ee6d95",
+    "payload": "eyJleHBpcmVzQXQiOiIyMDI3LTAxLTIwVDEzOjQ1OjIyWiIsImV4dGVuc2lvbnMiOlt7ImNhdGVnb3JpZXMiOlsiVGhlbWVzIl0sImRlc2NyaXB0aW9uIjoiQSBkYXJrIHNsYXRlIHRoZW1lIHdpdGggYW1iZXIgYWNjZW50cy4iLCJkaXNwbGF5TmFtZSI6IlJTQ29kZSBUaGVtZSIsImlkIjoicnNjb2RlLnRoZW1lIiwidmVyc2lvbnMiOlt7ImVuZ2luZXMiOnsicnNjb2RlIjoiPj0xLjE1MS4wLjEifSwicGFja2FnZVR5cGUiOiJ2c2l4IiwicHJlUmVsZWFzZSI6ZmFsc2UsInJlYWRtZSI6IkluIFJTQ29kZSwgcnVuICoqUHJlZmVyZW5jZXM6IENvbG9yIFRoZW1lKiogYW5kIGNob29zZSAqKlJTQ29kZSBTbGF0ZSoqLlxuIiwic2hhMjU2IjoiZWJjZmMyZDI3NThjZWY0Y2ZmZWJhYmMzM2RlOTA3OWQ5MjQwNTAwNTU2MDAzZjE4MDdmMDg4OGVjNWNkMGI4YSIsInNpZ25hdHVyZSI6Ijdoc3B2SXVrVnEvdjI3WDR4MmpzYWhqUlZvRlk5K3lNWCtOeEtmNlFHcUNQM2JEcTA0Q3R6MHFRNlhSdmZkeVd2WU81THlxNzlLaVNNc1hHaEE0RENRPT0iLCJ0YXJnZXRQbGF0Zm9ybSI6InVuaXZlcnNhbCIsInVybCI6Imh0dHBzOi8vZXhhbXBsZS5vcmcvcmVnaXN0cnkvcGFja2FnZXMvcnNjb2RlLnRoZW1lLzEuMC4wL3VuaXZlcnNhbC52c2l4IiwidmVyc2lvbiI6IjEuMC4wIn1dfV0sInJlZ2lzdHJ5SWQiOiJleGFtcGxlIiwicmV2aXNpb24iOjEsInNjaGVtYVZlcnNpb24iOjF9",
+    "signature": "I8ExsIpT28I+uzZOAGgGBh+n0LEiB0aEi5wwQJpAkR8hQls+nx0QWmH61boToKfY4jVTaOdUvCWc0chx6mmeAA=="
+  },
+  "files": {
+    "LICENSE": "SPDX-License-Identifier: Apache-2.0\n",
+    "README.md": "In RSCode, run **Preferences: Color Theme** and choose **RSCode Slate**.\n",
+    "package.json": "{\n  \"name\": \"theme\",\n  \"publisher\": \"rscode\",\n  \"displayName\": \"RSCode Theme\",\n  \"description\": \"A dark slate theme with amber accents.\",\n  \"version\": \"1.0.0\",\n  \"license\": \"Apache-2.0\",\n  \"engines\": { \"rscode\": \">=1.151.0.1\", \"vscode\": \"*\" },\n  \"categories\": [\"Themes\"],\n  \"contributes\": {\n    \"themes\": [{ \"label\": \"RSCode Slate\", \"uiTheme\": \"vs-dark\", \"path\": \"./themes/slate.json\" }]\n  }\n}\n",
+    "themes/slate.json": "{\n  \"type\": \"dark\",\n  \"colors\": {\n    \"editor.background\": \"#17212b\",\n    \"editor.foreground\": \"#e0e7ef\",\n    \"editorCursor.foreground\": \"#ffca70\",\n    \"editor.selectionBackground\": \"#374e68\",\n    \"sideBar.background\": \"#121b24\",\n    \"statusBar.background\": \"#27394a\",\n    \"focusBorder\": \"#ffca70\"\n  },\n  \"tokenColors\": [\n    { \"scope\": \"keyword\", \"settings\": { \"foreground\": \"#ffca70\" } },\n    { \"scope\": \"string\", \"settings\": { \"foreground\": \"#9cd6ba\" } },\n    { \"scope\": \"comment\", \"settings\": { \"foreground\": \"#98aabd\", \"fontStyle\": \"italic\" } }\n  ]\n}\n"
+  }
+}

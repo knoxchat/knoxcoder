@@ -1,0 +1,42 @@
+#!/bin/bash
+# Reads changed paths from two Git revisions or from stdin and prints `rust`, `deps` and `macos` outputs (`true|false`) for
+# ci.yml's `changes` job:
+# - `rust`: false only when every path is a document, an agent file or a picture no build reads. Any other path, and no path at all, is true.
+# - `deps`: true when a Cargo manifest/lockfile, deny.toml, license check or ci.yml changes (or no path at all).
+# - `macos`: true when macOS-specific code, Apple GPUI, build/icon/product config, Cargo files or CI setup changes (or no path at all).
+set -euo pipefail
+if [[ $# -eq 2 ]]; then
+  # A rename can remove a build input even when its destination is under docs/.
+  git diff --no-renames --name-only "$1" "$2" -- | "$0"
+  exit
+fi
+rust=false
+deps=false
+macos=false
+count=0
+while IFS= read -r path; do
+  count=$((count + 1))
+  case "$path" in
+    native/* | port/patches/*) rust=true ;;
+    *.md | docs/* | .agents/* | port/assets/* | port/plans/* | LICENSE.txt | NOTICE.txt | .github/FUNDING.yml) ;;
+    *) rust=true ;;
+  esac
+  case "$path" in
+    */Cargo.toml | Cargo.toml | native/Cargo.lock | native/deny.toml | port/tools/ci/check-licenses | .github/workflows/ci.yml)
+      deps=true
+      ;;
+  esac
+  case "$path" in
+    *macos* | *darwin* | native/vendor/gpui-fast/crates/gpui_platform_apple/* | native/crates/app/build.rs | native/crates/app/src/app_icon* | native/crates/app/src/update/* | native/crates/app/src/update.rs | native/crates/app/src/cli.rs | native/crates/app/src/launch.rs | native/crates/app/src/clipboard.rs | native/crates/app/src/shell_env.rs | native/crates/app/src/diagnostics.rs | native/crates/app/src/metered_connection.rs | native/crates/app/src/accessibility_signals.rs | native/crates/app/src/workbench/accessibility.rs | native/crates/app/src/workbench/menubar* | native/crates/app/src/workbench/dialogs.rs | */Cargo.toml | Cargo.toml | native/Cargo.lock | native/rust-toolchain.toml | port/AppIcon* | port/product.json | .github/workflows/ci.yml | .github/actions/setup/* | port/tools/ci/ci-changes)
+      macos=true
+      ;;
+  esac
+done
+if [[ $count -eq 0 ]]; then
+  rust=true
+  deps=true
+  macos=true
+fi
+echo "rust=$rust"
+echo "deps=$deps"
+echo "macos=$macos"

@@ -1,0 +1,6 @@
+{ "fill" : { "automatic-gradient" : "srgb:1.00000,0.36000,0.12000,1.00000" },
+  "groups" : [ { "layers" : [
+    { "glass" : true, "name" : "eyes", "image-name-specializations" : [ { "value" : "eyes.svg" }, { "appearance" : "dark", "value" : "eyes-dark.svg" }, { "appearance" : "tinted", "value" : "eyes-dark.svg" } ] },
+    { "glass" : true, "name" : "body", "image-name-specializations" : [ { "value" : "body.svg" }, { "appearance" : "dark", "value" : "body-light.svg" }, { "appearance" : "tinted", "value" : "body-light.svg" } ] } ],
+    "shadow" : { "kind" : "neutral", "opacity" : 0.5 }, "translucency" : { "enabled" : true, "value" : 0.4 } } ],
+  "supported-platforms" : { "squares" : "shared" } }

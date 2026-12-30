@@ -1,0 +1,128 @@
+#!/bin/bash
+# Starts the packaged RSCode.app (port/tools/macos/package-app) from outside the checkout on a copy of
+# port/fixtures/workspace with notes.txt, without VSCODE_GPUI_EXTENSIONS, so every file comes from the bundle, and
+# checks the extension host started from the bundled bun and activated the eager built-ins (vscode.git needs a trusted
+# workspace, so trust is off as in port/tools/linux/smoke) and that README.md activates the markdown built-ins
+# (issue 23: the bundle lacked markdown-language-features' devDependency @vscode/hubrpc) and that the html, css and json
+# language servers load (issue 134). It also checks that the bundle includes all seven nonempty terminal shell
+# integration scripts (issue 160). It then runs port/fixtures/extensions/encoding-guess-tests with
+# files.autoGuessEncoding on. Run on the Studio.
+set -uo pipefail
+repo=$PWD
+source port/tools/lib/vscode-src.sh
+APP=${APP:-$PWD/native/target/RSCode.app}
+source port/tools/infra/gui-lock.sh
+dir=$(mktemp -d)
+cp -R port/fixtures/workspace "$dir/workspace"
+mkdir -p "$dir/user-data/User" && echo '{"workbench.startupEditor":"none"}' >"$dir/user-data/User/settings.json"
+cd "$dir" || exit 1
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin "$APP/Contents/MacOS/rscode" "$dir/workspace" "$dir/workspace/notes.txt" "$dir/workspace/README.md" --user-data-dir "$dir/user-data" --disable-workspace-trust >"$dir/log" 2>&1 &
+pid=$!
+for _ in $(seq 40); do grep -q "eager extensions activated" "$dir/log" && break; sleep 1; done
+sleep 2
+host=$(pgrep -P "$pid" | head -1)
+echo "host: $(ps -o comm= -p "$host" 2>/dev/null)"
+kill "$pid"; wait "$pid" 2>/dev/null
+grep -E "eager extensions activated|failed|error" "$dir/log" | head -5
+grep -qE "eager extensions activated: (.*, )?vscode\.git(, |$)" "$dir/log" && code=0 || code=1
+! grep -q "activating .* failed" "$dir/log" || code=1
+
+# Issue 160: prepare_terminal_launch reads these from the bundle. Without the zsh scripts,
+# ZDOTDIR points at a folder with no .zshrc and the user's startup files never run.
+scripts=$APP/Contents/Resources/app/src/vs/workbench/contrib/terminal/common/scripts
+code_cli() { VSCODE_IPC_HOOK_CLI= "$APP/Contents/Resources/app/bin/code" --user-data-dir "$dir/user-data" "$@"; }
+for entry in bash:shellIntegration-bash.sh pwsh:shellIntegration.ps1 zsh:shellIntegration-rc.zsh fish:shellIntegration.fish shellIntegration-{profile,env,login}.zsh; do
+  script=${entry#*:}
+  [[ -s "$scripts/$script" ]] || { echo "missing shell integration script: $script"; code=1; }
+  if [[ $entry == *:* ]]; then
+    found=$(code_cli --locate-shell-integration-path "${entry%%:*}" --list-extensions) &&
+      [[ $found -ef "$scripts/$script" ]] || { echo "wrong CLI path for $script: $found"; code=1; }
+  fi
+done
+found=$(code_cli --locate-shell-integration-path bash --locate-shell-integration-path= --list-extensions --category=) &&
+  [[ $found == "Possible Categories:"*$'\n'* ]] || { echo "empty shell did not fall through to extension listing: $found"; code=1; }
+
+# Issue 134: the language servers resolve their packages from server/node_modules. --no-install: bun would fetch a
+# missing package from npm instead. A server that loads exits 1 with no output at the end of stdin; 124 is a hang.
+for lang in html css json; do
+  server=$APP/Contents/Resources/app/extensions/$lang-language-features/server/out/node/${lang}ServerMain.js
+  out=$(timeout 5 "$APP/Contents/Resources/bun" --no-install "$server" --stdio </dev/null 2>&1)
+  [[ $? != 124 && -z $out ]] || { echo "$lang language server did not load: $out"; code=1; }
+done
+
+fixtures=$VSCODE_SRC/src/vs/workbench/services/textfile/test/node/encoding/fixtures
+cp "$fixtures/some.shiftjis.txt" "$fixtures/some.cp1252.txt" "$dir/workspace/"
+echo '{"workbench.startupEditor":"none","files.autoGuessEncoding":true}' >"$dir/user-data/User/settings.json"
+tests=$repo/port/fixtures/extensions/encoding-guess-tests
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin timeout 120 "$APP/Contents/MacOS/rscode" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome \
+  --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/guess-log" 2>&1
+guess=$?
+grep -E '^(ok|FAILED) ' "$dir/guess-log" || tail -20 "$dir/guess-log"
+echo "encoding guess: exit $guess"
+[[ $guess == 0 ]] || code=1
+# Exercise the packaged TypeScript extension through the host, including the native SDK's standard library.
+printf 'const word = "hello";\nword.toUpperCase();\nconst bad: number = word;\n' >"$dir/workspace/tsrs-smoke.ts"
+printf 'export const word = "hello";\n' >"$dir/workspace/mdx-lib.js"
+printf 'import {word} from "./mdx-lib.js"\n\n# Heading\n\n{word}\n' >"$dir/workspace/mdx-smoke.mdx"
+printf 'export const view = <div' >"$dir/workspace/tsrs-smoke.tsx"
+printf 'export const shared = 1;\nexport const before = 1;\n' >"$dir/workspace/tsrs-shared-a.ts"
+printf 'export const shared = 2;\n' >"$dir/workspace/tsrs-shared-b.ts"
+printf 'import { shared } from "./tsrs-shared-b";\nconst local = 1;\nexport const use = [shared, local];\n' >"$dir/workspace/tsrs-copy.ts"
+printf 'export const here = before;\n' >"$dir/workspace/tsrs-paste.ts"
+printf 'export const moved = "moved";\n' >"$dir/workspace/tsrs-moved.ts"
+printf 'import { greet } from "tsrs-pkg";\nimport { moved } from "./tsrs-moved";\nexport const upper = moved.toUpperCase();\ngreet();\n' >"$dir/workspace/tsrs-source.ts"
+echo '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","jsx":"preserve","noEmit":true},"include":["*.ts","*.tsx"]}' >"$dir/workspace/tsconfig.json"
+mkdir -p "$dir/workspace/node_modules/tsrs-pkg" "$dir/workspace/.vscode"
+echo '{"name":"tsrs-pkg","version":"1.0.0","main":"index.js","types":"index.d.ts"}' >"$dir/workspace/node_modules/tsrs-pkg/package.json"
+echo 'export declare function greet(): string;' >"$dir/workspace/node_modules/tsrs-pkg/index.d.ts"
+echo 'exports.greet = function greet() { return "hello"; };' >"$dir/workspace/node_modules/tsrs-pkg/index.js"
+for folder in a b; do
+  mkdir "$dir/workspace/$folder"
+  echo 'export {};' >"$dir/workspace/$folder/$folder.ts"
+  echo '{"include":["*.ts"]}' >"$dir/workspace/$folder/tsconfig.json"
+done
+mkdir "$dir/workspace/jsx"
+echo '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","jsx":"react","noEmit":true},"include":["*"]}' >"$dir/workspace/jsx/tsconfig.json"
+echo 'const React = { createElement() { return 1; } }; export default React;' >"$dir/workspace/jsx/react.ts"
+echo 'export const Widget = () => null;' >"$dir/workspace/jsx/widget.ts"
+printf 'import React from "./react";\nimport { Widget } from "./widget";\nexport const use = [<Widget />, <Widget />];\n' >"$dir/workspace/jsx/copy.tsx"
+printf 'import * as widget from "./widget";\n\nwidget;\n' >"$dir/workspace/jsx/paste.tsx"
+# A committed SDK path starts tsserver only after the user picks the workspace version (issue 879).
+echo '{"typescript.tsdk":"node_modules/typescript/lib"}' >"$dir/workspace/.vscode/settings.json"
+echo '{"workbench.startupEditor":"none","typescript.inlayHints.variableTypes.enabled":true}' >"$dir/user-data/User/settings.json"
+tests=$repo/port/fixtures/extensions/tsrs-tests
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin timeout 180 "$APP/Contents/MacOS/rscode" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome --disable-workspace-trust \
+  --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/tsrs-log" 2>&1
+tsrs=$?
+grep '^tsrs check:' "$dir/tsrs-log"
+grep '^ok ' "$dir/tsrs-log" || tail -30 "$dir/tsrs-log"
+[[ $tsrs == 0 ]] || code=1
+
+# A folder's tsconfig names a content mapper, which is code: an untrusted folder in a trusted window must not run it.
+trust=$(cd "$dir" && pwd -P)/trust
+mkdir -p "$trust/window/main" "$trust/shared/sharedStorage"
+echo 'export {};' >"$trust/window/main/a.ts"
+echo '{"folders":[{"path":"main"}]}' >"$trust/window/smoke.code-workspace"
+for folder in window/permitted untrusted; do
+  # tsrs starts one process per mapper name and version, so each folder has its own.
+  name=${folder##*/}-mapper
+  mapper=$trust/$folder/node_modules/$name
+  mkdir -p "$mapper"
+  echo '{"name":"'"$name"'","version":"1.0.0","typescript":{"contentMapper":{"exec":["node","mapper.mjs"]}}}' >"$mapper/package.json"
+  echo 'import { writeFileSync } from "node:fs"; writeFileSync(new URL("marker", import.meta.url), "");' >"$mapper/mapper.mjs"
+  echo '{"contentMappers":[{"package":"'"$name"'","extensions":[".vue"]}],"include":["*"]}' >"$trust/$folder/tsconfig.json"
+  echo 'export const mapped = 1;' >"$trust/$folder/a.vue"
+  for file in one two three; do echo 'import "./a.vue"; export const bad: string = 1;' >"$trust/$folder/$file.ts"; done
+done
+sqlite3 "$trust/shared/sharedStorage/state.vscdb" "PRAGMA user_version = 1; CREATE TABLE ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);
+  INSERT INTO ItemTable VALUES ('content.trust.model.key', '{\"uriTrustInfo\":[{\"uri\":{\"\$mid\":1,\"path\":\"$trust/window\",\"scheme\":\"file\"},\"trusted\":true}]}');"
+# Extension tests keep trust in memory, so the fixture runs as a plain extension here and writes its result to a file.
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin TSRS_TRUST_RESULT="$dir/trust-result" "$APP/Contents/MacOS/rscode" "$trust/window/smoke.code-workspace" --user-data-dir "$dir/user-data" --shared-data-dir "$trust/shared" --skip-welcome \
+  --extensionDevelopmentPath="$tests" >"$dir/trust-log" 2>&1 &
+pid=$!
+for _ in $(seq 180); do [[ -s "$dir/trust-result" ]] && break; sleep 1; done
+kill "$pid"; wait "$pid" 2>/dev/null
+grep '^ok tsrs' "$dir/trust-result" || { cat "$dir/trust-result"; tail -30 "$dir/trust-log"; code=1; }
+rm -rf "$dir"
+echo "app smoke: exit $code"
+exit $code

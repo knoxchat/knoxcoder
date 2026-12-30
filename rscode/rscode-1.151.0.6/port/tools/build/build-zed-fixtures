@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Builds the Zed extension fixtures of port/fixtures/zed-extension into packages under native/target/zed-fixtures/<name>
+# (extension.toml + extension.wasm), the shape an installed Zed extension has. Prints the packages' folders.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+target="$root/native/target/zed-fixtures"
+cd "$root/native"
+# CI installs the Rust toolchain alone. Use the same cargo command as its workspace tests.
+builder=(cargo gc build)
+if [[ -n ${CI:-} ]]; then builder=(cargo build); fi
+for fixture in "$root"/port/fixtures/zed-extension/*/; do
+  name=$(basename "$fixture")
+  crate=$(sed -n 's/^name = "\(.*\)"/\1/p' "$fixture/Cargo.toml" | head -n 1)
+  "${builder[@]}" --locked --quiet --release --target wasm32-wasip2 --manifest-path "$fixture/Cargo.toml" --target-dir "$target/build"
+  mkdir -p "$target/$name"
+  cp "$fixture/extension.toml" "$target/$name/extension.toml"
+  cp "$target/build/wasm32-wasip2/release/$crate.wasm" "$target/$name/extension.wasm"
+  echo "$target/$name"
+done

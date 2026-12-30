@@ -1,0 +1,4 @@
+{ "fill" : { "solid" : "srgb:0.95700,0.93700,0.90200,1.00000" },
+  "groups" : [ { "layers" : [ { "glass" : true, "image-name" : "top.svg", "name" : "top" }, { "glass" : true, "image-name" : "mid.svg", "name" : "mid" }, { "glass" : true, "image-name" : "low.svg", "name" : "low" } ],
+    "shadow" : { "kind" : "layer-color", "opacity" : 0.5 }, "translucency" : { "enabled" : true, "value" : 0.4 } } ],
+  "supported-platforms" : { "squares" : "shared" } }

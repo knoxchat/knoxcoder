@@ -1,0 +1,333 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit for RSCode. A value here wins over the CodeRabbit web settings; a key left out keeps the web value.
+# AGENTS.md, CLAUDE.md and .agents/skills/*/SKILL.md are read as review rules without being named here, so this file does not repeat them.
+# Check a change with: coderabbit config validate
+
+language: en-US
+# The PR summary format is kept in the web settings. Without inheritance this file would reset it to the default.
+inheritance: true
+tone_instructions: >-
+  Be direct and brief. Lead with the user-visible failure and the input that triggers it. Use the words of GLOSSARY.md.
+  No praise, no restating the diff, no style remarks.
+
+reviews:
+  profile: assertive
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  collapse_walkthrough: true
+  assess_linked_issues: true
+  auto_assign_reviewers: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    # No base_branches: only pull requests to the default branch, main, are reviewed.
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+    labels:
+      - "!WIP"
+      - "!DO NOT MERGE"
+      - "!junk"
+
+  auto_approvals:
+    enabled: true
+    max_merge_risk: low
+    # An outside author must not approve or resolve their own pull request through a bot command.
+    allow_author_approval: false
+    # No max_security_risk: it withholds approval from every pull request that gets no security architecture review.
+    overrides:
+      # What runs with repository secrets, reaches users as a signed build, or steers this review: a person approves.
+      - enabled: false
+        paths:
+          - ".coderabbit.yaml"
+          - ".github/actions/**"
+          - ".github/workflows/**"
+          - "native/crates/app/src/update.rs"
+          - "native/crates/app/src/update/**"
+          - "port/product.json"
+          - "port/tools/macos/macos-sign"
+          - "port/tools/macos/macos-signing-secrets"
+          - "port/tools/macos/package-app"
+          - "port/tools/macos/release-dmg"
+          - "port/tools/release/**"
+          - "port/tools/windows/release.ts"
+          - "port/tools/windows/sign.ps1"
+          - "port/tools/windows/store_submit.py"
+          - "port/tools/extensions/publish.py"
+          - "port/tools/extensions/registry.py"
+          - "registry/owners.json"
+          - "site/install.py"
+
+  merge_risk_instructions: |
+    RSCode is a desktop code editor. The worst outcomes are lost user text, a broken update path, and running code the user did not trust.
+
+    High risk:
+    - A change that can lose or corrupt unsaved editors, backups, local history, user settings, keybindings, profiles or the storage database.
+    - A change to the update check, the update install, code signing, or package signature checks.
+    - A change to a file format or storage key that an older RSCode or VS Code still reads, without a migration.
+
+    Moderate risk:
+    - A new or changed `unsafe` block, FFI call, or `Send`/`Sync` impl.
+    - A change to the extension host protocol (`native/crates/exthost`, `native/crates/app/src/host_sync.rs`, `native/crates/app/src/main_thread*`) or to `port/patches`.
+    - A change to a hot path of docs/performance.md whose pull request has no gate numbers from before and after.
+    - Code for one operating system that the pull request says was not run on that system.
+
+    Low or minimal risk when the review leaves no finding: documents, translations, the ledger, tests, fixtures, and tools that do not build or publish a release.
+
+  security_risk_instructions: |
+    RSCode is a local desktop application, not a hosted service. It has no tenants and no server-side user data.
+
+    Untrusted input: the files and folders a user opens, workspace settings and tasks before the workspace is trusted, webview content, terminal output, language server and debug adapter messages, extension packages, and answers from extension stores and the update feed.
+
+    Controls to protect: Workspace Trust, the webview origin and content security policy, extension signature checks, the archive extraction that keeps entries inside their folder, and the update check. Update trust comes from the signature of the installed app, never from the feed or the hash it serves.
+
+    An extension runs with the user's rights by design, as in VS Code. That alone is not a finding. A vulnerability that VS Code 1.151.0 has in the same form is out of scope (SECURITY.md); one the port adds is in scope.
+
+    CI builds pull requests from forks. Signing and publishing secrets are available only to protected environments and must never reach a job that runs pull request code.
+
+  # Data dumped from VS Code or written by a tool. Exclusions only: one include pattern would turn the list into an allowlist.
+  # Lock files, images, fonts, archives and binaries are skipped by default.
+  path_filters:
+    - "!native/crates/app/src/command_palette/reference-commands.json"
+    - "!native/crates/config/core-settings.json"
+    - "!native/crates/config/core-settings-stable.json"
+    - "!native/crates/config/schemas/**"
+    - "!native/crates/exthost/src/proxy_ids.rs"
+    - "!port/fixtures/seti-files/**"
+    - "!port/fixtures/theme-colors/**"
+    - "!site/src/routeTree.gen.ts"
+
+  path_instructions:
+    - path: "native/crates/**/*.rs"
+      instructions: |
+        This is a 1:1 port of VS Code 1.151.0. Upstream is the specification: read the matching file of microsoft/vscode at tag 1.151.0 before you call a behavior wrong.
+        - Flag behavior, defaults, labels or key handling that differ from upstream when neither port/notes.md nor a row of port/ledger records the difference. Name the upstream file and symbol.
+        - Do not propose behavior that upstream does not have, even when it seems better. Do not report a quirk that upstream has too.
+        - Flag a new helper that duplicates one in the "Reuse before adding" table of docs/README.md, and name the existing one.
+        - Flag a panic (`unwrap`, `expect`, slice or string indexing) that user files, settings, an extension or another process can reach.
+        - Flag a mix of UTF-8 byte offsets, UTF-16 columns and visible columns.
+        - Flag a missing case on another platform when the change sits behind `cfg(target_os)`.
+        - Skip formatting, naming and Clippy lints. CI runs Clippy with every warning denied.
+
+    - path: "native/crates/**/{tests.rs,*_tests.rs,tests/**}"
+      instructions: |
+        - A regression test must fail without the fix. Flag one that would pass on the old code, and say why.
+        - Flag an assertion that checks only that nothing panicked when the pull request claims a visible result.
+        - Flag wall-clock sleeps in GPUI tests. They use `cx.background_executor()` timers and `run_until_parked()`.
+        - Flag a test that depends on the machine: a home folder, a locale, a network host, root rights, or a fixed temporary path.
+        - Do not ask for more tests when the changed behavior already has one that fails without the change.
+
+    - path: "native/vendor/**"
+      instructions: |
+        Third-party code with a few changes of the port on top (native/vendor/README.md).
+        - Review only what the pull request changes. Do not suggest refactors, renames or cleanups: they make the next sync harder.
+        - For onig, notify and khronos-egl, flag a change that native/vendor/README.md does not describe.
+        - For gpui-fast, check that a cached or reused frame is invalidated by every state it was drawn from.
+
+    - path: "port/patches/**"
+      instructions: |
+        Patches to VS Code 1.151.0 for the extension host. Each one is small and has one reason.
+        - Flag a hunk that does not serve that reason, and a change the port could make on its own side of the protocol instead.
+        - Flag a change of extension API behavior that extensions can observe and port/notes.md does not record.
+
+    - path: "extensions/builtin/language-pack-*/translations/**"
+      instructions: |
+        Translations of VS Code's messages. A key is upstream's module and message key and must not change.
+        - Flag a lost, added or renumbered placeholder such as {0}, and a broken command link, Markdown link, code span or codicon such as $(gear).
+        - Flag a translated setting id, command id, file name or product name.
+        - Flag a wrong meaning and a term translated differently elsewhere in the same file. Skip matters of taste.
+
+    - path: "port/ledger/**"
+      instructions: |
+        One table row per unit, long on purpose. Do not ask to split or wrap rows.
+        - Flag a row that turns `verified` or `done` without a named check, and a gap removed without the code that closes it in the same pull request.
+
+    - path: "port/tools/**"
+      instructions: |
+        Repository tools in Bash, TypeScript on Bun, Python and Swift. They run on macOS and Linux.
+        - Flag a flag or a command that only GNU or only BSD tools have, unless the script is for one system.
+        - Flag unquoted expansions, a download without a pinned version and SHA-256 check, and a failure the script ignores.
+        - Flag a secret, a host name or a personal path in the source or in the output.
+
+    - path: ".github/{actions,workflows}/**"
+      instructions: |
+        The repository is public and takes pull requests from forks.
+        - Flag an action that is not pinned to a full commit SHA with its version in a comment.
+        - Flag a permission wider than the job needs, and a secret a job can read without a protected environment.
+        - Flag `${{ }}` with text a contributor controls (title, body, branch name) inside `run`. It goes through `env`.
+        - Flag a checkout or run of pull request code under `pull_request_target` or `workflow_run`.
+
+    - path: "**/*.md"
+      instructions: |
+        One paragraph is one source line on purpose. Never ask for wrapping, and skip grammar that does not change the meaning.
+        - Flag a claim that the changed code contradicts, and a command, path or symbol that does not exist.
+
+  suggested_labels: true
+  # .github/labeler.yml and the review bot already set the layer, area, size and type labels. These need judgement, so they stay suggestions.
+  auto_apply_labels: false
+  labeling_instructions:
+    - label: "risk:high"
+      instructions: "The change touches `unsafe` code, the extension host protocol, updates, signing, or a hot path of docs/performance.md."
+    - label: "security"
+      instructions: "The change closes a hole an attacker could use. Not for general hardening or refactoring."
+    - label: "accessibility"
+      instructions: "The change alters what a screen reader, the keyboard-only path or contrast gives the user."
+
+  # Three built-in checks and two custom ones: a review on the Advanced plan includes five.
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    title:
+      mode: warning
+      requirements: >-
+        Conventional Commits, `type(scope): subject`, in at most 72 characters. The subject names what the change does for the
+        user, not the mechanism. The scope is optional.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: "Proof for a behavior change"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass when the pull request changes no runtime behavior of `native/crates`, `native/vendor` or `port/patches`: documents, translations, tests, tools, pure refactoring or dependency versions.
+          Otherwise pass when both hold:
+          1. The diff adds or changes a test that covers the changed behavior, or the description says why no automated test can and names the manual check that was done.
+          2. The description names the command that was run and its result.
+          Fail when either is missing, and name the changed behavior that has no proof.
+      - name: "Hot path numbers"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          A hot path is code that runs for each frame, key or scroll event: a `render` function, `key_context`, a list row, the editor lines in view, and tokenization (docs/performance.md, "Rules for hot paths").
+          Pass when the diff changes no hot path, or changes only constants, colors, labels or event handlers in one.
+          Pass when the description has numbers from before and after for a gate of docs/performance.md.
+          Fail when the diff adds work per frame, per row, per token or per key and the description has no such numbers. Name the function and the gate to run.
+          Fail when the diff adds file access, a process start, or work in proportion to the whole document or tree to a hot path on the main thread, with or without numbers.
+
+  tools:
+    # On: each one matches files of this repository.
+    actionlint:
+      enabled: true
+    ast-grep:
+      essential_rules: true
+    github-checks:
+      enabled: true
+    gitleaks:
+      enabled: true
+    hadolint:
+      enabled: true
+    opengrep:
+      enabled: true
+    osvScanner:
+      enabled: true
+    oxc:
+      enabled: true
+    presidio:
+      enabled: true
+    psscriptanalyzer:
+      enabled: true
+    ruff:
+      enabled: true
+    shellcheck:
+      enabled: true
+    skillspector:
+      enabled: true
+    trufflehog:
+      enabled: true
+    zizmor:
+      enabled: true
+    # Off: CI runs Clippy with the workspace lints on every pull request that changes Rust.
+    clippy:
+      enabled: false
+    # Off: Oxlint is the linter of site/ and Ruff covers the Python tools.
+    biome:
+      enabled: false
+    eslint:
+      enabled: false
+    flake8:
+      enabled: false
+    pylint:
+      enabled: false
+    # Off: their defaults contradict the repository's style (one paragraph per line, long workflow lines).
+    languagetool:
+      enabled: false
+    markdownlint:
+      enabled: false
+    yamllint:
+      enabled: false
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  web_search:
+    enabled: true
+  # Public repository: nothing learned here leaves it, and nothing from another one shows up here.
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
+  code_guidelines:
+    enabled: true
+    # The "Change touches, read" table of docs/README.md. A document in docs/ governs only docs/ unless applyTo says otherwise.
+    filePatterns:
+      - files: "{ARCHITECTURE,GLOSSARY}.md"
+        applyTo: "native/crates/**, port/patches/**"
+      - files: "docs/README.md"
+        applyTo: "native/crates/**/*.rs"
+      - files: "docs/memory-safety.md"
+        applyTo: "native/crates/app/**/*.rs, native/crates/exthost/**/*.rs"
+      - files: "docs/performance.md"
+        applyTo: "native/crates/app/**/*.rs, native/crates/{treesitter,textmate}/**/*.rs, native/vendor/gpui-fast/**/*.rs, port/tools/perf/**"
+      - files: "docs/testing.md"
+        applyTo: "native/crates/**/{tests.rs,*_tests.rs,tests/**}, port/tools/{checks,ui}/**"
+      - files: "docs/platform.md"
+        applyTo: "native/crates/**/{macos,windows,linux,win32,x11}.rs, native/crates/app/src/{launch,dialog,power,policy}.rs"
+      - files: "docs/accessibility.md"
+        applyTo: "native/crates/app/src/workbench/**/*.rs"
+      - files: "docs/workbench.md"
+        applyTo: "native/crates/app/src/workbench.rs, native/crates/app/src/workbench/**/*.rs"
+      - files: "docs/editor.md"
+        applyTo: "native/crates/app/src/{editor,syntax}.rs, native/crates/app/src/editor/**, native/crates/app/src/workbench/editor_view.rs, native/crates/app/src/workbench/editor_view/**, native/crates/{textmate,diff}/**/*.rs"
+      - files: "docs/tree-sitter.md"
+        applyTo: "native/crates/treesitter/**, native/crates/app/src/syntax/**, native/crates/app/src/languages/**"
+      - files: "docs/extension-host.md"
+        applyTo: "native/crates/exthost/**/*.rs, native/crates/app/src/{host_sync,main_thread*}.rs, native/crates/app/src/main_thread*/**, port/patches/**"
+      - files: "docs/extensions.md"
+        applyTo: "native/crates/exthost/src/{extension_management,scan,sign,inside}.rs, native/crates/exthost/src/{extension_management,stores}/**, native/crates/zed_extensions/**/*.rs, native/crates/app/src/workbench/manage_stores.rs, port/tools/extensions/**, registry/**"
+      - files: "docs/terminal.md"
+        applyTo: "native/crates/app/src/terminal.rs, native/crates/app/src/terminal/**, native/crates/app/src/workbench/terminal_*, native/crates/app/src/workbench/terminal_*/**, native/crates/ghostty_vt/**/*.rs"
+      - files: "docs/webviews.md"
+        applyTo: "native/crates/app/src/webview.rs, native/crates/app/src/webview/**, native/crates/app/src/workbench/webview_*.rs"
+      - files: "docs/files-and-search.md"
+        applyTo: "native/crates/{files,search}/**/*.rs, native/crates/app/src/{explorer,search_model,backups}.rs, native/crates/app/src/{explorer,search_model,backups}/**"
+      - files: "docs/settings-and-storage.md"
+        applyTo: "native/crates/{config,storage}/**/*.rs, native/crates/app/src/{keybindings,user_data_profile}.rs, native/crates/app/src/{keybindings,user_data_profile}/**"
+      - files: "docs/debug.md"
+        applyTo: "native/crates/app/src/debug.rs, native/crates/app/src/debug/**, native/crates/app/src/workbench/debug_*, native/crates/app/src/workbench/debug_*/**"
+      - files: "docs/test-explorer.md"
+        applyTo: "native/crates/app/src/{testing,testing_coverage}.rs, native/crates/app/src/{testing,testing_coverage}/**, native/crates/app/src/workbench/testing_*.rs"
+      - files: "docs/scm.md"
+        applyTo: "native/crates/app/src/{scm,scm_history}.rs, native/crates/app/src/scm_history/**, native/crates/app/src/workbench/scm_*, native/crates/app/src/workbench/scm_*/**"
+      - files: "docs/notebooks.md"
+        applyTo: "native/crates/app/src/notebook.rs, native/crates/app/src/notebook/**, native/crates/app/src/workbench/notebook*, native/crates/app/src/workbench/notebook*/**"
+      - files: "docs/packaging.md"
+        applyTo: "native/crates/app/src/update.rs, native/crates/app/src/update/**, port/product.json, port/tools/{package,release,macos,linux,windows}/**, .github/workflows/**"
+
+code_generation:
+  unit_tests:
+    path_instructions:
+      - path: "native/crates/**/*.rs"
+        instructions: |
+          Put tests in the `tests.rs` beside the module, or in the `tests` module the file already has. Use `#[gpui::test]` with `TestAppContext` for anything that needs a window.
+          Port the matching test of VS Code 1.151.0 when there is one, and cite its file. Name a test after the behavior it proves, not after the function.
+          The run command is `port/tools/checks/cargo-test -p <crate> <filter>`.

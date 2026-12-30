@@ -1,0 +1,4 @@
+[{"wait": 5000}, {"hotkey": ["cmd", "shift", "m"]}, {"wait": 1500}, {"hotkey": ["cmd", "alt", "b"]}, {"wait": 1500},
+ {"dragShot": [305, 505, 250, 400], "shot": "3a-problems-over-explorer-body"}, {"wait": 1500}, {"shot": "3b-problems-dropped"},
+ {"dragShot": [305, 505, 900, 400], "shot": "3c-tab-over-aux-body"}, {"wait": 1500}, {"shot": "3d-dropped"},
+ {"dragShot": [400, 505, 700, 620], "shot": "3e-tab-over-panel-body"}, {"wait": 1500}, {"shot": "3f-dropped"}]

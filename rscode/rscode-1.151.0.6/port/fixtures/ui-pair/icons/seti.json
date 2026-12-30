@@ -1,0 +1,16 @@
+[
+  {"wait": 15000},
+  {"doubleClick": [120, 107]},
+  {"wait": 800},
+  {"doubleClick": [120, 129]},
+  {"wait": 800},
+  {"doubleClick": [120, 151]},
+  {"wait": 800},
+  {"doubleClick": [120, 195]},
+  {"wait": 800},
+  {"doubleClick": [120, 217]},
+  {"wait": 800},
+  {"doubleClick": [120, 239]},
+  {"wait": 2000},
+  {"shot": "seti"}
+]

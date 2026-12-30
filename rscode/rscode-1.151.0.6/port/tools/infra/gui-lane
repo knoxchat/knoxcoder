@@ -1,0 +1,63 @@
+#!/bin/bash
+# Runs one GUI tool command (a string, as port/tools/infra/studio takes) in the first free GUI lane of the Mac Studio:
+# the host desktop, or a running tart macOS VM named gui-vm<n>, each with its own desktop, focus and pasteboard.
+# Usage, on the Studio at a mirror root: port/tools/infra/gui-lane 'FILE=README.md port/tools/ui/ui-pair /tmp/out steps.json'
+# (from this Mac: port/tools/infra/studio --lane '<cmd>'). Setup of the VMs: port/notes.md, "GUI lanes".
+# The host lane holds /tmp/port-gui.lock and sets PORT_GUI_LOCK_HELD, so the tool does not wait for its own lane.
+# A VM lane holds /tmp/port-gui-<vm>.lock and runs the command over ssh in the same directory: the VM sees
+# ~/Developer/vscode-gpui-work, ~/Developer/vscode-ref-1.151.0 and ~/Developer/vscode-ref read-only at the host's paths through tart --dir shares.
+# Outputs go to /tmp: /tmp paths in the command are copied into the VM before the run and back after it.
+set -euo pipefail
+cmd=$1
+lane_lock=
+trap '[[ -z $lane_lock ]] || rm -rf "$lane_lock"' EXIT
+trap 'exit 1' INT TERM
+# A caller whose ssh is cut (its timeout) hangs up the session: finish the run and copy its outputs back anyway.
+trap '' HUP
+
+take() {
+  mkdir "$1" 2>/dev/null && echo $$ > "$1/pid" && return
+  local owner
+  owner=$(cat "$1/pid" 2>/dev/null || true)
+  [[ -n $owner ]] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$1" && take "$1"
+}
+
+waiting=
+until [[ -n $lane_lock ]]; do
+  # GUI_LANE=host: the VMs share only the two references gui-vm mounts, so a run against another one needs the host.
+  for lane in ${GUI_LANE:-host $(tart list --format json | jq -r '.[] | select(.Running) | .Name | select(startswith("gui-vm"))')}; do
+    lock=/tmp/port-gui.lock
+    [[ $lane == host ]] || lock=/tmp/port-gui-$lane.lock
+    if take "$lock"; then
+      lane_lock=$lock
+      break
+    fi
+  done
+  if [[ -z $lane_lock ]]; then
+    [[ -n $waiting ]] || echo "gui-lane: every lane is busy, waiting" >&2
+    waiting=1
+    sleep 5
+  fi
+done
+echo "gui-lane: $lane" >&2
+
+if [[ $lane == host ]]; then
+  PORT_GUI_LOCK_HELD=1 bash -lc "$cmd"
+  exit
+fi
+
+vm=admin@$(tart ip "$lane")
+ssh_options='-q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR'
+# /private/tmp: /tmp is a symlink, which rsync -R would replace with a directory; --no-implied-dirs leaves the
+# times of /private and /private/tmp alone (setting them is refused).
+tmp_paths=$(grep -o '/tmp/[^[:space:]"'\'']*' <<< "$cmd" | sort -u || true)
+for path in $tmp_paths; do
+  [[ ! -e $path ]] || rsync -aR --no-implied-dirs -e "ssh $ssh_options" "/private$path" "$vm:/"
+done
+status=0
+ssh $ssh_options "$vm" "cd $(printf '%q' "$PWD") && bash -lc $(printf '%q' "$cmd")" < /dev/null || status=$?
+for path in $tmp_paths; do
+  # A path the command did not create is missing there.
+  rsync -aR --no-implied-dirs -e "ssh $ssh_options" "$vm:/private$path" / 2>/dev/null || true
+done
+exit $status

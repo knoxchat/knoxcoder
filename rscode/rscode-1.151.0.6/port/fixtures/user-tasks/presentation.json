@@ -1,0 +1,26 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "quiet pass",
+			"type": "shell",
+			"command": "echo quiet pass",
+			"presentation": { "reveal": "silent" },
+			"problemMatcher": []
+		},
+		{
+			"label": "close when done",
+			"type": "shell",
+			"command": "echo closing",
+			"presentation": { "close": true },
+			"problemMatcher": []
+		},
+		{
+			"label": "quiet fail",
+			"type": "shell",
+			"command": "echo quiet fail; exit 3",
+			"presentation": { "reveal": "silent" },
+			"problemMatcher": []
+		}
+	]
+}

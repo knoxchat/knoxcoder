@@ -1,0 +1,87 @@
+#!/usr/bin/env bun
+// Bundles the extension host for the native app into out-exthost/. Same bundle runs on Bun and Node.
+// It is built from a copy of the VS Code tree's src/ (VSCODE_SRC) with port/patches/src-*.patch applied, and inlines
+// product.json (port/product.json over it) and package.json as upstream's build does (src/bootstrap-meta.ts).
+import { $, Glob } from 'bun';
+import * as fs from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { vscodeSrc } from '../lib/vscode-src.ts';
+
+process.chdir(join(import.meta.dir, '../../..'));
+const build = 'out-exthost/build';
+rmSync('out-exthost', { recursive: true, force: true });
+mkdirSync(build, { recursive: true });
+// `cp -c` clones on APFS; GNU cp has no -c.
+await $`cp ${process.platform === 'darwin' ? '-cR' : '-R'} ${join(vscodeSrc, 'src')} ${build}/src`;
+for (const patch of [...new Glob('port/patches/src-*.patch').scanSync()].sort()) {
+	await $`patch -s -p1 -d ${build} -i ${resolve(patch)}`;
+}
+
+const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+// `release` is the port's build number (port/notes.md "Update feed"): the extension host keeps VS Code's product.
+const { release: _release, ...portProduct } = readJson('port/product.json');
+const product = { ...readJson(join(vscodeSrc, 'product.json')), ...portProduct };
+const meta = join(build, 'src/bootstrap-meta.ts');
+let source = readFileSync(meta, 'utf8');
+for (const [marker, value] of [['BUILD_INSERT_PRODUCT_CONFIGURATION', product], ['BUILD_INSERT_PACKAGE_CONFIGURATION', readJson(join(vscodeSrc, 'package.json'))]]) {
+	const placeholder = `{ ${marker}: '${marker}' }`;
+	if (!source.includes(placeholder)) {
+		throw new Error(`${meta}: no ${placeholder}`);
+	}
+	source = source.replace(placeholder, JSON.stringify(value));
+}
+writeFileSync(meta, source);
+
+// The bundle keeps its packages external; Node and Bun resolve them from out-exthost/node_modules.
+// A junction on Windows: a directory symlink there needs Developer Mode or an administrator; elsewhere the type is ignored.
+symlinkSync(join(vscodeSrc, 'node_modules'), 'out-exthost/node_modules', 'junction');
+// The host loads AMD modules (iconv-lite-umd, jschardet) from node_modules beside out-exthost (network.ts
+// `nodeModulesPath`), where package-app puts them in the app. A real folder there (a Studio mirror's install from
+// before the split, milestone 22) stays.
+if (!lstatSync('node_modules', { throwIfNoEntry: false })?.isDirectory()) {
+	rmSync('node_modules', { force: true });
+	symlinkSync(join(vscodeSrc, 'node_modules'), 'node_modules', 'junction');
+}
+// The port's own built-ins (extensions/builtin) load their packages, at the exact version their package.json names, from
+// the VS Code tree's pnpm store, as upstream's built-ins do: the same copy, and a package ships them as it ships those.
+for (const manifest of [...new Glob('extensions/builtin/*/package.json').scanSync()].sort()) {
+	for (const [name, version] of Object.entries<string>(readJson(manifest).dependencies ?? {})) {
+		const stored = join(vscodeSrc, 'node_modules/.pnpm', `${name.replace('/', '+')}@${version}`, 'node_modules', name);
+		if (!existsSync(join(stored, 'package.json'))) {
+			throw new Error(`${manifest}: ${name}@${version} is not among ${vscodeSrc}'s packages; pick a version upstream installs`);
+		}
+		const link = join(dirname(manifest), 'node_modules', name);
+		mkdirSync(dirname(link), { recursive: true });
+		rmSync(link, { recursive: true, force: true });
+		symlinkSync(stored, link, 'junction');
+	}
+}
+// Bun's ESM imports of `fs` do not see uncFsGuard.ts's wrappers (port/patches/src-uncFsGuard.patch), so the bundle's
+// `fs` and `fs/promises` imports resolve to a module that loads the guard and re-exports the wrapped functions.
+const guard = resolve(build, 'src/vs/base/node/uncFsGuard.ts');
+const exportNames = (module: object) => Object.keys(module).filter(name => /^[A-Za-z_$][\w$]*$/.test(name) && name !== 'default');
+const result = await Bun.build({
+	entrypoints: [`${build}/src/bootstrap-exthost.ts`],
+	target: 'node',
+	format: 'esm',
+	packages: 'external',
+	outdir: 'out-exthost',
+	plugins: [{
+		name: 'unc-guarded-fs',
+		setup(builder) {
+			builder.onResolve({ filter: /^(node:)?fs(\/promises)?$/ }, args => args.importer === guard || args.namespace === 'unc-guarded-fs'
+				? { path: args.path, external: true }
+				: { path: args.path.replace('node:', ''), namespace: 'unc-guarded-fs' });
+			builder.onLoad({ filter: /.*/, namespace: 'unc-guarded-fs' }, args => {
+				const member = args.path === 'fs/promises' ? '.promises' : '';
+				const names = exportNames(member ? fs.promises : fs);
+				const contents = `import ${JSON.stringify(guard)};\nimport { createRequire } from 'module';\nconst target = createRequire(import.meta.url)('fs')${member};\nexport default target;\nexport const { ${names.join(', ')} } = target;\n`;
+				return { contents, loader: 'js' };
+			});
+		},
+	}],
+});
+if (!result.success) {
+	throw new AggregateError(result.logs, 'bun build out-exthost failed');
+}

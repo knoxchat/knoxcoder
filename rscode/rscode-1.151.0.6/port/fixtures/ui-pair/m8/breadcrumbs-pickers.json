@@ -1,0 +1,16 @@
+[
+	{"wait": 8000},
+	{"hotkey": ["cmd", "shift", "."], "foreground": true},
+	{"wait": 1000},
+	{"shot": "outline-picker"},
+	{"hotkey": ["option", "left"], "foreground": true},
+	{"wait": 1000},
+	{"shot": "file-picker"},
+	{"hotkey": ["option", "left"], "foreground": true},
+	{"wait": 1000},
+	{"shot": "folder-picker"},
+	{"key": "escape", "foreground": true},
+	{"hotkey": ["cmd", "shift", ";"], "foreground": true},
+	{"wait": 500},
+	{"shot": "focused"}
+]

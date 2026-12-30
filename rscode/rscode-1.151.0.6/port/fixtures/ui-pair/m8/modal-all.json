@@ -1,0 +1,10 @@
+[
+  {"wait": 15000},
+  {"hotkey": ["cmd", "p"], "foreground": true},
+  {"wait": 800},
+  {"type": "notes.txt"},
+  {"wait": 1500},
+  {"key": "return", "foreground": true},
+  {"wait": 2500},
+  {"shot": "modal-all"}
+]

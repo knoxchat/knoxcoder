@@ -1,0 +1,11 @@
+[
+	{ "wait": 8000 },
+	{ "click": [600, 200], "foreground": true },
+	{ "hotkey": ["cmd", "shift", "p"] },
+	{ "wait": 600 },
+	{ "type": "port open multi diff" },
+	{ "wait": 800 },
+	{ "key": "return" },
+	{ "wait": 3000 },
+	{ "shot": "content" }
+]

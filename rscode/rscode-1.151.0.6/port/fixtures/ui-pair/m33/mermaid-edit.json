@@ -1,0 +1,12 @@
+[
+  {"wait": 9200},
+  {"click": [620, 257], "foreground": true},
+  {"wait": 1200},
+  {"doubleClick": [540, 260]},
+  {"wait": 800},
+  {"shot": "node"},
+  {"type": "Begin", "foreground": true},
+  {"key": "return", "foreground": true},
+  {"wait": 1000},
+  {"shot": "edited"}
+]

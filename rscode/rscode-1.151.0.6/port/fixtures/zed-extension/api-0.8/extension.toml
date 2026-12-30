@@ -1,0 +1,13 @@
+id = "fixture-eighth"
+name = "Fixture Eighth"
+version = "0.1.0"
+schema_version = 1
+authors = ["RSCode"]
+description = "A Zed extension on API 0.8.0, bound to the WIT of the wasm host directly."
+repository = "https://github.com/rokartur/rscode"
+
+[language_servers.eighth-ls]
+name = "Eighth Server"
+languages = ["TOML"]
+
+[debug_adapters.eighth-debug]

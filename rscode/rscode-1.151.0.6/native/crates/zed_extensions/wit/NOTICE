@@ -1,0 +1,3 @@
+The WIT files in this folder are Zed's extension API, copied unchanged from https://github.com/zed-industries/zed, folder crates/extension_api/wit, at commit 9d8742092a526bc4ed23267ffca6d72cbbd701bf.
+
+Copyright 2022 - 2025 Zed Industries, Inc. Licensed under the Apache License, Version 2.0 (LICENSE beside this file).

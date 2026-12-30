@@ -1,0 +1,185 @@
+name: CI
+
+# Repository checks, crate tests, SAFETY clippy checks, and smoke runs.
+# Pull requests run Linux x64 tests + clippy (and macOS when macOS-specific/build/Cargo files change);
+# push to main and workflow_dispatch run macOS + Linux x64 tests, clippy and smoke runs (CD).
+# A pull request that changes only documents runs `checks` alone (port/tools/ci/ci-changes).
+# Outside CI: ui-pair, pixel-check and api-tests need the reference app and a GUI session (port/tools/infra/studio --lane).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+# Debug info is most of target/'s size and nothing in CI reads it; without it the Rust caches fit the 10 GB limit.
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.paths.outputs.rust }}
+      deps: ${{ steps.paths.outputs.deps }}
+      macos: ${{ steps.paths.outputs.macos }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request's checkout is its merge commit: the first parent is the base.
+          fetch-depth: 2
+          sparse-checkout: port/tools/ci/ci-changes
+          sparse-checkout-cone-mode: false
+      - id: paths
+        run: |
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            port/tools/ci/ci-changes HEAD^1 HEAD
+          else
+            printf 'rust=true\ndeps=true\nmacos=true\n'
+          fi | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+      - run: bun port/tools/ledger/ledger-check.ts
+      - run: bun test port/tools extensions/builtin port/node-pty
+      - run: bun port/tools/ci/docs-check.ts
+      - if: needs.changes.outputs.deps == 'true'
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - if: needs.changes.outputs.deps == 'true'
+        run: port/tools/ci/check-licenses
+      # native/deny.toml has the ignored advisories, each with its reason. Prebuilt musl binary avoids a 14 s Docker build.
+      - name: cargo deny check advisories
+        if: needs.changes.outputs.deps == 'true'
+        run: |
+          tarball=cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$tarball"
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny" --manifest-path native/Cargo.toml --locked check advisories
+
+  # clippy::undocumented_unsafe_blocks and the leftover lints of native/Cargo.toml, every rustc warning denied.
+  # Runs with upstream-mode=source (no pnpm/node_modules/build-exthost) and its own warm Rust cache.
+  safety-linux:
+    name: SAFETY comments (linux x64)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          upstream-mode: source
+          rust-cache-job: safety
+          save-rust-cache: true
+      - working-directory: native
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  # macOS clippy runs on main/dispatch and on PRs touching macOS-specific/Cargo/CI paths; smoke runs on main/dispatch only.
+  safety-macos:
+    name: SAFETY comments${{ github.event_name != 'pull_request' && ' and smoke' || '' }} (macos arm64)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.macos == 'true')
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          upstream-mode: ${{ github.event_name == 'pull_request' && 'source' || 'full' }}
+          build-exthost: ${{ github.event_name != 'pull_request' }}
+          rust-cache-job: safety-smoke
+          save-rust-cache: true
+      - working-directory: native
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - id: build
+        if: github.event_name != 'pull_request' && !cancelled()
+        working-directory: native
+        run: cargo build -p app --locked
+      - if: ${{ github.event_name != 'pull_request' && !cancelled() && steps.build.outcome == 'success' }}
+        run: APP=native/target/debug/rscode VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
+
+  # The app itself, which no test starts: a window, the extension host, git and emmet active, an edit saved to disk.
+  # Runs on main/dispatch (CD), not on pull requests; macOS's smoke run is in safety-macos.
+  smoke:
+    name: smoke (linux x64)
+    needs: changes
+    if: github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-job: test
+          save-rust-cache: false
+      - working-directory: native
+        run: cargo build -p app --locked
+      - run: APP=native/target/debug/rscode VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
+
+  test-linux:
+    name: test (linux x64)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-job: test
+          upstream-mode: tests
+      # The checks job has no VS Code checkout. Require the host page here so the test cannot skip.
+      - run: |
+          test -f upstream/src/vs/workbench/contrib/webview/browser/pre/index.html
+          bun test port/tools/build/webview-paste.test.ts
+      - name: Install the Zed extension fixture target
+        working-directory: native
+        run: rustup target add wasm32-wasip2
+      - name: cargo test
+        working-directory: native
+        # The dialog, keyboard and system-wide keybinding tests open X11 windows; GPUI's headless renderer uses Mesa's Vulkan.
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' cargo test --workspace --locked --no-fail-fast --lib --bins --tests
+
+  # Runs on main/dispatch and on PRs touching macOS-specific/Cargo/CI paths; keeps the 5-runner macOS pool uncontended.
+  # app's build.rs renders the Dock icons with Xcode 26's ictool.
+  test-macos:
+    name: test (macos arm64)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.macos == 'true')
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          rust-cache-job: test
+          upstream-mode: tests
+      - name: Install the Zed extension fixture target
+        working-directory: native
+        run: rustup target add wasm32-wasip2
+      - name: cargo test
+        working-directory: native
+        run: cargo test --workspace --locked --no-fail-fast --lib --bins --tests

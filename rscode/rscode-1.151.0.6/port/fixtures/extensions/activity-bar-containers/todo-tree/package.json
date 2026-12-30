@@ -1,0 +1,31 @@
+{
+  "name": "todo-tree",
+  "publisher": "Gruntfuggly",
+  "version": "0.0.215",
+  "engines": {
+    "vscode": "^1.46.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "todo-tree-container",
+          "title": "%todo-tree.activitybar.title%",
+          "icon": "resources/todo-tree-container.svg"
+        }
+      ]
+    },
+    "views": {
+      "todo-tree-container": [
+        {
+          "id": "todo-tree-view",
+          "name": "%todo-tree.container.name%",
+          "when": "!todo-tree-is-empty"
+        }
+      ]
+    }
+  }
+}

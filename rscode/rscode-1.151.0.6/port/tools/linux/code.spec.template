@@ -1,0 +1,49 @@
+Name:     @@NAME@@
+Version:  @@VERSION@@
+Release:  @@RELEASE@@
+Summary:  Visual Studio Code, rebuilt in Rust
+Group:    Development/Tools
+License:  Apache-2.0
+URL:      https://github.com/rokartur/rscode
+Requires: @@DEPENDENCIES@@
+AutoReqProv: no
+
+# Upstream's resources/linux/rpm/code.spec.template as it runs for code-oss, filled in by port/tools/linux/rpm: no yum
+# repository, no Copilot command, no chrome-sandbox. The folder is stripped already (port/tools/linux/package-linux), so no
+# brp script and no debuginfo package.
+%global __os_install_post %{nil}
+%global debug_package %{nil}
+%define _build_id_links none
+
+%description
+@@NAME_LONG@@ is a Rust and GPUI port of Visual Studio Code: the same editor, workbench and extensions, as a native app without Electron.
+
+%install
+cp -a @@ROOT@@/. %{buildroot}/
+
+%post
+# Install the desktop entry
+update-desktop-database &> /dev/null || :
+
+# Update mimetype database to pickup workspace mimetype
+update-mime-database %{_datadir}/mime &> /dev/null || :
+
+%postun
+# Uninstall the desktop entry
+update-desktop-database &> /dev/null || :
+
+# Update mimetype database for removed workspace mimetype
+update-mime-database %{_datadir}/mime &> /dev/null || :
+
+%files
+%defattr(-,root,root)
+
+%{_bindir}/%{name}
+%{_datadir}/%{name}/
+%{_datadir}/applications/@@DESKTOP_NAME@@.desktop
+%{_datadir}/applications/@@DESKTOP_NAME@@.UrlHandler.desktop
+%{_datadir}/appdata/@@DESKTOP_NAME@@.appdata.xml
+%{_datadir}/mime/packages/%{name}-workspace.xml
+%{_datadir}/pixmaps/@@ICON@@.png
+%{_datadir}/bash-completion/completions/%{name}
+%{_datadir}/zsh/site-functions/_%{name}

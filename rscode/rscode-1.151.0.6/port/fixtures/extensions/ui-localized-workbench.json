@@ -1,0 +1,22 @@
+[
+  {"wait": 2200},
+  {"hotkey": ["cmd", "shift", "e"]},
+  {"wait": 500},
+  {"shot": "explorer"},
+  {"hotkey": ["cmd", "shift", "f"]},
+  {"wait": 600},
+  {"shot": "search"},
+  {"hotkey": ["cmd", "shift", "m"]},
+  {"wait": 700},
+  {"shot": "problems"},
+  {"hotkey": ["cmd", "shift", "p"]},
+  {"wait": 500},
+  {"shot": "palette"},
+  {"key": "escape"},
+  {"hotkey": ["cmd", "q"], "foreground": true},
+  {"restart": true, "locale": "en"},
+  {"wait": 1800},
+  {"hotkey": ["cmd", "shift", "f"]},
+  {"wait": 500},
+  {"shot": "english"}
+]

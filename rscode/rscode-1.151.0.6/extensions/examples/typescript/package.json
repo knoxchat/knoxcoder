@@ -1,0 +1,29 @@
+{
+  "name": "example-typescript",
+  "publisher": "example",
+  "author": {
+    "name": "rokartur",
+    "url": "https://github.com/rokartur"
+  },
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "rscode": ">=1.151.0.1",
+    "vscode": "^1.151.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "example.typescript.answer",
+        "title": "Return the Answer",
+        "category": "TypeScript"
+      }
+    ]
+  },
+  "main": "./extension.js",
+  "scripts": {
+    "build": "bun build extension.ts --target=node --format=cjs --external=vscode --outfile=extension.js"
+  },
+  "displayName": "RSCode TypeScript Example",
+  "description": "Run a command written in TypeScript that returns 42."
+}

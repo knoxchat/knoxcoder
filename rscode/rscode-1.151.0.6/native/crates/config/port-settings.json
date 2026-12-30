@@ -1,0 +1,75 @@
+{
+  "extensions.gallery.serviceUrl": {
+    "type": "string",
+    "description": "Configure the Marketplace service URL to connect to",
+    "default": "",
+    "scope": 1,
+    "tags": ["usesOnlineServices"],
+    "included": false,
+    "policy": {
+      "name": "ExtensionGalleryServiceUrl",
+      "category": "Extensions",
+      "minimumVersion": "1.99",
+      "localization": { "description": { "key": "extensions.gallery.serviceUrl", "value": "Configure the Marketplace service URL to connect to" } }
+    },
+    "section": { "id": "extensions", "title": "Extensions", "order": 30 },
+    "restricted": false
+  },
+  "extensions.stores": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The store's identity: lower-case letters, digits and `-`. Installed extensions record it, so it never changes. An entry with the id of a product store changes only the fields it names." },
+        "name": { "type": "string", "description": "The name the Extensions view shows for the store." },
+        "type": { "type": "string", "enum": ["vscode", "zed", "static"], "enumDescriptions": ["A gallery that speaks the VS Code Marketplace protocol, such as Open VSX.", "A Zed-compatible registry of built extensions. Requires verify set to none.", "A signed static RSCode index with an independently confirmed public key."], "description": "The protocol the store speaks." },
+        "publicKey": { "type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Required for static stores. Enter the Ed25519 public key in lowercase hexadecimal from an independent source." },
+        "url": { "type": "string", "description": "The gallery's service URL: https, or http on localhost." },
+        "enabled": { "type": "boolean", "default": true, "description": "Whether the store is searched and asked for installs and updates." },
+        "verify": { "type": "string", "enum": ["gallery", "none"], "enumDescriptions": ["Packages must carry the gallery's signature.", "No signature is asked: a package from the store is installed as the store serves it."], "description": "What a package from the store must carry before it installs." }
+      },
+      "required": ["id"]
+    },
+    "default": [{ "id": "open-vsx", "name": "Open VSX", "type": "vscode", "url": "https://open-vsx.org/vscode/gallery" }, { "id": "zed-community", "name": "Zed Community", "type": "zed", "url": "https://github.com/zed-industries/extensions", "verify": "none" }],
+    "markdownDescription": "RSCode: the extension stores, searched together and asked for an extension in this order. An installed extension updates only from the store it came from. The product's stores are listed by default: an entry with one's `id` changes only the fields it names, and `\"enabled\": false` turns it off. Any other entry adds a store and needs a `type` and a `url`. Use **Move Up** and **Move Down** in **Extensions: Manage Stores...** to set priority. The first enabled store with the requested extension wins. Product stores omitted from this list come first.",
+    "scope": 1,
+    "policy": {
+      "name": "ExtensionStores",
+      "category": "Extensions",
+      "minimumVersion": "1.148",
+      "localization": { "description": { "key": "extensions.stores.policy", "value": "Specify the extension stores, in the order they are asked. The list replaces the stores of the product and of the user." } }
+    },
+    "section": { "id": "extensions", "title": "Extensions", "order": 30 },
+    "restricted": false
+  },
+  "window.appIcon": {
+    "type": "string",
+    "enum": ["default", "bars", "barsCream"],
+    "enumDescriptions": ["The RSCode icon: a slanted block cursor with two eyes on an orange background.", "Three slanted gradient bars, indented like lines of code, on a black background.", "The three bars on a cream background, black in dark mode."],
+    "default": "default",
+    "scope": 1,
+    "description": "RSCode: the look of the Dock icon. It follows the system's light or dark appearance; Finder and Launchpad keep the default icon.",
+    "section": { "id": "window", "title": "Window", "order": 8 },
+    "restricted": false
+  },
+  "window.glass.opacity": {
+    "type": "integer",
+    "minimum": 5,
+    "maximum": 100,
+    "default": 100,
+    "scope": 4,
+    "markdownDescription": "RSCode: the percentage of a glass theme's own transparency the window keeps. `100` keeps the theme's colors; a lower value lets more of the desktop through behind the blur. Only a theme with a translucent `modernUI.shellBackground` is affected.",
+    "section": { "id": "window", "title": "Window", "order": 8 },
+    "restricted": false
+  },
+  "window.glass.blur": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 15,
+    "default": 0,
+    "scope": 2,
+    "markdownDescription": "RSCode: KWin's **Blur strength** (System Settings → Desktop Effects → Blur, `1` to `15`) while a glass theme is active. Lower is less blur; `0` leaves the desktop's setting alone. The desktop's own value comes back when the override ends. KDE Plasma only.",
+    "section": { "id": "window", "title": "Window", "order": 8 },
+    "restricted": false
+  }
+}

@@ -1,0 +1,11 @@
+[
+	{ "wait": 8000 },
+	{ "hotkey": ["cmd", "shift", "e"] },
+	{ "wait": 2000 },
+	{ "click": [90, 129] },
+	{ "wait": 800 },
+	{ "shot": "expanded" },
+	{ "dragShot": [110, 151, 90, 173] },
+	{ "wait": 1500 },
+	{ "shot": "merge-dialog" }
+]

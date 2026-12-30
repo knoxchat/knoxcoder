@@ -1,0 +1,10 @@
+[
+ { "hover": [700, 500] },
+ { "wait": 4000 },
+ { "launch": ["notes.txt"] },
+ { "wait": 3000 },
+ { "shot": "tabs" },
+ { "hover": [360, 52] },
+ { "wait": 800 },
+ { "shot": "tabs-hover" }
+]

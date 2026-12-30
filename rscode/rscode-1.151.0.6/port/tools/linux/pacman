@@ -1,0 +1,98 @@
+#!/usr/bin/env bun
+// Makes an Arch Linux pacman package of a port/tools/linux/package-linux folder: the folder in /usr/share/<applicationName>,
+// /usr/bin/<applicationName> linked to its bin/<applicationName>, and the files the .deb and .rpm have
+// (port/tools/linux/system-files.ts) with zsh's completion in site-functions, packed with .PKGINFO into a zstd-compressed
+// tar archive installable via `pacman -U`. Unlike .deb and .rpm, the Ubuntu CI runner cannot resolve Arch package names
+// from sonames, so the runtime dependencies are listed here. The version is the display version with `-insider` written
+// `insider` (Arch's vercmp sorts `1.150.0.2insider` before `1.150.0.2`, whereas `~` sorts after), then upstream's revision.
+// Usage: port/tools/linux/pacman <folder> <file.pacman>, on the folder's arch (package-linux runs it). Needs tar and zstd.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { displayVersion } from '../package/app-files.ts';
+import { writeSystemFiles } from './system-files.ts';
+
+function fail(message: string): never {
+	console.error(`pacman: ${message}`);
+	process.exit(1);
+}
+
+const [folderArg, outArg] = process.argv.slice(2);
+if (!folderArg || !outArg) {
+	fail('usage: port/tools/linux/pacman <folder> <file.pacman>');
+}
+const folder = resolve(folderArg);
+const out = resolve(outArg);
+const productFile = join(folder, 'resources/app/product.json');
+if (!existsSync(productFile)) {
+	fail(`no ${productFile}: not a port/tools/linux/package-linux folder`);
+}
+const product = JSON.parse(readFileSync(productFile, 'utf8'));
+const name: string = product.applicationName;
+const pacmanArch = ({ x64: 'x86_64', arm64: 'aarch64' } as Record<string, string>)[process.arch] ?? fail(`no Arch arch for ${process.arch}`);
+const buildDate = Math.floor(Date.now() / 1000);
+// Arch vercmp: trailing alpha (`1.150.0.2insider`) sorts before `1.150.0.2`, and `-` is reserved for pkgver-pkgrel.
+const version = `${displayVersion(product).replace('-', '')}-${buildDate}`;
+// Runtime libraries linked by rscode and its bundled native modules, plus unlinked runtime commands (ca-certificates,
+// curl for exthost/src/request/linux.rs, xdg-utils for opening links and files) and Vulkan loader for GPUI.
+const depends = [
+	'alsa-lib',
+	'ca-certificates',
+	'cairo',
+	'curl',
+	'dbus',
+	'fontconfig',
+	'freetype2',
+	'glib2',
+	'glibc',
+	'gtk3',
+	'krb5',
+	'libsecret',
+	'libx11',
+	'libxcb',
+	'libxkbcommon',
+	'libxkbcommon-x11',
+	'libxkbfile',
+	'openssl',
+	'sqlite',
+	'vulkan-icd-loader',
+	'wayland',
+	'webkit2gtk-4.1',
+	'xdg-utils',
+	'zstd',
+];
+
+const work = mkdtempSync(join(tmpdir(), 'pacman-'));
+try {
+	const root = join(work, 'root');
+	const app = join(root, 'usr/share', name);
+	mkdirSync(join(root, 'usr/bin'), { recursive: true });
+	mkdirSync(join(root, 'usr/share'));
+	await Bun.$`cp -a ${folder} ${app}`;
+	symlinkSync(`/usr/share/${name}/bin/${name}`, join(root, 'usr/bin', name));
+	writeSystemFiles(root, folder, product, 'usr/share/zsh/site-functions');
+	// Arch packages rely on pacman hooks (desktop-file-utils, shared-mime-info) rather than .INSTALL scriptlets.
+	await Bun.$`chmod -R u+rwX,go+rX,go-w ${root}`;
+
+	const installedSize = (await Bun.$`du -sb ${join(root, 'usr')}`.text()).split('\t')[0].trim();
+	const pkginfo = [
+		`pkgname = ${name}`,
+		`pkgbase = ${name}`,
+		`pkgver = ${version}`,
+		'pkgdesc = Visual Studio Code, rebuilt in Rust',
+		'url = https://github.com/rokartur/rscode',
+		`builddate = ${buildDate}`,
+		'packager = RSCode <rokartur@users.noreply.github.com>',
+		`size = ${installedSize}`,
+		`arch = ${pacmanArch}`,
+		'license = Apache-2.0',
+		...depends.map(dependency => `depend = ${dependency}`),
+	].join('\n') + '\n';
+	writeFileSync(join(root, '.PKGINFO'), pkginfo, { mode: 0o644 });
+
+	rmSync(out, { force: true });
+	// .PKGINFO must precede the payload entries so libalpm reads package metadata first.
+	await Bun.$`tar --zstd -cf ${out} --owner=0 --group=0 --numeric-owner -C ${root} .PKGINFO usr`.quiet();
+} finally {
+	rmSync(work, { recursive: true, force: true });
+}

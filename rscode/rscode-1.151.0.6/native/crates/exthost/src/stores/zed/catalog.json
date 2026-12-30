@@ -1,0 +1,448 @@
+[
+  {
+    "id": "arc-dark-theme",
+    "name": "Arc Dark Theme",
+    "version": "0.1.0",
+    "description": "Arc Dark theme for Zed based on the popular Arc Dark color scheme",
+    "authors": [
+      "wcygan"
+    ],
+    "repository": "https://github.com/wcygan/zed-arc-dark-theme",
+    "revision": "bc468519de5a6ddbc0dc8657d51083f145078690",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "6459033bb9451d655fe093d60ff331b826ac6a5cf0a0d161136dda3f48b5de3c",
+      "extension.toml": "f74b68cedbff4d52d3c49eeb0f04c7249e7b4d6dfb9ac4102c5eb94b60f3b233",
+      "themes/arc-dark.json": "c811ac5224c22a8088d652d8c6e8d06093694cb4da479d7d504bdb906ad282e8"
+    }
+  },
+  {
+    "id": "ayu-theme",
+    "name": "Ayu Classic",
+    "version": "1.0.1",
+    "description": "Faithful Ayu dark, mirage, OLED, and light theme variants for Zed",
+    "authors": [
+      "shamsghi"
+    ],
+    "repository": "https://github.com/shamsghi/Ayu-in-Zed",
+    "revision": "b95bdbfbe22a30da4872175a782ea0a3bb238507",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "7eccac8544ab2bda5228832e0c237de43b21560d2980d80ee25463b4e7c5c1fb",
+      "extension.toml": "454cc8cf08ef0bf4f0090caae4feeebbe9b7e99d44e8b8990ebcde7bb497b0d2",
+      "themes/ayu.json": "dda1573b34aa5e83d355158fb27ac593467f85d0d7bed63543abb9dbd3b55a41"
+    }
+  },
+  {
+    "id": "blueberry-night-theme",
+    "name": "Blueberry Night",
+    "version": "1.0.0",
+    "description": "Meet the Blue!",
+    "authors": [
+      "rangaNP"
+    ],
+    "repository": "https://github.com/rangaNP/blueberry-night-zed",
+    "revision": "9f311aa86c2d096d63ea3b05de15cde428529eb0",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "7a8099d2df4c8d576ec9bb0c7a8c66eb9551d6d404eb3c393c00696fe17ac402",
+      "extension.toml": "1036f573270dacc07c34917be84c8c7843ad4b104b5e2767c2ec9d23c10d1e8d",
+      "themes/blueberry-night.json": "dbe7d6a459965f42a89e1212c578b960e8347b4474aee896f326c4463628d9bb"
+    }
+  },
+  {
+    "id": "catppuccin",
+    "name": "Catppuccin",
+    "version": "0.2.27",
+    "description": "🦀 Soothing pastel theme for Zed",
+    "authors": [
+      "catppuccin"
+    ],
+    "repository": "https://github.com/catppuccin/zed",
+    "revision": "83fe57ba356a3b4dc4ac78b8d98d8ae95e093e45",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "814096d2c34cc216c624738a49356f32b7237733b4f7edb0685f4e50ef5074ba",
+      "extension.toml": "9d9892eeeece2cd298ca824d5702c19faf1046710670f4603b0051d58d8e2a9b",
+      "themes/catppuccin-mauve.json": "b8f13dcb1e914f559666ccf0c39fa22d9d08aebb8461d75f88e05a03bb9ec1b1",
+      "themes/catppuccin-no-italics-mauve.json": "55efb5f0808badf763fafd2345b67a9717b51a0aec1d9fddbb72b6726a47d5a7"
+    }
+  },
+  {
+    "id": "dark-purple-theme",
+    "name": "Dark Purple Theme",
+    "version": "0.1.0",
+    "description": "Ported from the Jetbrains Dark Purple Theme",
+    "authors": [
+      "brgr"
+    ],
+    "repository": "https://github.com/brgr/dark-purple-theme-for-zed",
+    "revision": "680040bfe8e3130e1331dcd6714773b91712c018",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "5469f7717b32a5c69149b8b74fd7e04841d194a49b7e2757c9932384270762fd",
+      "extension.toml": "cecf21efcb5b92be06ec5eb91c7c4e5cd82d9ec1e51ad174ad8f1c46839ffcfa",
+      "themes/dark-purple.json": "1ac22f099f1f463adb9696bbdb90ec78d1529585dc17ebdfe20a80adca01e618"
+    }
+  },
+  {
+    "id": "dracula",
+    "name": "Dracula",
+    "version": "1.1.2",
+    "description": "Official Dracula theme for Zed",
+    "authors": [
+      "dracula"
+    ],
+    "repository": "https://github.com/dracula/zed",
+    "revision": "92f46057151693648bd3acac1e0c138696f34433",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "2d58b85d277b33f4866b1c3d11e0f43c72e0767ac4bfd70effb24ceda98abe69",
+      "extension.toml": "46801f91cb2533ba716df8b7813475c91ca6913ea1da353d2190a21e369703c3",
+      "themes/dracula.json": "49d5cb503710f92bfb1263253e88c3472720e6d7d1bd9436059593ac12d4e8a2"
+    }
+  },
+  {
+    "id": "everforest",
+    "name": "Everforest Theme (regular, material, blur)",
+    "version": "0.2.0",
+    "description": "🌲 Everforest color scheme for Zed. Theme comes in regular, material, and blur variants.",
+    "authors": [
+      "albertsko"
+    ],
+    "repository": "https://github.com/albertsko/zed-everforest",
+    "revision": "1f1c84e081f6dcaaac7105812032086608ca7a44",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "de571a35a31c8f75b5f6a24b140af18c0317fca10396312c0b833b2834432b3d",
+      "extension.toml": "025624733768dfb339b4fe1b597f6bb9c2c91aa9eab6a30ca934c1d1fc7bfd14",
+      "themes/everforest-blur.json": "2aeb081dd31ac452b6d03f148d2b27442fc5c47e29a6c342e426317ee8638568",
+      "themes/everforest-material.json": "651d1808c244e56d1ffe1e5a6350cd2dc43c191d33dbde252dd89f4a2807a402",
+      "themes/everforest-regular.json": "83039c3eb799f083e4fbc39de1eff145f52480a55d2441f66bec15dd366990b9"
+    }
+  },
+  {
+    "id": "github-theme",
+    "name": "Github Theme",
+    "version": "0.1.9",
+    "description": "GitHub themes for Zed",
+    "authors": [
+      "PyaeSoneAungRgn"
+    ],
+    "repository": "https://github.com/PyaeSoneAungRgn/github-zed-theme",
+    "revision": "a6a28d366211b208251893f17fe2cf1a9fa9097a",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "fd7d72e55acc31114897c2817a4a83734ba81ffa3dfc41e86a27b157cda88f74",
+      "extension.toml": "12598f75d4f089bd300a911beff95b4ba92e406e1936da26a33173666b05424c",
+      "themes/github_theme.json": "8c9bcb404e1450379a6eb9b4306bf347d9480d9a049311c3db522bf714e4c06f"
+    }
+  },
+  {
+    "id": "gruvbox-baby",
+    "name": "Gruvbox Baby",
+    "version": "0.0.1",
+    "description": "A port of the popular Gruvbox Baby theme with warm, earthy colors",
+    "authors": [
+      "gbo-dev"
+    ],
+    "repository": "https://github.com/gbo-dev/gruvbox-baby-zed",
+    "revision": "8e95de0f3581b51087b434765285061ec4cf2d05",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "4c3c5a62b3a57a8a26a9695e0c06ce1ff0c526f570f767d5658782beaf859443",
+      "extension.toml": "cf7438c819832bcec2d3d6f5d8172fdf441e887fa7a0990380260bcda3388a57",
+      "themes/gruvbox-baby.json": "4ed92dce62a0e04726823cb551870c915417b61a823c8282ca246925906a9bad"
+    }
+  },
+  {
+    "id": "gruvbox-material",
+    "name": "Gruvbox Material",
+    "version": "1.1.0",
+    "description": "Gruvbox Material theme for Zed editor",
+    "authors": [
+      "tokiory"
+    ],
+    "repository": "https://github.com/tokiory/zed-gruvbox-material",
+    "revision": "45664f74f891b134af0509d329bd2ef597fb743a",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "8220017751f8c7f427c99c152c59a5e6ad526f333f72eb4eba1f3a44a4ad0eb5",
+      "extension.toml": "81e743e86bba70f19ef3e575d390741c7d40b7e5660b1c34a33d3ac2bd1b5700",
+      "themes/gruvbox-material.json": "cbc20403f52bcf788d924593555caae350cd8bf6f4060ebf29994791b49026a3"
+    }
+  },
+  {
+    "id": "intellij-light-theme",
+    "name": "IntelliJ Light Theme",
+    "version": "0.1.0",
+    "description": "A light theme for Zed that replicates the default light theme that comes standard with IntelliJ IDEA / Android Studio.",
+    "authors": [
+      "chandruscm"
+    ],
+    "repository": "https://github.com/chandruscm/intellij-light-theme-zed",
+    "revision": "70c2311a19671b399471066c5e8cf1ab0b504532",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "99df85d7a991830aefdc9de040f3d075c9086e788dd0a3cd071e54601b265f56",
+      "extension.toml": "de1bbd9de54fcf9160b67c9b5cb55bb57b141a8d8a9e9a1e8248bd9bd632c4fd",
+      "themes/intellij-light.json": "2700c189cf4eea0af21a005655a8047296f321278af8382e4cc85621905e6a30"
+    }
+  },
+  {
+    "id": "kanagawa-themes",
+    "name": "Kanagawa Themes",
+    "version": "0.1.2",
+    "description": "🌊 Zed port of rebelot's Kanagawa.nvim theme 🐉",
+    "authors": [
+      "ethangilmore"
+    ],
+    "repository": "https://github.com/ethangilmore/zed-kanagawa",
+    "revision": "45b4295e708a5720d75514013a20a00917d50cc5",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "a34938ba5989435845bd98d3567f18b2a965cd84f8cc6240e49ef5176a820da9",
+      "extension.toml": "bb4417e6e40957442cbae9025eefbe0a5055d20ae63684c8ae4f87407d97e9a8",
+      "themes/Kanagawa-no-italics.json": "a02e7a8f414a703e2e1dfde6215db530892de10b60ffeb8c9e0ccf543720e37f",
+      "themes/Kanagawa.json": "f805d1f5b074f7381991a75b418c01c545a0590a42cdc9b98f2d035cca2e1933"
+    }
+  },
+  {
+    "id": "night-owlz",
+    "name": "Night Owl Theme",
+    "version": "0.0.5",
+    "description": "A port to Zed of the famous Night Owl theme for VSCode by Sarah Drasner",
+    "authors": [
+      "elGusto"
+    ],
+    "repository": "https://github.com/elGusto/night-owlz",
+    "revision": "29b5fedfee923b2598d97520962215d26d51d67d",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "7167d2a386e197ad4bf85f9bc60653ddce195bfc1243733dc92975e77dc94968",
+      "extension.toml": "943618da7c150fd0f84296dccea5aabdfe406428b9fb0f84cb5668c53def3047",
+      "themes/NightOwl.json": "5032ab3a05525ff2f9aed9427bddf0ec1c1fa8deccfb8cf0e8cd2e5b346e5ba4"
+    }
+  },
+  {
+    "id": "night-shift",
+    "name": "Night Shift Theme",
+    "version": "1.0.3",
+    "description": "A clean desatured zed theme",
+    "authors": [
+      "Jean-Tinland"
+    ],
+    "repository": "https://github.com/Jean-Tinland/zed-theme-night-shift",
+    "revision": "b0f6c5835920411ec78da64791d5a9ba94870ac5",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "7514a05e3c271770360bdb98563954e26daf04d6a77cf7baec3ae5dd397d3f8c",
+      "extension.toml": "925faaa3bab389a680625a811eb5a7fe34c2c33f79f7ae8f807e0a25a050a7d5",
+      "themes/night-shift.json": "89535fe815db68d4afe29ba7650d46912caa78b8f84aa32e4ed99cb1c082a2bf"
+    }
+  },
+  {
+    "id": "nightfox",
+    "name": "Nightfox Themes",
+    "version": "0.1.1",
+    "description": "Nightfox themes for Zed",
+    "authors": [
+      "ssaunderss"
+    ],
+    "repository": "https://github.com/ssaunderss/zed-nightfox",
+    "revision": "b0657a331cf22f95ca9edee05fc726e5bfe69eba",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "0abf65fd695d409d79dac41ee620b55915e1ad90623875daa84b2d3c61f8eb50",
+      "extension.toml": "484e45a1c84f39d19f21f01b252c45bbda4e183fd7824b1b474ac81fefd1fa93",
+      "themes/nightfox.json": "e505aa0215007d97c92428d023772032768dd942f886fa589348e23b90e58375"
+    }
+  },
+  {
+    "id": "nord",
+    "name": "Nord Themes",
+    "version": "0.1.7",
+    "description": "Nord color schemes for Zed. Includes light and dark variants.",
+    "authors": [
+      "mikasius"
+    ],
+    "repository": "https://github.com/mikasius/zed-nord-theme",
+    "revision": "d0b459c49797aec598622bed992537e4a83688da",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "7aeabd7f2c80b4f4b709b8ea22ce6a25c41d3a2778f54e91e30ea9946b830349",
+      "extension.toml": "6301ac8c4607cecc57b580109ed663ab82b468e7695ac138508e99ef7a355d7b",
+      "themes/nord.json": "08e36f091ab7e5b41ed08410c8c5a8f732a57988ea38025cba8bd2a906e9ba11"
+    }
+  },
+  {
+    "id": "nvim-nightfox",
+    "name": "Nightfox",
+    "version": "0.10.6",
+    "description": "🦊 A port of the Neovim Nightfox themes. Includes all variants as opaque and blurred version.",
+    "authors": [
+      "cange"
+    ],
+    "repository": "https://github.com/cange/nightfox.zed",
+    "revision": "4b15a615c35e09ae5aa173d765a07fd57f3ec34c",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "5bb37d27aeb539cc32fec183c33cbf9f2bd2afc268d78abc5ecbc8df45788266",
+      "extension.toml": "effc1fda12401f467a31cbe441ba01d350608f5fb02bbb17631bcc4feccd0987",
+      "themes/nvim-nightfox.json": "6807db654669d3bb459a14d982de51125f8a17927d764121ab1104b0f9c71445"
+    }
+  },
+  {
+    "id": "ocean-green",
+    "name": "Ocean Green",
+    "version": "0.0.1",
+    "description": "And now I have been become green",
+    "authors": [
+      "tracepanic"
+    ],
+    "repository": "https://github.com/tracepanic/zed-ocean-green",
+    "revision": "1a698517da9dd0d0f5c2164869160e1e0e10ccd9",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "90833e008200faedf4c67b9fc6e9ab41ec23f6b150c68fd0e7fd5595f8a20a52",
+      "extension.toml": "923d9e327129cff13a3bbb9e41e6ff2b0da007ab1c69e4ee60305cc2ea9069f9",
+      "themes/ocean-green.json": "1dea26f6b30d66034d7cea47c1cb43ec9e70283d935d9d5714868dbffd408392"
+    }
+  },
+  {
+    "id": "oceanic-next",
+    "name": "Oceanic Next Theme",
+    "version": "1.1.0",
+    "description": "Minimalist theme, a port of the popular Oceanic Next with slight changes.",
+    "authors": [
+      "rkunev"
+    ],
+    "repository": "https://github.com/rkunev/oceanic-next",
+    "revision": "b4b74218c5fb7152ddaa29943e6b4084addc4eb8",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "78cf9f0fd54565b221b15b06aab545cdade55ce320cd268e629f62840217e922",
+      "extension.toml": "46e87a622024fcf4d029b0a1f53862bce07887c25fa0844bcaf5b001a03a8c75",
+      "themes/oceanic-next.json": "56afbde2dedcfc4469c1de9ecec009ee4ad164806e7258acb4eab7a50faff99f"
+    }
+  },
+  {
+    "id": "papercolor",
+    "name": "PaperColor",
+    "version": "0.2.0",
+    "description": "The original PaperColor Theme, inspired by Google Material Design, ported to Zed.",
+    "authors": [
+      "emirror-de"
+    ],
+    "repository": "https://github.com/emirror-de/papercolor-zed",
+    "revision": "b013d21f824e5b0c09c5c8716e724a103843a2f9",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "527cb74baf284132b14330c0895abc656a921c488fd507709ec5579c4b0378c7",
+      "extension.toml": "d977365c4e53ddfe858d19fab876b2fa84d09748ed5bf5e1046305a02e04f3b3",
+      "themes/papercolor.json": "3f5d1eeab6867bf8f6597b93c5530c67b59874509018860cab5744450e7cbae2"
+    }
+  },
+  {
+    "id": "rose-pine-theme",
+    "name": "Rosé Pine",
+    "version": "2.0.0",
+    "description": "All natural pine, faux fur, and a bit of soho vibes – a classy minimalist theme for Zed.",
+    "authors": [
+      "rose-pine"
+    ],
+    "repository": "https://github.com/rose-pine/zed",
+    "revision": "1446d31a2eec6bee627883d523ec63ef5c78ec9b",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "b2ec9e48689252be5807d35d80689bbc40481c54d1f228c94dde8ffad1bdc824",
+      "extension.toml": "a4cdbc294f5eed81ec8412ad66bbbec20b669a402b8e45c70651696622fba6d1",
+      "themes/rose-pine-dawn.json": "facbb655ef885fe78287448db2e677a9161e1284050647ae3b36d71553a51a2a",
+      "themes/rose-pine-moon.json": "f7b50cc8e5b70dc8dcaeefd9be5ed07e9293f9ed204f580c96520c9582912040",
+      "themes/rose-pine.json": "a4ee7760db7934844a1416b43f28507f696d7a1ecf616b751be11c89eb8c1fbc"
+    }
+  },
+  {
+    "id": "tokyo-night",
+    "name": "Tokyo Night Themes",
+    "version": "0.10.0",
+    "description": "Tokyo Night Themes",
+    "authors": [
+      "ssaunderss"
+    ],
+    "repository": "https://github.com/ssaunderss/zed-tokyo-night",
+    "revision": "43d436251e5246647d3a0da0d710c04df9cd68f7",
+    "schema_version": 1,
+    "provides": [
+      "themes"
+    ],
+    "files": {
+      "LICENSE": "0abf65fd695d409d79dac41ee620b55915e1ad90623875daa84b2d3c61f8eb50",
+      "extension.toml": "5b3e0d6bc55b2d6579ffacd326d5ecc34cadc8d7423d8373346165358b9c72ef",
+      "themes/tokyo-night.json": "aeff0e3eb4dacca42eff24ad9d6950a7fb4d164b4caa273164c5ff01525b213b"
+    }
+  }
+]

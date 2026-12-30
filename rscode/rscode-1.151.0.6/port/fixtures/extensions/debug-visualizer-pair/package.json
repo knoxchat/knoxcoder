@@ -1,0 +1,11 @@
+{
+	"name": "debug-visualizer-pair",
+	"publisher": "port",
+	"version": "0.0.1",
+	"main": "./extension.js",
+	"enabledApiProposals": ["debugVisualization"],
+	"engines": { "vscode": "^1.90.0" },
+	"contributes": {
+		"debugVisualizers": [{ "id": "port.viz", "when": "variableName == 'numbers' || variableName == 'greeting'" }]
+	}
+}

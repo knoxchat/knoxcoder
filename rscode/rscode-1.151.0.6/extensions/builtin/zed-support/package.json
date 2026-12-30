@@ -1,0 +1,50 @@
+{
+	"name": "zed-support",
+	"displayName": "Zed Extension Support",
+	"description": "Starts the language servers and debug adapters of Zed extensions.",
+	"version": "1.0.0",
+	"publisher": "rscode",
+	"author": {
+		"name": "roman-16",
+		"url": "https://github.com/roman-16"
+	},
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.151.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"main": "./extension.js",
+	"contributes": {
+		"commands": [
+			{
+				"category": "Zed",
+				"command": "zedSupport.restartLanguageServer",
+				"title": "Restart Language Server"
+			}
+		],
+		"menus": {
+			"commandPalette": [
+				{
+					"command": "zedSupport.restartLanguageServer",
+					"when": "zedSupport.languageServers"
+				}
+			]
+		}
+	},
+	"activationEvents": [
+		"onDebug",
+		"onStartupFinished"
+	],
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": false,
+			"description": "Language servers and debug adapters start only in trusted workspaces."
+		},
+		"virtualWorkspaces": false
+	},
+	"dependencies": {
+		"vscode-languageclient": "11.0.0"
+	}
+}

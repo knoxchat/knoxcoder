@@ -1,0 +1,6 @@
+[
+	{ "wait": 8000 },
+	{ "hotkey": ["ctrl", "shift", "g"] },
+	{ "wait": 3000 },
+	{ "shot": "scm" }
+]

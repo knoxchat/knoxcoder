@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Packs port/fixtures/extensions/vsix-* as VSIX files and runs port/fixtures/extensions/install-tests in rscode:
+# installs and uninstalls them through the workbench commands while the host runs. Prints one line per check.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+REF=${REF:-$HOME/Developer/vscode-ref-1.151.0}
+out=$(mktemp -d)
+for fixture in port/fixtures/extensions/vsix-*; do
+  mkdir -p "$out/pack/extension" && rm -rf "$out/pack/extension"/* && cp -R "$fixture"/. "$out/pack/extension/"
+  (cd "$out/pack" && zip -qr "$out/$(basename "$fixture").vsix" extension)
+done
+(cd native && cargo gc build --release -q -p app)
+source port/tools/infra/gui-lock.sh
+source port/tools/lib/vscode-src.sh
+tests=$PWD/port/fixtures/extensions/install-tests
+# The tests refuse the publisher trust dialog, so the product trusts the Open VSX case's publisher (bootstrap-meta.ts).
+overrides=$VSCODE_SRC/product.overrides.json
+[ -e "$overrides" ] && { echo "$overrides exists, not overwriting it"; exit 1; }
+trap 'rm -f "$overrides"; rm -rf "$port_gui_lock"' EXIT
+echo '{"trustedExtensionPublishers":["redhat"]}' >"$overrides"
+code=0
+PORT_VSIX_DIR=$out PORT_CLI=$PWD/native/target/release/rscode PORT_USER_DATA=$out/user-data VSCODE_DEV=1 VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout 120 native/target/release/rscode --user-data-dir "$out/user-data" \
+  --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$out/log" 2>&1 || code=$?
+grep -E '^(ok|FAILED) ' "$out/log" || cat "$out/log"
+echo "exit $code"
+rm -rf "$out"
+exit "$code"

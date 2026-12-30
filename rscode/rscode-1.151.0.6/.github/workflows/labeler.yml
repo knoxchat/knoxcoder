@@ -1,0 +1,31 @@
+name: labeler
+
+# Labels a pull request from the paths it changes, including a pull request from a fork.
+# pull_request_target runs this file from the base branch, with the base branch's token.
+# actions/labeler then reads .github/labeler.yml from that same base commit (github.sha) over the API.
+# Do not check out the pull request. A checkout of the head would read a fork's labeler.yml and run its files.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: labeler-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/labeler@8558fd74291d67161a8a78ce36a881fa63b766a9 # v5.0.0
+        with:
+          repo-token: ${{ github.token }}
+          configuration-path: .github/labeler.yml
+          # Add matches only. A label a person set that this file also knows stays when the paths no longer match.
+          sync-labels: false
+          # .github is a dot path. v5 defaults this to true; keep it explicit.
+          dot: true

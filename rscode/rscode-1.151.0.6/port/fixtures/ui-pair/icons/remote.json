@@ -1,0 +1,7 @@
+[
+  {"wait": 15000},
+  {"shot": "remote-entry"},
+  {"click": [25, 753]},
+  {"wait": 2000},
+  {"shot": "remote-pick"}
+]

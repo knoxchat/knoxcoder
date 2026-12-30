@@ -1,0 +1,141 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "rscode"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+ghostty_vt = { path = "../ghostty_vt" }
+libc = "0.2"
+anyhow.workspace = true
+base64 = "0.23"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+config = { path = "../config" }
+diff = { path = "../diff" }
+exthost = { path = "../exthost" }
+files = { path = "../files" }
+futures = "0.3"
+getrandom = "0.4"
+icu_collator = "2"
+icu_datetime = { version = "2.4", default-features = false, features = ["compiled_data"] }
+icu_locale_core = "2"
+# Share the Local History formatter across threads.
+icu_provider = { version = "2.4", default-features = false, features = ["sync"] }
+icu_properties = "2"
+icu_segmenter = "2"
+ttf-parser = "0.25"
+wuff = "0.2"
+raw-window-handle = "0.6"
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["font-kit", "wayland", "x11"] }
+gpui_sum_tree.workspace = true
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+serde.workspace = true
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+semver = "1"
+sha2 = "0.11"
+serde_json.workspace = true
+storage = { path = "../storage" }
+regex = "1"
+onig = { version = "6.5", default-features = false }
+search = { path = "../search" }
+textmate = { path = "../textmate" }
+treesitter = { path = "../treesitter" }
+zed_extensions = { path = "../zed_extensions" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+url = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+core-foundation = "0.10"
+objc2 = { version = "0.6", features = ["exception"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAccessibility", "NSAlert", "NSApplication", "NSButton", "NSCell", "NSControl", "NSDocumentController", "NSEvent", "NSImage", "NSMenu", "NSMenuItem", "NSOpenPanel", "NSPanel", "NSPasteboard", "NSPopUpButton", "NSResponder", "NSSavePanel", "NSScreen", "NSSound", "NSTextField", "NSView", "NSWindow", "NSWorkspace", "block2", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSData", "NSDate", "NSDateFormatter", "NSDictionary", "NSDistributedNotificationCenter", "NSError", "NSFormatter", "NSGeometry", "NSKeyValueCoding", "NSLocale", "NSNotification", "NSOperation", "NSProcessInfo", "NSString", "NSTimeZone", "NSURL", "NSURLRequest", "NSURLResponse", "NSURLSession", "NSUserDefaults", "NSValue", "block2", "objc2-core-foundation"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["WKContentRuleList", "WKContentRuleListStore", "WKFrameInfo", "WKNavigation", "WKPreferences", "WKScriptMessage", "WKScriptMessageHandler", "WKURLSchemeHandler", "WKURLSchemeTask", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "block2", "objc2-app-kit", "objc2-core-foundation"] }
+security-framework = "3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+same-file = "1"
+# GPUI's version, for the COM interfaces windows-sys lacks.
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Networking_NetworkListManager",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# 0.39 is on windows 0.62, GPUI's.
+webview2-com = "0.39"
+# GPUI's version; windows' `implement` macro names windows_core.
+windows-core = "0.62"
+# GPUI's version.
+windows-registry = "0.6"
+windows-sys = { version = "0.61", features = [
+    "Wdk_System_Threading",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Multimedia",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Power",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The zbus gpui_platform_linux's ashpd and oo7 use.
+zbus = { version = "6", default-features = false, features = ["default-rt", "proxy", "service"] }
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "file_chooser", "global_shortcuts", "raw_handle", "wayland"] }
+async-openssl = "0.2"
+gdkx11 = "0.19"
+gtk = "0.19"
+openssl = "0.10"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+webkit2gtk = { version = "3.1", features = ["v2_40"] }
+x11 = { version = "2", features = ["xlib"] }
+# The x11rb and xkbcommon gpui_platform_linux's X11 backend uses.
+x11rb = { version = "0.13", features = ["allow-unsafe-code", "xkb", "xtest"] }
+xkbcommon = { version = "0.9", features = ["x11"] }
+
+[build-dependencies]
+embed-resource = "3"
+regex = "1"
+serde_json.workspace = true
+
+[dev-dependencies]
+zed_extensions = { path = "../zed_extensions", features = ["test-support"] }
+exthost = { path = "../exthost", features = ["test-support"] }
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["font-kit", "test-support"] }
+rusqlite = { version = "0.44", features = ["backup"] }
+
+[features]
+screenshot = ["gpui/test-support", "gpui_platform/test-support"]

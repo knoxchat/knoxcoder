@@ -1,0 +1,157 @@
+diff --git a/src/vs/base/node/bunRequestTimeout.ts b/src/vs/base/node/bunRequestTimeout.ts
+new file mode 100644
+index 0000000..52e0b17
+--- /dev/null
++++ b/src/vs/base/node/bunRequestTimeout.ts
+@@ -0,0 +1,81 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++// Node arms a ClientRequest's timeout on its socket as soon as the request gets one (_http_client.js
++// listenSocketTimeout, net.js Socket.setTimeout), so `timeout` fires while the connection is still being set up.
++// Bun 1.4.5 starts that timer only once the socket connects: a request to a host that drops packets, such as the
++// AWS SDK's probe of the EC2 instance metadata service, never times out and its caller waits forever (rscode#1289).
++// This arms the request's timeout for the connecting phase and leaves the rest to Bun, whose timer works once connected.
++import * as http from 'http';
++
++type Socket = { connecting?: boolean; once(event: string, listener: () => void): unknown; removeListener(event: string, listener: () => void): unknown };
++type Request = { timeout?: number; socket?: Socket | null; emit(event: string): boolean; once(event: string, listener: () => void): unknown };
++type RequestClass = { prototype: object };
++
++const installed = Symbol('connectTimeoutInstalled');
++const pending = Symbol('connectTimeout');
++// Bun's ClientRequest.setTimeout keeps no `timeout` until the request has a socket, so the wrapper keeps the value here.
++const requested = Symbol('requestedTimeout');
++// Bun calls onSocket from inside http.request, before `request.socket` is set, so onSocket keeps the socket here.
++const assigned = Symbol('assignedSocket');
++
++/** Emits `timeout` on the request if its socket is still connecting after `request.timeout` ms, as Node does. */
++export function armConnectTimeout(request: Request, socket: Socket | null | undefined): void {
++	const state = request as Request & { [pending]?: () => void; [requested]?: number };
++	if (!socket) {
++		// No socket yet: onSocket arms it. Bun's setTimeout calls itself again from the `socket` event without one.
++		return;
++	}
++	state[pending]?.();
++	const msecs = state[requested] ?? request.timeout;
++	if (!socket.connecting || typeof msecs !== 'number' || !(msecs > 0)) {
++		return;
++	}
++	const timer = setTimeout(() => {
++		done();
++		if (socket.connecting) {
++			request.emit('timeout');
++		}
++	}, msecs);
++	(timer as { unref?: () => void }).unref?.();
++	const done = () => {
++		clearTimeout(timer);
++		socket.removeListener('connect', done);
++		if (state[pending] === done) {
++			state[pending] = undefined;
++		}
++	};
++	state[pending] = done;
++	socket.once('connect', done);
++	request.once('close', done);
++}
++
++/** Wraps `onSocket` and `setTimeout` of the ClientRequest class so both ways of setting a timeout cover the connecting phase. */
++export function installConnectTimeout(requestClass: RequestClass = http.ClientRequest): void {
++	const proto = requestClass.prototype as Record<string | symbol, unknown>;
++	const onSocket = proto.onSocket;
++	const setRequestTimeout = proto.setTimeout;
++	if (proto[installed] || typeof onSocket !== 'function' || typeof setRequestTimeout !== 'function') {
++		return;
++	}
++	proto[installed] = true;
++	proto.onSocket = function (this: Request & { [assigned]?: Socket }, socket: Socket, ...rest: unknown[]) {
++		const result = onSocket.call(this, socket, ...rest);
++		this[assigned] = socket;
++		armConnectTimeout(this, socket);
++		return result;
++	};
++	proto.setTimeout = function (this: Request & { [requested]?: number; [assigned]?: Socket }, ...args: unknown[]) {
++		const result = setRequestTimeout.apply(this, args);
++		this[requested] = Number(args[0]);
++		armConnectTimeout(this, this.socket ?? this[assigned]);
++		return result;
++	};
++}
++
++declare const Bun: unknown;
++if (typeof Bun !== 'undefined') {
++	installConnectTimeout();
++}
+diff --git a/src/vs/base/test/node/bunRequestTimeout.test.ts b/src/vs/base/test/node/bunRequestTimeout.test.ts
+new file mode 100644
+index 0000000..06f606b
+--- /dev/null
++++ b/src/vs/base/test/node/bunRequestTimeout.test.ts
+@@ -0,0 +1,64 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++// Run with `bun test` from out-exthost/build after port/tools/build/build-exthost.
++import { expect, test } from 'bun:test';
++import { EventEmitter } from 'events';
++import { installConnectTimeout } from '../../node/bunRequestTimeout.js';
++
++class FakeSocket extends EventEmitter {
++	connecting = true;
++	connect() { this.connecting = false; this.emit('connect'); }
++}
++
++// The shape of Bun 1.4.5's ClientRequest: onSocket runs inside http.request before `socket` is set, the
++// `timeout` option lands on `timeout`, and setTimeout keeps nothing until the request has a socket.
++class FakeRequest extends EventEmitter {
++	socket: FakeSocket | null = null;
++	timeout?: number;
++	constructor(options: { timeout?: number }, socket: FakeSocket) { super(); this.timeout = options.timeout; this.onSocket(socket); }
++	onSocket(_socket: FakeSocket) { }
++	setTimeout(_msecs: number) { return this; }
++}
++installConnectTimeout(FakeRequest);
++
++const timeouts = (request: EventEmitter) => { let count = 0; request.on('timeout', () => count++); return () => count; };
++const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
++
++test('the timeout option fires while the socket is still connecting', async () => {
++	const request = new FakeRequest({ timeout: 20 }, new FakeSocket());
++	const count = timeouts(request);
++	await wait(60);
++	expect(count()).toBe(1);
++});
++
++test('setTimeout before the request has its socket fires while connecting', async () => {
++	const request = new FakeRequest({}, new FakeSocket());
++	const count = timeouts(request);
++	request.setTimeout(20);
++	await wait(60);
++	expect(count()).toBe(1);
++});
++
++test('a socket that connects in time, setTimeout(0) and close disarm it', async () => {
++	const connected = new FakeSocket();
++	const first = new FakeRequest({ timeout: 30 }, connected);
++	const disabled = new FakeRequest({ timeout: 30 }, new FakeSocket());
++	const closed = new FakeRequest({ timeout: 30 }, new FakeSocket());
++	const counts = [timeouts(first), timeouts(disabled), timeouts(closed)];
++	connected.connect();
++	disabled.setTimeout(0);
++	closed.emit('close');
++	await wait(80);
++	expect(counts.map(count => count())).toEqual([0, 0, 0]);
++});
++
++test('installing twice wraps once', async () => {
++	installConnectTimeout(FakeRequest);
++	const request = new FakeRequest({ timeout: 20 }, new FakeSocket());
++	const count = timeouts(request);
++	await wait(60);
++	expect(count()).toBe(1);
++});

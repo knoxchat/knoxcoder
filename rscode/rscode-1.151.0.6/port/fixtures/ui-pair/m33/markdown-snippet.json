@@ -1,0 +1,17 @@
+[
+  {"wait":9700},
+  {"click":[492,329],"foreground":true},
+  {"wait":1200},
+  {"type":" Test","foreground":true},
+  {"wait":900},
+  {"shot":"text"},
+  {"key":"return","foreground":true},
+  {"wait":900},
+  {"shot":"line"},
+  {"hotkey":["cmd","."],"foreground":true},
+  {"wait":1200},
+  {"shot":"insert-menu"},
+  {"click":[385,620],"foreground":true},
+  {"wait":1600},
+  {"shot":"block"}
+]

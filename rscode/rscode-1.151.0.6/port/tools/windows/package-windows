@@ -1,0 +1,73 @@
+#!/usr/bin/env bun
+// Packages the Windows build as VS Code's Windows archive lays it out: the release binary (named applicationName) and
+// bun.exe, bin\<applicationName>.cmd from upstream's resources/win32/bin/code.cmd, the app files in resources\app
+// (port/tools/package/app-files.ts, packages copied hoisted: no links). Every native binary must be a PE of the target arch:
+// the VS Code tree's pnpm install on the same runner built them. Then it writes RSCode-<display version>-win32-<arch>.zip
+// next to the folder (the folder's content at the zip's root, as VS Code's) and the feed entries of port/notes.md
+// "Update feed": win32-<arch>-prerelease.json and, unless PRERELEASE=1, win32-<arch>.json.
+// Run on Windows after `cargo build --release -p app` and port/tools/build/build-exthost, for the host's arch (windows.yml):
+//   bun port/tools/windows/package-windows    env VSCODE_GPUI_EXTENSIONS (default the VS Code tree's extensions), OUT
+//   (default <target dir>/RSCode-win32-<arch>), VERSION, PRERELEASE=1, TAG, PRODUCT as package-app.
+import { closeSync, cpSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
+import { buildProduct, copyAppFiles, displayVersion, writeFeedEntries } from '../package/app-files.ts';
+import { vscodeSrc } from '../lib/vscode-src.ts';
+
+if (process.platform !== 'win32') {
+	throw new Error('package-windows runs on Windows (windows.yml); macOS builds are port/tools/macos/package-app');
+}
+const platform = 'win32';
+const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+const targetDir = process.env.CARGO_TARGET_DIR ?? join(process.cwd(), 'native/target');
+const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? join(vscodeSrc, 'extensions');
+const out = process.env.OUT ?? join(targetDir, `RSCode-${platform}-${arch}`);
+const product = await buildProduct();
+const name = product.applicationName;
+
+rmSync(out, { recursive: true, force: true });
+const app = join(out, 'resources/app');
+mkdirSync(app, { recursive: true });
+cpSync(join(targetDir, 'release/rscode.exe'), join(out, `${name}.exe`));
+cpSync(realpathSync(Bun.which('bun')!), join(out, 'bun.exe'));
+// gulpfile.vscode.ts on win32: the CLI script, run by the binary as Electron (cli.rs takes the CLI part).
+const shellCommand = readFileSync(join(vscodeSrc, 'resources/win32/bin/code.cmd'), 'utf8').replaceAll('@@NAME@@', name);
+mkdirSync(join(out, 'bin'));
+writeFileSync(join(out, 'bin', `${name}.cmd`), shellCommand.replace(/\r?\n/g, '\r\n'));
+writeFileSync(join(app, 'product.json'), JSON.stringify(product, null, '\t'));
+await copyAppFiles(app, extensionsDir, platform, arch);
+
+// IMAGE_FILE_HEADER.Machine of a PE file: 0x8664 x64, 0xaa64 arm64. A .NET assembly (1.150.0's PSReadLine DLLs) says
+// 0x14c whatever it runs on: one with a CLR header (data directory 14) is skipped.
+const machine = arch === 'arm64' ? 0xaa64 : 0x8664;
+const wrong = [];
+for (const file of new Bun.Glob('**/*.{exe,dll,node}').scanSync({ cwd: out, dot: true })) {
+	const header = Buffer.alloc(0x400);
+	const fd = openSync(join(out, file), 'r');
+	readSync(fd, header, 0, header.length, 0);
+	closeSync(fd);
+	const pe = header.readUInt32LE(0x3c);
+	const found = header.toString('latin1', 0, 2) === 'MZ' && pe + 6 <= header.length && header.toString('latin1', pe, pe + 4) === 'PE\0\0' ? header.readUInt16LE(pe + 4) : undefined;
+	if (found !== machine && !(found !== undefined && isManagedAssembly(header, pe))) {
+		wrong.push(`${file} (${found === undefined ? 'not a PE' : `machine 0x${found.toString(16)}`})`);
+	}
+}
+if (wrong.length) {
+	throw new Error(`not a ${platform}-${arch} binary: ${wrong.join(', ')}`);
+}
+
+const archive = join(dirname(out), `RSCode-${displayVersion(product)}-${platform}-${arch}.zip`);
+rmSync(archive, { force: true });
+// 7-Zip is on the Windows runners' PATH; Compress-Archive takes minutes for the app's 60k files.
+await Bun.$`7z a -tzip -mx=7 -bso0 ${archive} ${join(out, '*')}`;
+await writeFeedEntries(archive, product, platform, arch);
+const size = (await Bun.$`du -sh ${out}`.text()).split('\t')[0];
+const archiveSize = (await Bun.$`du -sh ${archive}`.text()).split('\t')[0];
+console.log(`${out}: ${size}, ${basename(archive)}: ${archiveSize}, ${relative(process.cwd(), archive)}`);
+
+// The CLR runtime header's size in the optional header's data directories: PE32 (0x10b) has them at 96, PE32+ at 112.
+function isManagedAssembly(header: Buffer, pe: number) {
+	const optional = pe + 24;
+	const directories = optional + (header.readUInt16LE(optional) === 0x20b ? 112 : 96);
+	const clrSize = directories + 14 * 8 + 4;
+	return clrSize + 4 <= header.length && header.readUInt32LE(clrSize) !== 0;
+}

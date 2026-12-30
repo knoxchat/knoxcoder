@@ -1,0 +1,11 @@
+id = "fixture-fifth"
+name = "Fixture Fifth"
+version = "0.1.0"
+schema_version = 1
+authors = ["RSCode"]
+description = "A Zed extension on API 0.5.0."
+repository = "https://github.com/rokartur/rscode"
+
+[language_servers.fifth-ls]
+name = "Fifth Server"
+languages = ["TOML"]

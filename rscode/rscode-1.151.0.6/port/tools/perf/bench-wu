@@ -1,0 +1,6 @@
+#!/bin/bash
+# Wu stores settings in the config subdirectory of --user-data-dir.
+set -euo pipefail
+mkdir -p "$1/config"
+echo '{"agent_chat":{"enabled":false},"auto_update":false}' > "$1/config/settings.json"
+exec "${WU:-/Applications/Wu.app/Contents/MacOS/wu}" --user-data-dir "$1" "$2"

@@ -1,0 +1,11 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "hello from the profile",
+			"type": "shell",
+			"command": "echo user task in ${workspaceFolderBasename}",
+			"problemMatcher": []
+		}
+	]
+}

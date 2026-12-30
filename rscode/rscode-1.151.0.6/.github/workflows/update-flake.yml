@@ -1,0 +1,112 @@
+name: update-flake
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: update-flake
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      json: ${{ steps.read.outputs.json }}
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Read the newest release's Linux archives
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json publishedAt,tagName \
+            --jq '[.[] | select(.tagName | startswith("v"))] | max_by(.publishedAt) | .tagName')
+          version=${tag#v}
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/assets.json"
+          digest() {
+            jq --raw-output --arg name "RSCode-$version-linux-$1.tar.gz" \
+              '.assets[] | select(.name == $name) | .digest // empty' "$RUNNER_TEMP/assets.json"
+          }
+          arm64=$(digest arm64)
+          x64=$(digest x64)
+          if [ -z "$arm64" ] && [ -z "$x64" ]; then
+            echo "::notice::$tag has no Linux archives, the flake stays where it is"
+            exit 0
+          fi
+          if [ -z "$arm64" ] || [ -z "$x64" ]; then
+            echo "::error::$tag has only one of the two Linux archives, arm64 and x64"
+            exit 1
+          fi
+          jq --null-input --arg arm64 "$arm64" --arg version "$version" --arg x64 "$x64" \
+            '{hashes: {"aarch64-linux": $arm64, "x86_64-linux": $x64}, version: $version}' > nix/release.json
+          if git diff --quiet -- nix/release.json; then
+            echo "::notice::The flake is already at $version"
+            exit 0
+          fi
+          {
+            echo "json=$(jq --compact-output . nix/release.json)"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    if: needs.release.outputs.version != ''
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Build the flake and start it
+        env:
+          RELEASE: ${{ needs.release.outputs.json }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          jq . <<<"$RELEASE" > nix/release.json
+          nix build --print-build-logs
+          started=$(./result/bin/rscode --version | sed --quiet 1p)
+          if [ "$started" != "$VERSION" ]; then
+            echo "::error::rscode --version printed '$started', not $VERSION"
+            exit 1
+          fi
+
+  commit:
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Commit the flake update
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ needs.release.outputs.json }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          jq . <<<"$RELEASE" > nix/release.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nix/release.json
+          git commit --message "chore(nix): update the flake to $VERSION"
+          git pull --rebase origin "$DEFAULT_BRANCH"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${DEFAULT_BRANCH}"

@@ -1,0 +1,120 @@
+name: Microsoft Store
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/microsoft-store.yml
+      - port/tools/windows/store.ps1
+      - port/AppIcon.png
+      - port/tools/windows/store*.py
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || (!github.event.release.prerelease && vars.STORE_IDENTITY_NAME != '')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify the stable portable archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $release.tag_name -notmatch '^v\d+\.\d+\.\d+\.\d+$' -or $release.prerelease -or $release.draft) { throw 'Expected a stable release' }
+          if ($env:RELEASE_TAG -and $release.tag_name -ne $env:RELEASE_TAG) { throw 'Only the latest stable version can be packaged' }
+          $version = $release.tag_name.Substring(1)
+          $name = "RSCode-$version-win32-${{ matrix.arch }}.zip"
+          $asset = @($release.assets | Where-Object name -eq $name)
+          if ($asset.Count -ne 1) { throw "Missing $name" }
+          gh release download $release.tag_name --repo $env:GITHUB_REPOSITORY --pattern $name --output app.zip
+          if ($LASTEXITCODE -or "sha256:$((Get-FileHash app.zip).Hash)" -ne $asset[0].digest) { throw 'Archive digest mismatch' }
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+      - name: Build and verify MSIX
+        shell: pwsh
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            $env:STORE_IDENTITY_NAME = 'RSCode.PackagingTest'
+            $env:STORE_PUBLISHER = 'CN=PackagingTest'
+            $env:STORE_PUBLISHER_DISPLAY_NAME = 'Packaging Test'
+          }
+          ./port/tools/windows/store.ps1 -Arch ${{ matrix.arch }} -Version $env:APP_VERSION
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: store-${{ matrix.arch }}
+          retention-days: 7
+          path: RSCode-*.msix
+          compression-level: 0
+          if-no-files-found: error
+
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 port/tools/windows/store_test.py
+
+  collect:
+    needs: [package, verify]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: store-*
+          merge-multiple: true
+          path: packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: RSCode-Microsoft-Store
+          path: packages/*.msix
+          compression-level: 0
+          if-no-files-found: error
+
+  submit:
+    needs: collect
+    if: github.event_name == 'release' && !github.event.release.prerelease && vars.STORE_AUTO_SUBMIT == 'true'
+    runs-on: ubuntu-latest
+    environment: microsoft-store
+    concurrency: microsoft-store-submission
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: RSCode-Microsoft-Store
+          path: packages
+      - name: Submit both packages for certification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
+          STORE_TENANT_ID: ${{ vars.STORE_TENANT_ID }}
+          STORE_CLIENT_ID: ${{ vars.STORE_CLIENT_ID }}
+          STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG"
+          python3 port/tools/windows/store_submit.py

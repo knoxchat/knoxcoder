@@ -1,0 +1,154 @@
+[
+  {
+    "wait": 25000
+  },
+  {
+    "hotkey": [
+      "cmd",
+      "p"
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 1000
+  },
+  {
+    "type": "app.js"
+  },
+  {
+    "wait": 1000
+  },
+  {
+    "key": "return",
+    "foreground": true
+  },
+  {
+    "wait": 1000
+  },
+  {
+    "hotkey": [
+      "ctrl",
+      "g"
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 500
+  },
+  {
+    "type": "5"
+  },
+  {
+    "key": "return",
+    "foreground": true
+  },
+  {
+    "wait": 500
+  },
+  {
+    "key": "f9",
+    "foreground": true
+  },
+  {
+    "key": "f5",
+    "foreground": true
+  },
+  {
+    "wait": 9000
+  },
+  {
+    "click": [
+      110,
+      107
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "hover": [
+      150,
+      151
+    ]
+  },
+  {
+    "wait": 1500
+  },
+  {
+    "shot": "local"
+  },
+  {
+    "click": [
+      289,
+      151
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "shot": "tree"
+  },
+  {
+    "hover": [
+      285,
+      151
+    ]
+  },
+  {
+    "wait": 300
+  },
+  {
+    "hover": [
+      289,
+      151
+    ]
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "shot": "remove-hover"
+  },
+  {
+    "click": [
+      80,
+      151
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "shot": "tree-open"
+  },
+  {
+    "hover": [
+      150,
+      129
+    ]
+  },
+  {
+    "wait": 1000
+  },
+  {
+    "click": [
+      289,
+      129
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 1500
+  },
+  {
+    "shot": "pick"
+  },
+  {
+    "key": "escape",
+    "foreground": true
+  }
+]

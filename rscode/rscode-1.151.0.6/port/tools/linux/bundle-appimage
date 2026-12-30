@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Add the desktop libraries to a private AppDir on Ubuntu 22.04."""
+from pathlib import Path
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+os.environ['LC_ALL'] = 'C'
+root = Path(sys.argv[1])
+app = root / sys.argv[2]
+lib = root / 'lib'
+lib.mkdir()
+multiarch = platform.machine() + '-linux-gnu'
+system = Path('/usr/lib') / multiarch
+webkit = system / 'webkit2gtk-4.1'
+helpers = root / 'webkit'
+shutil.copytree(webkit, helpers, ignore=shutil.ignore_patterns('MiniBrowser'))
+
+# Resolve the complete dependency tree on the build host. Leave glibc and the graphics driver stack to the desktop.
+# WebKit uses GIO's TLS backend for HTTPS.
+tls = system / 'gio/modules/libgiognutls.so'
+(root / 'gio').mkdir()
+shutil.copyfile(tls, root / 'gio' / tls.name)
+libraries = {}
+for binary in [app, tls, *helpers.glob('WebKit*Process'), *helpers.glob('injected-bundle/*.so')]:
+    deps = subprocess.check_output(['ldd', binary], text=True)
+    if 'not found' in deps:
+        sys.exit(deps)
+    for name, path in re.findall(r'^\s*(\S+) => (/\S+)', deps, re.M):
+        # Also leave libstdc++, libEGL, and core Wayland client/server to the host so newer Mesa/Vulkan
+        # drivers (e.g. libvulkan_intel, libEGL_mesa, libSPIRV-Tools) do not fail against older Jammy copies.
+        # libgbm too: it loads the host's Mesa driver, and Jammy's copy cannot bind a newer one (Mesa 26:
+        # "did not find extension DRI_Mesa version 1"), which leaves WebKit's web process without a GPU.
+        # libGLESv2 too: its dispatch stubs hardcode slot offsets into libGLdispatch.so.0 (libglvnd pins
+        # libgles2 to an exact libglvnd0 version), so Jammy's 1.4.0 copy aborts WebKitWebProcess against a
+        # newer host libGLdispatch.so.0 (rscode#1211).
+        # libxkbcommon parses the host's Compose file, whose keysyms Jammy's copy may not know. Mixing a host
+        # libxkbcommon with a bundled libxkbcommon-x11 crashes, so leave both to the host (rscode#1077).
+        if re.fullmatch(r'lib(c|m|dl|rt|pthread|resolv|util|mvec|anl|GL|GLX|EGL|GLESv2|GLdispatch|drm|gbm|vulkan|wayland-client|wayland-server|xkbcommon|xkbcommon-x11|gcc_s|stdc\+\+)\.so\.\d+', name):
+            continue
+        libraries[name] = Path(path)
+
+for name, path in libraries.items():
+    shutil.copyfile(path, lib / name)
+
+# WebKitGTK release builds ignore WEBKIT_EXEC_PATH. Keep the helper directory reachable at a
+# fixed path through the descriptor opened by AppRun, including when the mount name has spaces.
+library = lib / 'libwebkit2gtk-4.1.so.0'
+old = bytes(webkit)
+new = b'/proc/self/fd/9'
+data = library.read_bytes()
+if old + b'\0' not in data:
+    sys.exit('Unknown WebKitGTK helper directory')
+library.write_bytes(data.replace(old + b'\0', new.ljust(len(old) + 1, b'\0')))
+
+# Keep these paths local to the editor and WebKit processes. Terminals and extensions must
+# not inherit an LD_LIBRARY_PATH pointing at old desktop libraries.
+for binary in [app, *helpers.glob('WebKit*Process')]:
+    rpath = '$ORIGIN/lib' if binary == app else '$ORIGIN/../lib'
+    subprocess.run(['patchelf', '--force-rpath', '--set-rpath', rpath, binary], check=True)
+
+schemas = root / 'schemas'
+schemas.mkdir()
+for schema in Path('/usr/share/glib-2.0/schemas').glob('org.gnome.desktop.*.xml'):
+    shutil.copyfile(schema, schemas / schema.name)
+subprocess.run(['glib-compile-schemas', '--strict', schemas], check=True)
+
+# Keep the distribution's license notices and source package versions with the libraries.
+notices = root / 'licenses'
+shutil.copytree('/usr/share/common-licenses', notices / 'common-licenses')
+owners = subprocess.check_output(['dpkg-query', '-S', *{'*/' + p.resolve().name for p in [tls, *libraries.values()]}], text=True)
+packages = sorted({line.split(':')[0] for line in owners.splitlines() if ': /' in line} | {'gsettings-desktop-schemas'})
+for pkg in packages:
+    notice = Path('/usr/share/doc') / pkg / 'copyright'
+    shutil.copyfile(notice, notices / pkg)
+with (notices / 'packages.tsv').open('w') as manifest:
+    subprocess.run(['dpkg-query', '-W', '-f=${Package}\\t${source:Package}\\t${source:Version}\\n', *packages], stdout=manifest, check=True)

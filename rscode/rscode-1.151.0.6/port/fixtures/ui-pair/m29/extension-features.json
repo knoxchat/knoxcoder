@@ -1,0 +1,16 @@
+[
+  {"wait": 4000},
+  {"hotkey": ["cmd", "j"], "foreground": true},
+  {"wait": 1000},
+  {"hotkey": ["cmd", "shift", "x"], "foreground": true},
+  {"wait": 2000},
+  {"type": "@builtin markdown language features"},
+  {"wait": 3000},
+  {"click": [180, 145], "foreground": true},
+  {"wait": 3000},
+  {"click": [448, 245]},
+  {"wait": 2000},
+  {"click": [400, 441]},
+  {"wait": 2000},
+  {"shot": "settings"}
+]

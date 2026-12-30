@@ -1,0 +1,19 @@
+{
+	"measured": "port/results/project/benchmark.md: the packaged release app on a Mac Studio (M1 Max, 32 GB), the VS Code 1.148.0 checkout open, median of 5 runs of port/tools/perf/bench",
+	"max_load": 10,
+	"metrics": {
+		"window_s": { "budget": 0.66, "margin": 0.3 },
+		"ready_s": { "budget": 2.89, "margin": 0.3 },
+		"cpu_s": { "budget": 2.42, "margin": 0.25 },
+		"idle_pct": { "budget": 0.5, "margin": 0.5 },
+		"quit_s": { "budget": 0.13, "margin": 0.5 },
+		"peak_footprint_mib": { "budget": 228, "margin": 0.1 },
+		"peak_rss_mib": { "budget": 343, "margin": 0.1 },
+		"process_peaks_footprint_mib": { "budget": 370, "margin": 0.1 },
+		"process_peaks_rss_mib": { "budget": 701, "margin": 0.1 },
+		"footprint_mib": { "budget": 207, "margin": 0.1 },
+		"rss_mib": { "budget": 326, "margin": 0.1 },
+		"exthost_mib": { "budget": 78, "margin": 0.1 }
+	},
+	"against": { "zed": { "rss_mib": 1.2 } }
+}

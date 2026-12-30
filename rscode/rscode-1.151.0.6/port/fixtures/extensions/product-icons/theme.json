@@ -1,0 +1,13 @@
+{
+	"fonts": [
+		{ "id": "fixture", "src": [{ "path": "./codicon.woff2", "format": "woff2" }], "weight": "normal", "style": "normal" }
+	],
+	"iconDefinitions": {
+		"files": { "fontCharacter": "\\EB05" },
+		"explorer-view-icon": { "fontCharacter": "\\EAA4" },
+		"search": { "fontCharacter": "\\EB59" },
+		"source-control": { "fontCharacter": "\\EAF2" },
+		"debug-alt": { "fontCharacter": "\\EB44" },
+		"extensions": { "fontCharacter": "\\EA79" }
+	}
+}

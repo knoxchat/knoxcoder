@@ -1,0 +1,8 @@
+[
+  {"wait":20000},
+  {"hotkey":["cmd","f"],"foreground":true},
+  {"wait":500},
+  {"type":"the"},
+  {"wait":1500},
+  {"shot":"find-match"}
+]

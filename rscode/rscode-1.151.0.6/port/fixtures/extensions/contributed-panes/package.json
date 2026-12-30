@@ -1,0 +1,25 @@
+{
+	"name": "contributed-panes",
+	"publisher": "rscode",
+	"displayName": "Contributed Panes",
+	"version": "0.0.1",
+	"engines": { "vscode": "^1.90.0" },
+	"contributes": {
+		"viewsContainers": {
+			"activitybar": [{ "id": "portPanes", "title": "Port Panes", "icon": "$(package)" }],
+			"panel": [{ "id": "portPanel", "title": "Port Panel", "icon": "$(package)" }]
+		},
+		"views": {
+			"portPanes": [
+				{ "id": "portPanes.first", "name": "First" },
+				{ "id": "portPanes.second", "name": "Second" },
+				{ "id": "portPanes.third", "name": "Third", "visibility": "collapsed" }
+			],
+			"portPanel": [
+				{ "id": "portPanel.first", "name": "Panel First" },
+				{ "id": "portPanel.second", "name": "Panel Second" }
+			],
+			"test": [{ "id": "portPanes.testView", "name": "Test Sample" }]
+		}
+	}
+}

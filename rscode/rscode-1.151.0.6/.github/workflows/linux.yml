@@ -1,0 +1,119 @@
+name: Linux
+
+# Builds the Linux x64 and arm64 packages (port/tools/linux/package-linux) as README.md "Build" does on macOS, and uploads them.
+# Run by hand only; publishing a release stays a manual step (port/notes.md "Update feed").
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: An Insiders build (quality insider, version <VERSION>-insider)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: ${{ matrix.format }}-${{ matrix.arch }}
+    # The binary needs the glibc it was linked with: ubuntu-latest (26.04) asks for GLIBC_2.43, which Debian 13 and
+    # Ubuntu 24.04 lack; 24.04's 2.39 matches port/tools/linux/Dockerfile.
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+        format: [linux, appimage]
+        include:
+          # AppImageHub starts packages on Jammy without WebKitGTK.
+          - format: appimage
+            ubuntu: ubuntu-22.04
+          - format: linux
+            ubuntu: ubuntu-24.04
+          - arch: x64
+            suffix: ""
+            zig: x86_64
+            zig_sha256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+          # The Studio's Linux container (11 GB) runs out of memory in the fat LTO link.
+          - arch: arm64
+            suffix: -arm
+            zig: aarch64
+            zig_sha256: a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795
+    runs-on: ${{ matrix.ubuntu }}${{ matrix.suffix }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: System packages
+        # port/tools/linux/Dockerfile's list, with libkrb5-dev and libxkbfile-dev for VS Code's native modules;
+        # squashfs-tools and zsync for the AppImage, dpkg-dev for the .deb's dependencies (dpkg-shlibdeps), rpm for the .rpm.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config clang \
+            libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxkbcommon-x11-dev \
+            libssl-dev libzstd-dev libdbus-1-dev libwebkit2gtk-4.1-dev libsecret-1-dev libkrb5-dev libxkbfile-dev file squashfs-tools zsync patchelf glib-networking libglib2.0-bin gsettings-desktop-schemas dpkg-dev rpm zstd snapd flatpak ostree
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun test port/tools/linux/appimage.test.ts port/tools/linux/AppRun.test.ts
+      # Pinned by SHA, the action no longer reads the toolchain from its ref.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Zig 0.17.1
+        # Builds libghostty-vt (libghostty-vt-sys's build.rs).
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/zig.tar.xz" https://ziglang.org/download/0.17.1/zig-${{ matrix.zig }}-linux-0.17.1.tar.xz
+          echo "${{ matrix.zig_sha256 }}  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c -
+          tar xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-${{ matrix.zig }}-linux-0.17.1" >> "$GITHUB_PATH"
+      - run: port/tools/build/fetch-ghostty-zig-packages
+      - name: VS Code 1.151.0
+        # @vscode/ripgrep's postinstall downloads from the GitHub API, which answers 403 to runners without a token.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git clone --branch 1.151.0 --depth 1 https://github.com/microsoft/vscode upstream
+          cd upstream
+          VSCODE_SKIP_NODE_VERSION_CHECK=1 npx -y pnpm@12.26.0 install
+          npx -y pnpm@12.26.0 run compile
+      - run: bun port/tools/build/build-exthost
+      # The fat LTO link of `app` outgrows the runner's 16 GB and the runner is shut down (exit 143).
+      - name: Swap
+        run: |
+          sudo swapoff -a
+          sudo fallocate -l 16G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
+      # package-linux strips the debug info, so the release profile's is not built.
+      - run: cargo build --release -p app --locked ${{ matrix.format == 'appimage' && '--features storage/bundled-sqlite' || '' }}
+        working-directory: native
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: 'false'
+      - run: port/tools/linux/package-linux
+        env:
+          LINUX_FORMAT: ${{ matrix.format }}
+          PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
+      - name: Test AppImage offline on Jammy without system WebKitGTK
+        if: matrix.format == 'appimage'
+        run: port/tools/linux/test-appimage native/target/*.AppImage
+      - run: bun test port/tools/linux/pacman.test.ts port/tools/linux/store-packages.test.ts
+        if: matrix.format == 'linux'
+      - run: port/tools/linux/store-packages native/target/RSCode-linux-${{ matrix.arch }}
+        if: matrix.format == 'linux'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.format }}-${{ matrix.arch }}
+          path: |
+            native/target/RSCode-*-linux-${{ matrix.arch }}.tar.gz
+            native/target/RSCode-*-linux-${{ matrix.arch }}.AppImage
+            native/target/RSCode-*-linux-${{ matrix.arch }}.AppImage.zsync
+            native/target/RSCode-*-linux-${{ matrix.arch }}.deb
+            native/target/RSCode-*-linux-${{ matrix.arch }}.rpm
+            native/target/RSCode-*-linux-${{ matrix.arch }}.pacman
+            native/target/RSCode-*-linux-${{ matrix.arch }}.snap
+            native/target/RSCode-*-linux-${{ matrix.arch }}.flatpak
+            native/target/linux-${{ matrix.arch }}*.json
+          if-no-files-found: error

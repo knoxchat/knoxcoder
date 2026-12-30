@@ -1,0 +1,5 @@
+[{"wait": 5000}, {"hotkey": ["cmd", "shift", "m"]}, {"wait": 1500}, {"hotkey": ["cmd", "alt", "b"]}, {"wait": 1500},
+ {"dragShot": [387, 505, 900, 400], "shot": "4a-output-over-aux-body"}, {"wait": 1500}, {"shot": "4b-output-in-aux"},
+ {"dragShot": [94, 52, 900, 400], "shot": "4c-scm-over-aux-view"}, {"wait": 1500}, {"shot": "4d-dropped"},
+ {"dragShot": [100, 716, 900, 600], "shot": "4e-timeline-over-aux-view"}, {"wait": 1500}, {"shot": "4f-dropped"},
+ {"dragShot": [100, 688, 400, 620], "shot": "4g-outline-over-panel-body"}, {"wait": 1500}, {"shot": "4h-dropped"}]

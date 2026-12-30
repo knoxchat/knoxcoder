@@ -1,0 +1,1 @@
+[{"wait": 8000}, {"click": [600, 300]}, {"hotkey": ["option", "f3"]}, {"wait": 2000}, {"shot": "quick-diff"}]

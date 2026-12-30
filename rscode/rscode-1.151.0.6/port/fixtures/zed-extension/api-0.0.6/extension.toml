@@ -1,0 +1,11 @@
+id = "fixture-sixth"
+name = "Fixture Sixth"
+version = "0.1.0"
+schema_version = 1
+authors = ["RSCode"]
+description = "A Zed extension on API 0.0.6."
+repository = "https://github.com/rokartur/rscode"
+
+[language_servers.sixth-ls]
+name = "Sixth Server"
+languages = ["TOML"]

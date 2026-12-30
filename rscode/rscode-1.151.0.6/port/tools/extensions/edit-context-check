@@ -1,0 +1,64 @@
+#!/usr/bin/env bun
+// Checks native/crates/app/src/webview/edit_context.js, the EditContext of WebKit webviews, against the Markdown
+// Editor of the reference (@vscode/markdown-editor): the page parses the extension document as index.html's
+// `toContentHtml` does (under a nonce CSP) and writes it into a frame, the editor mounts there, and
+// edit-context-check.swift types, composes, deletes and replaces a selection in a WKWebView.
+// Usage, on the Studio at a mirror root: port/tools/infra/gui-lane port/tools/extensions/edit-context-check (env REF, default
+// ~/Developer/vscode-ref-1.151.0).
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ref = process.env.REF ?? join(process.env.HOME!, 'Developer/vscode-ref-1.151.0');
+const pnpm = join(ref, 'node_modules/.pnpm');
+const packageDir = join(pnpm, readdirSync(pnpm).find(name => name.startsWith('@vscode+markdown-editor@'))!, 'node_modules/@vscode/markdown-editor');
+const scratch = mkdtempSync(join(tmpdir(), 'edit-context-check-'));
+try {
+	const entry = join(scratch, 'entry.js');
+	writeFileSync(entry, `import { EditorController, EditorModel, EditorView, Selection, StringValue } from ${JSON.stringify(join(packageDir, 'dist/index.js'))};\nwindow.markdownEditor = { EditorController, EditorModel, EditorView, Selection, StringValue };\n`);
+	const build = await Bun.build({ entrypoints: [entry], format: 'esm', target: 'browser' });
+	if (!build.success) {
+		throw new AggregateError(build.logs, 'bundling @vscode/markdown-editor failed');
+	}
+	const bundle = await build.outputs[0].text();
+	const css = readFileSync(join(packageDir, 'dist/markdown-editor.css'), 'utf8');
+	const setup = `
+		const { EditorController, EditorModel, EditorView, Selection, StringValue } = window.markdownEditor;
+		const events = [];
+		window.check = {
+			start() {
+				const model = new EditorModel();
+				model.sourceText.set(new StringValue('Hello world\\n'), undefined);
+				const view = new EditorView(model, {});
+				document.body.append(view.element);
+				new EditorController(model, view, {});
+				for (const type of ['textupdate', 'compositionstart', 'compositionend', 'textformatupdate']) {
+					view.editContext.addEventListener(type, () => events.push(type));
+				}
+				Object.assign(window.check, { model, view });
+			},
+			focus() {
+				window.check.model.selection.set(new Selection(5, 5), undefined);
+				window.check.view.focus();
+				return document.activeElement === window.check.view.element ? 'editor' : String(document.activeElement?.className);
+			},
+			text: () => window.check.model.sourceText.get().value,
+			takeEvents: () => events.splice(0).join(','),
+			// WebKit's keydown that commits an IME candidate (keyCode 229 after compositionend), an Enter, a keyup.
+			commitKeydown: () => [['keydown', 229], ['keydown', 13], ['keyup', 229]].map(([type, keyCode]) => new KeyboardEvent(type, { keyCode }).isComposing).join(),
+		};`;
+	const inner = `<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-check'; font-src data:"><style>${css}</style></head><body><script nonce="check">window.onerror = (message, source, line) => top.errors.push(message + ' ' + line);</script><script type="module" nonce="check">${bundle.replaceAll('</script', '<\\/script')}</script><script type="module" nonce="check">${setup}</script></body></html>`;
+	const page = `<!DOCTYPE html><html><body style="margin:0"><iframe style="border:0;width:100vw;height:100vh"></iframe><script>
+		const parsed = new DOMParser().parseFromString(${JSON.stringify(inner).replaceAll('</script', '<\\/script')}, 'text/html');
+		window.errors = [];
+		const frame = document.querySelector('iframe').contentDocument;
+		frame.open();
+		frame.write('<!DOCTYPE html>\\n' + parsed.documentElement.outerHTML);
+		frame.close();
+	</script></body></html>`;
+	writeFileSync(join(scratch, 'page.html'), page);
+	const run = Bun.spawnSync(['swift', 'port/tools/extensions/edit-context-check.swift', 'native/crates/app/src/webview/edit_context.js', join(scratch, 'page.html')], { stdout: 'inherit', stderr: 'inherit' });
+	process.exitCode = run.exitCode;
+} finally {
+	rmSync(scratch, { recursive: true, force: true });
+}

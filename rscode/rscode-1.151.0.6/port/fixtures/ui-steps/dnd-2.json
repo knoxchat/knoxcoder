@@ -1,0 +1,4 @@
+[{"wait": 5000}, {"hotkey": ["cmd", "shift", "m"]}, {"wait": 1500}, {"hotkey": ["cmd", "alt", "b"]}, {"wait": 1500},
+ {"dragShot": [100, 688, 62, 52], "shot": "2a-outline-over-search"}, {"wait": 2500}, {"shot": "2b-outline-dropped"},
+ {"dragShot": [100, 716, 380, 505], "shot": "2c-timeline-over-output"}, {"wait": 2500}, {"shot": "2d-timeline-dropped"},
+ {"hotkey": ["cmd", "q"]}, {"wait": 3000}, {"restart": true}, {"wait": 6000}, {"shot": "2e-restarted"}]

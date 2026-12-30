@@ -1,0 +1,13 @@
+[
+	{ "wait": 6000 },
+	{ "hotkey": ["cmd", "shift", "p"], "foreground": true }, { "wait": 800 },
+	{ "type": "Compare Active File With...", "foreground": true }, { "wait": 1000 },
+	{ "key": "return", "foreground": true }, { "wait": 1500 },
+	{ "type": "guide.md", "foreground": true }, { "wait": 1500 },
+	{ "key": "return", "foreground": true }, { "wait": 4000 },
+	{ "shot": "custom" },
+	{ "hotkey": ["cmd", "shift", "p"], "foreground": true }, { "wait": 800 },
+	{ "type": "Reopen Editor with Text Editor", "foreground": true }, { "wait": 1000 },
+	{ "key": "return", "foreground": true }, { "wait": 2500 },
+	{ "shot": "text" }
+]

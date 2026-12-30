@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 294" role="img" aria-labelledby="title description">
+<title id="title">Parts verified and milestone tasks completed · 661 of 685</title>
+<desc id="description">Parts that match VS Code 1.151.0 by area · 419 of 442 verified. Built-in extensions 89 of 90, Workbench features 67 of 73, Platform services 65 of 69, Workbench services 62 of 67, Extension API 57 of 59, Editor features 57 of 57, Window parts 9 of 12, Extension host 6 of 7, Whole-app checks 5 of 5, Text editor core 1 of 2, Port-only features 1 of 1, Base library 0 of 0.</desc>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--track:#d1d9e0;--green:#1a7f37;--panel:#f6f8fa}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#a0a9b3;--track:#3d444d;--green:#3fb950;--panel:#161b22}}
+text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:var(--fg)}
+.count{text-anchor:end;font-variant-numeric:tabular-nums;fill:var(--muted)}
+.heading{font-size:18px;font-weight:600}
+</style>
+<rect width="880" height="294" rx="10" fill="var(--bg)"/>
+<rect width="880" height="66" rx="10" fill="var(--panel)"/>
+<text class="heading" x="18" y="28">Parts verified and milestone tasks completed</text>
+<text class="heading" x="862" y="28" text-anchor="end">661 / 685</text>
+<rect x="18" y="42" width="844" height="10" rx="4" fill="var(--track)"/>
+<rect x="18" y="42" width="814" height="10" rx="4" fill="var(--green)"/>
+<text x="18" y="92" style="fill:var(--muted)">Parts that match VS Code 1.151.0 by area · 419 of 442 verified</text>
+<text x="18" y="121">Built-in extensions</text>
+<rect x="176" y="111" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="176" y="111" width="140" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="418" y="121">89 / 90</text>
+<text x="18" y="151">Workbench features</text>
+<rect x="176" y="141" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="176" y="141" width="130" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="418" y="151">67 / 73</text>
+<text x="18" y="181">Platform services</text>
+<rect x="176" y="171" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="176" y="171" width="134" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="418" y="181">65 / 69</text>
+<text x="18" y="211">Workbench services</text>
+<rect x="176" y="201" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="176" y="201" width="131" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="418" y="211">62 / 67</text>
+<text x="18" y="241">Extension API</text>
+<rect x="176" y="231" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="176" y="231" width="137" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="418" y="241">57 / 59</text>
+<text x="18" y="271">Editor features</text>
+<rect x="176" y="261" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="176" y="261" width="142" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="418" y="271">57 / 57</text>
+<text x="462" y="121">Window parts</text>
+<rect x="620" y="111" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="620" y="111" width="107" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="862" y="121">9 / 12</text>
+<text x="462" y="151">Extension host</text>
+<rect x="620" y="141" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="620" y="141" width="122" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="862" y="151">6 / 7</text>
+<text x="462" y="181">Whole-app checks</text>
+<rect x="620" y="171" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="620" y="171" width="142" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="862" y="181">5 / 5</text>
+<text x="462" y="211">Text editor core</text>
+<rect x="620" y="201" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="620" y="201" width="71" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="862" y="211">1 / 2</text>
+<text x="462" y="241">Port-only features</text>
+<rect x="620" y="231" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="620" y="231" width="142" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="862" y="241">1 / 1</text>
+<text x="462" y="271">Base library</text>
+<rect x="620" y="261" width="142" height="10" rx="4" fill="var(--track)"/>
+<rect x="620" y="261" width="0" height="10" rx="4" fill="var(--green)"/>
+<text class="count" x="862" y="271">Left out</text>
+</svg>

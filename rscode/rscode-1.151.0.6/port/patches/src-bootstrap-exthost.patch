@@ -1,0 +1,32 @@
+diff --git a/src/bootstrap-exthost.ts b/src/bootstrap-exthost.ts
+new file mode 100644
+index 00000000000..4285bc51955
+--- /dev/null
++++ b/src/bootstrap-exthost.ts
+@@ -0,0 +1,26 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++// Entry of the extension host bundle that the native (GPUI) app starts, on Bun or on Node.
++// It does what bootstrap-fork.ts and bootstrap-esm.ts do for the host, minus Electron's ASAR and crash reporter.
++// First: Electron's UNC host check on every `fs` path (utilityProcess.ts NODE_UNC_HOST_ALLOWLIST).
++import './vs/base/node/uncFsGuard.js';
++// Then the connect-phase timeout Bun's http.ClientRequest lacks (rscode#1289); on Node it installs nothing.
++import './vs/base/node/bunRequestTimeout.js';
++import { product, pkg } from './bootstrap-meta.js';
++import { removeGlobalNodeJsModuleLookupPaths } from './bootstrap-node.js';
++
++globalThis._VSCODE_PRODUCT_JSON = { ...product };
++globalThis._VSCODE_PACKAGE_JSON = { ...pkg };
++globalThis._VSCODE_FILE_ROOT = import.meta.dirname;
++
++removeGlobalNodeJsModuleLookupPaths();
++
++// Match the Node desktop host: a global "self" makes some desktop extensions select a web-worker entry.
++if (process.versions.bun) {
++	Reflect.deleteProperty(globalThis, 'self');
++}
++
++await import('./vs/workbench/api/node/extensionHostProcess.js');

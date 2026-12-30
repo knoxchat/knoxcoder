@@ -1,0 +1,1 @@
+[{"wait":3000},{"click":[700,620],"foreground":true},{"hotkey":["cmd",","]},{"wait":2500},{"hover":[1200,120]},{"wait":800},{"shot":"settings"}]

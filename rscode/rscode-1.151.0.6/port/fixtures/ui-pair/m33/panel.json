@@ -1,0 +1,6 @@
+[
+  {"wait": 20000},
+  {"hotkey": ["cmd", "j"], "foreground": true},
+  {"wait": 2500},
+  {"shot": "panel"}
+]

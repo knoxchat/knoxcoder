@@ -1,0 +1,16 @@
+#!/bin/bash
+# Runs port/fixtures/extensions/user-data-fs-tests in the release build: workspace.fs on `vscode-userdata` resources.
+# On the Studio after `cargo gc build --release -p app`: port/tools/infra/studio --lane port/tools/checks/user-data-fs-check
+# TESTS=<copy in /tmp> when a GUI VM's share still lists an older fixture folder (gui-lane copies /tmp paths in).
+set -uo pipefail
+source port/tools/infra/gui-lock.sh
+dir=$(mktemp -d)
+mkdir -p "$dir/workspace" "$dir/user-data/User" && echo '{"workbench.startupEditor":"none"}' >"$dir/user-data/User/settings.json"
+tests=${TESTS:-$PWD/port/fixtures/extensions/user-data-fs-tests}
+timeout 120 native/target/release/rscode "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome \
+  --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/log" 2>&1
+code=$?
+grep -E '^(ok|FAILED) ' "$dir/log" || tail -20 "$dir/log"
+rm -rf "$dir"
+echo "user data fs: exit $code"
+exit $code

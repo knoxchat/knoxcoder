@@ -1,0 +1,20 @@
+[
+	{ "wait": 8000 },
+	{ "hotkey": ["ctrl", "shift", "g"] },
+	{ "wait": 3000 },
+	{ "click": [120, 265] },
+	{ "wait": 3000 },
+	{ "click": [850, 300] },
+	{ "wait": 500 },
+	{ "click": [1004, 51] },
+	{ "wait": 800 },
+	{ "shot": "menu-modified" },
+	{ "key": "escape" },
+	{ "wait": 300 },
+	{ "click": [500, 300] },
+	{ "wait": 500 },
+	{ "click": [1004, 51] },
+	{ "wait": 800 },
+	{ "shot": "menu-original" },
+	{ "key": "escape" }
+]

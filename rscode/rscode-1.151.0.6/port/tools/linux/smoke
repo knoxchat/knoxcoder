@@ -1,0 +1,63 @@
+#!/bin/bash
+# Runs the release build on a git repository copy of port/fixtures/workspace with
+# port/fixtures/extensions/linux-smoke-tests in it (git and emmet activate, an edit saves to disk): under Xvfb on Linux
+# (port/tools/build/linux-build port/tools/linux/smoke), in a window on macOS and Windows (Git Bash, windows.yml). APP
+# overrides the binary; FIXTURE=webview-tests runs that fixture instead, as port/tools/extensions/webview-check does on macOS;
+# WAYLAND=1 runs it in a headless sway instead of Xvfb. CI's smoke job runs it on the dev build.
+set -uo pipefail
+# A packaged app (APP=<folder>/rscode) runs its own resources/app/extensions; the dev build the reference's.
+if [[ -z ${APP:-} ]]; then
+  REF=$(cd upstream && pwd -P)
+  APP=$CARGO_TARGET_DIR/release/rscode
+  export VSCODE_GPUI_EXTENSIONS=${VSCODE_GPUI_EXTENSIONS:-$REF/extensions}
+fi
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+# The runner's TEMP is an 8.3 name (RUNNER~1) that git reports by its long name: the app gets the long one.
+if [[ $(uname) == MINGW* ]]; then
+  dir=$(cygpath -m -l "$dir")
+fi
+if [[ $(uname) == Linux && -n ${WAYLAND:-} ]]; then
+  # WAYLAND=1: a headless sway instead of Xvfb, and no DISPLAY, so GPUI and GTK both take Wayland. sway, not Weston:
+  # GPUI needs a wl_seat, which Weston's headless backend has none of.
+  trap 'kill %1; rm -rf "$dir"' EXIT
+  export XDG_RUNTIME_DIR=$dir/runtime WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+  mkdir -m 700 "$XDG_RUNTIME_DIR"
+  unset DISPLAY
+  printf 'output HEADLESS-1 resolution 1600x1000\n' >"$dir/sway.conf"
+  sway -c "$dir/sway.conf" >"$dir/sway.log" 2>&1 &
+  for _ in $(seq 600); do compgen -G "$XDG_RUNTIME_DIR/wayland-*.lock" >/dev/null && break; sleep 0.1; done
+  socket=$(compgen -G "$XDG_RUNTIME_DIR/wayland-*.lock" | head -1)
+  if [[ -z $socket ]]; then
+    cat "$dir/sway.log"
+    echo "linux smoke: sway gave no socket in 60 s"
+    exit 1
+  fi
+  socket=${socket%.lock}
+  export WAYLAND_DISPLAY=${socket##*/}
+elif [[ $(uname) == Linux ]]; then
+  trap 'kill %1; rm -rf "$dir"' EXIT
+  # -displayfd picks a free display and writes its number once Xvfb accepts clients; the app exits with
+  # "Failed to initialize X11 client" when it starts before that.
+  # A loaded CI runner took more than 10 s to start Xvfb, leaving DISPLAY=":".
+  Xvfb -displayfd 1 -screen 0 1600x1000x24 >"$dir/display" 2>"$dir/xvfb.log" &
+  for _ in $(seq 600); do [ -s "$dir/display" ] && break; sleep 0.1; done
+  if [[ ! -s "$dir/display" ]]; then
+    cat "$dir/xvfb.log"
+    echo "linux smoke: Xvfb gave no display in 60 s"
+    exit 1
+  fi
+  export DISPLAY=:$(cat "$dir/display")
+fi
+
+cp -R port/fixtures/workspace "$dir/workspace"
+git -C "$dir/workspace" init -q && git -C "$dir/workspace" add -A && git -C "$dir/workspace" -c user.name=smoke -c user.email=smoke@localhost commit -qm fixture
+tests=$PWD/port/fixtures/extensions/${FIXTURE:-linux-smoke-tests}
+# perl's alarm, not timeout: GitHub's macOS runners have no coreutils. A run past 300 s ends with exit 142.
+perl -e 'alarm 300; exec @ARGV' "$APP" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome --disable-workspace-trust \
+  --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/log" 2>&1
+code=$?
+grep -E "^handshake done|^(ok|FAILED) " "$dir/log"
+[[ $code == 0 ]] || tail -40 "$dir/log"
+echo "linux smoke: exit $code"
+exit $code

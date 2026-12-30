@@ -1,0 +1,6 @@
+[
+  {"wait": 15000},
+  {"click": [120, 129], "foreground": true},
+  {"wait": 2000},
+  {"shot": "modern-color-icons"}
+]

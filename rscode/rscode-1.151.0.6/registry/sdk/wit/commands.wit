@@ -1,0 +1,10 @@
+package rscode:extension@1.0.0;
+
+interface commands {
+    /// Zero-based index in contributes.commands.
+    invoke: func(index: u32) -> u32;
+}
+
+world extension {
+    export commands;
+}

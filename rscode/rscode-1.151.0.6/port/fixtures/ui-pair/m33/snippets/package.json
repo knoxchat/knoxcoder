@@ -1,0 +1,33 @@
+{
+  "name": "markdown-snippets",
+  "version": "0.0.1",
+  "publisher": "fixture",
+  "engines": {
+    "vscode": "^1.151.0"
+  },
+  "contributes": {
+    "markdown.codeBlockEditorProviders": [
+      {
+        "id": "steps",
+        "selector": {
+          "language": "demo-steps"
+        },
+        "source": {
+          "kind": "static",
+          "entrypoint": "./editor.html"
+        },
+        "contentType": "text",
+        "insertActions": [
+          {
+            "label": "Example Steps",
+            "content": "one\ntwo"
+          },
+          {
+            "label": "Empty Steps",
+            "content": ""
+          }
+        ]
+      }
+    ]
+  }
+}

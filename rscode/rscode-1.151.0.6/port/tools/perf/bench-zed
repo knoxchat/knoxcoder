@@ -1,0 +1,7 @@
+#!/bin/bash
+# Zed's command for port/tools/perf/bench: port/tools/perf/bench-zed <data dir> <folder>. Zed 1.30 reads its settings from
+# <data dir>/config with --user-data-dir. AI off as VS Code's chat.disableAIFeatures, no update check, no telemetry.
+set -euo pipefail
+mkdir -p "$1/config"
+echo '{"disable_ai": true, "auto_update": false, "telemetry": {"diagnostics": false, "metrics": false}}' > "$1/config/settings.json"
+exec "${ZED:-/Applications/Zed.app/Contents/MacOS/zed}" --user-data-dir "$1" "$2"

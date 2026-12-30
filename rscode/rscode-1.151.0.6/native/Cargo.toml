@@ -1,0 +1,68 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# vendor/gpui-fast is its own small workspace the vendored GPUI crates inherit from.
+exclude = ["vendor"]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+
+# The memory safety gates of docs/memory-safety.md (unsafe_op_in_unsafe_fn, undocumented_unsafe_blocks) and the lints
+# that catch what agents leave behind. rustc checks the rust lints on every build; the clippy ones need
+# cargo gc clippy --workspace --all-targets --locked -- -D warnings
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+# Every other clippy lint is off: the port follows upstream's shape, not clippy's style.
+[workspace.lints.clippy]
+all = { level = "allow", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+allow_attributes_without_reason = "deny"
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+await_holding_invalid_type = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[workspace.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+# Tree-sitter with its wasm grammar loader on wasmtime; wasmtime stays at the 48.x tree-sitter's C API pins, so Cargo builds one copy.
+tree-sitter = { version = "0.27.3", features = ["wasm"] }
+wasmtime = { version = "48.0.12", default-features = false }
+wasmtime-wasi = { version = "48.0.12", default-features = false }
+# GPUI from gpui-fast, a Zed GPUI fork with Retained Mode (port/notes.md "GPUI on gpui-fast"); each crate used is Apache-2.0 (port/tools/ci/check-licenses).
+gpui = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
+gpui_platform = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
+gpui_sum_tree = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e" }
+# Benchmarks: Criterion with gpui-fast's metrics (.agents/skills/gpui-bench), never with a test-support feature.
+bench_metrics = { git = "https://github.com/longbridge/gpui-fast", rev = "c606fa619ddeed9fb6b2635a9a3ecba31b70f99e", package = "gpui_bench_metrics" }
+criterion = "0.8.2"
+
+# The GPUI crates the port changes, copied from that commit (vendor/README.md); every gpui-fast crate uses them.
+[patch."https://github.com/longbridge/gpui-fast"]
+gpui = { path = "vendor/gpui-fast/crates/gpui" }
+gpui_platform_apple = { path = "vendor/gpui-fast/crates/gpui_platform_apple" }
+gpui_platform_linux = { path = "vendor/gpui-fast/crates/gpui_platform_linux" }
+gpui_platform_macos = { path = "vendor/gpui-fast/crates/gpui_platform_macos" }
+gpui_platform_windows = { path = "vendor/gpui-fast/crates/gpui_platform_windows" }
+
+# onig 6.5.3 with a search or match error read as no match, where the crate panics (vendor/README.md).
+# khronos-egl 6.0.0 with a failed call that sets no EGL error read as an error, where the crate panics (vendor/README.md).
+[patch.crates-io]
+khronos-egl = { path = "vendor/khronos-egl" }
+notify = { path = "vendor/notify" }
+onig = { path = "vendor/onig" }
+
+# Dependencies (GPUI included) at opt-level 1, the port's crates at 0: settings_editor tests 21.5 s -> 4.3 s (port/notes.md "Build speed").
+[profile.dev.package."*"]
+opt-level = 1
+
+# Fat LTO in one codegen unit: the macOS arm64 binary 90.0 -> 70.3 MB (stripped 68.8 -> 59.5), a rebuild of app 4.3 -> 11.0 min (port/notes.md "Build speed").
+[profile.release]
+debug = "limited"
+lto = "fat"
+codegen-units = 1

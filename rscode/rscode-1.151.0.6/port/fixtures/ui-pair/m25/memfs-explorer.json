@@ -1,0 +1,10 @@
+[
+	{ "wait": 8000 },
+	{ "shot": "explorer" },
+	{ "click": [120, 107] },
+	{ "wait": 1500 },
+	{ "shot": "expanded" },
+	{ "click": [120, 129] },
+	{ "wait": 2000 },
+	{ "shot": "opened" }
+]

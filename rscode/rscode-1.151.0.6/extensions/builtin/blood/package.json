@@ -1,0 +1,80 @@
+{
+	"name": "blood",
+	"displayName": "Blood",
+	"description": "Syntax highlighting for Blood, and diagnostics, hovers, definitions and symbols from its language server.",
+	"version": "1.0.0",
+	"publisher": "rscode",
+	"author": {
+		"name": "rokartur",
+		"url": "https://github.com/rokartur"
+	},
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.151.0"
+	},
+	"categories": [
+		"Programming Languages"
+	],
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "The Blood language server starts only in a trusted workspace."
+		}
+	},
+	"contributes": {
+		"languages": [
+			{
+				"id": "blood",
+				"aliases": [
+					"Blood"
+				],
+				"extensions": [
+					".blood"
+				],
+				"configuration": "./language-configuration.json"
+			}
+		],
+		"grammars": [
+			{
+				"language": "blood",
+				"scopeName": "source.blood",
+				"path": "./syntaxes/blood.tmLanguage.json"
+			}
+		],
+		"configuration": {
+			"title": "Blood",
+			"properties": {
+				"blood.binary.path": {
+					"type": "string",
+					"default": "",
+					"scope": "machine-overridable",
+					"restricted": true,
+					"description": "The path of the Blood compiler, whose `blood lsp` is the language server. When empty, `blood` is looked up on the PATH."
+				},
+				"blood.binary.arguments": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [
+						"lsp"
+					],
+					"scope": "machine-overridable",
+					"restricted": true,
+					"description": "The arguments `blood.binary.path` starts with."
+				}
+			}
+		}
+	},
+	"zedCode": true,
+	"zedManifest": {
+		"language_servers": {
+			"blood": {
+				"name": "Blood Language Server",
+				"languages": [
+					"Blood"
+				]
+			}
+		}
+	}
+}

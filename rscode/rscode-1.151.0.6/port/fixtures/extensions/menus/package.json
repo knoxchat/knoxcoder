@@ -1,0 +1,191 @@
+{
+	"name": "menus",
+	"publisher": "port",
+	"version": "0.0.1",
+	"description": "Contributions to the contributes.menus ids of menusExtensionPoint.ts, for port/tools/ui/ui-pair (port/fixtures/ui-pair/menus), and an inline completions provider for plain text.",
+	"main": "./extension.js",
+	"activationEvents": [
+		"onLanguage:plaintext"
+	],
+	"engines": {
+		"vscode": "^1.100.0"
+	},
+	"enabledApiProposals": [
+		"contribViewContainerTitle",
+		"contribMergeEditorMenus",
+		"contribTitleBar",
+		"inlineCompletionsAdditions",
+		"contribDiffEditorGutterToolBarMenus",
+		"contribEditorContentMenu"
+	],
+	"contributes": {
+		"commands": [
+			{
+				"command": "port.menus.containerRun",
+				"title": "Port Container Run",
+				"icon": "$(rocket)"
+			},
+			{
+				"command": "port.menus.containerMore",
+				"title": "Port Container Action"
+			},
+			{
+				"command": "port.menus.extensionReport",
+				"title": "Port Extension Action"
+			},
+			{
+				"command": "port.menus.run",
+				"title": "Port Run",
+				"icon": "$(play)"
+			},
+			{
+				"command": "port.menus.debug",
+				"title": "Port Debug",
+				"icon": "$(debug-alt)"
+			},
+			{
+				"command": "port.menus.mergeApply",
+				"title": "Apply Port Merge",
+				"icon": "$(check)"
+			},
+			{
+				"command": "port.menus.mergeZap",
+				"title": "Zap Port Merge",
+				"icon": "$(zap)"
+			},
+			{
+				"command": "port.menus.mergeMore",
+				"title": "Port Merge Action"
+			},
+			{
+				"command": "port.menus.titleLead",
+				"title": "Port Title Lead",
+				"icon": "$(rocket)"
+			},
+			{
+				"command": "port.menus.titleNav",
+				"title": "Port Title Nav",
+				"icon": "$(heart)"
+			},
+			{
+				"command": "port.menus.titleMore",
+				"title": "Port Title Action"
+			},
+			{
+				"command": "port.menus.inlineAction",
+				"title": "Port Inline Action"
+			},
+			{
+				"command": "port.menus.stageSelection",
+				"title": "Port Stage Selection",
+				"icon": "$(add)"
+			},
+			{
+				"command": "port.menus.openMultiDiff",
+				"title": "Port Open Multi Diff"
+			},
+			{
+				"command": "port.menus.openMultiDiffFiles",
+				"title": "Port Open Multi Diff Files"
+			},
+			{
+				"command": "port.menus.keepAll",
+				"title": "Port Keep All"
+			},
+			{
+				"command": "port.menus.undoAll",
+				"title": "Port Undo All"
+			}
+		],
+		"menus": {
+			"viewContainer/title": [
+				{
+					"command": "port.menus.containerRun",
+					"group": "navigation",
+					"when": "viewContainer == workbench.view.debug"
+				},
+				{
+					"command": "port.menus.containerMore",
+					"group": "1_port",
+					"when": "viewContainer == workbench.view.debug"
+				}
+			],
+			"editor/title/run": [
+				{
+					"command": "port.menus.run",
+					"group": "navigation@1"
+				},
+				{
+					"command": "port.menus.debug",
+					"group": "navigation@2"
+				}
+			],
+			"extension/context": [
+				{
+					"command": "port.menus.extensionReport",
+					"group": "4_port",
+					"when": "extension == vscode.emmet"
+				}
+			],
+			"titleBar": [
+				{
+					"command": "port.menus.titleLead",
+					"group": "0_leading"
+				},
+				{
+					"command": "port.menus.titleNav",
+					"group": "navigation"
+				},
+				{
+					"command": "port.menus.titleMore",
+					"group": "1_port"
+				}
+			],
+			"editor/inlineCompletions/actions": [
+				{
+					"command": "port.menus.inlineAction"
+				}
+			],
+			"modalEditor/editorTitle": [
+				{
+					"command": "port.menus.titleNav",
+					"group": "navigation"
+				},
+				{
+					"command": "port.menus.titleMore",
+					"group": "1_port"
+				}
+			],
+			"diffEditor/gutter/selection": [
+				{
+					"command": "port.menus.stageSelection",
+					"group": "primary@10"
+				}
+			],
+			"multiDiffEditor/content": [
+				{
+					"command": "port.menus.keepAll",
+					"group": "navigation@1"
+				},
+				{
+					"command": "port.menus.undoAll",
+					"group": "navigation@2"
+				}
+			],
+			"mergeEditor/result/title": [
+				{
+					"command": "port.menus.mergeApply",
+					"group": "primary"
+				},
+				{
+					"command": "port.menus.mergeZap",
+					"group": "primary"
+				},
+				{
+					"command": "port.menus.mergeMore",
+					"group": "1_port"
+				}
+			]
+		}
+	}
+}

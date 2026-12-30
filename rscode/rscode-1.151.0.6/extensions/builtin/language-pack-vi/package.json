@@ -1,0 +1,36 @@
+{
+	"name": "language-pack-vi",
+	"displayName": "Vietnamese Language Pack",
+	"description": "Language pack that translates the RSCode UI to Vietnamese.",
+	"version": "1.0.0",
+	"publisher": "rscode",
+	"author": {
+		"name": "trongkhoidev",
+		"url": "https://github.com/trongkhoidev"
+	},
+	"license": "Apache-2.0",
+	"engines": {
+		"vscode": "^1.148.0"
+	},
+	"categories": [
+		"Language Packs"
+	],
+	"keywords": [
+		"lp-vi"
+	],
+	"contributes": {
+		"localizations": [
+			{
+				"languageId": "vi",
+				"languageName": "Vietnamese",
+				"localizedLanguageName": "Tiếng Việt",
+				"translations": [
+					{
+						"id": "vscode",
+						"path": "./translations/main.i18n.json"
+					}
+				]
+			}
+		]
+	}
+}

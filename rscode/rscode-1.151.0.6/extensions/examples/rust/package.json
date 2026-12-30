@@ -1,0 +1,32 @@
+{
+  "name": "example-rust",
+  "publisher": "example",
+  "author": {
+    "name": "rokartur",
+    "url": "https://github.com/rokartur"
+  },
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "rscode": ">=1.151.0.1",
+    "vscode": "^1.151.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "example.rust.answer",
+        "title": "Return the Answer",
+        "category": "Rust"
+      }
+    ]
+  },
+  "rscodeWasm": {
+    "main": "extension.wasm",
+    "apiVersion": "1.0.0",
+    "capabilities": [
+      "commands"
+    ]
+  },
+  "displayName": "RSCode Rust Example",
+  "description": "Run a command written in Rust that returns 42."
+}

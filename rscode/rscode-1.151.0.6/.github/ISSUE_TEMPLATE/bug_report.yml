@@ -1,0 +1,108 @@
+name: Bug Report
+description: Create a report to help us improve
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please fill out the sections below to help everyone identify and fix the bug.
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe your issue
+      placeholder: When I click here this happens
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open folder X
+        2. Click here
+        3. Click there
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was the expected result?
+      placeholder: What VS Code 1.151.0 does here
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Put here any screenshots or videos (optional)
+  - type: dropdown
+    id: app_version
+    attributes:
+      label: Application version
+      description: Pick the release shown in Help > About.
+      options:
+        # release-options:start
+        - "1.151.0.5 - latest"
+        - "1.151.0.4"
+        - "1.151.0.3"
+        # release-options:end
+        - Other / not listed
+    validations:
+      required: true
+  - type: input
+    id: other_app_version
+    attributes:
+      label: Other application version (optional)
+      description: Complete this only when you selected "Other / not listed".
+      placeholder: 1.148.0-insider
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Pick every platform this affects. Choose All/Cross-platform when it happens on every platform.
+      multiple: true
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - All/Cross-platform
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Pick the closest area. These match the area:* labels used for triage.
+      multiple: false
+      options:
+        - Editor
+        - Workbench
+        - Extensions
+        - Webviews
+        - Window and platform
+        - Performance
+        - Workspace and files
+        - Terminal
+        - Localization
+        - Install and updates
+        - Git and source control
+        - Settings and keybindings
+        - Debug and tasks
+        - Rendering
+        - AI
+        - Notebooks
+        - Languages
+        - Remote
+        - Search
+        - Unsure
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: Operating system (name + version)
+      description: Include platform and version.
+      placeholder: macOS 26.5.1, Windows 11 24H2, Ubuntu 24.04
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this issue! We will get back to you as soon as possible.

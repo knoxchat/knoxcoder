@@ -1,0 +1,12 @@
+[
+	{ "wait": 4000 },
+	{ "hover": [500, 400] },
+	{ "wait": 600 },
+	{ "shot": "editor-hover" },
+	{ "hover": [950, 400] },
+	{ "wait": 1500 },
+	{ "shot": "minimap-hover" },
+	{ "hover": [1016, 400] },
+	{ "wait": 1500 },
+	{ "shot": "track-hover" }
+]

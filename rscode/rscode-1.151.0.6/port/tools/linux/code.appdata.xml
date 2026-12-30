@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Upstream's resources/linux/code.appdata.xml with the port's license, home page and text, filled in by
+     port/tools/linux/deb; no screenshot, upstream's is VS Code's. -->
+<component type="desktop">
+	<id>@@DESKTOP_NAME@@.desktop</id>
+	<metadata_license>MIT</metadata_license>
+	<project_license>Apache-2.0</project_license>
+	<name>@@NAME_LONG@@</name>
+	<url type="homepage">https://github.com/rokartur/rscode</url>
+	<summary>Visual Studio Code, rebuilt in Rust</summary>
+	<description>
+		<p>@@NAME_LONG@@ is a Rust and GPUI port of Visual Studio Code: the same editor, workbench and extensions, as a native app without Electron.</p>
+	</description>
+</component>

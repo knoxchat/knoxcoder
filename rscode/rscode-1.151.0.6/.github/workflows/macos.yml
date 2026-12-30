@@ -1,0 +1,121 @@
+name: macOS Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+-insider']
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Build Insiders on main (tags determine the channel automatically)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          macos-reference: true
+          save-rust-cache: false
+      - name: Build release binary
+        working-directory: native
+        run: |
+          if [[ '${{ matrix.arch }}' == x64 ]]; then
+            rustup target add x86_64-apple-darwin
+            cargo build --release -p app --locked --target x86_64-apple-darwin
+          else
+            cargo build --release -p app --locked
+          fi
+      - name: Stage app without signing credentials
+        env:
+          REF: ${{ github.workspace }}/upstream
+          ARCH: ${{ matrix.arch }}
+          PRERELEASE: ${{ ((github.ref_type == 'tag' && endsWith(github.ref, '-insider')) || (github.ref_type != 'tag' && inputs.prerelease)) && '1' || '' }}
+          STAGE_MACOS: '1'
+        run: port/tools/macos/package-app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-darwin-${{ matrix.arch }}
+          retention-days: 1
+          compression-level: 0
+          path: native/target/RSCode.app.zip
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: macos-26
+    environment: macos-signing
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: unsigned-darwin-*
+          path: inputs
+      - name: Sign, notarize and verify both apps
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: port/tools/macos/macos-sign
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: darwin-arm64
+          path: |
+            release/arm64/*.zip
+            release/arm64/*.json
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: darwin-x64
+          path: |
+            release/x64/*.zip
+            release/x64/*.json
+          compression-level: 0
+          if-no-files-found: error
+
+  disk-image:
+    needs: sign
+    runs-on: macos-26
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: darwin-${{ matrix.arch }}
+          path: release
+      - name: Build and verify disk image from signed update ZIP
+        run: |
+          command -v uvx >/dev/null || brew install uv
+          port/tools/macos/release-dmg release/RSCode-*-darwin-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: darwin-${{ matrix.arch }}-dmg
+          path: release/*.dmg
+          compression-level: 0
+          if-no-files-found: error

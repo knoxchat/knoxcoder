@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Fails when the native workspace pulls a GPL crate (gpui-fast's gpui family is Apache-2.0, on every platform).
+set -euo pipefail
+cd "$(dirname "$0")/../../../native"
+metadata=$(cargo metadata --format-version 1 --locked --all-features)
+# A dual license with a permissive choice ("Apache-2.0 OR GPL-2.0-only") is fine.
+offenders=$(jq -r '.packages[] | select((.license // "") | test("GPL") and (test("MIT|Apache-2.0|BSD") | not)) | "\(.name) \(.version) \(.license)"' <<< "$metadata")
+if [[ -n "$offenders" ]]; then
+  echo "GPL crates in the dependency graph:"
+  echo "$offenders"
+  exit 1
+fi
+jq -r '.packages[] | select(.source // "" | test("longbridge/gpui-fast")) | "\(.name)\t\(.license)"' <<< "$metadata" | sort
+echo "no GPL crates"

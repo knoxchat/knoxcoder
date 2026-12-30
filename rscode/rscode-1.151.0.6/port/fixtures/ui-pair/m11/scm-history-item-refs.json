@@ -1,0 +1,12 @@
+[
+  {"hotkey": ["ctrl", "shift", "g"]},
+  {"wait": 3000},
+  {"rightClick": [90, 435], "foreground": true},
+  {"wait": 1000},
+  {"shot": "menu"},
+  {"hover": [200, 182]},
+  {"wait": 1000},
+  {"shot": "delete-branch"},
+  {"key": "escape"},
+  {"wait": 500}
+]

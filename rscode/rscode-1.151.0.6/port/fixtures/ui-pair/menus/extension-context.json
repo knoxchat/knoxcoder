@@ -1,0 +1,12 @@
+[
+  {"wait": 4000},
+  {"hotkey": ["cmd", "shift", "x"], "foreground": true},
+  {"wait": 2000},
+  {"type": "@builtin emmet"},
+  {"wait": 3000},
+  {"rightClick": [180, 145], "foreground": true},
+  {"wait": 1000},
+  {"shot": "menu"},
+  {"key": "escape", "foreground": true},
+  {"wait": 500}
+]

@@ -1,0 +1,59 @@
+{
+	"name": "apache",
+	"displayName": "Apache Configuration",
+	"description": "Syntax highlighting, directive completions and hovers for Apache HTTP Server configuration files.",
+	"version": "1.0.0",
+	"publisher": "rscode",
+	"author": {
+		"name": "rokartur",
+		"url": "https://github.com/rokartur"
+	},
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.148.0"
+	},
+	"categories": [
+		"Programming Languages"
+	],
+	"main": "./extension.js",
+	"activationEvents": [
+		"onLanguage:apacheconf"
+	],
+	"contributes": {
+		"languages": [
+			{
+				"id": "apacheconf",
+				"aliases": [
+					"Apache",
+					"apache"
+				],
+				"extensions": [
+					".htaccess",
+					".htgroups",
+					".htpasswd"
+				],
+				"filenames": [
+					"httpd.conf",
+					"apache.conf",
+					"apache2.conf",
+					".htaccess"
+				],
+				"filenamePatterns": [
+					"**/apache/**/*.conf",
+					"**/apache2/**/*.conf",
+					"**/httpd/**/*.conf",
+					"**/sites-available/*.conf",
+					"**/sites-enabled/*.conf"
+				],
+				"configuration": "./language-configuration.json"
+			}
+		],
+		"grammars": [
+			{
+				"language": "apacheconf",
+				"scopeName": "source.apacheconf",
+				"path": "./syntaxes/apache.tmLanguage"
+			}
+		]
+	}
+}

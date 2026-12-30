@@ -1,0 +1,13 @@
+[
+	{ "wait": 4000 },
+	{ "hotkey": ["cmd", "shift", "p"] },
+	{ "wait": 600 },
+	{ "type": "toggle panel visibility" },
+	{ "wait": 800 },
+	{ "hover": [380, 55] },
+	{ "wait": 3000 },
+	{ "shot": "item-hover" },
+	{ "type": " x" },
+	{ "wait": 600 },
+	{ "shot": "after-typing" }
+]

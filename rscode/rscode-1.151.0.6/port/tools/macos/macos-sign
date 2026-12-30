@@ -1,0 +1,39 @@
+#!/bin/bash
+# Only the protected GitHub-hosted release job imports the Developer ID private key.
+set -euo pipefail
+umask 077
+: "${MACOS_CERTIFICATE_P12_BASE64:?}" "${MACOS_CERTIFICATE_PASSWORD:?}" "${APPLE_ID:?}" "${APPLE_TEAM_ID:?}" "${APPLE_APP_SPECIFIC_PASSWORD:?}"
+[[ ${GITHUB_ACTIONS:-} == true && $APPLE_TEAM_ID =~ ^[A-Z0-9]{10}$ ]] || exit 1
+
+dir=$(mktemp -d "$RUNNER_TEMP/rscode-sign.XXXXXXXX")
+keychain="$dir/release.keychain-db"
+cleanup() {
+  security delete-keychain "$keychain" >/dev/null 2>&1 || true
+  rm -rf "$dir"
+}
+trap cleanup EXIT
+password=$(openssl rand -hex 32)
+security create-keychain -p "$password" "$keychain"
+# codesign resolves the identity through the user search list even with --keychain.
+security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+security set-keychain-settings -lut 9000 "$keychain"
+security unlock-keychain -p "$password" "$keychain"
+printf %s "$MACOS_CERTIFICATE_P12_BASE64" | base64 -D > "$dir/signing.p12"
+security import "$dir/signing.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign >/dev/null
+rm "$dir/signing.p12"
+unset MACOS_CERTIFICATE_P12_BASE64 MACOS_CERTIFICATE_PASSWORD
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+unset password
+identity=$(security find-identity -v -p codesigning "$keychain" | awk -v team="($APPLE_TEAM_ID)" '/"Developer ID Application: / && index($0, team) {print $2}')
+if [[ ! $identity =~ ^[A-F0-9]{40}$ ]]; then
+  echo 'Expected exactly one valid Developer ID Application identity for this team' >&2
+  exit 1
+fi
+xcrun notarytool store-credentials vsrustium-notary --keychain "$keychain" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" >/dev/null
+unset APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD
+umask 022
+for arch in arm64 x64; do
+  out="$PWD/release/$arch"
+  ditto -x -k "inputs/unsigned-darwin-$arch/RSCode.app.zip" "$out"
+  ARCH="$arch" OUT="$out/RSCode.app" RSCODE_SIGNING_KEYCHAIN="$keychain" IDENTITY="$identity" NOTARIZE=1 port/tools/macos/package-app
+done

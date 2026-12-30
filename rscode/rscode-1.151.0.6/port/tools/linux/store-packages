@@ -1,0 +1,83 @@
+#!/usr/bin/env bun
+// Repack a native package-linux folder without changing the archive or its feed.
+// Usage: port/tools/linux/store-packages <folder> (needs snapd and flatpak).
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { displayVersion } from '../package/app-files.ts';
+import { vscodeSrc } from '../lib/vscode-src.ts';
+import { fill, openFolders } from './system-files.ts';
+
+if (!process.argv[2]) throw new Error('usage: port/tools/linux/store-packages <folder>');
+const folder = resolve(process.argv[2]);
+const productFile = 'resources/app/product.json';
+const product = JSON.parse(readFileSync(join(folder, productFile), 'utf8'));
+const name = product.applicationName;
+const version = displayVersion(product);
+const output = join(dirname(folder), `RSCode-${version}-linux-${process.arch}`);
+const insider = product.quality === 'insider';
+const id = 'io.github.rokartur.rscode';
+const arch = ({ x64: 'amd64', arm64: 'arm64' } as Record<string, string>)[process.arch];
+if (!arch) throw new Error(`Unsupported architecture: ${process.arch}`);
+
+const work = mkdtempSync(join(tmpdir(), 'rscode-packages-'));
+try {
+	const snap = join(work, 'snap');
+	const app = join(snap, 'app');
+	cpSync(folder, app, { recursive: true, verbatimSymlinks: true });
+	// update.rs Config needs updateUrl. Only the package manager should offer updates here.
+	delete product.updateUrl;
+	writeFileSync(join(app, productFile), JSON.stringify(product, null, '\t'));
+	const desktop = (file: string, icon: string) => fill({ ...product, linuxIconName: icon },
+		readFileSync(join(vscodeSrc, 'resources/linux', file), 'utf8'), name);
+	const icon = join(app, `${product.linuxIconName}.png`);
+
+	// resources/linux/snap/snapcraft.yaml: classic for the host shell and toolchains.
+	const gui = join(snap, 'meta/gui');
+	mkdirSync(gui, { recursive: true });
+	cpSync(icon, join(gui, 'icon.png'));
+	writeFileSync(join(gui, `${name}.desktop`), openFolders(desktop('code.desktop', '${SNAP}/meta/gui/icon.png')));
+	writeFileSync(join(snap, 'meta/snap.yaml'), `name: ${name}
+version: '${version}'
+summary: Native code editor built with Rust and GPUI
+description: RSCode runs Visual Studio Code extensions on Bun.
+license: Apache-2.0
+base: core24
+grade: ${insider ? 'devel' : 'stable'}
+confinement: classic
+architectures: [${arch}]
+apps:
+  ${name}:
+    command: app/bin/${name}
+`);
+	await Bun.$`snap pack --compression=lzo --filename=${output}.snap ${snap}`;
+
+	// build-finish and build-export only need the staged files and metadata. No SDK download on the builder.
+	const build = join(work, 'flatpak');
+	const files = join(build, 'files');
+	const applications = join(files, 'share/applications');
+	const icons = join(files, 'share/icons/hicolor/512x512/apps');
+	for (const dir of [applications, icons, join(files, 'bin'), join(files, 'lib')]) mkdirSync(dir, { recursive: true });
+	product.linuxDesktopName = id;
+	writeFileSync(join(app, productFile), JSON.stringify(product, null, '\t'));
+	writeFileSync(join(applications, `${id}.desktop`), openFolders(desktop('code.desktop', id)));
+	writeFileSync(join(applications, `${id}.UrlHandler.desktop`), desktop('code-url-handler.desktop', id));
+	cpSync(icon, join(icons, `${id}.png`));
+	renameSync(app, join(files, 'lib', name));
+	symlinkSync(`../lib/${name}/bin/${name}`, join(files, 'bin', name));
+	const machine = (await Bun.$`flatpak --default-arch`.text()).trim();
+	writeFileSync(join(build, 'metadata'), `[Application]
+name=${id}
+runtime=org.gnome.Sdk/${machine}/50
+sdk=org.gnome.Sdk/${machine}/50
+`);
+	await Bun.$`flatpak build-finish --command=${name} --share=ipc --share=network --socket=wayland --socket=fallback-x11 --socket=ssh-auth --device=dri --allow=devel --filesystem=host --talk-name=org.freedesktop.secrets --talk-name=org.freedesktop.Flatpak ${build}`;
+	const repo = join(work, 'repo');
+	const branch = insider ? 'beta' : 'stable';
+	// The only icon is our own AppIcon.png. Container builds cannot create a namespace for the icon validator.
+	const validator = process.env.FLATPAK_UNSANDBOXED_ICON_CHECK === '1' ? ['--disable-sandbox'] : [];
+	await Bun.$`flatpak build-export ${validator} ${repo} ${build} ${branch}`;
+	await Bun.$`flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo ${repo} ${output}.flatpak ${id} ${branch}`;
+} finally {
+	rmSync(work, { recursive: true, force: true });
+}

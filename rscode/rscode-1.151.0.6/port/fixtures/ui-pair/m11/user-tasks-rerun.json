@@ -1,0 +1,112 @@
+[
+  {
+    "wait": 4000
+  },
+  {
+    "click": [
+      540,
+      300
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 800
+  },
+  {
+    "hotkey": [
+      "cmd",
+      "shift",
+      "p"
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "type": "Tasks: Run Task",
+    "foreground": true
+  },
+  {
+    "wait": 1500
+  },
+  {
+    "shot": "palette"
+  },
+  {
+    "key": "down",
+    "foreground": true
+  },
+  {
+    "key": "down",
+    "foreground": true
+  },
+  {
+    "key": "down",
+    "foreground": true
+  },
+  {
+    "wait": 300
+  },
+  {
+    "key": "return",
+    "foreground": true
+  },
+  {
+    "wait": 4000
+  },
+  {
+    "shot": "run-task"
+  },
+  {
+    "type": "hello",
+    "foreground": true
+  },
+  {
+    "wait": 1000
+  },
+  {
+    "shot": "run-task-filtered"
+  },
+  {
+    "key": "return",
+    "foreground": true
+  },
+  {
+    "wait": 4000
+  },
+  {
+    "shot": "user-task-ran"
+  },
+  {
+    "hotkey": [
+      "cmd",
+      "shift",
+      "p"
+    ],
+    "foreground": true
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "type": "Tasks: Rerun Last Task",
+    "foreground": true
+  },
+  {
+    "wait": 1500
+  },
+  {
+    "shot": "rerun-palette"
+  },
+  {
+    "key": "return",
+    "foreground": true
+  },
+  {
+    "wait": 4000
+  },
+  {
+    "shot": "user-task-reran"
+  }
+]

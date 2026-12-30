@@ -1,0 +1,10 @@
+[
+ { "hover": [500, 400] },
+ { "wait": 4000 },
+ { "hover": [1020, 400] },
+ { "wait": 600 },
+ { "shot": "edge-hover" },
+ { "click": [1020, 600] },
+ { "wait": 800 },
+ { "shot": "edge-press" }
+]

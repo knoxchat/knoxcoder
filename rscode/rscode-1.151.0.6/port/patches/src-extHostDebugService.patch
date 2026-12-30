@@ -1,0 +1,52 @@
+diff --git a/src/vs/workbench/api/common/extHostDebugService.ts b/src/vs/workbench/api/common/extHostDebugService.ts
+index d1ca89a..7bb7bb7 100644
+--- a/src/vs/workbench/api/common/extHostDebugService.ts
++++ b/src/vs/workbench/api/common/extHostDebugService.ts
+@@ -75,6 +75,7 @@ export abstract class ExtHostDebugServiceBase extends DisposableCls implements I
+ 	private _trackerFactories: TrackerFactoryTuple[];
+ 
+ 	private _debugServiceProxy: MainThreadDebugServiceShape;
++	private readonly _zedDebugTypes = new Set<string>();
+ 	private _debugSessions: Map<DebugSessionUUID, ExtHostDebugSession> = new Map<DebugSessionUUID, ExtHostDebugSession>();
+ 
+ 	private readonly _onDidStartDebugSession: Emitter<vscode.DebugSession>;
+@@ -278,6 +279,7 @@ export abstract class ExtHostDebugServiceBase extends DisposableCls implements I
+ 	private registerAllDebugTypes(extensionRegistry: ExtensionDescriptionRegistry) {
+ 
+ 		const debugTypes: string[] = [];
++		this._zedDebugTypes.clear();
+ 
+ 		for (const ed of extensionRegistry.getAllExtensionDescriptions()) {
+ 			if (ed.contributes) {
+@@ -286,6 +288,9 @@ export abstract class ExtHostDebugServiceBase extends DisposableCls implements I
+ 					for (const dbg of debuggers) {
+ 						if (isDebuggerMainContribution(dbg)) {
+ 							debugTypes.push(dbg.type);
++							if ('zedManifest' in ed) {
++								this._zedDebugTypes.add(dbg.type);
++							}
+ 						}
+ 					}
+ 				}
+@@ -539,7 +544,7 @@ export abstract class ExtHostDebugServiceBase extends DisposableCls implements I
+ 		}
+ 
+ 		// a DebugAdapterDescriptorFactory can only be registered in the extension that contributes the debugger
+-		if (!this.definesDebugType(extension, type)) {
++		if (!this.definesDebugType(extension, type) && !this.bridgesZedDebugType(extension, type)) {
+ 			throw new Error(`a DebugAdapterDescriptorFactory can only be registered from the extension that defines the '${type}' debugger.`);
+ 		}
+ 
+@@ -987,6 +992,12 @@ export abstract class ExtHostDebugServiceBase extends DisposableCls implements I
+ 		return undefined;
+ 	}
+ 
++	// RSCode: a Zed extension's package defines its debuggers and carries no code that could register their
++	// factories; the built-in rscode.zed-support starts their adapters (port/notes.md "Zed extension bridge").
++	private bridgesZedDebugType(ed: IExtensionDescription, type: string) {
++		return ExtensionIdentifier.equals(ed.identifier, 'rscode.zed-support') && this._zedDebugTypes.has(type);
++	}
++
+ 	private definesDebugType(ed: IExtensionDescription, type: string) {
+ 		if (ed.contributes) {
+ 			const debuggers = ed.contributes['debuggers'];

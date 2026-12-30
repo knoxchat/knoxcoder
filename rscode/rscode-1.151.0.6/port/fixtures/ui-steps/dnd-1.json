@@ -1,0 +1,5 @@
+[{"wait": 5000}, {"hotkey": ["cmd", "shift", "m"]}, {"wait": 1500}, {"hotkey": ["cmd", "alt", "b"]}, {"wait": 1500},
+ {"dragShot": [58, 52, 375, 505], "shot": "1a-search-over-output"}, {"wait": 1500}, {"shot": "1b-search-dropped"},
+ {"dragShot": [305, 505, 850, 52], "shot": "1c-problems-over-aux-title"}, {"wait": 1500}, {"shot": "1d-problems-dropped"},
+ {"dragShot": [130, 52, 12, 52], "shot": "1e-debug-over-explorer"}, {"wait": 1500}, {"shot": "1f-debug-reordered"},
+ {"hotkey": ["cmd", "q"]}, {"wait": 3000}, {"restart": true}, {"wait": 6000}, {"shot": "1g-restarted"}]

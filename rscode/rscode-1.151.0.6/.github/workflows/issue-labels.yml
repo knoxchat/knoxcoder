@@ -1,0 +1,104 @@
+name: issue-labels
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      # A form's labels apply only when it is submitted on the web; an issue opened by `gh` or the API with the form's text gets none.
+      - name: Add the form's labels to an issue opened with its text
+        if: github.event.action == 'opened'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          case "$BODY" in
+            "### Describe your issue"*) labels=bug,needs-triage ;;
+            "### Short summary"*) labels=feat,needs-triage ;;
+            *) exit 0 ;;
+          esac
+          gh issue edit "$NUMBER" -R "$GITHUB_REPOSITORY" --add-label "$labels"
+      - name: Sync platform:* labels with the Platform field
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+          LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+        run: |
+          python3 - <<'PY' > "${RUNNER_TEMP}/args"
+          import json
+          import os
+
+          platforms = {"macOS": "platform:macos", "Windows": "platform:windows", "Linux": "platform:linux"}
+          # Issue forms render a multi-select as "### Platform\n\nmacOS, Linux".
+          _, found, rest = (os.environ["BODY"] or "").partition("### Platform\n")
+          # Issues not opened from a form keep labels set by hand.
+          if not found:
+              raise SystemExit(0)
+          selected = [name for name in rest.split("###")[0].strip().split(", ") if name]
+          wanted = {platforms[name] for name in selected if name in platforms}
+          # docs/agents/triage-labels.md: every platform, or All/Cross-platform, gets no platform label.
+          if "All/Cross-platform" in selected or len(wanted) == len(platforms):
+              wanted = set()
+          current = {label for label in json.loads(os.environ["LABELS"]) if label.startswith("platform:")}
+          args = [f"--add-label={label}" for label in sorted(wanted - current)]
+          args += [f"--remove-label={label}" for label in sorted(current - wanted)]
+          print("\n".join(args))
+          PY
+          mapfile -t args < "${RUNNER_TEMP}/args"
+          if [ -z "${args[*]}" ]; then exit 0; fi
+          gh issue edit "$NUMBER" -R "$GITHUB_REPOSITORY" "${args[@]}"
+      - name: Sync area:* labels with the Area field
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+          LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+        run: |
+          python3 - <<'PY' > "${RUNNER_TEMP}/args"
+          import json
+          import os
+
+          # Option text from .github/ISSUE_TEMPLATE/bug_report.yml. One area, or none for Unsure.
+          areas = {
+              "Editor": "area:editor",
+              "Workbench": "area:workbench",
+              "Extensions": "area:extensions",
+              "Webviews": "area:webviews",
+              "Window and platform": "area:window-platform",
+              "Performance": "area:performance",
+              "Workspace and files": "area:workspace-files",
+              "Terminal": "area:terminal",
+              "Localization": "area:localization",
+              "Install and updates": "area:install-updates",
+              "Git and source control": "area:git-scm",
+              "Settings and keybindings": "area:settings-keybindings",
+              "Debug and tasks": "area:debug-tasks",
+              "Rendering": "area:rendering",
+              "AI": "area:ai",
+              "Notebooks": "area:notebooks",
+              "Languages": "area:languages",
+              "Remote": "area:remote",
+              "Search": "area:search",
+          }
+          _, found, rest = (os.environ["BODY"] or "").partition("### Area\n")
+          if not found:
+              raise SystemExit(0)
+          selected = [name for name in rest.split("###")[0].strip().split(", ") if name and name != "_No response_"]
+          wanted = {areas[name] for name in selected if name in areas}
+          known = set(areas.values())
+          current = {label for label in json.loads(os.environ["LABELS"]) if label in known}
+          args = [f"--add-label={label}" for label in sorted(wanted - current)]
+          args += [f"--remove-label={label}" for label in sorted(current - wanted)]
+          print("\n".join(args))
+          PY
+          mapfile -t args < "${RUNNER_TEMP}/args"
+          if [ -z "${args[*]}" ]; then exit 0; fi
+          gh issue edit "$NUMBER" -R "$GITHUB_REPOSITORY" "${args[@]}"

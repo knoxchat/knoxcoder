@@ -1,0 +1,23 @@
+#!/bin/bash
+# Exercise the extracted release as a normal user on the AppImageHub baseline without WebKitGTK or network.
+set -euo pipefail
+image=$(realpath "$1")
+docker build -q --target desktop -t rscode-jammy-desktop -f port/tools/linux/AppImage.Dockerfile port/tools/linux
+# The catalog VM has /dev/dri/card1 but no renderD* device.
+docker run --rm --tmpfs /dev/dri --network none --shm-size=512m \
+  -v "$image:/image:ro" -v "$PWD/port:/work/port:ro" -w /work rscode-jammy-desktop bash -ec '
+    if ldconfig -p | grep libwebkit2gtk; then exit 1; fi
+    cd "$HOME"
+    /image --appimage-extract >/dev/null
+    # libxkbcommon has to match the Compose file of the host (rscode#1077).
+    if ls "$HOME/squashfs-root/lib" | grep xkbcommon; then exit 1; fi
+    # libGLESv2 has to match the host libGLdispatch (rscode#1211).
+    if ls "$HOME/squashfs-root/lib" | grep libGLESv2; then exit 1; fi
+    cd /work
+    cmp "$HOME/squashfs-root/.DirIcon" port/AppIcon.png
+    export APP="$HOME/squashfs-root/AppRun"
+    ldd "$HOME/squashfs-root/rscode" | grep "libwebkit2gtk-4.1.so.0 => $HOME/squashfs-root/lib/"
+    timeout 60 xvfb-run -a -s "-screen 0 800x600x24" bash port/tools/linux/check-appimage-window
+    port/tools/linux/smoke
+    FIXTURE=webview-tests PORT_WEBVIEW_GREP="send and receive messages" port/tools/linux/smoke
+  '

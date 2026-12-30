@@ -1,0 +1,15 @@
+[
+	{ "wait": 15000 },
+	{ "hotkey": ["cmd", "p"] },
+	{ "wait": 800 },
+	{ "type": "sample.ipynb" },
+	{ "wait": 800 },
+	{ "key": "return" },
+	{ "wait": 45000 },
+	{ "click": [700, 330] },
+	{ "wait": 1000 },
+	{ "shot": "run-dropdown" },
+	{ "click": [345, 311] },
+	{ "wait": 1000 },
+	{ "shot": "run-menu" }
+]

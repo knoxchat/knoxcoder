@@ -1,0 +1,23 @@
+#!/bin/bash
+# Puts the Zig packages that ghostty 573c4a21 (native/crates/ghostty_vt) builds libghostty-vt with into Zig's global
+# cache, so `zig build` does not fetch them. Issue 140: Zig 0.17.1 crashes (0xaa read) fetching them during a cold
+# `zig build`, and `zig fetch` writes cache archives nested one directory too deep (`<hash>/<hash>/`), which the build
+# then rejects with a hash mismatch; so this writes `p/<hash>.tar.gz` with the layout Zig's own fetch leaves.
+# Update the list with the ghostty pin: the URLs and hashes of its build.zig.zon and pkg/*/build.zig.zon.
+set -euo pipefail
+cache=${ZIG_GLOBAL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/zig}
+mkdir -p "$cache/p"
+while read -r name hash; do
+  [[ -f $cache/p/$hash.tar.gz ]] && continue
+  work=$(mktemp -d)
+  mkdir "$work/$hash"
+  curl -fsSL "https://deps.files.ghostty.org/$name.tar.gz" | tar xz -C "$work/$hash" --strip-components=1
+  COPYFILE_DISABLE=1 tar czf "$cache/p/$hash.tar.gz" -C "$work" "$hash"
+  rm -rf "$work"
+done <<'EOF'
+aro-d0c8c4d9c55daa7ef6e40cf0f630a5b5e900989b aro-0.0.0-JSD1QtuBNwCASyBtNF3pqTl_W3oAJQGEVyFAtrBSE_Pa
+uucode-1fb73433bba5d93366c57f23ff2e9d7939746500 uucode-0.2.0-ZZjBPm6FVgBcY-79AHV8ckQj86z0JwOyVyj89VeZrEiv
+highway-66486a10623fa0d72fe91260f96c892e41aceb06 N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE
+wuffs-7411f488fe2e2c205c3d3b3d28638b7356522930 N-V-__8AAP5JWgCGP_AD0teWpa4krRvE9VPZzvviGdbmN4jI
+translate_c-02ff0c523fb92a38939b04d0145c4a9602a74d56 translate_c-2.0.0-Q_BUWltOBwBYABF84EUL208pIFeUIwbBs29FmVBaafN5
+EOF

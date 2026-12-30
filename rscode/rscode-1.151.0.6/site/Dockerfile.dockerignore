@@ -1,0 +1,10 @@
+*
+!README.md
+!funding.json
+!port/assets/
+!port/AppIcon.png
+!port/AppIcon.ico
+!site
+site/node_modules
+site/out
+site/.tanstack

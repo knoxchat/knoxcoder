@@ -1,0 +1,76 @@
+[
+  {
+    "wait": 12000
+  },
+  {
+    "click": [
+      117,
+      107
+    ]
+  },
+  {
+    "wait": 5000
+  },
+  {
+    "shot": "pdf-open"
+  },
+  {
+    "hotkey": [
+      "cmd",
+      "shift",
+      "p"
+    ]
+  },
+  {
+    "wait": 800
+  },
+  {
+    "type": "PDF: Go to Page"
+  },
+  {
+    "wait": 800
+  },
+  {
+    "key": "return"
+  },
+  {
+    "wait": 800
+  },
+  {
+    "type": "3"
+  },
+  {
+    "key": "return"
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "shot": "pdf-page-3"
+  },
+  {
+    "hotkey": [
+      "cmd",
+      "shift",
+      "p"
+    ]
+  },
+  {
+    "wait": 800
+  },
+  {
+    "type": "PDF: Zoom In"
+  },
+  {
+    "wait": 800
+  },
+  {
+    "key": "return"
+  },
+  {
+    "wait": 2000
+  },
+  {
+    "shot": "pdf-zoom-in"
+  }
+]

@@ -1,0 +1,8 @@
+{
+	"name": "node-pty",
+	"version": "1.0.0",
+	"private": true,
+	"description": "node-pty's spawn API on Bun's pseudo-terminal, shipped in the app's node_modules (rscode#1256)",
+	"main": "index.js",
+	"license": "Apache-2.0"
+}

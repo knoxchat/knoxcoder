@@ -1,0 +1,53 @@
+{
+	"registrations": [
+		{
+			"component": {
+				"type": "git",
+				"git": {
+					"name": "mrmlnc/vscode-apache",
+					"repositoryUrl": "https://github.com/mrmlnc/vscode-apache",
+					"commitHash": "0585b0bb3d390fc541aa27cfcfb83b3204156be3"
+				}
+			},
+			"licenseDetail": [
+				"The MIT License (MIT)",
+				"",
+				"Copyright (c) Denis Malinochkin",
+				"",
+				"Permission is hereby granted, free of charge, to any person obtaining a copy",
+				"of this software and associated documentation files (the \"Software\"), to deal",
+				"in the Software without restriction, including without limitation the rights",
+				"to use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+				"copies of the Software, and to permit persons to whom the Software is",
+				"furnished to do so, subject to the following conditions:",
+				"",
+				"The above copyright notice and this permission notice shall be included in all",
+				"copies or substantial portions of the Software.",
+				"",
+				"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+				"IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+				"FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+				"AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+				"LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+				"OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+				"SOFTWARE."
+			],
+			"license": "MIT",
+			"description": "syntaxes/apache.tmLanguage is the grammar of mrmlnc.vscode-apache 1.2.0, unchanged.",
+			"version": "1.2.0"
+		},
+		{
+			"component": {
+				"type": "other",
+				"other": {
+					"name": "Apache HTTP Server 2.4 documentation",
+					"downloadUrl": "https://httpd.apache.org/docs/2.4/mod/quickreference.html",
+					"version": "2.4"
+				}
+			},
+			"license": "Apache-2.0",
+			"description": "directives.json is read from the directive quick reference of the Apache HTTP Server 2.4 documentation, Copyright The Apache Software Foundation, licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)."
+		}
+	],
+	"version": 1
+}

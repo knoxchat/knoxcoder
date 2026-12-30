@@ -1,0 +1,285 @@
+name: Windows
+
+# Builds the app on Windows x64, runs the app and exthost tests there, the ones that need Windows included
+# (port/tools/build/windows-build only cross-compiles them), smoke-runs the build and its package, then packages the zip
+# and both setup scopes, checks install/uninstall and updates the user setup from a local feed. Release tags also run the signed build; publishing a release stays a manual step (port/notes.md "Update feed").
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+-insider']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Sign release packages on main (version tags always sign)
+        type: boolean
+        default: false
+      prerelease:
+        description: An Insiders build (quality insider, version <VERSION>-insider)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  windows:
+    if: ${{ !inputs.release || github.ref == 'refs/heads/main' || github.ref_type == 'tag' }}
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      # The runners check out with CRLF, which port/patches/*.patch and the tests' fixtures do not expect, and upstream's
+      # `* text=auto` follows core.eol: a CRLF pre/index.html misses its CSP script hash and no webview loads;
+      # node_modules paths pass MAX_PATH.
+      - run: git config --global core.autocrlf false && git config --global core.eol lf && git config --global core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          # Windows runs manually; saving its 1.6 GB Rust cache into the shared 10 GB pool evicts ci.yml's caches.
+          save-rust-cache: false
+      - run: cargo build --release -p app --locked
+        working-directory: native
+      # Every failing test in one run, not only the first failing binary's.
+      - id: test
+        # fsPath lowercases the drive letter (uri.ts uriToFsPath) and the tests compare URIs built from temp paths:
+        # a temp folder already in that form, and without the runner profile's 8.3 short name (RUNNER~1).
+        shell: pwsh
+        run: |
+          $tmp = $env:RUNNER_TEMP.Substring(0, 1).ToLower() + $env:RUNNER_TEMP.Substring(1) + '\tests'
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          $env:TMP = $tmp
+          $env:TEMP = $tmp
+          rustup target add wasm32-wasip2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test -p app -p config -p diff -p exthost -p files -p search -p storage -p textmate --locked --no-fail-fast
+        working-directory: native
+      # The checks below run after a red test run too: one run shows every failure.
+      - name: smoke
+        if: ${{ !cancelled() }}
+        run: APP=native/target/release/rscode.exe VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
+      - name: webview smoke
+        if: ${{ !cancelled() }}
+        run: APP=native/target/release/rscode.exe VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions FIXTURE=webview-tests port/tools/linux/smoke
+      - name: package
+        if: ${{ !cancelled() }}
+        run: bun port/tools/windows/package-windows
+        env:
+          PRERELEASE: ${{ ((github.ref_type == 'tag' && endsWith(github.ref, '-insider')) || (github.ref_type != 'tag' && inputs.prerelease)) && '1' || '' }}
+      - name: packaged smoke
+        if: ${{ !cancelled() }}
+        run: APP=native/target/RSCode-win32-x64/rscode.exe port/tools/linux/smoke
+      - name: build Windows setups
+        if: ${{ !cancelled() }}
+        run: |
+          if ! command -v iscc > /dev/null; then
+            [[ -x "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]] || choco install innosetup -y --no-progress > /dev/null
+            PATH="/c/Program Files (x86)/Inno Setup 6:$PATH"
+            echo 'C:\Program Files (x86)\Inno Setup 6' >> "$GITHUB_PATH"
+          fi
+          bun port/tools/windows/user-setup
+          bun port/tools/windows/user-setup system
+      - name: install and remove both scopes independently
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $flags = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode'
+          $user = "$env:LOCALAPPDATA\Programs\RSCode"
+          $system = "$env:ProgramFiles\RSCode"
+          $appKey = 'Software\Microsoft\Windows\CurrentVersion\App Paths\rscode.exe'
+          $machineEnv = Get-Item 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+          $machinePath = { $machineEnv.GetValue('Path', $null, 'DoNotExpandEnvironmentNames') }
+          $type = $machineEnv.GetValueKind('Path')
+          $before = & $machinePath
+          function Install-Setup($scope, $directory = '') {
+            $setup = Get-Item "native/target/RSCode$($scope)Setup-x64-*.exe"
+            $options = if ($directory) { $flags + ('/DIR="{0}"' -f $directory) } else { $flags }
+            (Start-Process $setup.FullName -ArgumentList $options -PassThru -Wait).ExitCode
+          }
+          function Remove-Setup($directory) {
+            if ((Start-Process "$directory\unins000.exe" -ArgumentList $flags[0..2] -PassThru -Wait).ExitCode -or
+                (Test-Path "$directory\rscode.exe")) { throw "Uninstall failed in $directory" }
+          }
+          # Inno's exit code 7 means PrepareToInstall rejected the destination, before copying files.
+          if (Install-Setup User) { throw 'User setup failed' }
+          if ((Install-Setup System $user) -ne 7) { throw 'System setup did not reject the user installation folder' }
+          if (Install-Setup System) { throw 'System setup failed' }
+          $installed = & $machinePath
+          if ((Get-Item "HKLM:\$appKey").GetValue('') -ne "$system\rscode.exe" -or
+              ($installed -split ';') -notcontains "$system\bin" -or
+              $machineEnv.GetValueKind('Path') -ne $type) { throw 'Missing system registration or PATH type changed' }
+          Remove-Setup $user
+          if ((Install-Setup User $system) -ne 7 -or (& $machinePath) -cne $installed) { throw 'User setup touched the system installation' }
+          if (Install-Setup User) { throw 'User setup failed beside SystemSetup' }
+          Remove-Setup $system
+          if ((& $machinePath) -cne $before -or $machineEnv.GetValueKind('Path') -ne $type -or (Test-Path "HKLM:\$appKey") -or
+              (Get-Item "HKCU:\$appKey").GetValue('') -ne "$user\rscode.exe") { throw 'System uninstall changed the original PATH or user registration' }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          $version = rscode --version
+          if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'rscode --version failed' }
+          Remove-Setup $user
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -like '*RSCode\bin*') { throw 'the uninstall left the user PATH entry' }
+      # updateService.win32.ts on the runner: the same build one release lower, installed and reading a local feed
+      # that names the setup above, checks, downloads, restarts to update and comes back as the setup's release.
+      - name: update the user setup in place
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          $arch = 'x64'
+          $release = (Get-Content port/product.json | ConvertFrom-Json).release
+          $env:OUT = "$env:RUNNER_TEMP\update-base"; $env:RELEASE = $release - 1; $env:UPDATE_URL = 'http://127.0.0.1:47321'
+          bun port/tools/windows/user-setup
+          if ($LASTEXITCODE) { throw 'the lower release setup failed' }
+          Remove-Item Env:OUT, Env:RELEASE, Env:UPDATE_URL
+          $feed = "$env:RUNNER_TEMP\update-feed"
+          New-Item -ItemType Directory -Force "$feed\latest\download", "$feed\download\pre-release" | Out-Null
+          Copy-Item (Get-Item native/target/RSCodeUserSetup-$arch-*.exe).FullName "$feed\setup.exe"
+          $entry = Get-Content "native/target/win32-$arch-user-prerelease.json" | ConvertFrom-Json
+          $entry.url = 'http://127.0.0.1:47321/setup.exe'
+          $entry | ConvertTo-Json | Set-Content "$feed\latest\download\win32-$arch-user.json"
+          $entry | ConvertTo-Json | Set-Content "$feed\download\pre-release\win32-$arch-user-prerelease.json"
+          $server = Start-Process bun -ArgumentList 'port/tools/release/update-feed', $feed, '47321' -PassThru -NoNewWindow
+          $lower = Get-Item "$env:RUNNER_TEMP\update-base\RSCodeUserSetup-$arch-*.exe"
+          $setup = Start-Process $lower.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/MERGETASKS=!runcode' -PassThru
+          if (-not $setup.WaitForExit(300000)) { throw 'the lower release setup did not finish in 5 minutes' }
+          $app = "$env:LOCALAPPDATA\Programs\RSCode"
+          $installed = { try { (Get-Content "$app\resources\app\product.json" -Raw | ConvertFrom-Json).release } catch { $null } }
+          if ((& $installed) -ne $release - 1) { throw "installed release $(& $installed), not $($release - 1)" }
+          Write-Host "installed release $(& $installed), starting the update"
+          $tests = "$PWD\port\fixtures\extensions\update-tests"
+          $log = "$env:RUNNER_TEMP\update.log"
+          $run = Start-Process "$app\rscode.exe" -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err" -ArgumentList `
+            '--user-data-dir', "$env:RUNNER_TEMP\update-data", '--skip-welcome', "--extensionDevelopmentPath=`"$tests`"", "--extensionTestsPath=`"$tests\tests`""
+          $exited = $run.WaitForExit(300000)
+          Get-Content $log, "$log.err" | Select-String '\[update\]|error' | Select-Object -Last 40
+          # The setup's `runcode` task starts the new release once installed: its window is the update's end.
+          $relaunched = $null
+          for ($i = 0; $exited -and $i -lt 300 -and -not $relaunched; $i++) {
+            Start-Sleep 1
+            $relaunched = Get-Process rscode -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app\*" }
+          }
+          Get-ChildItem $env:TEMP -Filter 'Setup Log*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 15
+          Write-Host "relaunched: $($relaunched.Path), installed release $(& $installed)"
+          Get-Process | Where-Object { $_.Path -like "$app\*" } | Stop-Process -Force
+          Stop-Process $server
+          if (-not $exited) { throw 'the app did not restart to update in 5 minutes' }
+          if (-not $relaunched) { throw 'the setup did not start the new release in 5 minutes' }
+          if ((& $installed) -ne $release) { throw "the update left release $(& $installed), not $release" }
+          $uninstall = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          if (-not $uninstall.WaitForExit(300000)) { throw 'the uninstall did not finish in 5 minutes' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() && (inputs.release || github.ref_type == 'tag')
+        with:
+          name: unsigned-win32-x64
+          retention-days: 1
+          compression-level: 0
+          path: |
+            native/target/RSCode-*-win32-x64.zip
+            upstream/build/win32/i18n/messages.en.isl
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && !inputs.release && github.ref_type != 'tag' }}
+        with:
+          name: win32-x64
+          path: |
+            native/target/RSCode-*-win32-x64.zip
+            native/target/RSCodeUserSetup-x64-*.exe
+            native/target/RSCodeSystemSetup-x64-*.exe
+            native/target/win32-x64*.json
+          if-no-files-found: error
+
+  sign:
+    needs: windows
+    if: github.ref_type == 'tag' || (inputs.release && github.ref == 'refs/heads/main')
+    runs-on: windows-latest
+    environment: windows-signing
+    concurrency: windows-signing
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: unsigned-win32-x64
+          path: inputs/unsigned-win32-x64
+      - name: Prepare release packages and pinned signer
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/Le-Syl21/ssign/releases/download/v0.1.12/ssign-windows-x86_64.zip'
+          Invoke-WebRequest $url -OutFile signer.zip
+          if ((Get-FileHash signer.zip).Hash -ne '3f0b435fc705d3ab9009633abb7ea08f8975decafcf36d704c0f0a12efc461e7') { throw 'Unexpected ssign archive' }
+          Expand-Archive signer.zip signer
+          $inno = 'C:\Program Files (x86)\Inno Setup 6'
+          if (!(Test-Path "$inno\ISCC.exe")) { throw 'Inno Setup 6 missing' }
+          $inno >> $env:GITHUB_PATH
+          bun port/tools/windows/release.ts unpack
+      - name: Sign the application binary
+        shell: pwsh
+        run: ./port/tools/windows/sign.ps1 app
+        env: &certum
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTP: ${{ secrets.CERTUM_OTP }}
+      - name: Build archives and installers with signed binaries
+        run: bun port/tools/windows/release.ts package
+      - name: Sign the installers
+        shell: pwsh
+        run: ./port/tools/windows/sign.ps1 setup
+        env: *certum
+      - name: Generate feeds from signed packages
+        run: bun port/tools/windows/release.ts feeds
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win32-x64
+          path: release/x64/
+          compression-level: 0
+          if-no-files-found: error
+
+  publish-installer:
+    needs: [windows, sign]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: windows-installer-branch
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: win32-x64
+          path: ${{ runner.temp }}/windows-installer
+      - name: Push the installer to the windows-installer branch
+        run: |
+          shopt -s globstar nullglob
+          installers=("$RUNNER_TEMP"/windows-installer/**/RSCodeUserSetup-x64-*.exe)
+          if [[ ${#installers[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one x64 installer"
+            exit 1
+          fi
+
+          branch=windows-installer
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            git switch -c "$branch" FETCH_HEAD
+          else
+            status=$?
+            if [[ $status -ne 2 ]]; then exit "$status"; fi
+            git switch --orphan "$branch"
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git lfs install --local
+          git lfs track 'RSCodeUserSetup-x64.exe'
+          cp "${installers[0]}" RSCodeUserSetup-x64.exe
+          git add .gitattributes RSCodeUserSetup-x64.exe
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update Windows x64 installer from $GITHUB_SHA"
+          git push origin "HEAD:refs/heads/$branch"

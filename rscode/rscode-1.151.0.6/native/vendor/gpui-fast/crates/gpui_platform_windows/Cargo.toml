@@ -1,0 +1,85 @@
+[package]
+name = "gpui_platform_windows"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license = "Apache-2.0"
+description = "The Windows platform backend for GPUI"
+repository.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[lib]
+path = "src/gpui_platform_windows.rs"
+doctest = false
+
+[features]
+default = ["gpui/default", "d3d11", "windows-manifest"]
+windows-manifest = ["dep:embed-resource"]
+# The host (e.g. an app that also links upstream GPUI) already embeds the identical manifest.
+windows-manifest-provided-by-host = []
+# Without a renderer, the Windows platform can run headless but cannot open windows.
+d3d11 = ["dep:gpui_renderer_d3d11"]
+bench-support = ["gpui/bench-support", "headless-renderer", "gpui_renderer_d3d11?/bench-support"]
+test-support = ["gpui/test-support", "headless-renderer", "gpui_renderer_d3d11?/test-support"]
+headless-renderer = ["gpui/headless-renderer", "gpui_renderer_d3d11?/headless-renderer"]
+
+[build-dependencies]
+embed-resource = { version = "3.0", optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+accesskit.workspace = true
+accesskit_windows.workspace = true
+anyhow.workspace = true
+dunce.workspace = true
+futures.workspace = true
+gpui.workspace = true
+gpui_renderer_d3d11 = { workspace = true, optional = true }
+gpui_util.workspace = true
+image.workspace = true
+itertools.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+rand.workspace = true
+raw-window-handle.workspace = true
+gpui_scheduler.workspace = true
+smallvec.workspace = true
+uuid = { workspace = true, features = ["v5"] }
+windows = { workspace = true, features = [
+    "Data_Xml_Dom",
+    "UI_Notifications",
+    "UI_ViewManagement",
+    "Wdk_System_SystemServices",
+    "Win32_Graphics_DirectManipulation",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Media",
+    "Win32_Security_Credentials",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Memory",
+    "Win32_System_Performance",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_Ime",
+    "Win32_UI_Input_Pointer",
+] }
+windows-core.workspace = true
+windows-numerics = "0.3"
+windows-registry.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+gpui_renderer_d3d11 = { workspace = true, features = ["test-support"] }
+
+[package.metadata.docs.rs]
+targets = ["x86_64-pc-windows-msvc"]

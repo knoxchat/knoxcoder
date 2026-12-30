@@ -1,0 +1,2 @@
+# PDF cross-reference records are exactly 20 bytes, including their line endings.
+*.pdf binary

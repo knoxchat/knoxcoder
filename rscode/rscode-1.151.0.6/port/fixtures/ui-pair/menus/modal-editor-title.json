@@ -1,0 +1,11 @@
+[
+  {"wait": 15000},
+  {"hotkey": ["cmd", "k"]},
+  {"wait": 500},
+  {"hotkey": ["cmd", "s"]},
+  {"wait": 3000},
+  {"shot": "modal"},
+  {"click": [818, 108]},
+  {"wait": 1000},
+  {"shot": "more"}
+]

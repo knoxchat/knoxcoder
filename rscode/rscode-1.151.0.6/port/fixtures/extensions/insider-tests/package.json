@@ -1,0 +1,9 @@
+{
+	"name": "insider-tests",
+	"publisher": "port",
+	"version": "0.0.1",
+	"engines": { "vscode": "^1.90.0" },
+	"main": "./extension.js",
+	"activationEvents": ["onStartupFinished"],
+	"enabledApiProposals": ["resolvers"]
+}

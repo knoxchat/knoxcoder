@@ -1,0 +1,34 @@
+#!/bin/bash
+# Makes a tree like the working copy of rscode#848 for port/tools/perf/bench: a git repository with one commit, whose
+# empty files and folders are, but for 1 in 100, under an ignored node_modules. The counts leave out .git.
+#   port/tools/perf/large-tree <new folder> [folders (225157)] [files (2200000)], at least 100 of each
+set -euo pipefail
+tree=${1:?usage: large-tree <new folder> [folders] [files]}
+# In base 10: bash reads 01000 as octal.
+folders=$((10#${2:-225157}))
+files=$((10#${3:-2200000}))
+((folders >= 100 && files >= 100)) || {
+  echo "large-tree: 1 in 100 is outside node_modules, so it takes at least 100 folders and 100 files" >&2
+  exit 1
+}
+mkdir "$tree"
+CDPATH='' cd -- "$tree"
+git init -q
+echo node_modules >.gitignore
+
+# Ten folders to a folder, the files spread evenly over all of them.
+grow() {
+  local root=$1 folders=$2 files=$3
+  awk -v root="$root" -v folders="$folders" 'BEGIN {
+    for (n = 0; n < folders; n++) print path[n] = n ? path[int((n - 1) / 10)] "/d" n : root
+  }' >.git/grow
+  xargs mkdir <.git/grow
+  awk -v files="$files" '{ path[NR - 1] = $0 } END { for (n = 0; n < files; n++) print path[n % NR] "/f" n ".js" }' .git/grow | xargs touch
+  rm .git/grow
+}
+grow src $((folders / 100)) $((files / 100))
+grow node_modules $((folders - folders / 100 - 1)) $((files - files / 100 - 1))
+git add .gitignore src
+git -c user.name=bench -c user.email=bench@localhost -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm tree
+# Without it the write-back of the new folders ran into the first launch of the bench, which showed no window in 60 s.
+sync

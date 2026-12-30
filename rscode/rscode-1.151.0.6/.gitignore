@@ -1,0 +1,13 @@
+.DS_Store
+.claude/
+# No trailing slash: a symlinked upstream must be ignored too, or port/tools/infra/studio syncs it as a broken link.
+/upstream
+/native/target
+/out-exthost/
+/extensions/builtin/*/node_modules
+/node_modules
+/port/results/raw
+/result
+
+*.vsix
+/registry/out/

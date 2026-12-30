@@ -1,0 +1,19 @@
+[
+	{ "wait": 12000 },
+	{ "hotkey": ["cmd", "shift", "p"], "foreground": true },
+	{ "wait": 800 },
+	{ "type": "Run All Tests with Coverage" },
+	{ "wait": 800 },
+	{ "key": "return" },
+	{ "wait": 6000 },
+	{ "click": [25, 277] },
+	{ "wait": 1500 },
+	{ "shot": "coverage-open" },
+	{ "hotkey": ["cmd", "shift", "p"], "foreground": true },
+	{ "wait": 800 },
+	{ "type": "Clear Coverage" },
+	{ "wait": 800 },
+	{ "key": "return" },
+	{ "wait": 2000 },
+	{ "shot": "coverage-closed" }
+]

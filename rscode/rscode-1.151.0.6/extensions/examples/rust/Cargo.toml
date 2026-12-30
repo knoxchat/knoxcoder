@@ -1,0 +1,21 @@
+[package]
+name = "example-rust"
+version = "1.0.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rscode-sdk = { path = "../../../registry/sdk" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+
+[features]
+# Only the host's budget tests build the non-returning call.
+test-budget = []

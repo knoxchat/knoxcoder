@@ -1,0 +1,77 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R /PageMode /UseOutlines >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+7 0 obj
+<< /Length 86 >>
+stream
+BT /F1 36 Tf 72 700 Td (Introduction) Tj ET
+BT /F1 14 Tf 72 400 Td (Page 1 of 3) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Length 81 >>
+stream
+BT /F1 36 Tf 72 700 Td (Methods) Tj ET
+BT /F1 14 Tf 72 400 Td (Page 2 of 3) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Length 81 >>
+stream
+BT /F1 36 Tf 72 700 Td (Results) Tj ET
+BT /F1 14 Tf 72 400 Td (Page 3 of 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Outlines /First 11 0 R /Last 14 0 R /Count 4 >>
+endobj
+11 0 obj
+<< /Title (Introduction) /Parent 10 0 R /Next 12 0 R /Dest [4 0 R /XYZ 0 792 null] >>
+endobj
+12 0 obj
+<< /Title (Methods) /Parent 10 0 R /Prev 11 0 R /Next 14 0 R /First 13 0 R /Last 13 0 R /Count 1 /Dest [5 0 R /XYZ 0 792 null] >>
+endobj
+13 0 obj
+<< /Title (Background) /Parent 12 0 R /Dest [5 0 R /XYZ 0 400 null] >>
+endobj
+14 0 obj
+<< /Title (Results) /Parent 10 0 R /Prev 12 0 R /Dest [6 0 R /XYZ 0 792 null] >>
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000009 00000 n 
+0000000098 00000 n 
+0000000167 00000 n 
+0000000237 00000 n 
+0000000363 00000 n 
+0000000489 00000 n 
+0000000615 00000 n 
+0000000751 00000 n 
+0000000882 00000 n 
+0000001013 00000 n 
+0000001087 00000 n 
+0000001189 00000 n 
+0000001335 00000 n 
+0000001422 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+1519
+%%EOF

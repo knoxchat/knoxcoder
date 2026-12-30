@@ -1,0 +1,100 @@
+#!/usr/bin/env bun
+// Makes a Debian package of a port/tools/linux/package-linux folder, as VS Code 1.150.0's build/gulpfile.vscode.linux.ts
+// `prepareDebPackage` and `buildDebPackage` do: the folder in /usr/share/<applicationName>, upstream's desktop entry,
+// URL handler, workspace MIME type and shell completions, the folder's icon in /usr/share/pixmaps, the appdata
+// (port/tools/linux/code.appdata.xml) and the maintainer scripts: upstream's prerm, and postinst and postrm from
+// port/tools/linux/debian, which are upstream's as they run for code-oss (no apt repository, no Copilot command).
+// The folder's own resources/app/product.json names the package. Depends is what dpkg-shlibdeps finds for the
+// folder's ELF files, plus what the app runs without linking it (`unlinked`). The version is the display version,
+// `-insider` written `~insider` so an Insiders build sorts before the stable build, then upstream's revision.
+// Usage: port/tools/linux/deb <folder> <file.deb>, on the folder's arch (package-linux runs it). Needs dpkg-dev.
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { displayVersion } from '../package/app-files.ts';
+import { vscodeSrc } from '../lib/vscode-src.ts';
+import { elfFiles, fill, writeSystemFiles } from './system-files.ts';
+
+function fail(message: string): never {
+	console.error(`deb: ${message}`);
+	process.exit(1);
+}
+
+const [folderArg, outArg] = process.argv.slice(2);
+if (!folderArg || !outArg) {
+	fail('usage: port/tools/linux/deb <folder> <file.deb>');
+}
+const folder = resolve(folderArg);
+const out = resolve(outArg);
+const productFile = join(folder, 'resources/app/product.json');
+if (!existsSync(productFile)) {
+	fail(`no ${productFile}: not a port/tools/linux/package-linux folder`);
+}
+const product = JSON.parse(readFileSync(productFile, 'utf8'));
+const name: string = product.applicationName;
+const debArch = ({ x64: 'amd64', arm64: 'arm64' } as Record<string, string>)[process.arch] ?? fail(`no Debian arch for ${process.arch}`);
+// gulpfile.vscode.linux.ts `linuxPackageRevision`: a rebuild of the same version still upgrades.
+const version = `${displayVersion(product).replace('-', '~')}-${Math.floor(Date.now() / 1000)}`;
+// Run, not linked: ca-certificates as upstream's dep-lists.ts `additionalDeps`, curl for the extension host's HTTP
+// (exthost/src/request/linux.rs), xdg-utils for opening links and files as upstream's. Upstream's libnss3, libcurl
+// and libx11-xcb1 are Chromium's. Recommends is upstream's `recommendedDeps` without the agent sandbox's.
+const unlinked = ['ca-certificates', 'curl', 'xdg-utils (>= 1.0.2)'];
+const recommends = ['libvulkan1'];
+
+// dpkg-shlibdeps reads debian/control and expects the package's files in debian/<package>, as a source package has them.
+const work = mkdtempSync(join(tmpdir(), 'deb-'));
+try {
+	const pkg = join(work, 'debian', name);
+	const app = join(pkg, 'usr/share', name);
+	mkdirSync(dirname(app), { recursive: true });
+	await Bun.$`cp -a ${folder} ${app}`;
+
+	writeSystemFiles(pkg, folder, product, 'usr/share/zsh/vendor-completions');
+	mkdirSync(join(pkg, 'DEBIAN'), { mode: 0o755 });
+	for (const [from, to] of [
+		[join(vscodeSrc, 'resources/linux/debian/prerm.template'), 'DEBIAN/prerm'],
+		[join(import.meta.dir, 'debian/postinst'), 'DEBIAN/postinst'],
+		[join(import.meta.dir, 'debian/postrm'), 'DEBIAN/postrm'],
+	]) {
+		writeFileSync(join(pkg, to), fill(product, readFileSync(from, 'utf8')));
+		chmodSync(join(pkg, to), 0o755);
+	}
+	// After every file is in: mkdirSync's mode is masked by the umask, and dpkg-deb refuses a DEBIAN folder below 0755.
+	await Bun.$`chmod -R u+rwX,go+rX,go-w ${pkg}`;
+
+	// Each ELF file's folder is searched for the libraries it links, as dependencies-generator.ts passes `-l<its folder>`.
+	const elves = await elfFiles(app);
+	writeFileSync(join(work, 'debian/control'), `Source: ${name}\n\nPackage: ${name}\nArchitecture: any\n`);
+	const libraryDirs = [...new Set(elves.map(file => `-l${dirname(file)}`))];
+	const shlibs = (await Bun.$`dpkg-shlibdeps -O ${libraryDirs} ${elves.map(file => `-e${file}`)}`.cwd(work).text())
+		.split('\n').find(line => line.startsWith('shlibs:Depends='))?.slice('shlibs:Depends='.length);
+	// A throw, not fail(): process.exit would skip the finally that removes the copy of the folder.
+	if (shlibs === undefined) {
+		throw new Error('deb: dpkg-shlibdeps printed no shlibs:Depends');
+	}
+	// calculate-deps.ts: libgcc-s1 comes with libc6.
+	const depends = [...new Set([...shlibs.split(', ').filter(dependency => !dependency.startsWith('libgcc-s1')), ...unlinked])].sort();
+
+	const installedSize = (await Bun.$`du -sk --apparent-size ${join(pkg, 'usr')}`.text()).split('\t')[0];
+	writeFileSync(join(pkg, 'DEBIAN/control'), [
+		`Package: ${name}`,
+		`Version: ${version}`,
+		'Section: devel',
+		`Depends: ${depends.join(', ')}`,
+		`Recommends: ${recommends.join(', ')}`,
+		'Priority: optional',
+		`Architecture: ${debArch}`,
+		'Maintainer: RSCode <rokartur@users.noreply.github.com>',
+		'Homepage: https://github.com/rokartur/rscode',
+		`Installed-Size: ${installedSize}`,
+		'Description: Visual Studio Code, rebuilt in Rust',
+		` ${product.nameLong} is a Rust and GPUI port of Visual Studio Code: the same editor,`,
+		' workbench and extensions, as a native app without Electron.',
+	].join('\n') + '\n');
+
+	rmSync(out, { force: true });
+	// buildDebPackage: xz, as upstream; --root-owner-group does what its fakeroot does.
+	await Bun.$`dpkg-deb --root-owner-group -Zxz --build ${pkg} ${out}`.quiet();
+} finally {
+	rmSync(work, { recursive: true, force: true });
+}

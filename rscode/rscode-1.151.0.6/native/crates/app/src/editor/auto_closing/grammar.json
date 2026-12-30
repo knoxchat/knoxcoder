@@ -1,0 +1,22 @@
+{
+	"scopeName": "source.auto-closing-test",
+	"patterns": [{ "include": "#code" }],
+	"repository": {
+		"code": {
+			"patterns": [
+				{ "name": "comment.line", "match": "//.*$" },
+				{ "begin": "/\\*", "end": "\\*/", "beginCaptures": { "0": { "name": "comment.block" } }, "endCaptures": { "0": { "name": "comment.block" } }, "contentName": "string.comment-body" },
+				{ "name": "string.quoted.single", "begin": "'", "end": "'", "patterns": [{ "include": "#string-content" }] },
+				{ "name": "string.quoted.double", "begin": "\"", "end": "\"", "patterns": [{ "include": "#string-content" }] },
+				{ "name": "string.quoted.template", "begin": "`", "end": "`", "patterns": [{ "include": "#string-content" }] },
+				{ "begin": "\\{", "end": "\\}", "patterns": [{ "include": "#code" }] }
+			]
+		},
+		"string-content": {
+			"patterns": [
+				{ "match": "\\\\." },
+				{ "name": "meta.embedded.interpolation", "begin": "\\$\\{", "end": "\\}", "patterns": [{ "include": "#code" }] }
+			]
+		}
+	}
+}

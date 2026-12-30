@@ -1,0 +1,11 @@
+[
+  {"wait": 15000},
+  {"rightClick": [25, 690], "foreground": true},
+  {"wait": 1500},
+  {"shot": "menu"},
+  {"click": [80, 459]},
+  {"wait": 1500},
+  {"rightClick": [25, 690], "foreground": true},
+  {"wait": 1500},
+  {"shot": "search-unpinned"}
+]

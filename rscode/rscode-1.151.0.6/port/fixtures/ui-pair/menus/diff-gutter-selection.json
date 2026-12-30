@@ -1,0 +1,14 @@
+[
+	{ "wait": 8000 },
+	{ "click": [600, 200], "foreground": true },
+	{ "hotkey": ["cmd", "up"] },
+	{ "type": "x" },
+	{ "hotkey": ["cmd", "k"] },
+	{ "wait": 500 },
+	{ "key": "d" },
+	{ "wait": 3000 },
+	{ "shot": "hunk" },
+	{ "hotkey": ["shift", "right"] },
+	{ "wait": 1000 },
+	{ "shot": "selection" }
+]

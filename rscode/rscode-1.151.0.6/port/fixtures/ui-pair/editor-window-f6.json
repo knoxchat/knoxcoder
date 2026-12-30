@@ -1,0 +1,15 @@
+[
+	{ "wait": 4000 },
+	{ "click": [600, 300], "foreground": true },
+	{ "wait": 600 },
+	{ "hotkey": ["cmd", "shift", "p"], "foreground": true },
+	{ "wait": 1200 },
+	{ "type": "Move Editor into New Window", "foreground": true },
+	{ "wait": 1200 },
+	{ "key": "return", "foreground": true },
+	{ "wait": 4000 },
+	{ "shot": "editor", "window": "auxiliary" },
+	{ "key": "f6", "window": "auxiliary", "foreground": true },
+	{ "wait": 1200 },
+	{ "shot": "status-bar", "window": "auxiliary" }
+]

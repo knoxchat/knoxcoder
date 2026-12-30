@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs a command (bash -c) in the Linux build container, at the Studio mirror root this script lives in.
+# Called by port/tools/build/linux-build; on the Studio itself: port/tools/linux/run 'cd native && cargo gc check -p app'.
+# The image is built from Dockerfile beside this script and tagged by its hash; older tags are deleted.
+# Cargo's home (registry, git checkouts) and the Linux target dir are docker volumes, so the mirror's native/target is never touched.
+# With --read-only first, the command cannot write to the mirror or the volumes, which later builds and packages use: for
+# downloaded apps.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+mode=rw
+if [[ $1 == --read-only ]]; then
+  mode=ro
+  shift
+fi
+tag=$(shasum -a 256 port/tools/linux/Dockerfile | cut -c1-12)
+# To stderr: the command's stdout can be a result (docs/performance.md, "Run it on Linux").
+if ! docker image inspect "rscode-linux:$tag" >/dev/null 2>&1; then
+  docker build -q -t "rscode-linux:$tag" port/tools/linux >&2
+  docker images rscode-linux --format '{{.Tag}}' | { grep -vx "$tag" || true; } | xargs -I{} docker rmi -f rscode-linux:{} >&2
+fi
+# The mirror and its upstream/ link's target (the Studio's reference checkout) sit at their Studio paths, so absolute
+# links such as out-exthost/node_modules resolve.
+ref=
+[[ ! -L upstream ]] || ref=$(readlink upstream)
+docker run --rm --init \
+  -v "$PWD:$PWD:$mode" -w "$PWD" \
+  ${ref:+-v "$ref:$ref:ro"} \
+  -v "rscode-linux-cargo:/cargo:$mode" -e CARGO_HOME=/cargo \
+  -v "rscode-linux-target:/target:$mode" -e CARGO_TARGET_DIR=/target \
+  "rscode-linux:$tag" bash -c "$1"
