@@ -1,0 +1,771 @@
+[
+ {
+  "name": "terminal",
+  "files": {
+   "src/main.c": "int main;\n",
+   "fail.sh": "#!/bin/sh\necho out\necho err >&2\nexit 3\n"
+  },
+  "calls": [
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "echo hello"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: echo hello\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nhello\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "printf 'no end'"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: printf 'no end'\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nno end"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "./fail.sh"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 3",
+      "Command: ./fail.sh\nStatus: exited\nJob: sh_1_000000\nExit: 3\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nout\n\n--- stderr ---\nerr"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "cd src"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: cd src\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "ls"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: ls\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nmain.c\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "ls",
+     "working_directory": "."
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: ls\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nfail.sh\nsrc\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "pwd",
+     "working_directory": "/tmp/knox-fixture/tools-b/ws/src"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: pwd\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n/tmp/knox-fixture/tools-b/ws/src\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "ls",
+     "working_directory": "../other"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command output",
+      "Command: ls\nStatus: exited\nExit: 1\nDuration: 0ms\nCwd: \n--- stdout ---\n(empty)\n--- stderr ---\nError: Terminal cwd must stay inside the workspace (got \"/tmp/knox-fixture/tools-b/other\")."
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "ls",
+     "working_directory": "/etc"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command output",
+      "Command: ls\nStatus: exited\nExit: 1\nDuration: 0ms\nCwd: \n--- stdout ---\n(empty)\n--- stderr ---\nError: Terminal cwd must stay inside the workspace (got \"/etc\")."
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "pwd"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: pwd\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n/tmp/knox-fixture/tools-b/ws/src\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "cd /tmp"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: cd /tmp\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "ls"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command output",
+      "Command: ls\nStatus: exited\nExit: 1\nDuration: 0ms\nCwd: \n--- stdout ---\n(empty)\n--- stderr ---\nError: Terminal cwd must stay inside the workspace (got \"/tmp\")."
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "echo back",
+     "working_directory": "src"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: echo back\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nback\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "exit 7"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 7",
+      "Command: exit 7\nStatus: exited\nJob: sh_1_000000\nExit: 7\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "exit 0"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: exit 0\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "printf 'a\\n\\n\\n' >&2"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: printf 'a\\n\\n\\n' >&2\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)\n--- stderr ---\na"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "cat <<X\nline\nX\n"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 0",
+      "Command: cat <<X\nline\nX\n\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nline\n"
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "sleep 30",
+     "block_until_ms": 40
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command running (sh_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: sh_1_000000\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/src\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)\n---\nStill running. Use builtin_await_shell with job_id \"sh_1_000000\" to poll or wait. Pass kill: true to stop it."
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": 5
+    },
+    "error": "Missing or invalid required parameter: command"
+   },
+   {
+    "tool": "terminal",
+    "args": {},
+    "error": "Missing or invalid required parameter: command"
+   }
+  ]
+ },
+ {
+  "name": "compacted log",
+  "files": {
+   "ninja": "#!/bin/sh\ni=0\nwhile [ $i -lt 100 ]; do echo \"cc $i.c\"; i=$((i+1)); done\necho \"foo.c:3:7: error: 'x' undeclared (first use in this function)\" >&2\nexit 2\n"
+  },
+  "calls": [
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "sh ninja -j8",
+     "block_until_ms": 5000
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 2",
+      "Command: sh ninja -j8\nStatus: exited\nJob: sh_1_000000\nExit: 2\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nBuild diagnostics: 1 error(s), 0 warning(s).\nfoo.c:3:7: error: 'x' undeclared (first use in this function)\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- last 80 lines ---\ncc 22.c\ncc 23.c\ncc 24.c\ncc 25.c\ncc 26.c\ncc 27.c\ncc 28.c\ncc 29.c\ncc 30.c\ncc 31.c\ncc 32.c\ncc 33.c\ncc 34.c\ncc 35.c\ncc 36.c\ncc 37.c\ncc 38.c\ncc 39.c\ncc 40.c\ncc 41.c\ncc 42.c\ncc 43.c\ncc 44.c\ncc 45.c\ncc 46.c\ncc 47.c\ncc 48.c\ncc 49.c\ncc 50.c\ncc 51.c\ncc 52.c\ncc 53.c\ncc 54.c\ncc 55.c\ncc 56.c\ncc 57.c\ncc 58.c\ncc 59.c\ncc 60.c\ncc 61.c\ncc 62.c\ncc 63.c\ncc 64.c\ncc 65.c\ncc 66.c\ncc 67.c\ncc 68.c\ncc 69.c\ncc 70.c\ncc 71.c\ncc 72.c\ncc 73.c\ncc 74.c\ncc 75.c\ncc 76.c\ncc 77.c\ncc 78.c\ncc 79.c\ncc 80.c\ncc 81.c\ncc 82.c\ncc 83.c\ncc 84.c\ncc 85.c\ncc 86.c\ncc 87.c\ncc 88.c\ncc 89.c\ncc 90.c\ncc 91.c\ncc 92.c\ncc 93.c\ncc 94.c\ncc 95.c\ncc 96.c\ncc 97.c\ncc 98.c\ncc 99.c\n\nfoo.c:3:7: error: 'x' undeclared (first use in this function)"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "background",
+  "files": {
+   "serve.sh": "#!/bin/sh\necho up\nsleep 0.3\necho \"foo.c:1:1: error: boom\"\necho done >&2\ncd ..\n"
+  },
+  "calls": [
+   {
+    "tool": "await_shell",
+    "args": {},
+    "items": [
+     [
+      "Terminal",
+      "No shell jobs",
+      "No shell jobs. Start one with builtin_run_terminal_command (set background: true for servers / long tests) or builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "sh_missing"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Unknown shell job",
+      "Unknown shell job: sh_missing. Omit job_id to list jobs."
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "sh_missing",
+     "kill": true
+    },
+    "items": [
+     [
+      "Terminal",
+      "Unknown shell job",
+      "Unknown shell job: sh_missing. Omit job_id to list jobs."
+     ]
+    ]
+   },
+   {
+    "tool": "terminal",
+    "args": {
+     "command": "sleep 30",
+     "background": true
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command running (sh_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: sh_1_000000\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)\n---\nStill running. Use builtin_await_shell with job_id \"sh_1_000000\" to poll or wait. Pass kill: true to stop it."
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {},
+    "items": [
+     [
+      "Terminal",
+      "1 shell job(s)",
+      "sh_1_000000\tshell\trunning\trunning\t0ms\tsleep 30"
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "$JOB",
+     "timeout_ms": 0
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command running (sh_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: sh_1_000000\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)\n---\nStill running. Use builtin_await_shell with job_id \"sh_1_000000\" to poll or wait. Pass kill: true to stop it."
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "$JOB",
+     "kill": true
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: sh_1_000000\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {},
+    "items": [
+     [
+      "Terminal",
+      "1 shell job(s)",
+      "sh_1_000000\tshell\tkilled\texit 1\t0ms\tsleep 30"
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "$JOB"
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: sh_1_000000\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "$JOB",
+     "kill": true
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: sh_1_000000\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n(empty)"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pty",
+  "files": {},
+  "calls": [
+   {
+    "tool": "pty_start",
+    "args": {
+     "command": "sleep 30"
+    },
+    "items": [
+     [
+      "PTY",
+      "Interactive session running (pty_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: pty_1_000000\nTTY: native\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)\n---\nStill running. Use builtin_pty_read with job_id \"pty_1_000000\" (timeout is per-read). builtin_pty_send writes stdin; send \\x03 for Ctrl-C."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_read",
+    "args": {
+     "job_id": "$JOB",
+     "timeout_ms": 0
+    },
+    "items": [
+     [
+      "PTY",
+      "Interactive session running (pty_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: pty_1_000000\nTTY: native\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)\n---\nStill running. Use builtin_pty_read with job_id \"pty_1_000000\" (timeout is per-read). builtin_pty_send writes stdin; send \\x03 for Ctrl-C."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_send",
+    "args": {
+     "job_id": "$JOB",
+     "data": ""
+    },
+    "items": [
+     [
+      "PTY",
+      "Interactive session running (pty_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: pty_1_000000\nTTY: native\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(sent: no stdin bytes)\nUse builtin_pty_read to collect output.\n---\nStill running. Use builtin_pty_read with job_id \"pty_1_000000\" (timeout is per-read). builtin_pty_send writes stdin; send \\x03 for Ctrl-C."
+     ]
+    ]
+   },
+   {
+    "tool": "await_shell",
+    "args": {
+     "job_id": "$JOB",
+     "timeout_ms": 0
+    },
+    "items": [
+     [
+      "Terminal",
+      "Terminal command running (pty_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: pty_1_000000\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- stdout ---\n(empty)\n---\nStill running. Use builtin_await_shell with job_id \"pty_1_000000\" to poll or wait. Pass kill: true to stop it."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_read",
+    "args": {
+     "job_id": "$JOB",
+     "kill": true
+    },
+    "items": [
+     [
+      "PTY",
+      "Interactive session exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: pty_1_000000\nTTY: native\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "pty_send",
+    "args": {
+     "job_id": "$JOB",
+     "data": "x\\n",
+     "ctrl_c": true,
+     "eof": true
+    },
+    "items": [
+     [
+      "PTY",
+      "Interactive session exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: pty_1_000000\nTTY: native\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(sent: no stdin bytes, SIGINT, EOF)\nUse builtin_pty_read to collect output."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_read",
+    "args": {
+     "job_id": "$JOB"
+    },
+    "items": [
+     [
+      "PTY",
+      "Interactive session exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: pty_1_000000\nTTY: native\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "pty_read",
+    "args": {},
+    "items": [
+     [
+      "PTY",
+      "Unknown PTY job",
+      "Unknown interactive job: (missing job_id). Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_send",
+    "args": {},
+    "items": [
+     [
+      "PTY",
+      "Unknown PTY job",
+      "Unknown interactive job: (missing job_id). Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_read",
+    "args": {
+     "job_id": "pty_none"
+    },
+    "items": [
+     [
+      "PTY",
+      "Unknown PTY job",
+      "Unknown interactive job: pty_none. Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_send",
+    "args": {
+     "job_id": "pty_none"
+    },
+    "items": [
+     [
+      "PTY",
+      "Unknown PTY job",
+      "Unknown interactive job: pty_none. Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_read",
+    "args": {
+     "job_id": "pty_none",
+     "kill": true
+    },
+    "items": [
+     [
+      "PTY",
+      "Unknown PTY job",
+      "Unknown interactive job: pty_none. Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "pty_start",
+    "args": {
+     "command": "ls",
+     "working_directory": "/etc"
+    },
+    "error": "PTY cwd must stay inside the workspace (got \"/etc\")."
+   },
+   {
+    "tool": "pty_start",
+    "args": {
+     "command": "ls",
+     "working_directory": ".."
+    },
+    "error": "PTY cwd must stay inside the workspace (got \"/tmp/knox-fixture/tools-b\")."
+   },
+   {
+    "tool": "pty_start",
+    "args": {},
+    "error": "Missing or invalid required parameter: command"
+   }
+  ]
+ },
+ {
+  "name": "qemu",
+  "files": {
+   "guest": "#!/bin/sh\nprintf 'Kernel panic - not syncing: Fatal exception\\nRIP: 0010:copy_to_user+0x10/0x20\\nCall Trace:\\n do_fault+0x1c/0x40 mm/filemap.c:42\\n'\n"
+  },
+  "calls": [
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "start",
+     "command": "sleep 30"
+    },
+    "items": [
+     [
+      "QEMU",
+      "Interactive session running (pty_1_000000)",
+      "argv: sleep 30\n\nCommand: sleep 30\nStatus: running\nJob: pty_1_000000\nTTY: native\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)\n---\nStill running. Use builtin_pty_read with job_id \"pty_1_000000\" (timeout is per-read). builtin_pty_send writes stdin; send \\x03 for Ctrl-C."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "status",
+     "job_id": "$JOB",
+     "timeout_ms": 0
+    },
+    "items": [
+     [
+      "QEMU",
+      "Interactive session running (pty_1_000000)",
+      "Command: sleep 30\nStatus: running\nJob: pty_1_000000\nTTY: native\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)\n---\nStill running. Use builtin_pty_read with job_id \"pty_1_000000\" (timeout is per-read). builtin_pty_send writes stdin; send \\x03 for Ctrl-C."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "stop",
+     "job_id": "$JOB"
+    },
+    "items": [
+     [
+      "QEMU",
+      "Interactive session exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: pty_1_000000\nTTY: native\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "start",
+     "command": "sleep 30",
+     "monitor": true
+    },
+    "items": [
+     [
+      "QEMU",
+      "Interactive session running (pty_1_000000)",
+      "argv: sleep 30\nserial file: /tmp/knox-fixture/tools-b/jobs/qemu-serial-0.log\nmonitor: stdio (use action=monitor or builtin_pty_send)\n\nCommand: sleep 30\nStatus: running\nJob: pty_1_000000\nTTY: native\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)\n---\nStill running. Use builtin_pty_read with job_id \"pty_1_000000\" (timeout is per-read). builtin_pty_send writes stdin; send \\x03 for Ctrl-C."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "stop",
+     "job_id": "$JOB"
+    },
+    "items": [
+     [
+      "QEMU",
+      "Interactive session exited 1",
+      "Command: sleep 30\nStatus: killed\nJob: pty_1_000000\nTTY: native\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nNext byte: 0\nFull log: /tmp/knox-fixture/tools-b/jobs/pty_1_000000.log\n--- output ---\n(empty)"
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "monitor",
+     "job_id": "$JOB"
+    },
+    "items": [
+     [
+      "QEMU",
+      "missing monitor command",
+      "monitor needs command= (e.g. info status, info registers, x/i $pc, system_reset)."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "monitor",
+     "job_id": "qemu_none",
+     "command": "info status"
+    },
+    "items": [
+     [
+      "QEMU",
+      "Unknown PTY job",
+      "Unknown interactive job: qemu_none. Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "status"
+    },
+    "items": [
+     [
+      "QEMU",
+      "missing job_id",
+      "stop/status/monitor need job_id from builtin_qemu start (or the Job: line from builtin_pty_start)."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "status",
+     "job_id": "pty_none"
+    },
+    "items": [
+     [
+      "QEMU",
+      "Unknown PTY job",
+      "Unknown interactive job: pty_none. Start one with builtin_pty_start."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "dance",
+     "job_id": "x"
+    },
+    "items": [
+     [
+      "QEMU",
+      "unknown action",
+      "Unknown action \"dance\". Use start, stop, status, or monitor."
+     ]
+    ]
+   },
+   {
+    "tool": "qemu",
+    "args": {},
+    "error": "Missing or invalid required parameter: action"
+   },
+   {
+    "tool": "qemu",
+    "args": {
+     "action": "start"
+    },
+    "error": "QEMU start needs kernel= (or command= to override the argv)."
+   }
+  ]
+ }
+]

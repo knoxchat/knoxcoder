@@ -77,6 +77,14 @@ ide_layer! {
         async fn incoming_calls(&self, location: Location) -> Result<Vec<CallHierarchyCall>>;
         async fn outgoing_calls(&self, location: Location) -> Result<Vec<CallHierarchyCall>>;
         async fn recipe_control(&self, request: RecipeControlRequest) -> Result<RecipeControlResult>;
+        async fn open_files(&self) -> Result<Vec<String>>;
+        async fn pinned_files(&self) -> Result<Vec<String>>;
+        async fn git_changed_files(&self) -> Result<Vec<GitChangedFile>>;
+        async fn branch(&self, dir: &str) -> Result<String>;
+        async fn repo_name(&self, dir: &str) -> Result<Option<String>>;
+        async fn git_status_porcelain(&self) -> Result<Option<String>>;
+        async fn git_diff_cached(&self, cached: bool) -> Result<Option<Vec<String>>>;
+        async fn debug_control(&self, request: DebugControlRequest) -> Result<DebugControlResult>;
     }
     closed {
         async fn ide_info(&self) -> Result<IdeInfo>;
@@ -84,21 +92,13 @@ ide_layer! {
         async fn unique_id(&self) -> Result<String>;
         async fn show_virtual_file(&self, title: &str, contents: &str) -> Result<()>;
         async fn open_url(&self, url: &str) -> Result<()>;
-        async fn open_files(&self) -> Result<Vec<String>>;
-        async fn pinned_files(&self) -> Result<Vec<String>>;
         async fn clipboard_content(&self) -> Result<ClipboardContent>;
         async fn show_toast(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>>;
         async fn run_command(&self, command: &str, options: TerminalOptions) -> Result<()>;
         async fn terminal_contents(&self) -> Result<String>;
-        async fn git_changed_files(&self) -> Result<Vec<GitChangedFile>>;
-        async fn branch(&self, dir: &str) -> Result<String>;
-        async fn repo_name(&self, dir: &str) -> Result<Option<String>>;
-        async fn git_status_porcelain(&self) -> Result<Option<String>>;
-        async fn git_diff_cached(&self, cached: bool) -> Result<Option<Vec<String>>>;
         async fn debug_locals(&self, thread_index: usize) -> Result<String>;
         async fn call_stack_sources(&self, thread_index: usize, stack_depth: usize) -> Result<Vec<String>>;
         async fn available_threads(&self) -> Result<Vec<DebugThread>>;
-        async fn debug_control(&self, request: DebugControlRequest) -> Result<DebugControlResult>;
         async fn read_secrets(&self, keys: &[String]) -> Result<IndexMap<String, String>>;
         async fn write_secrets(&self, secrets: IndexMap<String, String>) -> Result<()>;
     }

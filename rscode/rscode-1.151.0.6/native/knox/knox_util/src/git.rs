@@ -17,20 +17,20 @@ const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 const LOG: Logger = Logger("git");
 
-/// `git` in `dir` without a prompt, a window, colors or an external diff. Dropping the future ends it.
-async fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>> {
+/// `git` in `dir`: no input, no prompt for a password and no window.
+pub fn command(dir: &Path) -> Command {
     let mut command = Command::new("git");
-    // Reading must not hold the lock that a commit of the user needs.
-    command
-        .arg("--no-optional-locks")
-        .args(args)
-        .current_dir(dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("LC_ALL", "C.UTF-8")
-        .stdin(Stdio::null())
-        .kill_on_drop(true);
+    command.current_dir(dir).env("GIT_TERMINAL_PROMPT", "0").stdin(Stdio::null());
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command
+}
+
+/// The output of a `git` that only reads. Dropping the future ends it.
+async fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>> {
+    let mut command = command(dir);
+    // Reading must not hold the lock that a commit of the user needs.
+    command.arg("--no-optional-locks").args(args).env("LC_ALL", "C.UTF-8").kill_on_drop(true);
     let output = command.output().await?;
     if !output.status.success() {
         bail!("git {} failed: {}", args.first().unwrap_or(&""), String::from_utf8_lossy(&output.stderr).trim());

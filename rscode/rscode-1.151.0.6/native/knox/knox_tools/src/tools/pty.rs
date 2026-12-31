@@ -2,12 +2,19 @@
 //! Interactive programs: `builtin_pty_start`, `builtin_pty_send` and `builtin_pty_read` (`implementations/pty.ts`).
 
 use crate::context::ToolContext;
-use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Effect, Spec, wait_limit};
-use crate::tools::not_ported;
-use anyhow::Result;
+use crate::folders::{Folders, display};
+use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Effect, Spec, text, wait_limit};
+use crate::tools::await_shell::{KILL_WAIT_MS, count, is_set};
+use crate::tools::terminal::is_local;
+use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
 use knox_config::tool_names;
-use knox_types::ContextItem;
+use knox_shell::jobs::{JobSnapshot, ShellJobs, WaitOptions, WaitOutputOptions, parse_block_until_ms};
+use knox_shell::pty_session::PtyInput;
+use knox_shell::session::{ShellSessions, TerminalResult};
+use knox_types::protocol::jobs::JobStatus;
+use knox_types::{ContextItem, ToolCallError};
+use knox_util::i18n::t_with;
 use serde_json::json;
 use std::time::Duration;
 
@@ -45,8 +52,10 @@ impl BuiltinTool for PtyStart {
         Some(Duration::from_secs(30))
     }
 
-    async fn run(&self, _args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
-        Err(not_ported(self.spec().name))
+    async fn run(&self, args: Args, cx: &ToolContext) -> Result<Vec<ContextItem>> {
+        let command = text(&args, "command").and_then(|_| args.get("command")?.as_str());
+        let command = command.ok_or_else(|| anyhow!(t_with("missingRequiredParam", &[("param", &"command")])))?;
+        Ok(vec![start(command, text(&args, "working_directory"), cx).await?])
     }
 }
 
@@ -91,8 +100,11 @@ impl BuiltinTool for PtySend {
         Some(Duration::from_secs(15))
     }
 
-    async fn run(&self, _args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
-        Err(not_ported(self.spec().name))
+    async fn run(&self, args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
+        let id = text(&args, "job_id").unwrap_or_default();
+        let data = ["data", "keys", "input"].iter().find_map(|key| args.get(*key).filter(|data| !data.is_null()));
+        let input = PtyInput::new(data, args.get("eof"), args.get("ctrl_c").or_else(|| args.get("ctrlC")));
+        Ok(vec![send(id, &input)])
     }
 }
 
@@ -133,7 +145,88 @@ impl BuiltinTool for PtyRead {
         Some(wait_limit(args, Duration::from_secs(30), 5_000))
     }
 
-    async fn run(&self, _args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
-        Err(not_ported(self.spec().name))
+    async fn run(&self, args: Args, cx: &ToolContext) -> Result<Vec<ContextItem>> {
+        let id = text(&args, "job_id").unwrap_or_default();
+        if is_set(&args, &["kill"]) {
+            return Ok(vec![kill(id, cx).await?]);
+        }
+        let timeout = args.get("timeout_ms").filter(|timeout| !timeout.is_null());
+        let since_byte = args.get("since_byte").filter(|since| since.is_number());
+        Ok(vec![read(id, timeout.map_or(READ_WAIT_MS, |timeout| parse_block_until_ms(Some(timeout))), count(since_byte), cx).await?])
     }
 }
+
+pub(crate) const READ_WAIT_MS: u64 = 5_000;
+
+fn unknown(id: &str) -> ContextItem {
+    let id = if id.is_empty() { "(missing job_id)" } else { id };
+    ContextItem::new("PTY", "Unknown PTY job", format!("Unknown interactive job: {id}. Start one with builtin_pty_start."))
+}
+
+fn session(job: JobSnapshot, body: String, next_byte: u64) -> ContextItem {
+    let description = if job.status == JobStatus::Running {
+        format!("Interactive session running ({})", job.id)
+    } else {
+        format!("Interactive session exited {}", job.exit_code.unwrap_or(1))
+    };
+    let result = TerminalResult { body: Some(body), next_byte: Some(next_byte), pty: true, ..TerminalResult::new(job) };
+    ContextItem::new("PTY", description, result.format())
+}
+
+/// Starts a session, which goes on after the turn.
+pub(crate) async fn start(command: &str, folder: Option<&str>, cx: &ToolContext) -> Result<ContextItem> {
+    if cx.cancel.is_cancelled() {
+        return Err(ToolCallError::cancelled(tool_names::PTY_START, "PTY start cancelled").into());
+    }
+    if !is_local(cx).await? {
+        let text = "Interactive sessions are only available in local development environments, not SSH remotes.";
+        return Ok(ContextItem::new("PTY", "unavailable", text));
+    }
+    let folders = Folders::of(&*cx.ide).await?;
+    let sessions = ShellSessions::global();
+    let cwd = match folder {
+        Some(folder) => folders.resolve(folder),
+        None => sessions.cwd(folders.key(), &display(folders.root())),
+    };
+    if !folders.holds(&cwd) {
+        bail!("PTY cwd must stay inside the workspace (got \"{cwd}\").");
+    }
+    sessions.set_cwd(folders.key(), &*cwd);
+    let jobs = ShellJobs::global();
+    let id = jobs.start_pty(command, &cwd);
+    Ok(jobs.get(&id).map_or_else(|| unknown(&id), |job| session(job, String::new(), 0)))
+}
+
+pub(crate) fn send(id: &str, input: &PtyInput) -> ContextItem {
+    let jobs = ShellJobs::global();
+    let (Some(before), Some(written)) = (jobs.get(id), jobs.send_pty(id, input)) else { return unknown(id) };
+    let job = jobs.get(id).unwrap_or(before);
+    let keys = [(input.interrupt, ", SIGINT"), (input.eof, ", EOF")].map(|(sent, key)| if sent { key } else { "" });
+    let note = format!("(sent: {}{})\nUse builtin_pty_read to collect output.", if written { "wrote stdin" } else { "no stdin bytes" }, keys.concat());
+    let next_byte = job.output_bytes;
+    session(job, note, next_byte)
+}
+
+pub(crate) async fn kill(id: &str, cx: &ToolContext) -> Result<ContextItem> {
+    let jobs = ShellJobs::global();
+    if jobs.kill(id).is_none() {
+        return Ok(unknown(id));
+    }
+    let wait = WaitOptions { timeout_ms: Some(KILL_WAIT_MS), cancel: cx.cancel.clone(), kill_on_cancel: false, tool_name: None };
+    let job = jobs.wait(id, wait).await?;
+    let (body, next_byte) = (format!("{}{}", job.stdout, job.stderr), job.output_bytes);
+    Ok(session(job, body, next_byte))
+}
+
+/// What came after `since_byte`, or after what was read last.
+pub(crate) async fn read(id: &str, timeout_ms: u64, since_byte: Option<u64>, cx: &ToolContext) -> Result<ContextItem> {
+    let jobs = ShellJobs::global();
+    if jobs.get(id).is_none() {
+        return Ok(unknown(id));
+    }
+    let read = jobs.read_pty(id, WaitOutputOptions { since_byte, timeout_ms: Some(timeout_ms), cancel: cx.cancel.clone() }).await?;
+    Ok(session(read.snapshot, read.body, read.next_byte))
+}
+
+#[cfg(test)]
+mod tests;

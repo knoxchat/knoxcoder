@@ -8,24 +8,25 @@ use crate::context::{ParentRights, Services, ToolContext, ToolEvents};
 use crate::events::ToolEvent;
 use crate::layer::{IdeLayer, Layered};
 use crate::staged::text_in;
-use crate::subagent::isolation::{Worktree, Worktrees};
 use crate::tool::{Args, BuiltinTool};
 use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
 use futures::future::BoxFuture;
+use knox_shell::jobs::ShellJobs;
 use knox_types::checkpoint::*;
 use knox_types::{
     CancellationToken, ChatMessage, ChatStream, CheckpointCipher, CompletionOptions, ContextItem, CurrentFile, FileType, Ide, Llm, ModelDescription,
     PostEditVerification, Range, TextStream, Tool, WorkspaceCheckpoints,
 };
 use knox_util::fs_ide::FileSystemIde;
-use knox_util::testing::TempDir;
+use knox_util::testing::{GlobalDir, TempDir};
 use knox_util::uri;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
+use tokio::sync::{Mutex as AsyncMutex, MutexGuard};
 
 /// The workspace of [`MemoryIde`]. There is no such folder on disk.
 pub const WORKSPACE: &str = "file:///ws";
@@ -420,21 +421,35 @@ impl TestRepo {
         String::from_utf8(output.stdout).unwrap()
     }
 
+    /// Neither a worktree nor its branch.
+    pub fn assert_no_worktrees(&self) {
+        assert_eq!(self.git(&["worktree", "list"]).lines().count(), 1);
+        assert_eq!(self.git(&["branch", "--format=%(refname:short)"]), "main\n");
+    }
+
     pub fn ide(&self) -> Arc<dyn Ide> {
-        Arc::new(Layered(ShellIde(Arc::new(FileSystemIde::new(uri::from_path(self.path()))))))
+        Arc::new(Layered(DiskIde(Arc::new(FileSystemIde::new(uri::from_path(self.path()))))))
     }
 }
 
-/// Runs commands in a shell, and makes the folder of a new file as an editor does.
-struct ShellIde(Arc<dyn Ide>);
+pub fn git_in(dir: &Path, args: &[&str]) -> String {
+    let output = std::process::Command::new("git").args(args).current_dir(dir).output().unwrap();
+    assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
+    String::from_utf8(output.stdout).unwrap().trim().into()
+}
+
+/// Files on disk; as with the editor, the folder of a new file need not be there. It runs commands in a shell.
+pub struct DiskIde(Arc<dyn Ide>);
 
 #[async_trait]
-impl IdeLayer for ShellIde {
+impl IdeLayer for DiskIde {
     fn inner(&self) -> &Arc<dyn Ide> {
         &self.0
     }
     async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
-        std::fs::create_dir_all(uri::to_path(uri).parent().unwrap())?;
+        if let Some(folder) = uri::to_path(uri).parent() {
+            std::fs::create_dir_all(folder)?;
+        }
         self.0.write_file(uri, contents).await
     }
     async fn subprocess(&self, command: &str, cwd: Option<&str>) -> Result<(String, String)> {
@@ -449,76 +464,79 @@ impl IdeLayer for ShellIde {
     }
 }
 
-/// Worktrees of a [`TestRepo`], beside it.
-#[derive(Default)]
-pub struct TestWorktrees {
-    /// Those that are not removed yet.
-    pub open: Mutex<Vec<Worktree>>,
+/// A folder on disk for tools that run programs. The jobs belong to the process, so one test at a time has them: they log to a folder of
+/// this test, and what still runs is killed at its end.
+pub struct Workshop {
+    folder: TempDir,
+    _global: GlobalDir,
+    _turn: MutexGuard<'static, ()>,
 }
 
-#[async_trait]
-impl Worktrees for TestWorktrees {
-    async fn enter(&self, ide: &dyn Ide, session: &str) -> Result<Worktree> {
-        let workspace = uri::to_path(&ide.workspace_dirs().await?[0]);
-        let id = &session[..8];
-        let path = std::env::temp_dir().join(format!("knox-test-worktree-{id}"));
-        let branch = format!("knox/agent-{id}");
-        let command = format!("git worktree add -B {branch} \"{}\" HEAD", path.display());
-        ide.subprocess(&command, Some(&workspace.to_string_lossy())).await?;
-        let worktree = Worktree { workspace, path, branch };
-        self.open.lock().unwrap().push(worktree.clone());
-        Ok(worktree)
+impl Workshop {
+    pub async fn new() -> Self {
+        static TURN: LazyLock<AsyncMutex<()>> = LazyLock::new(AsyncMutex::default);
+        let turn = TURN.lock().await;
+        let workshop = Self { folder: TempDir::new("workshop"), _global: GlobalDir::new(), _turn: turn };
+        std::fs::create_dir(workshop.dir()).unwrap();
+        workshop
     }
 
-    fn ide(&self, ide: Arc<dyn Ide>, worktree: &Worktree) -> Arc<dyn Ide> {
-        Arc::new(Layered(Moved { ide, from: uri::from_path(&worktree.workspace), to: uri::from_path(&worktree.path) }))
+    /// The workspace; the folder around it is empty and belongs to the test too.
+    pub fn dir(&self) -> PathBuf {
+        self.folder.path().join("ws")
     }
 
-    async fn discard(&self, ide: &dyn Ide, worktree: &Worktree) -> Result<()> {
-        let command = format!("git worktree remove --force \"{}\" && git branch -D {}", worktree.path.display(), worktree.branch);
-        ide.subprocess(&command, Some(&worktree.workspace.to_string_lossy())).await?;
-        self.open.lock().unwrap().retain(|open| open != worktree);
-        Ok(())
+    /// Writes a file; one that starts with `#!` is a program.
+    pub fn write(&self, path: impl AsRef<Path>, text: &str) {
+        let file = self.dir().join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, text).unwrap();
+        #[cfg(unix)]
+        if text.starts_with("#!") {
+            std::fs::set_permissions(file, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        }
+    }
+
+    pub fn read(&self, path: impl AsRef<Path>) -> Option<String> {
+        std::fs::read_to_string(self.dir().join(path)).ok()
+    }
+
+    /// Makes the workspace a repository with a made-up identity, whatever the configuration of this machine, and commits its files.
+    pub fn init_git(&self) {
+        for args in [
+            &["init", "-q", "-b", "main", "."][..],
+            &["config", "user.email", "test@knox.dev"],
+            &["config", "user.name", "Knox Test"],
+            &["config", "commit.gpgsign", "false"],
+        ] {
+            self.git(args);
+        }
+        self.commit("init");
+    }
+
+    pub fn commit(&self, message: &str) {
+        self.git(&["add", "-A"]);
+        self.git(&["commit", "-q", "-m", message]);
+    }
+
+    /// What `git` prints in the workspace, without the space around it.
+    pub fn git(&self, args: &[&str]) -> String {
+        git_in(&self.dir(), args)
+    }
+
+    /// An editor on this machine over the workspace.
+    pub fn ide(&self) -> Layered<DiskIde> {
+        Layered(DiskIde(Arc::new(FileSystemIde::new(uri::from_path(&self.dir())).with_remote_name("local"))))
+    }
+
+    pub fn context(&self) -> ToolContext {
+        context(Arc::new(self.ide()))
     }
 }
 
-/// The files of `from` are those of `to`.
-struct Moved {
-    ide: Arc<dyn Ide>,
-    from: String,
-    to: String,
-}
-
-impl Moved {
-    fn uri(&self, uri: &str) -> String {
-        uri.strip_prefix(&self.from).map_or_else(|| uri.into(), |rest| format!("{}{rest}", self.to))
-    }
-}
-
-#[async_trait]
-impl IdeLayer for Moved {
-    fn inner(&self) -> &Arc<dyn Ide> {
-        &self.ide
-    }
-    async fn workspace_dirs(&self) -> Result<Vec<String>> {
-        Ok(vec![self.to.clone()])
-    }
-    async fn file_exists(&self, uri: &str) -> Result<bool> {
-        self.ide.file_exists(&self.uri(uri)).await
-    }
-    async fn read_file(&self, uri: &str) -> Result<String> {
-        self.ide.read_file(&self.uri(uri)).await
-    }
-    async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
-        self.ide.write_file(&self.uri(uri), contents).await
-    }
-    async fn remove_file(&self, uri: &str) -> Result<()> {
-        self.ide.remove_file(&self.uri(uri)).await
-    }
-    async fn list_dir(&self, dir: &str) -> Result<Vec<(String, FileType)>> {
-        self.ide.list_dir(&self.uri(dir)).await
-    }
-    async fn subprocess(&self, command: &str, cwd: Option<&str>) -> Result<(String, String)> {
-        self.ide.subprocess(command, Some(&self.uri(cwd.unwrap_or(&self.to)))).await
+impl Drop for Workshop {
+    fn drop(&mut self) {
+        ShellJobs::global().kill_all_now();
+        ShellJobs::global().dismiss_finished();
     }
 }

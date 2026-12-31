@@ -175,3 +175,27 @@ async fn a_build_tool_reports_its_outcome() {
     bench.call(tool_names::READ_FILE, json!({}), Verification::default(), Ok(""), "").await.unwrap();
     assert_eq!(bench.event().summary, "builtin_read_file succeeded");
 }
+
+/// The whole way of an edit, with files and a command of this machine.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_real_build_checks_a_real_edit() {
+    use crate::testing::Workshop;
+    use knox_shell::jobs::ShellJobs;
+
+    let workshop = Workshop::new().await;
+    workshop.write("foo.c", "int a;\n");
+    workshop.write("make.sh", "#!/bin/sh\nsleep 0.3\ngrep -q bad foo.c || exit 0\necho \"foo.c:1:5: error: 'bad' undeclared\" >&2\nexit 2\n");
+    let mut cx = workshop.context();
+    cx.soul.session_id = Some(knox_util::crypto::uuid());
+    let verification = || Verification { mode: Some(VerifyMode::Command), command: "./make.sh".into(), max_iterations: 8, ..Verification::default() };
+    let tool = registry::find(tool_names::EDIT_FILE).unwrap().definition();
+    for (from, to, told) in [("int a;", "int bad;", "oracle: ./make.sh -> fail (1 error)"), ("int bad;", "int b;", "oracle: ./make.sh -> pass")] {
+        let args = json!({"filepath": "foo.c", "old_string": from, "new_string": to});
+        let items = run_tool(&tool, &args, &verification(), &cx).await.unwrap();
+        let text = items.iter().map(|item| item.content.as_str()).collect::<Vec<_>>().join("\n");
+        assert!(text.contains(told), "{text}");
+    }
+    assert_eq!(workshop.read("foo.c").unwrap(), "int b;\n");
+    assert!(ShellJobs::global().list().iter().all(|job| job.exit_code.is_some()), "a build still runs");
+}

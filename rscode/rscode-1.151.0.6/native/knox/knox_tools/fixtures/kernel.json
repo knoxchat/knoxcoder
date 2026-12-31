@@ -1,0 +1,620 @@
+[
+ {
+  "name": "config",
+  "files": {
+   ".config": "CONFIG_X86_64=y\n# CONFIG_MMU is not set\nCONFIG_LOCALVERSION=\"-knox\"\nCONFIG_PRINTK=y\n",
+   "scripts/config": "",
+   "arch/.config": "CONFIG_A0=m\nCONFIG_A1=m\nCONFIG_A2=m\nCONFIG_A3=m\nCONFIG_A4=m\nCONFIG_A5=m\nCONFIG_A6=m\nCONFIG_A7=m\nCONFIG_A8=m\nCONFIG_A9=m\nCONFIG_A10=m\nCONFIG_A11=m\nCONFIG_A12=m\nCONFIG_A13=m\nCONFIG_A14=m\nCONFIG_A15=m\nCONFIG_A16=m\nCONFIG_A17=m\nCONFIG_A18=m\nCONFIG_A19=m\nCONFIG_A20=m\nCONFIG_A21=m\nCONFIG_A22=m\nCONFIG_A23=m\nCONFIG_A24=m\nCONFIG_A25=m\nCONFIG_A26=m\nCONFIG_A27=m\nCONFIG_A28=m\nCONFIG_A29=m\nCONFIG_A30=m\nCONFIG_A31=m\nCONFIG_A32=m\nCONFIG_A33=m\nCONFIG_A34=m\nCONFIG_A35=m\nCONFIG_A36=m\nCONFIG_A37=m\nCONFIG_A38=m\nCONFIG_A39=m\nCONFIG_A40=m\nCONFIG_A41=m\nCONFIG_A42=m\nCONFIG_A43=m\nCONFIG_A44=m\n"
+  },
+  "calls": [
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "X86_64"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "CONFIG_X86_64",
+      "CONFIG_X86_64=y\n\nscripts/config is present: `scripts/config --file .config --state X86_64`"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "CONFIG_MMU"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "CONFIG_MMU",
+      "CONFIG_MMU=n (not set)\n\nscripts/config is present: `scripts/config --file .config --state MMU`"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "action": "GET",
+     "query": "LOCALVERSION"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "CONFIG_LOCALVERSION",
+      "CONFIG_LOCALVERSION=\"-knox\"\n\nscripts/config is present: `scripts/config --file .config --state LOCALVERSION`"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "X86"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "not found",
+      "CONFIG_X86 is not in .config.\n\nscripts/config is present: `scripts/config --file .config --state X86`"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "PRINTK",
+     "path": "arch/.config"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "not found",
+      "CONFIG_PRINTK is not in .config.\n\nscripts/config is present: `scripts/config --file .config --state PRINTK`"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "A1",
+     "path": "arch/.config"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "CONFIG_A1",
+      "CONFIG_A1=m\n\nscripts/config is present: `scripts/config --file .config --state A1`"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "missing symbol",
+      "get needs symbol=CONFIG_FOO (or FOO)."
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "CONFIG_"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "missing symbol",
+      "get needs symbol=CONFIG_FOO (or FOO)."
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "X86_64",
+     "path": "none"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "missing .config",
+      "No .config found. Configure the kernel (make defconfig / olddefconfig) first. Do not dump Kconfig via menuconfig."
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list",
+     "prefix": "CONFIG_P"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "CONFIG_PRINTK=y"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list",
+     "prefix": "MMU"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "# CONFIG_MMU is not set"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list",
+     "symbol": "LOCAL"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "CONFIG_LOCALVERSION=\"-knox\""
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "CONFIG_X86_64=y\n# CONFIG_MMU is not set\nCONFIG_LOCALVERSION=\"-knox\"\nCONFIG_PRINTK=y"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list",
+     "prefix": "ZZ"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "(no matching CONFIG_* symbols)"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list",
+     "path": "arch/.config"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "CONFIG_A0=m\nCONFIG_A1=m\nCONFIG_A2=m\nCONFIG_A3=m\nCONFIG_A4=m\nCONFIG_A5=m\nCONFIG_A6=m\nCONFIG_A7=m\nCONFIG_A8=m\nCONFIG_A9=m\nCONFIG_A10=m\nCONFIG_A11=m\nCONFIG_A12=m\nCONFIG_A13=m\nCONFIG_A14=m\nCONFIG_A15=m\nCONFIG_A16=m\nCONFIG_A17=m\nCONFIG_A18=m\nCONFIG_A19=m\nCONFIG_A20=m\nCONFIG_A21=m\nCONFIG_A22=m\nCONFIG_A23=m\nCONFIG_A24=m\nCONFIG_A25=m\nCONFIG_A26=m\nCONFIG_A27=m\nCONFIG_A28=m\nCONFIG_A29=m\nCONFIG_A30=m\nCONFIG_A31=m\nCONFIG_A32=m\nCONFIG_A33=m\nCONFIG_A34=m\nCONFIG_A35=m\nCONFIG_A36=m\nCONFIG_A37=m\nCONFIG_A38=m\nCONFIG_A39=m\ntruncated at 40; pass a narrower prefix"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list",
+     "path": "arch/.config",
+     "prefix": "A44"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "list",
+      "CONFIG_A44=m"
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "search"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "missing query",
+      "search needs symbol=CONFIG_FOO (or a Kconfig identifier)."
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "dance"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "invalid op",
+      "Unknown op dance. Use get, search, or list."
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {},
+    "items": [
+     [
+      "Kconfig",
+      "invalid op",
+      "Missing op. Use get, search, or list."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no config",
+  "files": {
+   "README": ""
+  },
+  "calls": [
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "get",
+     "symbol": "X"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "missing .config",
+      "No .config found. Configure the kernel (make defconfig / olddefconfig) first. Do not dump Kconfig via menuconfig."
+     ]
+    ]
+   },
+   {
+    "tool": "kconfig",
+    "args": {
+     "op": "list"
+    },
+    "items": [
+     [
+      "Kconfig",
+      "missing .config",
+      "No .config found. Configure the kernel (make defconfig / olddefconfig) first. Do not dump Kconfig via menuconfig."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "path": "mm/x.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "missing",
+      "No MAINTAINERS file at the workspace root. This tool is for Linux/QEMU trees — do not dump a random file."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "file": "README"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "list",
+      "MAINTAINERS has no subsystem titles."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "file": "none"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "missing",
+      "No MAINTAINERS file at the workspace root. This tool is for Linux/QEMU trees — do not dump a random file."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "maintainers",
+  "files": {
+   "MAINTAINERS": "Intro\n\nMEMORY MANAGEMENT\nM:\tFirst Person <first@example.org>\nR:\tThird Person <third@example.org>\nL:\tlinux-mm@example.org\nS:\tMaintained\nF:\tinclude/linux/mm.h\nF:\tmm/\nF:\ttools/mm/\nX:\tmm/kmsan/\n\nFILESYSTEMS [GENERIC]\nM:\tSecond Person <second@example.org>\nF:\tfs/\n\nTHE REST\nM:\tNobody\nS:\tOrphan\nF:\t*\n",
+   "scripts/get_maintainer.pl": "",
+   "doc/OWNERS": "SUBSYSTEM 00\nM:\tPerson 0\nF:\tdrivers/shared/\n\nSUBSYSTEM 01\nM:\tPerson 1\nF:\tdrivers/shared/\n\nSUBSYSTEM 02\nM:\tPerson 2\nF:\tdrivers/shared/\n\nSUBSYSTEM 03\nM:\tPerson 3\nF:\tdrivers/shared/\n\nSUBSYSTEM 04\nM:\tPerson 4\nF:\tdrivers/shared/\n\nSUBSYSTEM 05\nM:\tPerson 5\nF:\tdrivers/shared/\n\nSUBSYSTEM 06\nM:\tPerson 6\nF:\tdrivers/shared/\n\nSUBSYSTEM 07\nM:\tPerson 7\nF:\tdrivers/shared/\n\nSUBSYSTEM 08\nM:\tPerson 8\nF:\tdrivers/shared/\n\nSUBSYSTEM 09\nM:\tPerson 9\nF:\tdrivers/shared/\n\nSUBSYSTEM 10\nM:\tPerson 10\nF:\tdrivers/shared/\n\nSUBSYSTEM 11\nM:\tPerson 11\nF:\tdrivers/shared/\n\nSUBSYSTEM 12\nM:\tPerson 12\nF:\tdrivers/shared/\n\nSUBSYSTEM 13\nM:\tPerson 13\nF:\tdrivers/shared/\n\nSUBSYSTEM 14\nM:\tPerson 14\nF:\tdrivers/shared/\n\nSUBSYSTEM 15\nM:\tPerson 15\nF:\tdrivers/shared/\n\nSUBSYSTEM 16\nM:\tPerson 16\nF:\tdrivers/shared/\n\nSUBSYSTEM 17\nM:\tPerson 17\nF:\tdrivers/shared/\n\nSUBSYSTEM 18\nM:\tPerson 18\nF:\tdrivers/shared/\n\nSUBSYSTEM 19\nM:\tPerson 19\nF:\tdrivers/shared/\n\nSUBSYSTEM 20\nM:\tPerson 20\nF:\tdrivers/shared/\n\nSUBSYSTEM 21\nM:\tPerson 21\nF:\tdrivers/shared/\n\nSUBSYSTEM 22\nM:\tPerson 22\nF:\tdrivers/shared/\n\nSUBSYSTEM 23\nM:\tPerson 23\nF:\tdrivers/shared/\n\nSUBSYSTEM 24\nM:\tPerson 24\nF:\tdrivers/shared/\n\nSUBSYSTEM 25\nM:\tPerson 25\nF:\tdrivers/shared/\n\nSUBSYSTEM 26\nM:\tPerson 26\nF:\tdrivers/shared/\n\nSUBSYSTEM 27\nM:\tPerson 27\nF:\tdrivers/shared/\n\nSUBSYSTEM 28\nM:\tPerson 28\nF:\tdrivers/shared/\n\nSUBSYSTEM 29\nM:\tPerson 29\nF:\tdrivers/shared/\n\nSUBSYSTEM 30\nM:\tPerson 30\nF:\tdrivers/shared/\n\nSUBSYSTEM 31\nM:\tPerson 31\nF:\tdrivers/shared/\n\nSUBSYSTEM 32\nM:\tPerson 32\nF:\tdrivers/shared/\n\nSUBSYSTEM 33\nM:\tPerson 33\nF:\tdrivers/shared/\n\nSUBSYSTEM 34\nM:\tPerson 34\nF:\tdrivers/shared/\n\nSUBSYSTEM 35\nM:\tPerson 35\nF:\tdrivers/shared/\n\nSUBSYSTEM 36\nM:\tPerson 36\nF:\tdrivers/shared/\n\nSUBSYSTEM 37\nM:\tPerson 37\nF:\tdrivers/shared/\n\nSUBSYSTEM 38\nM:\tPerson 38\nF:\tdrivers/shared/\n\nSUBSYSTEM 39\nM:\tPerson 39\nF:\tdrivers/shared/\n\nSUBSYSTEM 40\nM:\tPerson 40\nF:\tdrivers/shared/\n\nSUBSYSTEM 41\nM:\tPerson 41\nF:\tdrivers/shared/\n\nSUBSYSTEM 42\nM:\tPerson 42\nF:\tdrivers/shared/\n\nSUBSYSTEM 43\nM:\tPerson 43\nF:\tdrivers/shared/\n\nSUBSYSTEM 44\nM:\tPerson 44\nF:\tdrivers/shared/\n\n"
+  },
+  "calls": [
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "lookup",
+     "path": "mm/filemap.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "mm/filemap.c",
+      "### Intro MEMORY MANAGEMENT\nS: Maintained\nM: First Person <first@example.org>\nR: Third Person <third@example.org>\nL: linux-mm@example.org\nF: include/linux/mm.h, mm/, tools/mm/\nX: mm/kmsan/\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f mm/filemap.c`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "path": "mm/kmsan/kmsan.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "mm/kmsan/kmsan.c",
+      "### THE REST\nS: Orphan\nM: Nobody\nF: *\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f mm/kmsan/kmsan.c`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "path": "fs/read_write.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "fs/read_write.c",
+      "### FILESYSTEMS [GENERIC]\nM: Second Person <second@example.org>\nF: fs/\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f fs/read_write.c`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "lookup"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "missing path",
+      "lookup needs path=mm/filemap.c (workspace-relative)."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "lookup",
+     "query": "mm"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "missing path",
+      "lookup needs path=mm/filemap.c (workspace-relative)."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "query": "mm"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "mm",
+      "### Intro MEMORY MANAGEMENT\nS: Maintained\nM: First Person <first@example.org>\nR: Third Person <third@example.org>\nL: linux-mm@example.org\nF: include/linux/mm.h, mm/, tools/mm/\nX: mm/kmsan/\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "query": "nothing"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "nothing",
+      "No MAINTAINERS record contains \"nothing\".\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "search"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "missing query",
+      "search needs query=mm or query=\"MEMORY MANAGEMENT\"."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "search",
+     "path": "mm/"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "missing query",
+      "search needs query=mm or query=\"MEMORY MANAGEMENT\"."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {},
+    "items": [
+     [
+      "MAINTAINERS",
+      "list",
+      "Intro MEMORY MANAGEMENT  (include/linux/mm.h, mm/)\nFILESYSTEMS [GENERIC]  (fs/)\nTHE REST  (*)\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "list",
+     "query": "file"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "list",
+      "FILESYSTEMS [GENERIC]  (fs/)\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "list",
+     "query": "zz"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "list",
+      "MAINTAINERS has no subsystem titles.\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "dance"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "invalid op",
+      "Unknown op. Use lookup, search, or list."
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "file": "doc/OWNERS"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "list",
+      "SUBSYSTEM 00  (drivers/shared/)\nSUBSYSTEM 01  (drivers/shared/)\nSUBSYSTEM 02  (drivers/shared/)\nSUBSYSTEM 03  (drivers/shared/)\nSUBSYSTEM 04  (drivers/shared/)\nSUBSYSTEM 05  (drivers/shared/)\nSUBSYSTEM 06  (drivers/shared/)\nSUBSYSTEM 07  (drivers/shared/)\nSUBSYSTEM 08  (drivers/shared/)\nSUBSYSTEM 09  (drivers/shared/)\nSUBSYSTEM 10  (drivers/shared/)\nSUBSYSTEM 11  (drivers/shared/)\nSUBSYSTEM 12  (drivers/shared/)\nSUBSYSTEM 13  (drivers/shared/)\nSUBSYSTEM 14  (drivers/shared/)\nSUBSYSTEM 15  (drivers/shared/)\nSUBSYSTEM 16  (drivers/shared/)\nSUBSYSTEM 17  (drivers/shared/)\nSUBSYSTEM 18  (drivers/shared/)\nSUBSYSTEM 19  (drivers/shared/)\nSUBSYSTEM 20  (drivers/shared/)\nSUBSYSTEM 21  (drivers/shared/)\nSUBSYSTEM 22  (drivers/shared/)\nSUBSYSTEM 23  (drivers/shared/)\nSUBSYSTEM 24  (drivers/shared/)\nSUBSYSTEM 25  (drivers/shared/)\nSUBSYSTEM 26  (drivers/shared/)\nSUBSYSTEM 27  (drivers/shared/)\nSUBSYSTEM 28  (drivers/shared/)\nSUBSYSTEM 29  (drivers/shared/)\nSUBSYSTEM 30  (drivers/shared/)\nSUBSYSTEM 31  (drivers/shared/)\nSUBSYSTEM 32  (drivers/shared/)\nSUBSYSTEM 33  (drivers/shared/)\nSUBSYSTEM 34  (drivers/shared/)\nSUBSYSTEM 35  (drivers/shared/)\nSUBSYSTEM 36  (drivers/shared/)\nSUBSYSTEM 37  (drivers/shared/)\nSUBSYSTEM 38  (drivers/shared/)\nSUBSYSTEM 39  (drivers/shared/)\ntruncated at 40; pass a narrower query\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "file": "doc/OWNERS",
+     "path": "drivers/shared/x.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "drivers/shared/x.c",
+      "### SUBSYSTEM 00\nM: Person 0\nF: drivers/shared/\n\n### SUBSYSTEM 01\nM: Person 1\nF: drivers/shared/\n\n### SUBSYSTEM 02\nM: Person 2\nF: drivers/shared/\n\n### SUBSYSTEM 03\nM: Person 3\nF: drivers/shared/\n\n### SUBSYSTEM 04\nM: Person 4\nF: drivers/shared/\n\n### SUBSYSTEM 05\nM: Person 5\nF: drivers/shared/\n\n### SUBSYSTEM 06\nM: Person 6\nF: drivers/shared/\n\n### SUBSYSTEM 07\nM: Person 7\nF: drivers/shared/\n\ntruncated at 8; pass a narrower path/query\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f drivers/shared/x.c`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "file": "doc/OWNERS",
+     "path": "mm/x.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "mm/x.c",
+      "No MAINTAINERS record matches mm/x.c. Try search= or a parent directory.\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f mm/x.c`"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "file": "doc/OWNERS",
+     "query": "person"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "person",
+      "### SUBSYSTEM 00\nM: Person 0\nF: drivers/shared/\n\n### SUBSYSTEM 01\nM: Person 1\nF: drivers/shared/\n\n### SUBSYSTEM 02\nM: Person 2\nF: drivers/shared/\n\n### SUBSYSTEM 03\nM: Person 3\nF: drivers/shared/\n\n### SUBSYSTEM 04\nM: Person 4\nF: drivers/shared/\n\n### SUBSYSTEM 05\nM: Person 5\nF: drivers/shared/\n\n### SUBSYSTEM 06\nM: Person 6\nF: drivers/shared/\n\n### SUBSYSTEM 07\nM: Person 7\nF: drivers/shared/\n\n### SUBSYSTEM 08\nM: Person 8\nF: drivers/shared/\n\n### SUBSYSTEM 09\nM: Person 9\nF: drivers/shared/\n\n### SUBSYSTEM 10\nM: Person 10\nF: drivers/shared/\n\n### SUBSYSTEM 11\nM: Person 11\nF: drivers/shared/\n\ntruncated at 12; pass a narrower path/query\n\nscripts/get_maintainer.pl is present: `perl scripts/get_maintainer.pl -f`"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "MAINTAINERS.txt",
+  "files": {
+   "MAINTAINERS.txt": "Intro\n\nMEMORY MANAGEMENT\nM:\tFirst Person <first@example.org>\nR:\tThird Person <third@example.org>\nL:\tlinux-mm@example.org\nS:\tMaintained\nF:\tinclude/linux/mm.h\nF:\tmm/\nF:\ttools/mm/\nX:\tmm/kmsan/\n\nFILESYSTEMS [GENERIC]\nM:\tSecond Person <second@example.org>\nF:\tfs/\n\nTHE REST\nM:\tNobody\nS:\tOrphan\nF:\t*\n"
+  },
+  "calls": [
+   {
+    "tool": "maintainers",
+    "args": {
+     "path": "fs/open.c"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "fs/open.c",
+      "### FILESYSTEMS [GENERIC]\nM: Second Person <second@example.org>\nF: fs/"
+     ]
+    ]
+   },
+   {
+    "tool": "maintainers",
+    "args": {
+     "op": "list"
+    },
+    "items": [
+     [
+      "MAINTAINERS",
+      "list",
+      "Intro MEMORY MANAGEMENT  (include/linux/mm.h, mm/)\nFILESYSTEMS [GENERIC]  (fs/)\nTHE REST  (*)"
+     ]
+    ]
+   }
+  ]
+ }
+]

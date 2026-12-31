@@ -155,7 +155,7 @@ pub struct Services {
     pub repo_map: Option<Arc<dyn RepoMap>>,
     pub events: Option<Arc<dyn ToolEvents>>,
     pub children: Option<Arc<dyn ChildAgents>>,
-    /// The jobs, the permits and the worktrees of child agents.
+    /// The jobs and the permits of child agents.
     pub subagents: Subagents,
     /// The skills that the model can load.
     pub skills: LoadedSkills,

@@ -27,6 +27,8 @@ pub mod qemu;
 pub mod read_file;
 pub mod read_open_file;
 pub mod recipe;
+#[cfg(all(test, unix))]
+mod recorded;
 pub mod search_web;
 pub mod skill;
 pub mod task;
@@ -36,10 +38,3 @@ pub mod view_repo_map;
 pub mod view_subdirectory;
 pub mod workspace_checkpoint;
 pub mod write_file;
-
-use knox_types::{ToolCallError, ToolCallErrorCode};
-
-/// The error of a tool whose port is still to come.
-pub(crate) fn not_ported(name: &str) -> anyhow::Error {
-    ToolCallError::new(ToolCallErrorCode::InternalError, name, format!("Tool \"{name}\" is not available in this version yet")).into()
-}

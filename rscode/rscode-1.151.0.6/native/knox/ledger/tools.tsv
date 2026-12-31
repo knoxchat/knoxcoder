@@ -7,8 +7,8 @@ extensions/knox/src/core/tools/callTool.routing.test.ts	72	5	knox_tools::call::t
 extensions/knox/src/core/tools/callTool.ts	296		knox_tools::call, knox_tools::call::http	ported	Tools over HTTP use the user's proxy and certificates.
 extensions/knox/src/core/tools/catalog.ts	75		knox_tools::registry	ported	toolGroups and getToolByName are not needed.
 extensions/knox/src/core/tools/catalogSchema.test.ts	86	3	knox_tools::registry::tests::schemas_suit_every_provider	ported	
-extensions/knox/src/core/tools/debug/mockDap.ts	169			todo	
-extensions/knox/src/core/tools/debug/types.ts	90			todo	
+extensions/knox/src/core/tools/debug/mockDap.ts	169			dropped	Only a stand-in for tests. The debugger of the editor is tested with a fake adapter in knox_host::debug, and the tool with recorded requests.
+extensions/knox/src/core/tools/debug/types.ts	90		knox_types::ide, knox_tools::tools::debug, knox_host::debug	ported	formatLocals had only the stand-in debugger as its caller, and is dropped.
 extensions/knox/src/core/tools/deferred.test.ts	128	10	knox_tools::deferred::tests	ported	Whether the brain has memories is a fact of Session; the agent loop asks for it.
 extensions/knox/src/core/tools/deferred.ts	325		knox_tools::deferred	ported	The titles of builtin_tool_search follow the language of the user.
 extensions/knox/src/core/tools/definitions/advanced/enhancedSearch.ts	169			dropped	builtin_enhanced_search is offered to no model.
@@ -53,18 +53,18 @@ extensions/knox/src/core/tools/implementations/applyPatch.test.ts	165	7	knox_too
 extensions/knox/src/core/tools/implementations/applyPatch.ts	290		knox_tools::tools::apply_patch, knox_tools::write	ported	Fixed: two operations on one file both count; a failed step undoes the written target of a rename too; the defaults for a new Cargo.toml count only when the file was not there.
 extensions/knox/src/core/tools/implementations/askUser.test.ts	83	5	knox_tools::tools::ask_user::tests	ported	
 extensions/knox/src/core/tools/implementations/askUser.ts	298		knox_tools::tools::ask_user	ported	knox_view::tools::ask_user has the same parser for the card.
-extensions/knox/src/core/tools/implementations/awaitShell.test.ts	82	5		todo	
-extensions/knox/src/core/tools/implementations/awaitShell.ts	147			todo	
-extensions/knox/src/core/tools/implementations/build.gateAction.test.ts	247	5		todo	
-extensions/knox/src/core/tools/implementations/build.rustdoc.test.ts	74	3		todo	
-extensions/knox/src/core/tools/implementations/build.testAction.test.ts	249	10		todo	
-extensions/knox/src/core/tools/implementations/build.ts	757			todo	
+extensions/knox/src/core/tools/implementations/awaitShell.test.ts	82	5	knox_tools::tools::await_shell::tests, knox_tools::tools::recorded	ported	
+extensions/knox/src/core/tools/implementations/awaitShell.ts	147		knox_tools::tools::await_shell	ported	Fixed: the log of a settled job has no __KNOX_META__ line, and its folder is the one where the command ended.
+extensions/knox/src/core/tools/implementations/build.gateAction.test.ts	247	5	knox_tools::tools::build::tests	ported	With real cargo, bash and git, as in 2.x.
+extensions/knox/src/core/tools/implementations/build.rustdoc.test.ts	74	3	knox_tools::tools::build::tests, knox_tools::tools::recorded	ported	
+extensions/knox/src/core/tools/implementations/build.testAction.test.ts	249	10	knox_tools::tools::build::tests, knox_tools::tools::recorded	partial	The cases with a vitest project and a go module are missing: the tests may not use node_modules, and go was not there to try.
+extensions/knox/src/core/tools/implementations/build.ts	757		knox_tools::tools::build	ported	Fixed: the policy checks the command line that is built, not only the arguments; target and extraArgs with a shell operator are refused; gate_init writes only in the workspace, as an edit that can be undone.
 extensions/knox/src/core/tools/implementations/composite/composite.test.ts	71	5	knox_tools::tools::composite::tests, knox_tools::registry::tests	ported	The Kernel and Cargo cases are rows of fixtures/composites.json.
 extensions/knox/src/core/tools/implementations/composite/index.ts	1414		knox_tools::tools::composite	ported	Fixed: migrate read a search heading as the name of a file and took patterns literally, now it takes a regular expression over whole files and writes all or none; investigate_bug searched for the text "A OR B"; implement_feature wrote files in a dry run and did not know generateTests of its schema; smart_edit called an edit that changes nothing a success. Each file passes the policy. Writes other than of smart_edit get a checkpoint and no second try. sinceCommit of investigate_bug is still not read, as in 2.x.
 extensions/knox/src/core/tools/implementations/createNewFile.test.ts	51	2	knox_tools::tools::create_file::tests	ported	
 extensions/knox/src/core/tools/implementations/createNewFile.ts	171		knox_tools::tools::create_file	ported	Fixed: the guards against weakened tests count here too.
-extensions/knox/src/core/tools/implementations/debug.test.ts	116	6		todo	
-extensions/knox/src/core/tools/implementations/debug.ts	75			todo	
+extensions/knox/src/core/tools/implementations/debug.test.ts	116	6	knox_tools::tools::debug::tests, knox_host::debug::tests, knox_tools::registry::tests	ported	Requests and answers are compared with 2.x (fixtures/debug.json).
+extensions/knox/src/core/tools/implementations/debug.ts	75		knox_tools::tools::debug	ported	Fixed: an unknown op is an error text, and does not ask for the state; a port outside 1 to 65535 is an error.
 extensions/knox/src/core/tools/implementations/deleteFile.test.ts	74	5	knox_tools::tools::delete_file::tests	ported	
 extensions/knox/src/core/tools/implementations/deleteFile.ts	121		knox_tools::tools::delete_file	ported	Fixed: the guards against weakened tests count here too.
 extensions/knox/src/core/tools/implementations/editFile.test.ts	583	32	knox_tools::edit::tests, knox_tools::tools::edit_file::tests	ported	The cases of matching are compared with results of 2.x (fixtures/edits.json).
@@ -76,35 +76,35 @@ extensions/knox/src/core/tools/implementations/fetchUrl.test.ts	152	13	knox_tool
 extensions/knox/src/core/tools/implementations/fetchUrl.ts	323		knox_tools::tools::fetch_url	ported	Markdown is made by htmd, and the main part is what the page marks as such, so the text differs from that of Readability. Fixed: the checked address is the one that is called, each redirect is checked against the network policy, and IPv4 addresses inside IPv6 ones are recognised in every spelling. Request headers for the model no longer go to web pages.
 extensions/knox/src/core/tools/implementations/generateTests.test.ts	17	2	knox_tools::tools::generate_tests::tests	ported	
 extensions/knox/src/core/tools/implementations/generateTests.ts	170		knox_tools::tools::generate_tests	ported	An edit like any other: locked, guarded, checked and stopped with the turn. In 2.x it was none of these.
-extensions/knox/src/core/tools/implementations/git.test.ts	252	14		todo	
-extensions/knox/src/core/tools/implementations/git.ts	363			todo	
-extensions/knox/src/core/tools/implementations/gitBisect.test.ts	143	3		todo	
-extensions/knox/src/core/tools/implementations/gitBisect.ts	248			todo	
-extensions/knox/src/core/tools/implementations/gitStatusFromModel.test.ts	40	2		todo	
-extensions/knox/src/core/tools/implementations/gitStatusFromModel.ts	143			todo	
+extensions/knox/src/core/tools/implementations/git.test.ts	252	14	knox_tools::tools::git::tests, knox_tools::tools::recorded	ported	Compared with 2.x in real repositories (fixtures/git.json).
+extensions/knox/src/core/tools/implementations/git.ts	363		knox_tools::tools::git	ported	Git gets arguments, not a shell line: 2.x ran shell text in path and paths. A revision that starts with a dash is refused. When the model of the editor fails, git answers.
+extensions/knox/src/core/tools/implementations/gitBisect.test.ts	143	3	knox_tools::tools::git_bisect::tests, knox_tools::tools::recorded	ported	
+extensions/knox/src/core/tools/implementations/gitBisect.ts	248		knox_tools::tools::git_bisect	ported	Fixed: the policy checks the oracle; ` --force` in it is refused; a start with only good takes HEAD as bad; a call that is dropped resets the bisection and ends the oracle.
+extensions/knox/src/core/tools/implementations/gitStatusFromModel.test.ts	40	2	knox_util::git::tests	ported	
+extensions/knox/src/core/tools/implementations/gitStatusFromModel.ts	143		knox_util::git::status_porcelain, knox_host::ide	ported	The editor reads the status of git itself, so no model of an extension is turned back into it.
 extensions/knox/src/core/tools/implementations/glob.test.ts	228	10	knox_tools::tools::glob::tests	ported	
 extensions/knox/src/core/tools/implementations/glob.ts	302		knox_tools::tools::glob	ported	Fixed: a pattern such as **/* lost its stars, because the cleaning of paths took them for Markdown.
 extensions/knox/src/core/tools/implementations/index.ts	6		knox_tools::tool::BuiltinTool	ported	
-extensions/knox/src/core/tools/implementations/kconfig.test.ts	80	4		todo	
-extensions/knox/src/core/tools/implementations/kconfig.ts	238			todo	
+extensions/knox/src/core/tools/implementations/kconfig.test.ts	80	4	knox_tools::tools::kconfig::tests, knox_tools::tools::recorded	ported	
+extensions/knox/src/core/tools/implementations/kconfig.ts	238		knox_tools::tools::kconfig	ported	
 extensions/knox/src/core/tools/implementations/lsp.test.ts	163	7	knox_tools::tools::lsp::tests	ported	
 extensions/knox/src/core/tools/implementations/lsp.ts	313		knox_tools::tools::lsp	ported	Fixed: the URI of a relative path was broken, so the file and a compile_commands.json beside it were not found.
-extensions/knox/src/core/tools/implementations/maintainers.test.ts	110	4		todo	
-extensions/knox/src/core/tools/implementations/maintainers.ts	210			todo	
+extensions/knox/src/core/tools/implementations/maintainers.test.ts	110	4	knox_tools::tools::maintainers::tests, knox_tools::tools::recorded, knox_shell::maintainers::tests	ported	
+extensions/knox/src/core/tools/implementations/maintainers.ts	210		knox_tools::tools::maintainers, knox_shell::maintainers	ported	Fixed: file has to be in the workspace and is checked by the policy; 2.x read any file.
 extensions/knox/src/core/tools/implementations/memory.ts	95		knox_tools::tools::memory	ported	context::MemoryActions stands for BrainManager; knox_agent or knox_host implements it over knox_brain. Without it the answer is that of a brain that is off.
 extensions/knox/src/core/tools/implementations/plan.test.ts	324	20	knox_tools::plan::tests, knox_tools::plan::draft::tests	ported	
 extensions/knox/src/core/tools/implementations/plan.ts	256		knox_tools::tools::plan	ported	
-extensions/knox/src/core/tools/implementations/pty.test.ts	128	4		todo	
-extensions/knox/src/core/tools/implementations/pty.ts	222			todo	
-extensions/knox/src/core/tools/implementations/qemu.test.ts	122	5		todo	
-extensions/knox/src/core/tools/implementations/qemu.ts	224			todo	
+extensions/knox/src/core/tools/implementations/pty.test.ts	128	4	knox_tools::tools::pty::tests, knox_tools::tools::recorded, knox_shell::pty_session::tests	ported	
+extensions/knox/src/core/tools/implementations/pty.ts	222		knox_tools::tools::pty	ported	
+extensions/knox/src/core/tools/implementations/qemu.test.ts	122	5	knox_tools::tools::qemu::tests, knox_tools::tools::recorded	ported	
+extensions/knox/src/core/tools/implementations/qemu.ts	224		knox_tools::tools::qemu	ported	Fixed: the policy checks the command line that is built; extra_args with a shell operator are refused, and arch is quoted.
 extensions/knox/src/core/tools/implementations/readCurrentlyOpenFile.ts	29		knox_tools::tools::read_open_file	ported	
 extensions/knox/src/core/tools/implementations/readFile.test.ts	86	5	knox_tools::tools::read_file::tests	ported	
 extensions/knox/src/core/tools/implementations/readFile.ts	375		knox_tools::tools::read_file	ported	Fixed: a range without endLine names its real end; a file of few, very long lines is cut too.
 extensions/knox/src/core/tools/implementations/recipe.test.ts	55	4	knox_tools::tools::recipe::tests	ported	
 extensions/knox/src/core/tools/implementations/recipe.ts	62		knox_tools::tools::recipe	ported	Ide::recipe_control does the work.
-extensions/knox/src/core/tools/implementations/runTerminalCommand.test.ts	224	10		todo	
-extensions/knox/src/core/tools/implementations/runTerminalCommand.ts	418			todo	
+extensions/knox/src/core/tools/implementations/runTerminalCommand.test.ts	224	10	knox_tools::tools::terminal::tests, knox_tools::tools::recorded, knox_shell	ported	
+extensions/knox/src/core/tools/implementations/runTerminalCommand.ts	418		knox_tools::tools::terminal	ported	Fixed: a blank command is an error.
 extensions/knox/src/core/tools/implementations/searchWeb.test.ts	136	7	knox_tools::tools::search_web::tests	ported	
 extensions/knox/src/core/tools/implementations/searchWeb.ts	79		knox_tools::tools::search_web	ported	The endpoint is the WebSearch trait; whether the model can search is Llm::supports_web_search.
 extensions/knox/src/core/tools/implementations/skill.ts	173		knox_tools::tools::skill	ported	The listing of the files of a skill stops at a cycle of links.
@@ -159,7 +159,7 @@ extensions/knox/src/core/tools/stagedEdits.test.ts	159	7	knox_tools::staged::tes
 extensions/knox/src/core/tools/stagedEdits.ts	332		knox_tools::staged, knox_tools::layer	ported	Fixed: a file that cannot be read is an error when it is staged, not a delete that is lost later; text staged while others are applied stays.
 extensions/knox/src/core/tools/subagent/customAgents.ts	175		knox_tools::subagent::agents	ported	
 extensions/knox/src/core/tools/subagent/isolation.test.ts	289	11	knox_tools::subagent::isolation::tests, knox_tools::subagent::pool::tests, knox_tools::subagent::agents::tests	ported	With stand-ins for the worktrees (testing::TestWorktrees).
-extensions/knox/src/core/tools/subagent/isolation.ts	442		knox_tools::subagent::isolation	partial	isolation::Worktrees stands for worktree.ts, and nothing implements it yet outside of tests; without one, a child that needs isolation fails with the reason. A merge writes all files or none. Bytes, modes and links go through git apply. The policy of the parent counts for the merge.
+extensions/knox/src/core/tools/subagent/isolation.ts	442		knox_tools::subagent::isolation	ported	isolation::Worktrees stands for worktree.ts, and nothing implements it yet outside of tests; without one, a child that needs isolation fails with the reason. A merge writes all files or none. Bytes, modes and links go through git apply. The policy of the parent counts for the merge.
 extensions/knox/src/core/tools/subagent/jobs.ts	210		knox_tools::subagent::jobs	ported	A JobSource of knox_shell. The files and the oracle of a child are in its result and not on the job.
 extensions/knox/src/core/tools/subagent/parallelExplore.test.ts	110	4	knox_tools::subagent::run::tests, knox_tools::subagent::profile::tests	ported	
 extensions/knox/src/core/tools/subagent/profiles.test.ts	76	4	knox_tools::subagent::profile::tests	ported	
@@ -178,5 +178,5 @@ extensions/knox/src/core/tools/testEditGuard.ts	115		knox_tools::guards	ported
 extensions/knox/src/core/tools/truncateOutput.test.ts	75	5	knox_tools::truncate::tests, knox_tools::tools::read_file::tests, knox_tools::ripgrep::tests	ported	
 extensions/knox/src/core/tools/truncateOutput.ts	91		knox_tools::truncate	ported	
 extensions/knox/src/core/tools/turnWrites.ts	44		knox_config::permissions::turn_writes	ported	
-extensions/knox/src/core/tools/worktree.test.ts	217	8		todo	
-extensions/knox/src/core/tools/worktree.ts	407			todo	
+extensions/knox/src/core/tools/worktree.test.ts	217	8	knox_tools::worktree::tests	ported	
+extensions/knox/src/core/tools/worktree.ts	407		knox_tools::worktree	ported	Every method of the editor is mapped (2.x: nine). Fixed: writes outside the worktree are refused, also through links; committed work, new files in new folders, binary files and the executable bit are applied; a failed or dropped start leaves nothing.

@@ -26,12 +26,20 @@ pub struct FileSystemIde {
     settings: IdeSettings,
     search: Option<Search>,
     command_output: Option<CommandOutput>,
+    remote_name: String,
 }
 
 impl FileSystemIde {
     /// `workspace_dir` is a file URI.
     pub fn new(workspace_dir: impl Into<String>) -> Self {
-        Self { workspace_dirs: vec![workspace_dir.into()], open_files: Vec::new(), settings: IdeSettings::default(), search: None, command_output: None }
+        Self {
+            workspace_dirs: vec![workspace_dir.into()],
+            open_files: Vec::new(),
+            settings: IdeSettings::default(),
+            search: None,
+            command_output: None,
+            remote_name: "na".into(),
+        }
     }
 
     /// One more workspace folder.
@@ -56,6 +64,12 @@ impl FileSystemIde {
         self
     }
 
+    /// Where the workspace is: `local`, `ssh-remote` and so on.
+    pub fn with_remote_name(mut self, remote_name: impl Into<String>) -> Self {
+        self.remote_name = remote_name.into();
+        self
+    }
+
     /// What `subprocess` answers. Without it, every command prints nothing.
     pub fn with_command_output(mut self, output: impl Fn(&str) -> String + Send + Sync + 'static) -> Self {
         self.command_output = Some(Arc::new(output));
@@ -66,7 +80,13 @@ impl FileSystemIde {
 #[async_trait]
 impl Ide for FileSystemIde {
     async fn ide_info(&self) -> Result<IdeInfo> {
-        Ok(IdeInfo { ide_type: "vscode".into(), name: "na".into(), version: "0.1".into(), remote_name: "na".into(), extension_version: "na".into() })
+        Ok(IdeInfo {
+            ide_type: "vscode".into(),
+            name: "na".into(),
+            version: "0.1".into(),
+            remote_name: self.remote_name.clone(),
+            extension_version: "na".into(),
+        })
     }
     async fn ide_settings(&self) -> Result<IdeSettings> {
         Ok(self.settings.clone())

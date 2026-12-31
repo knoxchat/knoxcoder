@@ -1,0 +1,269 @@
+{
+ "requests": [
+  {
+   "args": {
+    "op": "launch",
+    "program": " vmlinux ",
+    "cwd": "build"
+   },
+   "request": {
+    "op": "launch",
+    "program": "vmlinux",
+    "cwd": "build"
+   },
+   "items": [
+    [
+     "Debug",
+     "launch",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "launch",
+    "name": " Kernel "
+   },
+   "request": {
+    "op": "launch",
+    "name": "Kernel"
+   },
+   "items": [
+    [
+     "Debug",
+     "launch",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "attach",
+    "target": ":1234",
+    "port": 1234
+   },
+   "request": {
+    "op": "attach",
+    "target": ":1234",
+    "port": 1234
+   },
+   "items": [
+    [
+     "Debug",
+     "attach",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "action": "ATTACH",
+    "port": 99,
+    "working_directory": "/w"
+   },
+   "request": {
+    "op": "attach",
+    "cwd": "/w",
+    "port": 99
+   },
+   "items": [
+    [
+     "Debug",
+     "attach",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "breakpoint",
+    "filePath": "mm/filemap.c",
+    "line": 42
+   },
+   "request": {
+    "op": "breakpoint",
+    "filePath": "mm/filemap.c",
+    "line": 42
+   },
+   "items": [
+    [
+     "Debug",
+     "breakpoint",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "breakpoint",
+    "filepath": "mm/filemap.c",
+    "line": 42,
+    "enabled": false
+   },
+   "request": {
+    "op": "breakpoint",
+    "filePath": "mm/filemap.c",
+    "line": 42,
+    "enabled": false
+   },
+   "items": [
+    [
+     "Debug",
+     "breakpoint",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "operation": "continue",
+    "threadId": 2
+   },
+   "request": {
+    "op": "continue",
+    "threadId": 2
+   },
+   "items": [
+    [
+     "Debug",
+     "continue",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "step",
+    "step": " INTO "
+   },
+   "request": {
+    "op": "step",
+    "step": "into"
+   },
+   "items": [
+    [
+     "Debug",
+     "step",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "step",
+    "step": "sideways"
+   },
+   "request": {
+    "op": "step"
+   },
+   "items": [
+    [
+     "Debug",
+     "step",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "backtrace"
+   },
+   "request": {
+    "op": "backtrace"
+   },
+   "items": [
+    [
+     "Debug",
+     "backtrace",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "locals",
+    "frameId": 3
+   },
+   "request": {
+    "op": "locals",
+    "frameId": 3
+   },
+   "items": [
+    [
+     "Debug",
+     "locals",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "evaluate",
+    "expression": " n "
+   },
+   "request": {
+    "op": "evaluate",
+    "expression": "n"
+   },
+   "items": [
+    [
+     "Debug",
+     "evaluate",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "disconnect"
+   },
+   "request": {
+    "op": "disconnect"
+   },
+   "items": [
+    [
+     "Debug",
+     "error",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {},
+   "request": {
+    "op": "status"
+   },
+   "items": [
+    [
+     "Debug",
+     "status",
+     "answer"
+    ]
+   ]
+  },
+  {
+   "args": {
+    "op": "breakpoint",
+    "filePath": 5,
+    "line": "42"
+   },
+   "request": {
+    "op": "breakpoint"
+   },
+   "items": [
+    [
+     "Debug",
+     "breakpoint",
+     "answer"
+    ]
+   ]
+  }
+ ],
+ "none": [
+  [
+   "Debug",
+   "no adapter",
+   "No DAP backend. Start a VS Code debug session (Native Debug / CodeLLDB / gdb) or attach to QEMU gdbstub with builtin_debug op=attach target=:1234."
+  ]
+ ]
+}

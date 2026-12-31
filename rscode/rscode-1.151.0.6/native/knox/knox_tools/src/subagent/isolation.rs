@@ -11,9 +11,9 @@
 use super::pool::{PriorityGate, WorkKind, WorkRequest};
 use crate::context::{CallOptions, ToolContext};
 use crate::staged::StagedEdits;
+use crate::worktree::{self, EnterOptions, Ran, Worktree};
 use crate::write::{self, Step};
 use anyhow::{Context as _, Result, anyhow, bail};
-use async_trait::async_trait;
 use knox_config::tool_names;
 use knox_types::{CancellationToken, Ide};
 use knox_util::log::Logger;
@@ -27,41 +27,16 @@ use tokio::task::spawn_blocking;
 
 const LOG: Logger = Logger("Subagent");
 
-/// A worktree and the repository it belongs to (`AgentWorktreeState`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Worktree {
-    /// The root of the repository, where the user works.
-    pub workspace: PathBuf,
-    pub path: PathBuf,
-    pub branch: String,
+/// What `git` prints; the error is what it says.
+async fn git(dir: &Path, args: &[&str]) -> Result<String> {
+    let Ran { stdout, stderr, ok } = worktree::git(dir, args).await;
+    if ok { Ok(stdout) } else { Err(anyhow!(stderr)) }
 }
 
-/// Makes worktrees (`worktree.ts`).
-#[async_trait]
-pub trait Worktrees: Send + Sync {
-    /// A new worktree at `HEAD` on a branch of its own (`enterAgentWorktree`). `session` is unique, and the branch has its first letters in
-    /// the name. Leaves nothing behind when it fails.
-    async fn enter(&self, ide: &dyn Ide, session: &str) -> Result<Worktree>;
-
-    /// The editor with the paths of the workspace moved into the worktree (`wrapIdeForWorktree`): its only workspace folder is the
-    /// worktree, and commands run there.
-    fn ide(&self, ide: Arc<dyn Ide>, worktree: &Worktree) -> Arc<dyn Ide>;
-
-    /// Removes the worktree and its branch (`discardAgentWorktree`).
-    async fn discard(&self, ide: &dyn Ide, worktree: &Worktree) -> Result<()>;
-}
-
-/// An argument for the shell that `subprocess` uses.
-fn quote(value: &str) -> String {
-    format!("\"{}\"", re!(r#"(["\\$`])"#).replace_all(value, r"\$1"))
-}
-
-fn quote_path(path: &Path) -> String {
-    quote(&path.to_string_lossy())
-}
-
-async fn git(ide: &dyn Ide, dir: &Path, args: &str) -> Result<String> {
-    Ok(ide.subprocess(&format!("git {args}"), Some(&dir.to_string_lossy())).await?.0)
+async fn git_apply(dir: &Path, patch: &Path, option: Option<&str>) -> Result<String> {
+    let patch = patch.to_string_lossy();
+    let args: Vec<&str> = ["apply"].into_iter().chain(option).chain([&*patch]).collect();
+    git(dir, &args).await
 }
 
 /// What git says first.
@@ -106,11 +81,11 @@ fn copy_untracked(from: &Path, to: &Path, files: &[String]) -> std::io::Result<(
 
 /// Files that wait for the user's review: the child goes on from them, as its parent does.
 fn copy_staged(staged: &StagedEdits, worktree: &Worktree) -> std::io::Result<usize> {
-    let mut count = 0;
+    let (workspace, mut count) = (worktree.workspace(), 0);
     for file in staged.list() {
         let path = uri::to_path(&file.file_uri);
-        let (Ok(relative), Some(staged)) = (path.strip_prefix(&worktree.workspace), staged.get(&file.file_uri)) else { continue };
-        let target = worktree.path.join(relative);
+        let (Ok(relative), Some(staged)) = (path.strip_prefix(&workspace), staged.get(&file.file_uri)) else { continue };
+        let target = worktree.path().join(relative);
         match staged.after {
             Some(text) => {
                 if let Some(folder) = target.parent() {
@@ -130,9 +105,10 @@ fn copy_staged(staged: &StagedEdits, worktree: &Worktree) -> std::io::Result<usi
 
 /// Brings the changes that the user has not committed into a new worktree and commits them there; how many there were
 /// (`seedWorktreeWithLocalChanges`). An error says what could not be read or copied: the worktree is then not what the user sees (ORG-150).
-pub async fn seed(ide: &dyn Ide, worktree: &Worktree, staged: Option<Arc<StagedEdits>>) -> Result<usize> {
-    let tracked = git(ide, &worktree.workspace, "diff --binary HEAD").await;
-    let others = git(ide, &worktree.workspace, "ls-files --others --exclude-standard -z").await;
+pub async fn seed(worktree: &Worktree, staged: Option<Arc<StagedEdits>>) -> Result<usize> {
+    let workspace = worktree.workspace();
+    let tracked = git(&workspace, &["diff", "--no-ext-diff", "--binary", "HEAD"]).await;
+    let others = git(&workspace, &["ls-files", "--others", "--exclude-standard", "-z"]).await;
     let (tracked, others) = match (tracked, others) {
         (Ok(tracked), Ok(others)) => (tracked, others),
         (Err(error), _) | (_, Err(error)) => bail!("could not read uncommitted edits: {}", first_line(&error)),
@@ -143,13 +119,13 @@ pub async fn seed(ide: &dyn Ide, worktree: &Worktree, staged: Option<Arc<StagedE
     if !js::trim(&tracked).is_empty() {
         count += 1;
         let patch = spawn_blocking(move || new_patch_file("seed", &tracked)).await.map_err(|error| failed(&error))?.map_err(|error| failed(&error))?;
-        let applied = git(ide, &worktree.path, &format!("apply --whitespace=nowarn {}", quote_path(patch.path()))).await;
+        let applied = git_apply(worktree.path(), patch.path(), Some("--whitespace=nowarn")).await;
         applied.map_err(|error| anyhow!("could not copy uncommitted edits into the worktree: {}", first_line(&error)))?;
     }
     let copied = spawn_blocking({
         let worktree = worktree.clone();
         move || {
-            copy_untracked(&worktree.workspace, &worktree.path, &untracked)?;
+            copy_untracked(&workspace, worktree.path(), &untracked)?;
             staged.map_or(Ok(0), |staged| copy_staged(&staged, &worktree))
         }
     });
@@ -157,9 +133,10 @@ pub async fn seed(ide: &dyn Ide, worktree: &Worktree, staged: Option<Arc<StagedE
     if count == 0 {
         return Ok(0);
     }
-    let commit = "-c user.name=knox -c user.email=knox@localhost -c commit.gpgsign=false commit -q --no-verify --allow-empty -m knox-seed";
-    let committed = match git(ide, &worktree.path, "add -A").await {
-        Ok(_) => git(ide, &worktree.path, commit).await,
+    let identity = ["-c", "user.name=knox", "-c", "user.email=knox@localhost", "-c", "commit.gpgsign=false"];
+    let commit = [&identity[..], &["commit", "-q", "--no-verify", "--allow-empty", "-m", "knox-seed"]].concat();
+    let committed = match git(worktree.path(), &["add", "-A"]).await {
+        Ok(_) => git(worktree.path(), &commit).await,
         failed => failed,
     };
     committed.map_err(|error| anyhow!("could not baseline uncommitted edits: {}", first_line(&error)))?;
@@ -176,24 +153,29 @@ pub struct Patch {
 
 /// Everything that changed since `base`, new and deleted files too (`captureWorktreePatch`). `None`: since `HEAD`; with a commit, work that
 /// the child committed itself is in it. Paths in `exclude` are not. Fails when git does: a change that cannot be read is not an empty one.
-pub async fn capture(ide: &dyn Ide, worktree: &Worktree, base: Option<&str>, exclude: &[String]) -> Result<Patch> {
+pub async fn capture(worktree: &Worktree, base: Option<&str>, exclude: &[String]) -> Result<Patch> {
     let base = base.unwrap_or("HEAD");
-    let run = async |command: &'static str, args: String| {
-        git(ide, &worktree.path, &args).await.map_err(|error| anyhow!("could not capture the worktree change (git {command}): {}", first_line(&error)))
-    };
-    let mut paths = String::new();
-    if !exclude.is_empty() {
-        let excluded = exclude.iter().map(|path| format!(" {}", quote(&format!(":(exclude,literal){path}"))));
-        paths = format!(" -- .{}", excluded.collect::<String>());
+    if base.starts_with('-') {
+        bail!("\"{base}\" is not a git revision: it starts with a dash.");
     }
+    let excluded: Vec<String> = exclude.iter().map(|path| format!(":(exclude,literal){path}")).collect();
+    let mut paths = vec!["--"];
+    if !excluded.is_empty() {
+        paths.push(".");
+        paths.extend(excluded.iter().map(String::as_str));
+    }
+    let run = async |command: &'static str, args: &[&str]| {
+        git(worktree.path(), args).await.map_err(|error| anyhow!("could not capture the worktree change (git {command}): {}", first_line(&error)))
+    };
     // `git add` refuses an exclude that names an ignored path; the diffs do not.
-    run("add", "add -A".into()).await?;
-    let names = run("diff", format!("diff --cached --no-renames --name-only -z {base}{paths}")).await?;
+    run("add", &["add", "-A"]).await?;
+    let names = run("diff", &[&["diff", "--cached", "--no-renames", "--name-only", "-z", base], &*paths].concat()).await?;
     let files: Vec<String> = names.split('\0').filter(|file| !file.is_empty()).map(str::to_string).collect();
     if files.is_empty() {
         return Ok(Patch::default());
     }
-    let text = run("diff", format!("-c core.quotePath=false diff --cached --no-renames --binary {base}{paths}")).await?;
+    let diff = ["-c", "core.quotePath=false", "diff", "--cached", "--no-ext-diff", "--no-renames", "--binary", base];
+    let text = run("diff", &[&diff[..], &*paths].concat()).await?;
     if js::trim(&text).is_empty() {
         bail!("could not capture the worktree change: empty diff for {} changed file(s)", files.len());
     }
@@ -291,8 +273,8 @@ async fn merge_text(ide: &dyn Ide, root: &Path, patch: &Path, files: &[String]) 
         }
     })
     .await??;
-    git(ide, scratch.path(), &format!("apply --check {}", quote_path(patch))).await.map_err(|error| conflict(&error))?;
-    git(ide, scratch.path(), &format!("apply {}", quote_path(patch))).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
+    git_apply(scratch.path(), patch, Some("--check")).await.map_err(|error| conflict(&error))?;
+    git_apply(scratch.path(), patch, None).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
     for (file, step) in files.iter().zip(&mut steps) {
         step.after = match fs::read_to_string(scratch.path().join(file)) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -305,9 +287,9 @@ async fn merge_text(ide: &dyn Ide, root: &Path, patch: &Path, files: &[String]) 
 }
 
 /// Applies a patch with git, straight to the files.
-async fn merge_on_disk(ide: &dyn Ide, root: &Path, patch: &Path) -> Result<(), Refusal> {
-    git(ide, root, &format!("apply --check {}", quote_path(patch))).await.map_err(|error| conflict(&error))?;
-    git(ide, root, &format!("apply {}", quote_path(patch))).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
+async fn merge_on_disk(root: &Path, patch: &Path) -> Result<(), Refusal> {
+    git_apply(root, patch, Some("--check")).await.map_err(|error| conflict(&error))?;
+    git_apply(root, patch, None).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
     Ok(())
 }
 
@@ -335,7 +317,7 @@ pub async fn merge(ide: Arc<dyn Ide>, turns: &PriorityGate, root: PathBuf, patch
             Ok(file) => file,
             Err(error) => return Merge::new(MergeStatus::Error, patch.files, Some(error.to_string())),
         };
-        let applied = if is_text { merge_text(&*ide, &root, file.path(), &patch.files).await } else { merge_on_disk(&*ide, &root, file.path()).await };
+        let applied = if is_text { merge_text(&*ide, &root, file.path(), &patch.files).await } else { merge_on_disk(&root, file.path()).await };
         let (status, message) = match applied {
             Ok(()) => return Merge::new(MergeStatus::Applied, patch.files, None),
             Err(Refusal::Conflict(message)) => (MergeStatus::Conflict, message),
@@ -368,15 +350,15 @@ async fn check_targets(cx: &ToolContext, root: &Path, files: &[String]) -> Resul
 }
 
 /// The context of a child in a worktree. What it writes there is not staged: the merge is.
-async fn child_context(cx: &ToolContext, worktrees: &dyn Worktrees, worktree: &Worktree) -> Result<ToolContext> {
+async fn child_context(cx: &ToolContext, worktree: &Worktree) -> Result<ToolContext> {
     let parent_dirs = match &cx.options.workspace_dirs {
         Some(dirs) => dirs.clone(),
         None => cx.ide.workspace_dirs().await?,
     };
     // Its own folder comes first: relative paths mean that one. Rules know a file by its path in either.
-    let dirs = std::iter::once(uri::from_path(&worktree.path)).chain(parent_dirs).collect();
+    let dirs = std::iter::once(worktree.worktree_uri.clone()).chain(parent_dirs).collect();
     let options = CallOptions { workspace_dirs: Some(dirs), ..(*cx.options).clone() };
-    let ide = worktrees.ide(Arc::clone(cx.unstaged.as_ref().unwrap_or(&cx.ide)), worktree);
+    let ide = worktree.ide(Arc::clone(cx.unstaged.as_ref().unwrap_or(&cx.ide)));
     Ok(ToolContext { ide, options: Arc::new(options), staged: None, unstaged: None, ..cx.clone() })
 }
 
@@ -389,7 +371,6 @@ pub async fn run_in_worktree<T, F: Future<Output = T>>(
     is_done: impl FnOnce(&T) -> bool,
 ) -> Result<(T, Merge)> {
     let subagents = &cx.services.subagents;
-    let worktrees = Arc::clone(subagents.worktrees.as_ref().context("git worktrees are not available here")?);
     let unique = format!("{:08x}", fastrand::u32(..));
     let session = format!("{unique}{}", cx.soul.session_id.as_deref().unwrap_or("session"));
 
@@ -397,9 +378,9 @@ pub async fn run_in_worktree<T, F: Future<Output = T>>(
     let (entered, enters) = oneshot::channel();
     let (keep, kept) = oneshot::channel::<bool>();
     let keeper = tokio::spawn({
-        let (worktrees, ide) = (Arc::clone(&worktrees), Arc::clone(&cx.ide));
+        let ide = Arc::clone(&cx.ide);
         async move {
-            let worktree = match worktrees.enter(&*ide, &session).await {
+            let worktree = match Worktree::enter(&*ide, &session, None, EnterOptions::default()).await {
                 Ok(worktree) => worktree,
                 Err(error) => return drop(entered.send(Err(error))),
             };
@@ -407,28 +388,28 @@ pub async fn run_in_worktree<T, F: Future<Output = T>>(
             if kept.await.unwrap_or(false) {
                 return;
             }
-            if let Err(error) = worktrees.discard(&*ide, &worktree).await {
-                LOG.warn(format_args!("The worktree {} was not removed: {error:#}", worktree.path.display()));
+            if let Err(error) = worktree.discard().await {
+                LOG.warn(format_args!("The worktree {} was not removed: {error:#}", worktree.worktree_path));
             }
         }
     });
     let worktree = enters.await.context("the worktree was not made")??;
 
-    let seeded = seed(&*cx.ide, &worktree, cx.staged.clone()).await;
-    let result = work(child_context(cx, &*worktrees, &worktree).await?).await;
+    let seeded = seed(&worktree, cx.staged.clone()).await;
+    let result = work(child_context(cx, &worktree).await?).await;
     let mut must_stay = false;
     let merged = if !is_done(&result) {
         Merge::new(MergeStatus::Skipped, Vec::new(), Some("child did not complete".into()))
     } else {
-        match capture(&*cx.ide, &worktree, None, &[]).await {
+        match capture(&worktree, None, &[]).await {
             Err(error) => {
                 must_stay = true;
-                Merge::new(MergeStatus::Error, Vec::new(), Some(format!("{error}. The worktree is kept at {}.", worktree.path.display())))
+                Merge::new(MergeStatus::Error, Vec::new(), Some(format!("{error}. The worktree is kept at {}.", worktree.worktree_path)))
             }
             Ok(patch) => {
                 let label = format!("{label}-{unique}");
-                let mut merged = match check_targets(cx, &worktree.workspace, &patch.files).await {
-                    Ok(()) => merge(Arc::clone(&cx.ide), &subagents.merges, worktree.workspace.clone(), patch, &label).await,
+                let mut merged = match check_targets(cx, &worktree.workspace(), &patch.files).await {
+                    Ok(()) => merge(Arc::clone(&cx.ide), &subagents.merges, worktree.workspace(), patch, &label).await,
                     Err(refused) => refuse(patch, &label, &refused),
                 };
                 if let Err(warning) = seeded {
@@ -443,7 +424,7 @@ pub async fn run_in_worktree<T, F: Future<Output = T>>(
     // A keeper that is gone has nothing to remove.
     let _ = keep.send(must_stay);
     if let Err(error) = keeper.await {
-        LOG.warn(format_args!("The worktree {} was not removed: {error}", worktree.path.display()));
+        LOG.warn(format_args!("The worktree {} was not removed: {error}", worktree.worktree_path));
     }
     Ok((result, merged))
 }

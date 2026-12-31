@@ -1,0 +1,744 @@
+[
+ {
+  "name": "make",
+  "files": {
+   "make.sh": "#!/bin/sh\necho \"  CC      foo.o\"\necho \"foo.c: In function 'main':\" >&2\necho \"foo.c:3:7: error: 'x' undeclared (first use in this function)\" >&2\necho \"foo.c:9:1: warning: unused variable 'y' [-Wunused-variable]\" >&2\necho 'make: *** [Makefile:2: foo.o] Error 1' >&2\nexit 2\n",
+   "cargo.sh": "#!/bin/sh\ncat <<'X'\n{\"reason\": \"compiler-message\", \"package_id\": \"demo\", \"target\": {\"name\": \"demo\"}, \"message\": {\"$message_type\": \"diagnostic\", \"message\": \"mismatched types\", \"code\": {\"code\": \"E0308\", \"explanation\": null}, \"level\": \"error\", \"spans\": [{\"file_name\": \"src/lib.rs\", \"byte_start\": 1, \"byte_end\": 2, \"line_start\": 2, \"line_end\": 2, \"column_start\": 5, \"column_end\": 6, \"is_primary\": true, \"text\": [], \"label\": \"expected `i32`, found `&str`\", \"suggested_replacement\": null, \"suggestion_applicability\": null, \"expansion\": null}], \"children\": [], \"rendered\": \"error[E0308]: mismatched types\\n --> src/lib.rs:2:5\\n\"}}\n{\"reason\":\"build-finished\",\"success\":false}\nX\necho 'error: could not compile `demo` (lib) due to 1 previous error' >&2\nexit 101\n",
+   "sub/ok.sh": "#!/bin/sh\npwd\n"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "command": "./make.sh"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 2",
+      "Command: ./make.sh\nStatus: exited\nJob: sh_1_000000\nExit: 2\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n  CC      foo.o\n\n--- stderr ---\nfoo.c: In function 'main':\nfoo.c:3:7: error: 'x' undeclared (first use in this function)\nfoo.c:9:1: warning: unused variable 'y' [-Wunused-variable]\nmake: *** [Makefile:2: foo.o] Error 1"
+     ],
+     [
+      "Build diagnostics",
+      "2 error(s)",
+      "Build diagnostics: 2 error(s), 1 warning(s).\nfoo.c:3:7: error: 'x' undeclared (first use in this function)\nfoo.c:9:1: warning: unused variable 'y' [-Wunused-variable]\nMakefile:2: foo.o: make: make [Makefile:2: foo.o] Error 1"
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "./cargo.sh"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 101",
+      "Command: ./cargo.sh\nStatus: exited\nJob: sh_1_000000\nExit: 101\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n{\"reason\": \"compiler-message\", \"package_id\": \"demo\", \"target\": {\"name\": \"demo\"}, \"message\": {\"$message_type\": \"diagnostic\", \"message\": \"mismatched types\", \"code\": {\"code\": \"E0308\", \"explanation\": null}, \"level\": \"error\", \"spans\": [{\"file_name\": \"src/lib.rs\", \"byte_start\": 1, \"byte_end\": 2, \"line_start\": 2, \"line_end\": 2, \"column_start\": 5, \"column_end\": 6, \"is_primary\": true, \"text\": [], \"label\": \"expected `i32`, found `&str`\", \"suggested_replacement\": null, \"suggestion_applicability\": null, \"expansion\": null}], \"children\": [], \"rendered\": \"error[E0308]: mismatched types\\n --> src/lib.rs:2:5\\n\"}}\n{\"reason\":\"build-finished\",\"success\":false}\n\n--- stderr ---\nerror: could not compile `demo` (lib) due to 1 previous error"
+     ],
+     [
+      "Build diagnostics",
+      "2 error(s)",
+      "Build diagnostics: 2 error(s), 0 warning(s).\nsrc/lib.rs:2:5: error: mismatched types\nerror: error: could not compile `demo` (lib) due to 1 previous error"
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "./ok.sh",
+     "cwd": "sub"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: ./ok.sh\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/sub\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n/tmp/knox-fixture/tools-b/ws/sub\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "./ok.sh",
+     "working_directory": "sub"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: ./ok.sh\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/sub\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n/tmp/knox-fixture/tools-b/ws/sub\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "echo fine",
+     "cwd": "/etc"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command output",
+      "Command: echo fine\nStatus: exited\nExit: 1\nDuration: 0ms\nCwd: \n--- stdout ---\n(empty)\n--- stderr ---\nError: Terminal cwd must stay inside the workspace (got \"/etc\")."
+     ],
+     [
+      "Build diagnostics",
+      "1 error(s)",
+      "Build diagnostics: 1 error(s), 0 warning(s).\nerror: error: Terminal cwd must stay inside the workspace (got \"/etc\")."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "make clean"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run make clean / mrproper / distclean. Use the terminal tool only if the user explicitly asked to clean."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "target": "mrproper"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run make clean / mrproper / distclean. Use the terminal tool only if the user explicitly asked to clean."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "extraArgs": "distclean"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run make clean / mrproper / distclean. Use the terminal tool only if the user explicitly asked to clean."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "cargo fix --broken-code"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run cargo fix --broken-code (infinite rustfix loops). Apply rustc Suggested fix: stanzas with builtin_edit_file instead."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "cargo publish"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run cargo publish. Use the terminal tool only if the user explicitly asked. Never cargo publish / login / yank from this tool."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "echo hi",
+     "jobs": 4
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: echo hi\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/sub\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nhi\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "env": {
+      "CROSS_COMPILE": "knox-none-elf-"
+     }
+    },
+    "items": [
+     [
+      "Build",
+      "missing cross compiler",
+      "Cross compiler not found: knox-none-elf-gcc\nARCH=(set) needs CROSS_COMPILE=knox-none-elf- (expected knox-none-elf-gcc on PATH).\nInstall the toolchain or set env.CROSS_COMPILE to the prefix that exists.\nbuiltin_build did not start make (avoiding a long missing-compiler log)."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "env": {
+      "ARCH": "vax"
+     }
+    },
+    "items": [
+     [
+      "Build",
+      "missing cross compiler",
+      "ARCH=vax usually needs CROSS_COMPILE, but the triple is unknown.\nSet env.CROSS_COMPILE (e.g. aarch64-linux-gnu-) or install the matching gcc."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "command": "echo x",
+     "env": {
+      "ARCH": "arc",
+      "CROSS_COMPILE": "knox-none-elf"
+     }
+    },
+    "items": [
+     [
+      "Build",
+      "missing cross compiler",
+      "Cross compiler not found: knox-none-elf-gcc\nARCH=arc needs CROSS_COMPILE=knox-none-elf- (expected knox-none-elf-gcc on PATH).\nInstall the toolchain or set env.CROSS_COMPILE to the prefix that exists.\nbuiltin_build did not start make (avoiding a long missing-compiler log)."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "config",
+  "files": {
+   ".config": "# Linux/arm\nCONFIG_MMU=y\nCONFIG_SPARC64=y\n",
+   "Makefile": "all:\n"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "command": "echo x",
+     "env": {
+      "CROSS_COMPILE": "knox-none-elf-"
+     }
+    },
+    "items": [
+     [
+      "Build",
+      "missing cross compiler",
+      "Cross compiler not found: knox-none-elf-gcc\nARCH=sparc needs CROSS_COMPILE=knox-none-elf- (expected knox-none-elf-gcc on PATH).\nInstall the toolchain or set env.CROSS_COMPILE to the prefix that exists.\nbuiltin_build did not start make (avoiding a long missing-compiler log)."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rustdoc",
+  "files": {
+   "Cargo.toml": "[package]\nname = \"mini-rust\"\nedition = \"2024\"\nrust-version = \"1.98.1\"\n",
+   "target/doc/mini_rust.json": "{\"index\": {\"0:1\": {\"name\": \"add\", \"docs\": \"Add two integers.\", \"inner\": {\"function\": {\"decl\": \"pub fn add(a: i32, b: i32) -> i32\"}}}}}"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "action": "doc",
+     "doc": "add"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc",
+      "add\npub fn add(a: i32, b: i32) -> i32\nAdd two integers."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "symbol": "add"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc",
+      "add\npub fn add(a: i32, b: i32) -> i32\nAdd two integers."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "doc": "missing::Thing"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc fallback",
+      "No rustdoc JSON for missing::Thing.\nPrefer rust-analyzer hover / goToDefinition. Do not scrape docs.rs as ground truth.\nNo Cargo.lock — run cargo generate-lockfile before reading crate APIs.\npinned registry/vendor source"
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "doc"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc fallback",
+      "builtin_build action=doc needs a symbol (e.g. doc: tokio::sync::Mutex).\nPrefer rust-analyzer hover / goToDefinition. Do not scrape docs.rs as ground truth.\nNo Cargo.lock — run cargo generate-lockfile before reading crate APIs.\npinned registry/vendor source"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rustdoc fallback",
+  "files": {
+   "Cargo.toml": "[package]\nname = \"demo\"\nedition = \"2024\"\nrust-version = \"1.98.1\"\n\n[dependencies]\ntokio = \"1\"\n",
+   "Cargo.lock": "[[package]]\nname = \"tokio\"\nversion = \"1.40.0\"\n"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "action": "doc",
+     "doc": "tokio::sync::Mutex"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc fallback",
+      "No rustdoc JSON for tokio::sync::Mutex.\nPrefer rust-analyzer hover / goToDefinition. Do not scrape docs.rs as ground truth.\nRead pinned source (do not invent APIs, do not scrape docs.rs):\n- vendor/tokio/src/ or vendor/tokio-1.40.0/src/\n- ~/.cargo/registry/src/*/tokio-1.40.0/src/\npinned registry/vendor source"
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": " DOC ",
+     "symbol": "demo::x"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc fallback",
+      "No rustdoc JSON for demo::x.\nPrefer rust-analyzer hover / goToDefinition. Do not scrape docs.rs as ground truth.\nPinned crates: tokio 1.40.0.\nRead pinned source (do not invent APIs, do not scrape docs.rs):\n- vendor/demo/src/ or vendor/demo-<locked-version>/src/\n- ~/.cargo/registry/src/*/demo-<locked-version>/src/\npinned registry/vendor source"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no Rust",
+  "files": {
+   "README.md": "hello"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "action": "doc",
+     "doc": "x"
+    },
+    "items": [
+     [
+      "Build",
+      "rustdoc fallback",
+      "No rustdoc JSON for x.\nPrefer rust-analyzer hover / goToDefinition. Do not scrape docs.rs as ground truth.\nNo Cargo.lock — run cargo generate-lockfile before reading crate APIs.\npinned registry/vendor source"
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test"
+    },
+    "items": [
+     [
+      "Build",
+      "no test runner",
+      "No test runner detected (looked for Cargo.toml, package.json with a test script or vitest/jest/mocha, pytest/unittest, go.mod). Pass `command` (e.g. `make test`) or `cwd` for a sub-project. Do not claim tests passed."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "command": "cargo clean && cargo test"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run cargo clean. Use the terminal tool only if the user explicitly asked. Never cargo publish / login / yank from this tool."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "target": "distclean"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run make clean / mrproper / distclean. Use the terminal tool only if the user explicitly asked to clean."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "command": "printf 'test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\\n'"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: printf 'test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\\n'\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+     ],
+     [
+      "Test results",
+      "passing",
+      "Test results (cargo test): 2 passed, 0 failed."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "command": "echo nothing"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: echo nothing\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nnothing\n"
+     ],
+     [
+      "Test results",
+      "passing",
+      "Test results (unknown runner): command exited 0 but no test summary was recognized. Confirm from the log that tests actually ran."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "cwd": "nowhere"
+    },
+    "items": [
+     [
+      "Build",
+      "no test runner",
+      "No test runner detected (looked for Cargo.toml, package.json with a test script or vitest/jest/mocha, pytest/unittest, go.mod). Pass `command` (e.g. `make test`) or `cwd` for a sub-project. Do not claim tests passed."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "tests",
+  "files": {
+   "libtest.sh": "#!/bin/sh\ncat <<'X'\nrunning 2 tests\ntest tests::zero ... ok\ntest tests::adds ... FAILED\n\nfailures:\n\n---- tests::adds stdout ----\n\nthread 'tests::adds' panicked at src/lib.rs:5:31:\nassertion `left == right` failed\n  left: -1\n right: 5\n\n\nfailures:\n    tests::adds\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nX\nexit 101\n",
+   "make.sh": "#!/bin/sh\necho \"  CC      foo.o\"\necho \"foo.c: In function 'main':\" >&2\necho \"foo.c:3:7: error: 'x' undeclared (first use in this function)\" >&2\necho \"foo.c:9:1: warning: unused variable 'y' [-Wunused-variable]\" >&2\necho 'make: *** [Makefile:2: foo.o] Error 1' >&2\nexit 2\n"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "command": "./libtest.sh"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 101",
+      "Command: ./libtest.sh\nStatus: exited\nJob: sh_1_000000\nExit: 101\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nrunning 2 tests\ntest tests::zero ... ok\ntest tests::adds ... FAILED\n\nfailures:\n\n---- tests::adds stdout ----\n\nthread 'tests::adds' panicked at src/lib.rs:5:31:\nassertion `left == right` failed\n  left: -1\n right: 5\n\n\nfailures:\n    tests::adds\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+     ],
+     [
+      "Build diagnostics",
+      "1 error(s)",
+      "Build diagnostics: 1 error(s), 0 warning(s).\nerror: error: test tests::adds ... FAILED"
+     ],
+     [
+      "Test results",
+      "failing",
+      "Test results (cargo test): 1 passed, 1 failed.\nFailing tests:\n- tests::adds (src/lib.rs:5)\n    assertion `left == right` failed ⏎ left: -1 ⏎ right: 5\nFix the code under test. Do not delete, skip (.skip / #[ignore] / t.Skip), or weaken a failing test unless the user asked to change tests."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "test",
+     "command": "./make.sh"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 2",
+      "Command: ./make.sh\nStatus: exited\nJob: sh_1_000000\nExit: 2\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\n  CC      foo.o\n\n--- stderr ---\nfoo.c: In function 'main':\nfoo.c:3:7: error: 'x' undeclared (first use in this function)\nfoo.c:9:1: warning: unused variable 'y' [-Wunused-variable]\nmake: *** [Makefile:2: foo.o] Error 1"
+     ],
+     [
+      "Build diagnostics",
+      "2 error(s)",
+      "Build diagnostics: 2 error(s), 1 warning(s).\nfoo.c:3:7: error: 'x' undeclared (first use in this function)\nfoo.c:9:1: warning: unused variable 'y' [-Wunused-variable]\nMakefile:2: foo.o: make: make [Makefile:2: foo.o] Error 1"
+     ],
+     [
+      "Test results",
+      "failing",
+      "Test results (unknown runner): no test summary recognized (exit 2). Read the log above; this may be a config, install or compile error."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "gate",
+  "files": {
+   "Cargo.toml": "[package]\nname = \"x\"\n",
+   "scripts/pre-commit.sh": "#!/usr/bin/env bash\n# Rust gate\n# cargo fmt, cargo check, cargo clippy, cargo test\necho \"args: $*\"\necho 'knox-gate: PASS mode=full'\nexit 0\n",
+   "red/scripts/pre-commit.sh": "#!/usr/bin/env bash\n# Rust gate\n# cargo fmt, cargo check, cargo clippy, cargo test\necho \"args: $*\"\necho 'knox-gate: FAIL mode=quick failed=fmt,clippy'\nexit 1\n",
+   "odd/scripts/pre-commit.sh": "#!/usr/bin/env bash\n# Rust gate\n# cargo fmt, cargo check, cargo clippy, cargo test\necho \"args: $*\"\necho 'no verdict'\nexit 1\n"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: bash scripts/pre-commit.sh\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nargs: \nknox-gate: PASS mode=full\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ],
+     [
+      "Rust gate",
+      "pass",
+      "Rust gate PASSED (full). Compiler-green ≠ correct: name what the tests do not cover, and run `builtin_build action=miri` if you touched `unsafe`."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate",
+     "mode": "strict",
+     "extraArgs": "--offline --fix x; y"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 0",
+      "Command: bash scripts/pre-commit.sh --strict --offline --fix\nStatus: exited\nJob: sh_1_000000\nExit: 0\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nargs: --strict --offline --fix\nknox-gate: PASS mode=full\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ],
+     [
+      "Rust gate",
+      "pass",
+      "Rust gate PASSED (strict). Compiler-green ≠ correct: name what the tests do not cover, and run `builtin_build action=miri` if you touched `unsafe`."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate",
+     "mode": "quick",
+     "cwd": "red"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 1",
+      "Command: bash scripts/pre-commit.sh --quick\nStatus: exited\nJob: sh_1_000000\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/red\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nargs: --quick\nknox-gate: FAIL mode=quick failed=fmt,clippy\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ],
+     [
+      "Rust gate",
+      "fail",
+      "Rust gate FAILED (quick): fmt, clippy. Fix the first failing step (fmt → check → clippy → test), then re-run the gate. Do not claim done. Do not edit or delete tests to make them pass; do not add #[allow] without an inline reason; on E0xxx call builtin_build explain."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate",
+     "cwd": "odd"
+    },
+    "items": [
+     [
+      "Build",
+      "Terminal command exited 1",
+      "Command: bash scripts/pre-commit.sh\nStatus: exited\nJob: sh_1_000000\nExit: 1\nDuration: 0ms\nCwd: /tmp/knox-fixture/tools-b/ws/odd\nFull log: /tmp/knox-fixture/tools-b/jobs/sh_1_000000.log\n--- stdout ---\nargs: \nno verdict\n"
+     ],
+     [
+      "Build diagnostics",
+      "clean",
+      "Build diagnostics: clean (no compiler/linker/runtime errors parsed)."
+     ],
+     [
+      "Rust gate",
+      "fail",
+      "Rust gate FAILED (full). Fix the first failing step (fmt → check → clippy → test), then re-run the gate. Do not claim done. Do not edit or delete tests to make them pass; do not add #[allow] without an inline reason; on E0xxx call builtin_build explain."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate",
+     "extraArgs": "--install-hook"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build action=gate will not pass --install-hook. Installing or removing git hooks is the user's decision — tell them to run `scripts/pre-commit.sh --install-hook` themselves."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate",
+     "extraArgs": "cargo clean"
+    },
+    "items": [
+     [
+      "Build",
+      "refused",
+      "builtin_build will not run cargo clean. Use the terminal tool only if the user explicitly asked. Never cargo publish / login / yank from this tool."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate_init"
+    },
+    "items": [
+     [
+      "Rust gate",
+      "already installed",
+      "scripts/pre-commit.sh already exists; left unchanged. Run it with `builtin_build action=gate`. Pass force: true only if the user asked to replace it."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "name": "gate_init",
+  "files": {
+   "README.md": "hello"
+  },
+  "calls": [
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate_init"
+    },
+    "items": [
+     [
+      "Rust gate",
+      "installed",
+      "Installed scripts/pre-commit.sh (auto-discovers Cargo crates: fmt, check, clippy, test). Run it with `builtin_build action=gate` (mode: quick | full | strict). To enforce it on commit the USER runs `scripts/pre-commit.sh --install-hook` — never do that yourself."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate_init"
+    },
+    "items": [
+     [
+      "Rust gate",
+      "already installed",
+      "scripts/pre-commit.sh already exists; left unchanged. Run it with `builtin_build action=gate`. Pass force: true only if the user asked to replace it."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate_init",
+     "force": true
+    },
+    "items": [
+     [
+      "Rust gate",
+      "replaced",
+      "Replaced scripts/pre-commit.sh (auto-discovers Cargo crates: fmt, check, clippy, test). Run it with `builtin_build action=gate` (mode: quick | full | strict). To enforce it on commit the USER runs `scripts/pre-commit.sh --install-hook` — never do that yourself."
+     ]
+    ]
+   },
+   {
+    "tool": "build",
+    "args": {
+     "action": "gate_init",
+     "force": "true",
+     "cwd": "sub"
+    },
+    "items": [
+     [
+      "Rust gate",
+      "installed",
+      "Installed scripts/pre-commit.sh (auto-discovers Cargo crates: fmt, check, clippy, test). Run it with `builtin_build action=gate` (mode: quick | full | strict). To enforce it on commit the USER runs `scripts/pre-commit.sh --install-hook` — never do that yourself."
+     ]
+    ]
+   }
+  ]
+ }
+]

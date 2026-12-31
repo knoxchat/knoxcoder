@@ -5,7 +5,7 @@ use crate::child::{ChildOutcome, ChildTask};
 use crate::context::Services;
 use crate::plan::PlanStore;
 use crate::subagent::Subagents;
-use crate::testing::{MemoryIde, TestChildren, TestLlm, TestRepo, TestWorktrees, args, child_says, context};
+use crate::testing::{MemoryIde, TestChildren, TestLlm, TestRepo, args, child_says, context};
 use anyhow::anyhow;
 use futures::poll;
 use knox_shell::job_board::JobSource;
@@ -151,11 +151,10 @@ fn merges_read_as_before() {
 }
 
 /// A repository, and children that write their prompt into the file that is its last word.
-fn writers(repo: &TestRepo, children: TestChildren) -> (ToolContext, Arc<TestWorktrees>, Arc<TestChildren>) {
-    let (worktrees, children) = (Arc::new(TestWorktrees::default()), Arc::new(children));
-    let subagents = Subagents { worktrees: Some(worktrees.clone()), ..Subagents::default() };
-    let services = Services { children: Some(children.clone()), subagents, ..Services::default() };
-    (ToolContext { services: Arc::new(services), ..context(repo.ide()) }, worktrees, children)
+fn writers(repo: &TestRepo, children: TestChildren) -> (ToolContext, Arc<TestChildren>) {
+    let children = Arc::new(children);
+    let services = Services { children: Some(children.clone()), ..Services::default() };
+    (ToolContext { services: Arc::new(services), ..context(repo.ide()) }, children)
 }
 
 async fn write_last_word(task: ChildTask) -> Result<ChildOutcome> {
@@ -166,10 +165,8 @@ async fn write_last_word(task: ChildTask) -> Result<ChildOutcome> {
     Ok(child_says("Written."))
 }
 
-fn assert_nothing_is_left(repo: &TestRepo, worktrees: &TestWorktrees, cx: &ToolContext) {
-    assert!(worktrees.open.lock().unwrap().is_empty());
-    assert_eq!(repo.git(&["worktree", "list"]).lines().count(), 1);
-    assert_eq!(repo.git(&["branch", "--format=%(refname:short)"]), "main\n");
+fn assert_nothing_is_left(repo: &TestRepo, cx: &ToolContext) {
+    repo.assert_no_worktrees();
     let Subagents { jobs, pool, merges, .. } = &cx.services.subagents;
     assert_eq!((pool.stats().in_flight, pool.stats().waiting, merges.stats().in_flight), (0, 0, 0));
     assert!(jobs.list().iter().all(|job| job.status != JobStatus::Running));
@@ -178,7 +175,7 @@ fn assert_nothing_is_left(repo: &TestRepo, worktrees: &TestWorktrees, cx: &ToolC
 #[tokio::test]
 async fn children_that_write_are_merged() {
     let repo = TestRepo::new([("a.txt", "a\n"), (".knoxcoder/agents/writer.md", "---\nname: writer\n---\nWrite.")]);
-    let (cx, worktrees, children) = writers(&repo, TestChildren::new(|task, _| write_last_word(task)));
+    let (cx, children) = writers(&repo, TestChildren::new(|task, _| write_last_word(task)));
     let call = json!({"children": [{"prompt": "One b.txt", "profile": "general"}, {"prompt": "Two sub/c.txt", "agent": "writer"}]});
     let item = Task.run(args(call), &cx).await.unwrap().remove(0);
     assert_eq!(item.description, "2 children");
@@ -188,14 +185,14 @@ async fn children_that_write_are_merged() {
     assert_eq!((repo.read("b.txt").as_deref(), repo.read("sub/c.txt").as_deref()), (Some("One b.txt\n"), Some("Two sub/c.txt\n")));
     let dirs: Vec<_> = children.tasks.lock().unwrap().iter().map(|(_, cx)| cx.options.workspace_dirs.clone().unwrap()).collect();
     assert!(dirs.iter().all(|dirs| dirs.len() == 2 && dirs[1] == repo.uri("").trim_end_matches('/')) && dirs[0][0] != dirs[1][0], "{dirs:?}");
-    assert_nothing_is_left(&repo, &worktrees, &cx);
+    assert_nothing_is_left(&repo, &cx);
 }
 
 /// One child alone works in the folder of the user, unless the call says otherwise.
 #[tokio::test]
 async fn one_child_is_isolated_when_asked() {
     let repo = TestRepo::new([("a.txt", "a\n")]);
-    let (cx, worktrees, _) = writers(&repo, TestChildren::new(|task, _| write_last_word(task)));
+    let (cx, _) = writers(&repo, TestChildren::new(|task, _| write_last_word(task)));
     for (call, merge) in [
         (json!({"prompt": "Write b.txt", "profile": "general"}), false),
         (json!({"prompt": "Write c.txt", "profile": "general", "isolate": "true"}), false),
@@ -206,10 +203,11 @@ async fn one_child_is_isolated_when_asked() {
         let item = Task.run(args(call.clone()), &cx).await.unwrap().remove(0);
         assert_eq!(item.content.contains("\n\nMerge: applied to workspace ("), merge, "{call}: {}", item.content);
     }
-    assert_nothing_is_left(&repo, &worktrees, &cx);
-    let without = ToolContext { services: Arc::default(), ..context(repo.ide()) };
+    assert_nothing_is_left(&repo, &cx);
+    let no_repository = MemoryIde::with([]);
+    let without = ToolContext { ide: no_repository, ..cx };
     let item = Task.run(args(json!({"prompt": "x", "isolate": true})), &without).await.unwrap().remove(0);
-    assert!(item.content.ends_with("summary: Worktree isolation failed: git worktrees are not available here"), "{}", item.content);
+    assert!(item.content.contains("summary: Worktree isolation failed: "), "{}", item.content);
     assert_eq!(item.description, "general · error · 0 steps");
 }
 
@@ -223,7 +221,7 @@ async fn children_end_with_their_parent() {
             cx.cancel.cancelled().await;
             Ok(ChildOutcome { stopped: StoppedReason::Aborted, ..child_says("Stopped.") })
         });
-        let (mut cx, worktrees, children) = writers(&repo, children);
+        let (mut cx, children) = writers(&repo, children);
         cx.cancel = CancellationToken::new();
         let one = |name: &str| json!({"prompt": format!("Write {name}"), "profile": "general"});
         let call = args(json!({"children": [one("b.txt"), one("c.txt"), one("d.txt"), one("e.txt")], "concurrency": 2}));
@@ -235,7 +233,7 @@ async fn children_end_with_their_parent() {
         assert_eq!(cx.services.subagents.pool.stats().in_flight, 2);
         if is_dropped {
             drop(parent);
-            while !worktrees.open.lock().unwrap().is_empty() {
+            while repo.git(&["branch"]).lines().count() > 1 {
                 sleep(Duration::from_millis(5)).await;
             }
             assert!(children.tasks.lock().unwrap().iter().all(|(_, cx)| cx.cancel.is_cancelled()), "also what the child started by itself");
@@ -246,7 +244,7 @@ async fn children_end_with_their_parent() {
             assert_eq!(item.content.matches("steps: 0\noracle: skipped\nfiles:\n  - (none)\nsummary: Cancelled before start.").count(), 2);
         }
         assert!(cx.services.subagents.jobs.list().iter().all(|job| job.status == JobStatus::Killed));
-        assert_nothing_is_left(&repo, &worktrees, &cx);
+        assert_nothing_is_left(&repo, &cx);
         assert_eq!(repo.git(&["status", "--porcelain"]), "");
     }
 }
