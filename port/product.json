@@ -13,6 +13,12 @@
 	"releaseNotesUrl": "https://github.com/knoxchat/knoxcoder/releases",
 	"reportIssueUrl": "https://github.com/knoxchat/knoxcoder/issues/new",
 	"licenseName": "GPL-3.0",
+	"linkProtectionTrustedDomains": [
+		"https://open-vsx.org",
+		"https://openvsx.eclipsecontent.org",
+		"https://github.com",
+		"https://api.github.com"
+	],
 	"licenseUrl": "https://github.com/knoxchat/knoxcoder/blob/main/LICENSE.txt",
 	"knoxcoderVersion": "3.0.0",
 	"release": 6,

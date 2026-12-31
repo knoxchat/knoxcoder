@@ -102,7 +102,7 @@ impl Workbench {
         receiver
     }
 
-    /// trustedDomainService.ts `trustedDomains`: the product has no default trusted domains.
+    /// trustedDomainService.ts `trustedDomains`: the user's list, without those of the product.
     pub(super) fn trusted_domains(&self) -> Vec<String> {
         let mut storage = self.application_storage.lock().unwrap();
         storage.refresh();
@@ -318,7 +318,7 @@ async fn validate(workbench: &WeakEntity<Workbench>, target: &Target, uri: &Uri,
         return true;
     }
     let Ok(trusted) = workbench.update(cx, |workbench, _| workbench.trusted_domains()) else { return false };
-    if is_url_domain_trusted(uri, &trusted) {
+    if is_url_domain_trusted(uri, &trusted) || is_url_domain_trusted(uri, &trusted_domains::defaults().map(Into::into).collect::<Vec<_>>()) {
         return true;
     }
     let (detail, custom) = external_link_prompt(target, uri);

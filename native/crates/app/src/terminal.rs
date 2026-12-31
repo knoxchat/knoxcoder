@@ -279,7 +279,9 @@ impl TerminalInstance {
         let (sender, receiver) = unbounded();
         let flow_control = FlowControl::new();
         let launch = &self.launch;
-        match Pty::spawn(&launch.executable, &launch.args, &launch.cwd, &launch.env, cols, rows, conpty_inherit_cursor, sender, flow_control.clone()) {
+        let batch_file = if cfg!(windows) { profiles::batch_file_launch(&launch.executable, &launch.args, &launch.env) } else { None };
+        let (executable, args) = batch_file.as_ref().map_or((&launch.executable, &launch.args), |(cmd, args)| (cmd, args));
+        match Pty::spawn(executable, args, &launch.cwd, &launch.env, cols, rows, conpty_inherit_cursor, sender, flow_control.clone()) {
             Ok(pty) => {
                 self.pid = Some(pty.pid);
                 self.pty = Some(pty);

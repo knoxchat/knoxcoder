@@ -133,10 +133,12 @@ impl Workbench {
     }
 }
 
-/// `computeTrustedDomainContent` with no default trusted domains.
+/// `computeTrustedDomainContent`.
 fn compute_trusted_domain_content(trusted: &[String], configuring: Option<&str>) -> String {
     let mut content = CONFIG_HELP_TEXT_PRE.to_owned();
-    content.push_str(&format!("// By default, {} trusts \"localhost\".\n", crate::product::name_long()));
+    let defaults: String = trusted_domains::defaults().map(|domain| format!("// - \"{domain}\"\n")).collect();
+    let and_more = if defaults.is_empty() { "." } else { " as well as the following domains:" };
+    content.push_str(&format!("// By default, {} trusts \"localhost\"{and_more}\n{defaults}", crate::product::name_long()));
     content.push_str(CONFIG_HELP_TEXT_AFTER);
     if let Some(configuring) = configuring {
         content.push_str(&format!("\n// Currently configuring trust for {configuring}\n"));
@@ -174,6 +176,12 @@ mod tests {
     fn the_caret_goes_after_the_bracket_of_an_empty_list() {
         let content = compute_trusted_domain_content(&[], None);
         assert_eq!(first_entry_offset(&content), Some(content.find('[').unwrap() + 1));
+    }
+
+    #[test]
+    fn the_domains_of_the_product_are_named() {
+        let content = compute_trusted_domain_content(&[], None);
+        assert!(content.contains("// By default, KnoxCoder trusts \"localhost\" as well as the following domains:\n// - \"https://open-vsx.org\"\n"), "{content}");
     }
 
     #[test]

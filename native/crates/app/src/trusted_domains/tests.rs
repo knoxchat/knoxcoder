@@ -186,3 +186,11 @@ fn idn_glob_normalization_keeps_wildcard_port_and_path_semantics() {
         assert_eq!(matches(url, pattern), expected, "{url} {pattern}");
     }
 }
+
+#[test]
+fn the_product_trusts_its_own_sites() {
+    let defaults: Vec<String> = super::defaults().map(Into::into).collect();
+    let trusts = |url: &str| is_url_domain_trusted(&Uri::parse(url).unwrap(), &defaults);
+    assert!(trusts("https://github.com/knoxchat/knoxcoder/releases") && trusts("https://open-vsx.org/extension/a/b"));
+    assert!(!trusts("http://github.com/") && !trusts("https://github.com.example.test/") && !trusts("https://gist.github.com/"));
+}

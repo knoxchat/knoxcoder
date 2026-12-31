@@ -372,6 +372,32 @@ fn windows_powershell_reports_its_commands_through_shell_integration() {
     assert_eq!(finished, Some(("echo hi", Some(0), true)), "{events:?}");
 }
 
+#[cfg(windows)]
+#[test]
+fn a_batch_file_is_a_shell_on_windows() {
+    let dir = std::env::temp_dir().join(format!("knoxcoder batch shell {}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let executable = dir.join("dev.cmd");
+    std::fs::write(&executable, "@echo from-the-batch-file %1\r\n").unwrap();
+    let launch = ShellLaunchConfig { executable, args: vec!["one".into()], cwd: std::env::temp_dir(), env: std::env::vars().collect(), ..Default::default() };
+    let colors = dark_colors();
+    let (mut instance, receiver) = TerminalInstance::new(1, launch, 80, 5, Config::default());
+    let mut receiver = receiver.expect("cmd spawned");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !(0..5).any(|line| screen_line(&instance, line).contains("from-the-batch-file one")) {
+        assert!(Instant::now() < deadline, "{:?}", screen_line(&instance, 0));
+        match receiver.events.try_recv() {
+            Ok(PtyEvent::Data(bytes)) => {
+                instance.process(&bytes, &colors);
+                receiver.flow.ack(bytes.len());
+            }
+            _ => std::thread::sleep(Duration::from_millis(10)),
+        }
+    }
+    instance.kill();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// windowsShellHelper.ts: the tab starts with the shell's name without `.exe`, then names the program the shell runs
 /// once its output has been quiet for a moment.
 #[cfg(windows)]

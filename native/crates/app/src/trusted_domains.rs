@@ -17,6 +17,11 @@ pub const STORAGE_KEY: &str = "http.linkProtectionTrustedDomains";
 /// `TRUSTED_DOMAINS_CONTENT_STORAGE_KEY`: the text of the Trusted Domains editor as last saved.
 pub const CONTENT_STORAGE_KEY: &str = "http.linkProtectionTrustedDomainsContent";
 
+/// product.json `linkProtectionTrustedDomains`: what is trusted besides the user's list.
+pub fn defaults() -> impl Iterator<Item = &'static str> {
+    crate::product::get("linkProtectionTrustedDomains").as_array().into_iter().flatten().filter_map(serde_json::Value::as_str)
+}
+
 static LOCALHOST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(.+\.)?localhost(:\d+)?$").expect("valid"));
 static LOOPBACK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^127\.0\.0\.1(:\d+)?$").expect("valid"));
 static IPV6_LOOPBACK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\[::1\]|\[0:0:0:0:0:0:0:1\])(:\d+)?$").expect("valid"));

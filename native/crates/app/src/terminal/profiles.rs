@@ -220,6 +220,18 @@ fn system32(env: &HashMap<String, String>) -> String {
     format!("{}\\{folder}", env_var(env, "windir"))
 }
 
+/// windowsShellLaunch.ts of KnoxCoder 2.x: Windows starts no batch file by itself (error 193), so cmd runs one that is
+/// used as a shell.
+pub fn batch_file_launch(executable: &Path, args: &[String], env: &HashMap<String, String>) -> Option<(PathBuf, Vec<String>)> {
+    // Not `Path::extension`, so that the tests of other systems read a Windows path too.
+    let name = executable.to_string_lossy().to_lowercase();
+    if !name.ends_with(".cmd") && !name.ends_with(".bat") {
+        return None;
+    }
+    let args = ["/d".into(), "/c".into(), executable.to_string_lossy().into_owned()].into_iter().chain(args.iter().cloned());
+    Some((format!("{}\\cmd.exe", system32(env)).into(), args.collect()))
+}
+
 /// powershell.ts `enumeratePowerShellInstallations`: the PowerShells that exist, PowerShell 7 before preview
 /// builds and Windows PowerShell last.
 fn powershell_paths(env: &HashMap<String, String>) -> Vec<String> {
@@ -422,6 +434,18 @@ mod tests {
     #[test]
     fn the_login_shell_is_the_passwd_entry() {
         assert!(login_shell().is_some_and(|shell| shell.starts_with('/')));
+    }
+
+    #[test]
+    fn cmd_runs_a_batch_file() {
+        let launch = |executable: &str, env: &[(&str, &str)]| {
+            batch_file_launch(Path::new(executable), &["-x".into()], &env.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect())
+        };
+        let args = |script: &str| vec!["/d".to_owned(), "/c".into(), script.into(), "-x".into()];
+        let windir = ("WINDIR", r"C:\Windows");
+        assert_eq!(launch(r"C:\My Tools\dev.CMD", &[windir]), Some((r"C:\Windows\System32\cmd.exe".into(), args(r"C:\My Tools\dev.CMD"))));
+        assert_eq!(launch("env.bat", &[windir, ("PROCESSOR_ARCHITEW6432", "ARM64")]), Some((r"C:\Windows\Sysnative\cmd.exe".into(), args("env.bat"))));
+        assert_eq!(launch(r"C:\Windows\System32\cmd.exe", &[windir]), None);
     }
 
     #[test]
