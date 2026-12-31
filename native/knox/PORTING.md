@@ -76,7 +76,7 @@ cargo fmt -p <crate>
 
 ## Ledger
 
-`ledger/<area>.tsv` has one row per TypeScript file: `file`, `lines`, `tests` (the number of `it` and `test` calls in a test file), `rust` (where it went), `status` and `note`.
+`ledger/<area>.tsv` has one row per TypeScript file: `file`, `lines`, `tests` (the number of `it` and `test` calls in a test file), `rust` (where it went), `status` and `note`. `editor.tsv` has the files of VS Code itself in which 2.x differs from VS Code 1.151 in what a user sees; its other differences are parts of VS Code that 2.x removed, or older versions of them.
 
 - `todo`: nothing yet.
 - `ported`: the code is in Rust, and its tests too.
