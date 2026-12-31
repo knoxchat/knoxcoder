@@ -270,7 +270,9 @@ async fn providers_of_the_configuration_come_after_the_defaults() {
         assert!(["ship", "autonomous"].iter().all(|name| state.settings.slash_commands.iter().any(|command| command.name == *name)));
     });
     view.mention_file("/tmp/app.ts");
-    assert!(typed(&view).contains("@app.ts"));
+    view.mention_file("file:///tmp/a%20b.ts");
+    let text = typed(&view);
+    assert!(text.contains("@app.ts") && text.contains("@a b.ts"), "{text}");
 }
 
 /// KN-377.

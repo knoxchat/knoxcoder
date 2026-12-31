@@ -14,7 +14,7 @@ use super::{Controller, LOG, Submit, Timer};
 use crate::edit::add_code;
 use crate::host::Scope;
 use crate::input::commands::{providers_for_mode, with_builtin_commands, with_default_providers};
-use crate::input::doc::bare_command;
+use crate::input::doc::{bare_command, base_name};
 use crate::input::history::InputHistory;
 use crate::input::mentions::*;
 use crate::input::mutate::*;
@@ -552,11 +552,12 @@ impl Controller {
         });
     }
 
-    /// A file that was dropped on the composer.
+    /// A file that was dropped on the composer, by its URI or its path.
     pub fn mention_file(&self, file: &str) {
+        let name = if file.contains("://") { uri::basename(file) } else { base_name(file).into() };
         let item = SuggestItem {
             id: file.into(),
-            label: uri::basename(file),
+            label: name,
             kind: Some(ItemKind::File),
             query: Some(file.into()),
             icon: Some(FILE_PROVIDER.into()),
