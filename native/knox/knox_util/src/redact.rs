@@ -256,8 +256,10 @@ mod tests {
         for path in ["/a/.env", "/a/.env.local", "C:\\a\\key.pem", "/home/u/.ssh/id_rsa", "credentials.json", "~/.netrc", "deploy.PEM"] {
             assert!(is_sensitive_secret_file(path), "{path}");
         }
-        for path in ["/a/.env.example", "/home/u/.ssh/id_rsa.pub", "/a/src/environment.ts", "/a/.env/x.ts", ".pem", ".env.", "my.netrc"] {
+        for path in ["/a/.env.example", "/home/u/.ssh/id_rsa.pub", "/a/src/environment.ts", "/a/.env/x.ts", ".pem", "my.netrc"] {
             assert!(!is_sensitive_secret_file(path), "{path}");
         }
+        // Windows opens `.env` by this name.
+        assert_eq!(is_sensitive_secret_file(".env."), cfg!(windows));
     }
 }
