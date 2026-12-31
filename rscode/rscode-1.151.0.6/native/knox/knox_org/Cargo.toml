@@ -1,0 +1,26 @@
+[package]
+name = "knox_org"
+version = "0.1.0"
+edition.workspace = true
+license = "GPL-3.0-only"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait = "0.1"
+futures = "0.3"
+gethostname = "1"
+indexmap = { version = "2", features = ["serde"] }
+knox_brain = { path = "../knox_brain" }
+knox_config = { path = "../knox_config" }
+knox_types = { path = "../knox_types" }
+knox_util = { path = "../knox_util" }
+parking_lot = "0.12"
+regex = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_with = { version = "3", default-features = false, features = ["macros"] }
+tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }

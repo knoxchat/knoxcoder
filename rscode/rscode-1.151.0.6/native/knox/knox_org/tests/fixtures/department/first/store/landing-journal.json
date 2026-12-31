@@ -1,0 +1,1 @@
+{"version":1,"checkpointId":"cp-6","at":1764000000005,"changes":[{"crId":"CR-6","ticketId":"KX-6","files":[{"path":"src/f.ts","before":"f1\n","after":"f2 😀 \n"},{"path":"src/g.ts","before":"g1\n"}]}],"runs":[{"kind":"test","passed":true,"command":"npm test"}]}

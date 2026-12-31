@@ -1,0 +1,27 @@
+# The organisation of the example
+version: 1
+preset: standard
+headcount: { seatsInFlight: 5, worktrees: 8 }
+riskyPaths:
+  - db/** # migrations are here
+  - infra/**
+teams:
+  - { id: core, name: Core, lead: tech-lead, owns: [ "src/**", "docs/**" ] }
+  - { id: web, name: Web, owns: [ "web/**", app/**, migrations/** ] }
+seats:
+  - { charter: head-of-engineering, id: head-of-engineering }
+  - { charter: product-manager, id: product-manager }
+  - { charter: architect, id: architect }
+  - { charter: engineering-manager, id: engineering-manager, team: core }
+  - { charter: tech-lead, id: tech-lead, team: core }
+  # A person reads the web changes.
+  - { charter: tech-lead, id: web-lead, team: web, holder: human, slaHours: 2 }
+  - { charter: engineer, id: engineer, team: core, count: 3 }
+  - { charter: engineer, id: web-engineer, team: web }
+  - { charter: qa, id: qa, team: core }
+  - { charter: security, id: security, onDemand: true }
+  - { charter: release, id: release }
+  - { charter: librarian, id: librarian, background: true }
+  - id: writer
+    charter: writer
+    onDemand: true

@@ -1,0 +1,12 @@
+{
+  "org.noFolder": "请打开一个文件夹来设置部门。",
+  "org.notGit": "{{root}} 不是 git 仓库。部门在 git 工作树中工作；请先运行 `git init` 并提交。",
+  "org.insideGit": "{{root}} 位于 git 仓库 {{top}} 之内。要使用部门，请把仓库根目录作为工作区文件夹打开。",
+  "org.noCommit": "{{root}} 还没有任何提交。请先提交一次，工作树才有基础。",
+  "org.changedSince": "{{file}} 在本页读取后已更改。页面已重新加载，请重新修改。",
+  "org.notYaml": "{{file}} 不是有效的 YAML（{{error}}）。请先在编辑器中修复。",
+  "org.notMap": "{{file}} 不是映射。请先在编辑器中修复。",
+  "org.notEditable": "不是可编辑的 org.yaml 设置",
+  "org.tooManyChanges": "一次更改过多",
+  "org.noSuchRole": "没有这个角色。"
+}

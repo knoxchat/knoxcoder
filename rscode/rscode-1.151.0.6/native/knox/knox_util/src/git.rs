@@ -63,6 +63,11 @@ pub async fn roots(dirs: &[PathBuf]) -> Vec<PathBuf> {
     roots
 }
 
+/// The last commit; `None` before the first one, and outside a repository.
+pub async fn head(dir: &Path) -> Option<String> {
+    git_line(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).await
+}
+
 /// The branch, also before its first commit; `HEAD` when detached, `NONE` outside a repository.
 pub async fn branch(dir: &Path) -> String {
     if let Some(branch) = git_line(dir, &["symbolic-ref", "--short", "--quiet", "HEAD"]).await {
@@ -199,8 +204,7 @@ fn parse_numstat(output: &str) -> HashMap<String, LineCounts> {
 }
 
 async fn line_counts(root: &Path) -> Result<HashMap<String, LineCounts>> {
-    let head = git_line(root, &["rev-parse", "--verify", "--quiet", "HEAD"]).await;
-    let base = if head.is_some() { "HEAD" } else { EMPTY_TREE };
+    let base = if head(root).await.is_some() { "HEAD" } else { EMPTY_TREE };
     Ok(parse_numstat(&git_text(root, &["diff", "--no-ext-diff", "--numstat", "-z", base, "--"]).await?))
 }
 

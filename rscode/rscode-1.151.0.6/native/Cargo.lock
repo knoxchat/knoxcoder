@@ -4801,6 +4801,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "knox_org"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "futures",
+ "gethostname",
+ "indexmap",
+ "knox_brain",
+ "knox_config",
+ "knox_types",
+ "knox_util",
+ "parking_lot",
+ "regex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "tokio",
+]
+
+[[package]]
 name = "knox_shell"
 version = "0.1.0"
 dependencies = [

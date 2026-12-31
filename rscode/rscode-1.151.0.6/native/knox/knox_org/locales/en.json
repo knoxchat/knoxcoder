@@ -1,0 +1,12 @@
+{
+  "org.noFolder": "Open a folder to set up the Department.",
+  "org.notGit": "{{root}} is not a git repository. The Department works in git worktrees; run `git init` and commit first.",
+  "org.insideGit": "{{root}} is inside the git repository {{top}}. Open the repository root as the workspace folder to use the Department.",
+  "org.noCommit": "{{root}} has no commit yet. Commit once so worktrees have a base.",
+  "org.changedSince": "{{file}} changed since this page read it. The page was reloaded; make the change again.",
+  "org.notYaml": "{{file}} is not valid YAML ({{error}}). Fix it in the editor first.",
+  "org.notMap": "{{file}} is not a map. Fix it in the editor first.",
+  "org.notEditable": "not an editable org.yaml setting",
+  "org.tooManyChanges": "too many changes at once",
+  "org.noSuchRole": "No such role."
+}

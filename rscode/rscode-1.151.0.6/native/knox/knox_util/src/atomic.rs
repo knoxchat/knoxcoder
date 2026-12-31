@@ -44,6 +44,20 @@ pub fn write(path: &Path, data: impl AsRef<[u8]>) -> io::Result<()> {
     write_with_mode(path, data, None)
 }
 
+/// Writes a file that must not exist yet: the whole content appears at once, or `AlreadyExists` says that somebody was faster.
+pub fn write_new(path: &Path, data: impl AsRef<[u8]>, mode: Option<u32>) -> io::Result<()> {
+    let temporary = temporary(path);
+    let written = create(&temporary, mode).and_then(|mut file| {
+        file.write_all(data.as_ref())?;
+        file.sync_all()?;
+        drop(file);
+        // A rename would replace the file of the other one.
+        fs::hard_link(&temporary, path)
+    });
+    let removed = fs::remove_file(&temporary);
+    written.and(removed)
+}
+
 /// Renames over a file that may be open. On Windows that fails while another thread, process or virus scanner holds either file,
 /// usually for a few milliseconds, so it is tried again for about a second.
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
@@ -68,6 +82,16 @@ fn retry_while(is_held: impl Fn(&io::Error) -> bool, mut rename: impl FnMut() ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_file_never_replaces_one() {
+        let dir = crate::testing::TempDir::new("atomic");
+        let file = dir.path().join("key");
+        write_new(&file, "first", Some(0o600)).unwrap();
+        assert_eq!(write_new(&file, "second", None).unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read_to_string(&file).unwrap(), "first");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 
     #[test]
     fn a_held_file_is_tried_again() {
