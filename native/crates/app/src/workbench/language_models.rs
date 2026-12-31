@@ -401,7 +401,10 @@ async fn try_resolve_models(workbench: &WeakEntity<Workbench>, vendor: String, c
     workbench
         .update(cx, |workbench, _| {
             // It may have gone while it was asked.
-            if vendor == VENDOR || workbench.language_models.providers.contains(&vendor) {
+            if vendor == VENDOR {
+                let is_there = workbench.knox_for_extensions().is_some();
+                workbench.set_models(vendor, if is_there { models } else { Vec::new() });
+            } else if workbench.language_models.providers.contains(&vendor) {
                 workbench.set_models(vendor, models);
             }
         })

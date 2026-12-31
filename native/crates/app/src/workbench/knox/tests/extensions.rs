@@ -458,6 +458,26 @@ fn without_knox_there_are_no_models_tools_and_exports(cx: &mut TestAppContext) {
     assert_eq!(extensions.finish(cx, session), Ok(Value::Null));
 }
 
+/// The models are asked on another thread, and the answer can come after the end of Knox.
+#[gpui::test]
+fn an_answer_that_comes_late_brings_no_models_back(cx: &mut TestAppContext) {
+    let Some((extensions, cx)) = open_for_extensions("an_answer_that_comes_late_brings_no_models_back", cx) else { return };
+    let ask = |cx: &mut VisualTestContext| {
+        extensions.fixture.workbench.update(cx, |workbench, cx| workbench.knox_models_changed(cx));
+        cx.run_until_parked();
+    };
+    for _ in 0..50 {
+        extensions.trust(cx, true);
+        ask(cx);
+        extensions.trust(cx, false);
+        ask(cx);
+        std::thread::sleep(Duration::from_millis(4));
+        cx.run_until_parked();
+        let last = extensions.messages.try_iter().filter(|message| message.method == "$acceptWorkbenchModels").last().unwrap();
+        assert_eq!(last.args, [json!("knox"), json!([])]);
+    }
+}
+
 #[gpui::test]
 fn the_exports_hear_of_the_agent_mode_and_answer_for_providers(cx: &mut TestAppContext) {
     let Some((extensions, cx)) = open_for_extensions("the_exports_hear_of_the_agent_mode_and_answer_for_providers", cx) else { return };
