@@ -8,7 +8,7 @@ use crate::runner::ShellRunner;
 use crate::store::By;
 use crate::testing::project::Project;
 use crate::testing::{self, store_of, strings};
-use knox_tools::testing::git_in;
+use knox_tools::testing::{MemoryIde, git_in};
 #[cfg(unix)]
 use knox_util::crypto;
 use std::time::Duration;
@@ -80,6 +80,15 @@ fn a_sparse_checkout_has_the_literal_folders_of_the_scope() {
     ] {
         assert_eq!(cone_of(&strings(scope)), expected.map(strings), "{scope:?}");
     }
+}
+
+#[tokio::test]
+async fn the_user_does_not_see_the_files_of_a_checkout() {
+    let ide = MemoryIde::with([("file:///trees/kx-1/a.rs", "a\n")]);
+    let tree = TicketTree { path: "/trees/kx-1".into(), ..TicketTree::default() };
+    let editor = tree.editor(Path::new("/repo"), ide.clone());
+    editor.open_file("file:///repo/a.rs").await.unwrap();
+    assert_eq!((ide.0.log(), editor.read_file("file:///repo/a.rs").await.unwrap()), (Vec::new(), "a\n".to_string()));
 }
 
 #[test]

@@ -250,7 +250,13 @@ impl Worktree {
 
     /// The editor for the tools of this agent (`wrapIdeForWorktree`).
     pub fn ide(&self, editor: Arc<dyn Ide>) -> Arc<dyn Ide> {
-        editor::in_worktree(self.clone(), editor)
+        editor::in_worktree(self.clone(), editor, true)
+    }
+
+    /// The same for an agent whose worktree goes away with its work. The user does not see its files: in 2.x their tabs stayed open,
+    /// crossed out, and took the focus.
+    pub fn unseen_ide(&self, editor: Arc<dyn Ide>) -> Arc<dyn Ide> {
+        editor::in_worktree(self.clone(), editor, false)
     }
 
     /// `cx` for tools that work here. Edits that are staged for review are staged on top: `worktree.context(cx).with_staged(…)`.

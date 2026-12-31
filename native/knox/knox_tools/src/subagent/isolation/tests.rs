@@ -106,6 +106,23 @@ async fn a_child_sees_what_is_not_committed_and_merges_only_its_own() {
 }
 
 #[tokio::test]
+async fn the_user_does_not_see_files_that_go_away() {
+    let repo = TestRepo::new([("a.txt", "a\n")]);
+    let mut cx = repo_context(&repo);
+    let ide = MemoryIde::over(cx.ide.clone(), []);
+    cx.ide = ide.clone();
+    let work = async |child: ToolContext| {
+        child.ide.open_file(&repo.uri("a.txt")).await.unwrap();
+        child.ide.show_lines(&repo.uri("a.txt"), 0, 0).await.unwrap();
+    };
+    run_in_worktree(&cx, "shown", work, |()| true).await.unwrap();
+    assert_eq!(ide.0.log(), Vec::<String>::new());
+    // The user keeps the worktree of a chat, and sees what is written there.
+    Worktree::at(repo.path(), &repo.path().join("wt"), "chat", "b").ide(ide.clone()).open_file(&repo.uri("a.txt")).await.unwrap();
+    assert_eq!(ide.0.log(), [format!("open {}", repo.uri("wt/a.txt"))]);
+}
+
+#[tokio::test]
 async fn a_merge_goes_into_the_text_that_is_not_saved() {
     let base = numbered(20);
     let repo = TestRepo::new([("a.txt", &base)]);

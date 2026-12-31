@@ -376,7 +376,7 @@ async fn child_context(cx: &ToolContext, worktree: &Worktree) -> Result<ToolCont
     // Its own folder comes first: relative paths mean that one. Rules know a file by its path in either.
     let dirs = std::iter::once(worktree.worktree_uri.clone()).chain(parent_dirs).collect();
     let options = CallOptions { workspace_dirs: Some(dirs), ..(*cx.options).clone() };
-    let ide = worktree.ide(Arc::clone(cx.unstaged.as_ref().unwrap_or(&cx.ide)));
+    let ide = worktree.unseen_ide(Arc::clone(cx.unstaged.as_ref().unwrap_or(&cx.ide)));
     Ok(ToolContext { ide, options: Arc::new(options), staged: None, unstaged: None, ..cx.clone() })
 }
 

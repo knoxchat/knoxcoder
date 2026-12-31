@@ -68,7 +68,7 @@ pub struct TicketTree {
 impl TicketTree {
     /// The editor for the seats that work here: files and commands of the workspace are those of the checkout.
     pub fn editor(&self, workspace: &Path, editor: Arc<dyn Ide>) -> Arc<dyn Ide> {
-        self.worktree(workspace).ide(editor)
+        self.worktree(workspace).unseen_ide(editor)
     }
 
     /// What to verify for the author of the change (`worktree`) or for QA (`tests`).

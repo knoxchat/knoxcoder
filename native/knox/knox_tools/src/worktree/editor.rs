@@ -13,13 +13,15 @@ use knox_util::{git, uri};
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) fn in_worktree(worktree: Worktree, editor: Arc<dyn Ide>) -> Arc<dyn Ide> {
-    Arc::new(Layered(Moved { worktree, editor }))
+pub(super) fn in_worktree(worktree: Worktree, editor: Arc<dyn Ide>, shows_files: bool) -> Arc<dyn Ide> {
+    Arc::new(Layered(Moved { worktree, editor, shows_files }))
 }
 
 struct Moved {
     worktree: Worktree,
     editor: Arc<dyn Ide>,
+    /// Whether the user sees the files that the agent opens.
+    shows_files: bool,
 }
 
 impl Moved {
@@ -91,10 +93,10 @@ impl IdeLayer for Moved {
         self.editor.remove_file(&self.worktree.to_write(path)?).await
     }
     async fn open_file(&self, path: &str) -> Result<()> {
-        self.editor.open_file(&self.map(path)).await
+        if self.shows_files { self.editor.open_file(&self.map(path)).await } else { Ok(()) }
     }
     async fn show_lines(&self, uri: &str, start_line: u32, end_line: u32) -> Result<()> {
-        self.editor.show_lines(&self.map(uri), start_line, end_line).await
+        if self.shows_files { self.editor.show_lines(&self.map(uri), start_line, end_line).await } else { Ok(()) }
     }
     async fn list_dir(&self, dir: &str) -> Result<Vec<(String, FileType)>> {
         self.editor.list_dir(&self.map(dir)).await
