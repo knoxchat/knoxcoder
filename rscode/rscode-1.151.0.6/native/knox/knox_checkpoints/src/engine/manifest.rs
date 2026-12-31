@@ -181,7 +181,7 @@ impl Engine {
     }
 
     /// Moves the contents of schema 1 into blobs, and signs the manifest.
-    fn seal(&self, manifest: &mut Manifest) -> anyhow::Result<()> {
+    pub(super) fn seal(&self, manifest: &mut Manifest) -> anyhow::Result<()> {
         let mut options = None;
         for snapshot in &mut manifest.file_snapshots {
             let inline = snapshot.content.take_if(|_| !snapshot.deleted && snapshot.hash.is_none());
@@ -259,6 +259,7 @@ impl Engine {
         hashes.extend(self.shared.pins.blobs()?);
         // CP-38: parked changes are no checkpoints, but need their blobs.
         hashes.extend(stash::blob_hashes(&self.store));
+        hashes.extend(self.merge_blobs());
         Ok(hashes)
     }
 

@@ -1,0 +1,325 @@
+{
+ "events": [
+  {
+   "timestamp": "2026-08-01T09:00:00.000Z",
+   "action": "create",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "cp_1",
+   "durationMs": 10,
+   "counts": {
+    "files": 2
+   }
+  },
+  {
+   "timestamp": "2026-08-01T23:00:00.000Z",
+   "action": "create",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "cp_2",
+   "durationMs": 25
+  },
+  {
+   "timestamp": "2026-08-03T01:00:00.000Z",
+   "action": "create",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "cp_3"
+  },
+  {
+   "timestamp": "2026-08-03T02:00:00.000Z",
+   "action": "create",
+   "userId": "m",
+   "outcome": "failure",
+   "error": "full",
+   "durationMs": 900
+  },
+  {
+   "timestamp": "2026-08-03T03:00:00.000Z",
+   "action": "restore",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "cp_1",
+   "durationMs": 40,
+   "counts": {
+    "filesRestored": 2,
+    "filesFailed": 0
+   }
+  },
+  {
+   "timestamp": "2026-08-03T04:00:00.000Z",
+   "action": "restore",
+   "userId": "m",
+   "outcome": "failure",
+   "resourceId": "cp_2",
+   "durationMs": 5,
+   "counts": {
+    "filesRestored": 1,
+    "filesFailed": 3
+   },
+   "error": "locked"
+  },
+  {
+   "timestamp": "2026-08-03T05:00:00.000Z",
+   "action": "restore",
+   "userId": "m",
+   "outcome": "success"
+  },
+  {
+   "timestamp": "2026-08-03T06:00:00.000Z",
+   "action": "storage_snapshot",
+   "userId": "m",
+   "outcome": "success",
+   "counts": {
+    "totalBytes": 100,
+    "checkpointDataBytes": 60,
+    "blobCount": 4,
+    "checkpointCount": 3
+   }
+  },
+  {
+   "timestamp": "2026-08-04T06:00:00.000Z",
+   "action": "storage_snapshot",
+   "userId": "m",
+   "outcome": "success"
+  },
+  {
+   "timestamp": "2026-08-04T07:00:00.000Z",
+   "action": "ai_session",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "s1",
+   "durationMs": 1500,
+   "counts": {
+    "filesChanged": 3,
+    "checkpointsCreated": 1
+   },
+   "details": {
+    "startedAt": "2026-08-04T06:00:00.000Z",
+    "endedAt": "2026-08-04T07:00:00.000Z"
+   }
+  },
+  {
+   "timestamp": "2026-08-05T07:00:00.000Z",
+   "action": "ai_session",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "s2",
+   "counts": {
+    "filesChanged": 4,
+    "linesAdded": 7,
+    "linesDeleted": 2,
+    "checkpointsCreated": 2,
+    "rollbacks": 2
+   }
+  },
+  {
+   "timestamp": "2026-08-05T08:00:00.000Z",
+   "action": "recipe_replay",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "r1",
+   "counts": {
+    "files": 1,
+    "llmCallsAvoided": 1,
+    "tokensSaved": 120,
+    "slotReplays": 1
+   },
+   "details": {
+    "status": "applied",
+    "mode": "exact",
+    "slotted": true
+   }
+  },
+  {
+   "timestamp": "2026-08-05T08:00:00.000Z",
+   "action": "recipe_replay",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "r1",
+   "details": {
+    "status": "applied",
+    "slotted": true
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_replay",
+   "userId": "m",
+   "outcome": "failure",
+   "resourceId": "r1",
+   "details": {
+    "status": "failed_verify",
+    "slotted": false
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_replay",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "r1",
+   "details": {
+    "status": "drifted"
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_revert",
+   "userId": "m",
+   "outcome": "success",
+   "resourceId": "r1"
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_capture",
+   "userId": "m",
+   "outcome": "failure",
+   "details": {
+    "captured": false,
+    "reason": "too_big"
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_capture",
+   "userId": "m",
+   "outcome": "failure",
+   "details": {
+    "captured": false
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_capture",
+   "userId": "m",
+   "outcome": "success",
+   "details": {
+    "captured": true
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_match",
+   "userId": "m",
+   "outcome": "success",
+   "details": {
+    "replayable": false,
+    "nearMiss": true
+   }
+  },
+  {
+   "timestamp": "2026-08-05T09:00:00.000Z",
+   "action": "recipe_match",
+   "userId": "m",
+   "outcome": "success",
+   "details": {
+    "replayable": true,
+    "nearMiss": false
+   }
+  }
+ ],
+ "dashboard": {
+  "storageHistory": [
+   {
+    "timestamp": "2026-08-03T06:00:00.000Z",
+    "totalBytes": 100,
+    "checkpointDataBytes": 60,
+    "blobCount": 4,
+    "checkpointCount": 3
+   },
+   {
+    "timestamp": "2026-08-04T06:00:00.000Z",
+    "totalBytes": 0,
+    "checkpointDataBytes": 0,
+    "blobCount": 0,
+    "checkpointCount": 0
+   }
+  ],
+  "creationFrequency": [
+   {
+    "bucket": "2026-08-01T00:00:00.000Z",
+    "count": 2
+   },
+   {
+    "bucket": "2026-08-03T00:00:00.000Z",
+    "count": 1
+   }
+  ],
+  "restorationEvents": [
+   {
+    "timestamp": "2026-08-03T05:00:00.000Z",
+    "checkpointId": "",
+    "success": true,
+    "durationMs": 0,
+    "filesRestored": 0,
+    "filesFailed": 0
+   },
+   {
+    "timestamp": "2026-08-03T04:00:00.000Z",
+    "checkpointId": "cp_2",
+    "success": false,
+    "durationMs": 5,
+    "filesRestored": 1,
+    "filesFailed": 3,
+    "error": "locked"
+   },
+   {
+    "timestamp": "2026-08-03T03:00:00.000Z",
+    "checkpointId": "cp_1",
+    "success": true,
+    "durationMs": 40,
+    "filesRestored": 2,
+    "filesFailed": 0
+   }
+  ],
+  "aiSessionMetrics": [
+   {
+    "sessionId": "s2",
+    "startedAt": "2026-08-05T07:00:00.000Z",
+    "filesChanged": 4,
+    "linesAdded": 7,
+    "linesDeleted": 2,
+    "checkpointsCreated": 2,
+    "rollbacks": 2,
+    "durationSeconds": 0
+   },
+   {
+    "sessionId": "s1",
+    "startedAt": "2026-08-04T06:00:00.000Z",
+    "endedAt": "2026-08-04T07:00:00.000Z",
+    "filesChanged": 3,
+    "checkpointsCreated": 1,
+    "durationSeconds": 1.5
+   }
+  ],
+  "recipeMetrics": {
+   "attempts": 3,
+   "applied": 2,
+   "failedVerify": 1,
+   "reverted": 1,
+   "llmCallsAvoided": 1,
+   "tokensSaved": 120,
+   "wrongApplyRate": 0.6666666666666666,
+   "slotReplays": 2,
+   "nearMisses": 1,
+   "skips": 2,
+   "skipReasons": {
+    "too_big": 1,
+    "unknown": 1
+   },
+   "projectCount": 0,
+   "globalCount": 0
+  },
+  "summary": {
+   "totalCheckpointsCreated": 3,
+   "totalRestorations": 3,
+   "restorationSuccessRate": 66.66666666666666,
+   "avgCreationTimeMs": 17.5,
+   "avgRestorationTimeMs": 15,
+   "totalAiSessions": 2,
+   "avgChangesPerSession": 3.5,
+   "totalRollbacks": 2
+  }
+ }
+}

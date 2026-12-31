@@ -51,11 +51,14 @@ pub struct RestoreOptions {
     pub exclude: Vec<String>,
     /// Deletes the files that the checkpoint does not have.
     pub delete_extra: bool,
+    /// The checkpoint that the workspace is at. A failed or cut-off restore goes back to it, so there is no backup. Files
+    /// that checkpoints leave out stay as they are.
+    pub back_to: Option<String>,
 }
 
 impl Default for RestoreOptions {
     fn default() -> Self {
-        Self { backup: true, on_conflict: OnConflict::default(), include: None, exclude: Vec::new(), delete_extra: true }
+        Self { backup: true, on_conflict: OnConflict::default(), include: None, exclude: Vec::new(), delete_extra: true, back_to: None }
     }
 }
 
@@ -131,7 +134,7 @@ impl Engine {
             LOG.warn(format!("The restore of {id} did not complete; going back to {}", backup.info.id));
             journal.status = Phase::RollingBack;
             self.write_journal(&journal)?;
-            self.roll_back(&backup, &attempt.tree)?;
+            self.roll_back(&backup, &attempt.tree, journal.checkout)?;
             self.clear_journal();
             Ok(Restored { success: false, restored: Vec::new(), removed: Vec::new(), ..attempt.result })
         })
@@ -190,7 +193,8 @@ impl Engine {
         let skipped: HashSet<&str> = manifest.info.skipped_files.iter().flatten().map(|file| file.path.as_str()).collect();
         let entries: Vec<(&String, &FileState)> = tree.iter().filter(|(path, _)| options.wants(path) && !skipped.contains(path.as_str())).collect();
         // ORG-181: paths that a landing wrote and a checkpoint may leave out.
-        let landing: Vec<&LandingFileState> = manifest.landing_files.iter().flatten().filter(|state| options.wants(&state.path)).collect();
+        let landing = manifest.landing_files.iter().flatten().filter(|state| options.back_to.is_none() && options.wants(&state.path));
+        let landing: Vec<&LandingFileState> = landing.collect();
 
         let progress = self.shared.host.progress(&TEXTS.t("checkpoint.restoreProgress.title"));
         progress.report(0.0, &TEXTS.t("checkpoint.restoreProgress.preparing"));
@@ -202,8 +206,8 @@ impl Engine {
             key.as_ref(),
         )?;
 
-        let mut backup = None;
-        if options.backup {
+        let mut backup = options.back_to.as_ref().map(|head| self.way_back(head)).transpose()?;
+        if options.backup && backup.is_none() {
             progress.report(10.0, &TEXTS.t("checkpoint.restoreProgress.backup"));
             backup = Some(self.back_up(id, &entries, &landing).inspect_err(|error| LOG.error(format!("No safety checkpoint: {error:#}")))?);
         }
@@ -211,6 +215,7 @@ impl Engine {
         let may_cancel = journal.is_some();
         if let Some(journal) = journal {
             journal.backup_checkpoint_id = backup.as_ref().map(|backup| backup.info.id.clone());
+            journal.checkout = options.back_to.is_some();
             journal.started_at = clock::now_iso();
             journal.planned_writes = entries.iter().map(|(path, _)| (*path).clone()).collect();
             journal.planned_deletes = manifest.file_inventory.clone().unwrap_or_default();
@@ -388,6 +393,12 @@ impl Engine {
         progress.report(90.0, &TEXTS.t(if is_known { "checkpoint.removingExtraFiles" } else { "checkpoint.cleaningUp" }));
         // A folder that could not be read is skipped as a whole.
         let extra: Vec<String> = scan.inventory().into_iter().filter(|path| !ancestors(path).any(|path| keep.contains(path))).collect();
+        // The way back does not have these. 2.x deleted a large file that was made after the checkpoint.
+        let unsavable: HashSet<String> = self.unsavable(&extra.iter().collect::<Vec<_>>()).into_iter().collect();
+        let extra: Vec<String> = extra.into_iter().filter(|path| !unsavable.contains(path)).collect();
+        if !unsavable.is_empty() {
+            LOG.warn(format!("Keeping {} files that no checkpoint can hold", unsavable.len()));
+        }
         if extra.is_empty() || !is_known && on_conflict == OnConflict::Ask && !self.may_delete(&extra) {
             return;
         }
@@ -425,10 +436,21 @@ impl Engine {
         }
     }
 
+    /// The checkpoint `head`, which the workspace is at, in the place of a backup.
+    fn way_back(&self, head: &str) -> anyhow::Result<Manifest> {
+        let mut manifest = self.load(head)?;
+        // Without it, going back would delete files that were there before.
+        if manifest.file_inventory.is_none() {
+            manifest.file_inventory = Some(self.state_at(head)?.unwrap_or_default().into_keys().collect());
+        }
+        manifest.landing_files = None;
+        Ok(manifest)
+    }
+
     /// Goes back to the safety checkpoint after a restore of `tree` that did not complete.
-    fn roll_back(&self, backup: &Manifest, tree: &Tree) -> anyhow::Result<()> {
-        let options = RestoreOptions { backup: false, delete_extra: false, ..RestoreOptions::default() };
+    fn roll_back(&self, backup: &Manifest, tree: &Tree, is_checkout: bool) -> anyhow::Result<()> {
         let id = &backup.info.id;
+        let options = RestoreOptions { backup: false, delete_extra: false, back_to: is_checkout.then(|| id.clone()), ..RestoreOptions::default() };
         let result = self.audited(id, || Ok(self.attempt(id, &options, None)?.result))?;
         if let Some(file) = result.failed.first() {
             return Err(anyhow!("cannot go back to checkpoint {id}: {}: {}", file.path, file.error));
@@ -463,7 +485,8 @@ impl Engine {
             let mut tree = self.state_at(&id).ok().flatten().unwrap_or_default();
             let planned: HashSet<&String> = journal.planned_writes.iter().collect();
             tree.retain(|path, _| planned.contains(path));
-            self.roll_back(&self.load(backup)?, &tree)
+            let backup = if journal.checkout { self.way_back(backup)? } else { self.load(backup)? };
+            self.roll_back(&backup, &tree, journal.checkout)
         };
         if let Err(error) = undo() {
             LOG.error(format!("Cannot undo the restore of {id}: {error:#}"));

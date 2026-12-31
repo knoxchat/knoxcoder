@@ -1,13 +1,19 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Checkpoints for tools, the agent and the Department (the checkpoint methods of `VsCodeIde.ts`).
 
+use crate::TEXTS;
+use crate::engine::Engine;
 use crate::engine::create::AgentOptions;
 use crate::engine::diff::summarize;
+use crate::engine::file_history::FileVersion;
+use crate::engine::worktree::Worktree;
 use crate::manager::{CheckpointManager, DirectRestore};
+use crate::store::stash::Entry;
 use anyhow::bail;
 use async_trait::async_trait;
 use knox_types::checkpoint::*;
 use knox_types::ide::{CheckpointCipher, WorkspaceCheckpoints};
+use knox_util::js;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -21,26 +27,30 @@ fn outcome(success: bool, problem: &str) -> CheckpointOutcome {
     CheckpointOutcome { success, message: (!success).then(|| problem.into()) }
 }
 
+fn count(length: usize) -> u32 {
+    u32::try_from(length).unwrap_or(u32::MAX)
+}
+
 fn given(text: Option<&str>) -> Option<String> {
     text.map(String::from)
 }
 
 #[async_trait]
 impl WorkspaceCheckpoints for CheckpointManager {
-    async fn before_risky_tool(&self, _tool_name: &str, _session_id: Option<&str>, _turn_id: Option<&str>) -> Result<Option<String>> {
-        bail!("automatic checkpoints are not ported yet")
+    async fn before_risky_tool(&self, _tool_name: &str, session_id: Option<&str>, turn_id: Option<&str>) -> Result<Option<String>> {
+        Ok(Self::before_risky_tool(self, session_id, turn_id).await)
     }
 
     async fn ensure_turn_checkpoint(&self, session_id: &str, turn_id: &str, tool_name: &str) -> Result<Option<String>> {
         Self::ensure_turn_checkpoint(self, session_id, turn_id, tool_name).await
     }
 
-    async fn capture_before(&self, _tool_name: &str, _args: &Value) -> Result<Option<String>> {
-        bail!("undo of single tools is not ported yet")
+    async fn capture_before(&self, tool_name: &str, args: &Value) -> Result<Option<String>> {
+        self.capture_tool(tool_name, args).await
     }
 
-    async fn record_after(&self, _tool_name: &str, _args: &Value, _before_id: Option<&str>, _commit: bool) -> Result<()> {
-        bail!("undo of single tools is not ported yet")
+    async fn record_after(&self, tool_name: &str, args: &Value, before_id: Option<&str>, commit: bool) -> Result<()> {
+        self.record_tool(tool_name, args, before_id, commit).await
     }
 
     async fn list(&self, limit: Option<usize>) -> Result<Vec<CheckpointSummary>> {
@@ -104,88 +114,171 @@ impl WorkspaceCheckpoints for CheckpointManager {
         })
     }
 
-    async fn create_branch(&self, _request: CreateBranchRequest) -> Result<BranchResult> {
-        bail!("checkpoint branches are not ported yet")
+    async fn create_branch(&self, request: CreateBranchRequest) -> Result<BranchResult> {
+        let refused = |message: String| BranchResult { message: Some(message), ..BranchResult::default() };
+        let name = js::trim(&request.name).to_owned();
+        if name.is_empty() {
+            return Ok(refused("Branch name is required".into()));
+        }
+        self.ready().await;
+        let given = request.checkpoint_id.as_deref().map(js::trim).filter(|id| !id.is_empty()).map(String::from);
+        let newest = || self.active()?.engine.history().into_iter().max_by_key(|checkpoint| checkpoint.created).map(|checkpoint| checkpoint.id);
+        let Some(base) = given.or_else(newest) else {
+            return Ok(refused("No checkpoint to branch from. Create a checkpoint first.".into()));
+        };
+        let description = request.description.unwrap_or_default();
+        let created = self.change_at(&base, "branch", move |engine, base| engine.create_branch(&name, base, &description)).await;
+        Ok(match created {
+            Ok(branch) => BranchResult {
+                success: true,
+                branch_id: Some(branch.id),
+                name: Some(branch.name),
+                head_checkpoint_id: Some(branch.head_checkpoint_id),
+                ..BranchResult::default()
+            },
+            Err(error) => refused(format!("{error:#}")),
+        })
     }
 
-    async fn switch_branch(&self, _branch_id: Option<&str>, _name: Option<&str>) -> Result<BranchResult> {
-        bail!("checkpoint branches are not ported yet")
+    async fn switch_branch(&self, branch_id: Option<&str>, name: Option<&str>) -> Result<BranchResult> {
+        self.ready().await;
+        let given = |text: Option<&str>| text.map(js::trim).filter(|text| !text.is_empty()).map(String::from);
+        let (id, name) = (given(branch_id), given(name));
+        let branches = self.active().map(|folder| folder.engine.branches()).unwrap_or_default();
+        let found = branches.into_iter().find(|branch| match (&id, &name) {
+            (Some(id), _) => branch.id == *id,
+            (None, Some(name)) => branch.name == *name,
+            (None, None) => false,
+        });
+        let Some(branch) = found else {
+            return Ok(BranchResult { message: Some("Checkpoint branch not found".into()), ..BranchResult::default() });
+        };
+        let id = branch.id.clone();
+        let gone = self.change_active("checkout", move |engine| engine.switch_branch(&id, None)).await?;
+        Ok(BranchResult {
+            success: gone.success(),
+            branch_id: gone.branch_id.or(Some(branch.id)),
+            name: Some(branch.name),
+            head_checkpoint_id: gone.checkpoint_id.or(Some(branch.head_checkpoint_id)),
+            stashed: Some(gone.stash_id.is_some()),
+            stash_id: gone.stash_id,
+            message: gone.message,
+        })
     }
 
-    async fn checkout(&self, _checkpoint_id: &str) -> Result<CheckoutResult> {
-        bail!("checkpoint branches are not ported yet")
+    async fn checkout(&self, checkpoint_id: &str) -> Result<CheckoutResult> {
+        let gone = self.change_at(checkpoint_id, "checkout", |engine, id| engine.checkout(id, None)).await?;
+        Ok(CheckoutResult {
+            success: gone.success(),
+            detached: Some(gone.detached),
+            checkpoint_id: gone.checkpoint_id.or_else(|| Some(checkpoint_id.into())),
+            stashed: Some(gone.stash_id.is_some()),
+            stash_id: gone.stash_id,
+            message: gone.message,
+        })
     }
 
-    async fn cherry_pick(&self, _checkpoint_id: &str) -> Result<ApplyResult> {
-        bail!("cherry-pick is not ported yet")
+    async fn cherry_pick(&self, checkpoint_id: &str) -> Result<ApplyResult> {
+        self.change_at(checkpoint_id, "cherry-pick", Engine::cherry_pick).await
     }
 
-    async fn revert(&self, _checkpoint_id: &str) -> Result<ApplyResult> {
-        bail!("cherry-pick is not ported yet")
+    async fn revert(&self, checkpoint_id: &str) -> Result<ApplyResult> {
+        self.change_at(checkpoint_id, "revert", |engine, id| engine.revert(id, None)).await
     }
 
     async fn continue_merge(&self) -> Result<ApplyResult> {
-        bail!("merging is not ported yet")
+        self.change_active("merge", Engine::continue_merge).await
     }
 
     async fn abort_merge(&self) -> Result<CheckpointOutcome> {
-        bail!("merging is not ported yet")
+        self.change_active("merge", Engine::abort_merge).await
     }
 
-    async fn stash(&self, _message: Option<&str>) -> Result<StashResult> {
-        bail!("the stash is not ported yet")
+    async fn stash(&self, message: Option<&str>) -> Result<StashResult> {
+        let message = given(message);
+        self.change_active("stash", move |engine| engine.push_stash(message.as_deref())).await
     }
 
     async fn stashes(&self) -> Result<Vec<StashSummary>> {
-        bail!("the stash is not ported yet")
+        let summary = |entry: Entry| StashSummary {
+            file_count: count(entry.file_snapshots.len()),
+            id: entry.id,
+            message: entry.message,
+            created: entry.created_at.to_string(),
+        };
+        self.read_active(move |engine| Ok(engine.stashes().into_iter().map(summary).collect())).await
     }
 
-    async fn pop_stash(&self, _stash_id: Option<&str>) -> Result<ApplyResult> {
-        bail!("the stash is not ported yet")
+    async fn pop_stash(&self, stash_id: Option<&str>) -> Result<ApplyResult> {
+        let id = given(stash_id);
+        self.change_active("stash", move |engine| engine.pop_stash(id.as_deref())).await
     }
 
-    async fn file_history(&self, _path: &str, _follow: bool) -> Result<Vec<FileHistoryEntry>> {
-        bail!("the file history is not ported yet")
+    async fn file_history(&self, path: &str, follow: bool) -> Result<Vec<FileHistoryEntry>> {
+        self.ready().await;
+        let Some((folder, path)) = self.locate(path) else { return Ok(Vec::new()) };
+        let entry = |version: FileVersion| FileHistoryEntry {
+            checkpoint_id: version.checkpoint_id,
+            description: version.description,
+            created: version.created.to_string(),
+            relative_path: version.path,
+            deleted: version.file.is_none(),
+            hash: version.file.and_then(|file| file.hash),
+        };
+        folder.read(move |engine| engine.file_history(&path, follow).into_iter().map(entry).collect()).await
     }
 
-    async fn blame(&self, _path: &str, _at_checkpoint_id: Option<&str>) -> Result<BlameResult> {
-        bail!("blame is not ported yet")
+    async fn blame(&self, path: &str, at_checkpoint_id: Option<&str>) -> Result<BlameResult> {
+        self.ready().await;
+        let Some((folder, path)) = self.locate(path) else { bail!(TEXTS.t("checkpoint.config.noWorkspace")) };
+        let at = given(at_checkpoint_id);
+        folder.read(move |engine| engine.blame(&path, at.as_deref())).await?
     }
 
-    async fn start_bisect(&self, _bad_id: &str, _good_id: Option<&str>) -> Result<BisectResult> {
-        bail!("bisect is not ported yet")
+    async fn start_bisect(&self, bad_id: &str, good_id: Option<&str>) -> Result<BisectResult> {
+        let good = given(good_id);
+        self.change_at(bad_id, "bisect", move |engine, bad| engine.start_bisect(bad, good.as_deref())).await
     }
 
-    async fn mark_bisect(&self, _verdict: BisectVerdict) -> Result<BisectResult> {
-        bail!("bisect is not ported yet")
+    async fn mark_bisect(&self, verdict: BisectVerdict) -> Result<BisectResult> {
+        self.change_active("bisect", move |engine| engine.mark_bisect(verdict)).await
     }
 
-    async fn run_bisect(&self, _command: &str) -> Result<BisectResult> {
-        bail!("bisect is not ported yet")
+    async fn run_bisect(&self, command: &str) -> Result<BisectResult> {
+        Self::run_bisect(self, command).await
     }
 
     async fn reset_bisect(&self) -> Result<CheckpointOutcome> {
-        bail!("bisect is not ported yet")
+        self.change_active("bisect", Engine::reset_bisect).await
     }
 
-    async fn export_patch(&self, _checkpoint_id: &str) -> Result<PatchExport> {
-        bail!("patches are not ported yet")
+    async fn export_patch(&self, checkpoint_id: &str) -> Result<PatchExport> {
+        self.read_at(checkpoint_id, Engine::export_patch).await
     }
 
-    async fn apply_patch(&self, _patch: &str) -> Result<ApplyResult> {
-        bail!("patches are not ported yet")
+    async fn apply_patch(&self, patch: &str) -> Result<ApplyResult> {
+        let patch = patch.to_owned();
+        self.change_active("patch", move |engine| engine.apply_patch(&patch)).await
     }
 
-    async fn materialize_worktree(&self, _checkpoint_id: &str) -> Result<WorktreeResult> {
-        bail!("worktrees are not ported yet")
+    async fn materialize_worktree(&self, checkpoint_id: &str) -> Result<WorktreeResult> {
+        self.change_at(checkpoint_id, "worktree", |engine, id| engine.materialize(id, None)).await
     }
 
     async fn worktrees(&self) -> Result<Vec<WorktreeSummary>> {
-        bail!("worktrees are not ported yet")
+        let summary = |worktree: Worktree| WorktreeSummary {
+            id: worktree.id,
+            path: worktree.path,
+            checkpoint_id: worktree.checkpoint_id,
+            created_at: worktree.created_at,
+            file_count: count(worktree.file_count),
+        };
+        self.read_active(move |engine| Ok(engine.worktrees().into_iter().map(summary).collect())).await
     }
 
-    async fn remove_worktree(&self, _worktree_id: &str) -> Result<CheckpointOutcome> {
-        bail!("worktrees are not ported yet")
+    async fn remove_worktree(&self, worktree_id: &str) -> Result<CheckpointOutcome> {
+        let id = worktree_id.to_owned();
+        self.change_active("worktree", move |engine| engine.remove_worktree(&id)).await
     }
 
     async fn create_landing(&self, request: LandingCheckpointRequest) -> Result<LandingCheckpointResult> {
@@ -210,3 +303,6 @@ impl WorkspaceCheckpoints for CheckpointManager {
         Self::cipher(self).await
     }
 }
+
+#[cfg(test)]
+mod tests;

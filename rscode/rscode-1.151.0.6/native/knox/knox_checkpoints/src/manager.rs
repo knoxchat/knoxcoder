@@ -4,13 +4,28 @@
 //! The app makes one [`CheckpointManager`], registers its pins and calls [`CheckpointManager::open`]. Work on a folder goes
 //! through [`Folder::read`] and [`Folder::change`], so that the engine blocks only worker threads.
 
+mod auto;
+mod bisect;
+mod branches;
+mod exchange;
+mod monitor;
+mod pages;
 mod restore;
 mod session;
+mod smart;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_pages;
+mod tool_undo;
+mod workspace_session;
 
+pub use branches::BranchAction;
+pub use monitor::{HealthReport, Metrics, Recovery};
+pub use pages::Pages;
 pub use restore::DirectRestore;
 pub use session::{ChangesetStats, SessionMetrics};
+pub use workspace_session::SessionKind;
 
 use crate::TEXTS;
 use crate::engine::create::{AgentOptions, CreateOptions};
@@ -30,13 +45,16 @@ use crate::store::encryption::{self, Key};
 use crate::store::lock::with_store_lock;
 use crate::store::workspace::{containing_folder, is_usable, same_folder};
 use anyhow::{Context, anyhow, ensure};
+use auto::Auto;
 use knox_types::checkpoint::{LandingCheckpointRequest, LandingCheckpointResult, RestorePreview};
 use knox_types::ide::CheckpointCipher;
+use monitor::Monitor;
 use session::Sessions;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::task::{AbortHandle, spawn_blocking};
+use tool_undo::ToolUndo;
 
 #[derive(Default)]
 struct Folders {
@@ -53,6 +71,9 @@ pub struct CheckpointManager {
     watched: AtomicBool,
     sessions: Mutex<Sessions>,
     cleanup: Mutex<Option<AbortHandle>>,
+    auto: Arc<Auto>,
+    monitor: Monitor,
+    tool_undo: ToolUndo,
 }
 
 fn not_open(root: &str) -> String {
@@ -83,6 +104,9 @@ impl CheckpointManager {
             watched: AtomicBool::new(false),
             sessions: Mutex::default(),
             cleanup: Mutex::default(),
+            auto: Arc::default(),
+            monitor: Monitor::default(),
+            tool_undo: ToolUndo::default(),
         })
     }
 
@@ -99,8 +123,11 @@ impl CheckpointManager {
         }
         match self.load_folders().await {
             Ok(()) => {
+                self.bind_last_session().await;
                 self.state().ready = true;
                 self.schedule_cleanup();
+                self.start_auto();
+                self.start_monitor();
                 LOG.info("The checkpoint system is ready");
             }
             Err(error) => {
@@ -113,10 +140,17 @@ impl CheckpointManager {
     /// The window has other folders now.
     pub async fn folders_changed(&self) {
         let _opening = self.opening.lock().await;
-        if self.state().ready
-            && let Err(error) = self.load_folders().await
-        {
+        if !self.state().ready {
+            return;
+        }
+        let before = self.folders();
+        if let Err(error) = self.load_folders().await {
             LOG.error(format!("Cannot open the new workspace folders: {error:#}"));
+            return;
+        }
+        self.leave_folders(&before);
+        if self.shared.session().is_none() {
+            self.bind_last_session().await;
         }
     }
 
@@ -271,6 +305,7 @@ impl CheckpointManager {
         let folders = self.folders();
         let Some(root) = containing_folder(folders.iter().map(|folder| folder.engine.root.as_str()), path) else { return };
         if folders.iter().any(|folder| folder.engine.root == root && folder.engine.file_changed(path, change)) {
+            self.note_auto_change(path);
             self.shared.events.fire(&Event::File { folder: root.into(), path: path.into(), change });
         }
     }
@@ -367,6 +402,47 @@ impl CheckpointManager {
     /// MC-60.
     pub async fn set_label(&self, id: &str, label: Option<String>) -> anyhow::Result<bool> {
         self.change_checkpoint(id, "pin", move |engine, id| engine.set_label(id, label.as_deref())).await
+    }
+
+    fn active_or_error(&self) -> anyhow::Result<Arc<Folder>> {
+        self.active().ok_or_else(|| anyhow!(TEXTS.t("checkpoint.config.noWorkspace")))
+    }
+
+    /// Changes the active folder.
+    pub async fn change_active<T: Send + 'static>(
+        &self,
+        name: &'static str,
+        change: impl FnOnce(&Engine) -> anyhow::Result<T> + Send + 'static,
+    ) -> anyhow::Result<T> {
+        self.ready().await;
+        self.active_or_error()?.change(name, change).await?
+    }
+
+    /// Reads from the active folder.
+    pub async fn read_active<T: Send + 'static>(&self, read: impl FnOnce(&Engine) -> anyhow::Result<T> + Send + 'static) -> anyhow::Result<T> {
+        self.ready().await;
+        self.active_or_error()?.read(read).await?
+    }
+
+    /// Changes the folder that has the checkpoint `id`; the active one if none has it.
+    pub async fn change_at<T: Send + 'static>(
+        &self,
+        id: &str,
+        name: &'static str,
+        change: impl FnOnce(&Engine, &str) -> anyhow::Result<T> + Send + 'static,
+    ) -> anyhow::Result<T> {
+        self.ready().await;
+        let folder = self.folder_of(id).map_or_else(|| self.active_or_error(), Ok)?;
+        let id = id.to_owned();
+        folder.change(name, move |engine| change(engine, &id)).await?
+    }
+
+    /// Reads from the folder that has the checkpoint `id`; from the active one if none has it.
+    pub async fn read_at<T: Send + 'static>(&self, id: &str, read: impl FnOnce(&Engine, &str) -> anyhow::Result<T> + Send + 'static) -> anyhow::Result<T> {
+        self.ready().await;
+        let folder = self.folder_of(id).map_or_else(|| self.active_or_error(), Ok)?;
+        let id = id.to_owned();
+        folder.read(move |engine| read(engine, &id)).await?
     }
 
     /// Reads the checkpoint `id` where it is.
@@ -469,7 +545,7 @@ impl CheckpointManager {
     }
 
     /// The folder of a path that a tool named, and the path in it. A relative path is one of the active folder.
-    fn locate(&self, path: &str) -> Option<(Arc<Folder>, String)> {
+    pub fn locate(&self, path: &str) -> Option<(Arc<Folder>, String)> {
         let folders = self.folders();
         let root = containing_folder(folders.iter().map(|folder| folder.engine.root.as_str()), path);
         let folder = folders.iter().find(|folder| Some(folder.engine.root.as_str()) == root).cloned().or_else(|| self.active())?;

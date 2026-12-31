@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 const WORKSPACE: &str = "/tmp/knox-fixture/project";
 
-fn fixture() -> PathBuf {
+pub(super) fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/store-2x")
 }
 
@@ -36,7 +36,7 @@ fn copy(from: &Path, to: &Path) {
 }
 
 /// An engine with a copy of the store, and the folder that has to live as long.
-fn open() -> (Engine, GlobalDir) {
+pub(super) fn open() -> (Engine, GlobalDir) {
     let global = GlobalDir::new();
     let host = Arc::new(TestHost::default());
     host.secrets.lock().unwrap().insert(SECRET_ID.into(), "07".repeat(32));

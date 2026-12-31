@@ -80,9 +80,10 @@ pub fn from_history(history: &[Checkpoint]) -> Vec<Branch> {
     lines.into_iter().filter_map(branch).collect()
 }
 
-/// Every checkpoint made up to `target`, the oldest first.
+/// Every checkpoint without a parent made up to `target`, the oldest first. 2.x took the others too, so that the changes of
+/// a branch or of an imported line got into an old line.
 fn chronological_up_to<'a>(history: &'a [Checkpoint], target: &str) -> Option<Vec<&'a Checkpoint>> {
-    let mut sorted: Vec<&Checkpoint> = history.iter().collect();
+    let mut sorted: Vec<&Checkpoint> = history.iter().filter(|checkpoint| parent(checkpoint).is_none()).collect();
     sorted.sort_by(|a, b| by_creation(a, b));
     let at = sorted.iter().position(|checkpoint| checkpoint.id == target)?;
     sorted.truncate(at + 1);
@@ -94,7 +95,7 @@ fn parent(checkpoint: &Checkpoint) -> Option<&str> {
 }
 
 /// The checkpoints whose changes give the state at `target`, the oldest first. It follows the parents, so that a line does
-/// not get the later changes of another one. Checkpoints from before branches have no parent: everything older counts.
+/// not get the later changes of another one. Checkpoints from before branches have no parent: all older ones of them count.
 pub fn lineage<'a>(history: &'a [Checkpoint], target: &str) -> Option<Vec<&'a Checkpoint>> {
     let by_id: HashMap<&str, &Checkpoint> = history.iter().map(|checkpoint| (checkpoint.id.as_str(), checkpoint)).collect();
     let mut chain = Vec::new();
@@ -113,27 +114,70 @@ pub fn lineage<'a>(history: &'a [Checkpoint], target: &str) -> Option<Vec<&'a Ch
     Some(chain)
 }
 
+/// Every checkpoint that led to `target`, itself too, also through the other parents of merges.
+pub fn ancestors<'a>(history: &'a [Checkpoint], target: &str) -> HashSet<&'a str> {
+    let (mut found, mut open) = (HashSet::new(), vec![target.to_owned()]);
+    while let Some(next) = open.pop() {
+        for checkpoint in lineage(history, &next).into_iter().flatten().rev() {
+            if !found.insert(checkpoint.id.as_str()) {
+                break;
+            }
+            open.extend(checkpoint.parent_checkpoint_ids.iter().flatten().filter(|id| !found.contains(id.as_str())).cloned());
+        }
+    }
+    found
+}
+
 /// The checkpoint that `target` was measured against.
 pub fn predecessor<'a>(history: &'a [Checkpoint], target: &Checkpoint) -> Option<&'a Checkpoint> {
     match parent(target) {
         Some(id) => history.iter().find(|checkpoint| checkpoint.id == id),
-        None => history.iter().filter(|checkpoint| by_creation(checkpoint, target).is_lt()).max_by(|a, b| by_creation(a, b)),
+        None => history.iter().filter(|other| parent(other).is_none() && by_creation(other, target).is_lt()).max_by(|a, b| by_creation(a, b)),
     }
 }
 
 /// The checkpoints that come right after `target` in some [`lineage`]. They need its changes when it is deleted.
 pub fn successors<'a>(history: &'a [Checkpoint], target: &Checkpoint) -> Vec<&'a Checkpoint> {
     let mut next: Vec<&Checkpoint> = history.iter().filter(|checkpoint| parent(checkpoint) == Some(&target.id)).collect();
-    // Without a parent, everything older counts in the order of time.
-    let is_before = |other: &Checkpoint| by_creation(target, other).is_lt();
-    if history.iter().any(|checkpoint| parent(checkpoint).is_none() && is_before(checkpoint)) {
-        let after = history.iter().filter(|checkpoint| is_before(checkpoint)).min_by(|a, b| by_creation(a, b));
-        next.extend(after.filter(|after| next.iter().all(|known| known.id != after.id)));
+    if parent(target).is_none() {
+        let after = history.iter().filter(|other| parent(other).is_none() && by_creation(target, other).is_lt());
+        next.extend(after.min_by(|a, b| by_creation(a, b)));
     }
     next
 }
 
 impl State {
+    /// The position of the default branch, which is made when there is none. `new` is a checkpoint for a store without any.
+    pub(super) fn ensure_default(&mut self, new: &str, own: impl Fn(&Checkpoint) -> bool) -> usize {
+        let default = default_branch(&self.branches).map(|branch| branch.id.clone());
+        let at = default.and_then(|id| self.branches.iter().position(|branch| branch.id == id)).unwrap_or_else(|| {
+            let mut history = self.history.iter().filter(|checkpoint| own(checkpoint));
+            let oldest = history.next();
+            let latest = history.last().or(oldest);
+            self.branches.push(Branch {
+                id: id::new_branch_id(),
+                name: MAIN.into(),
+                head_checkpoint_id: latest.map_or(new, |latest| &latest.id).into(),
+                base_checkpoint_id: oldest.map_or(new, |oldest| &oldest.id).into(),
+                created_at: oldest.map_or_else(Time::now, |oldest| oldest.created),
+                description: Some("Default checkpoint line".into()),
+                ..Branch::default()
+            });
+            self.branches.len() - 1
+        });
+        self.active_branch.get_or_insert_with(|| self.branches[at].id.clone());
+        at
+    }
+
+    pub fn branch(&self, id: &str) -> Option<&Branch> {
+        self.branches.iter().find(|branch| branch.id == id)
+    }
+
+    /// The branch that new checkpoints go to, unless a checkpoint is checked out (`getActiveBranch`).
+    pub fn active(&self) -> Option<&Branch> {
+        self.active_branch.as_deref().and_then(|id| self.branch(id)).or_else(|| default_branch(&self.branches))
+    }
+
     /// Gives a new checkpoint its parent and branch, and moves the head to it. `own` are the checkpoints of the folder.
     pub fn bind(&mut self, checkpoint: &mut Checkpoint, own: impl Fn(&Checkpoint) -> bool) {
         if let Some(detached) = &mut self.detached {
@@ -143,28 +187,12 @@ impl State {
             }
             return;
         }
-        let history: Vec<&Checkpoint> = self.history.iter().filter(|checkpoint| own(checkpoint)).collect();
         let active = self.active_branch.as_ref().and_then(|id| self.branches.iter().position(|branch| branch.id == *id));
-        let at = active.unwrap_or_else(|| {
-            let default = default_branch(&self.branches).map(|branch| branch.id.clone());
-            let at = default.and_then(|id| self.branches.iter().position(|branch| branch.id == id)).unwrap_or_else(|| {
-                self.branches.push(Branch {
-                    id: id::new_branch_id(),
-                    name: MAIN.into(),
-                    head_checkpoint_id: history.last().map_or_else(|| checkpoint.id.clone(), |latest| latest.id.clone()),
-                    base_checkpoint_id: history.first().map_or_else(|| checkpoint.id.clone(), |oldest| oldest.id.clone()),
-                    created_at: history.first().map_or_else(Time::now, |oldest| oldest.created),
-                    description: Some("Default checkpoint line".into()),
-                    ..Branch::default()
-                });
-                self.branches.len() - 1
-            });
-            self.active_branch.get_or_insert_with(|| self.branches[at].id.clone());
-            at
-        });
+        let at = active.unwrap_or_else(|| self.ensure_default(&checkpoint.id, &own));
         let branch = &mut self.branches[at];
-        let head = history.iter().find(|checkpoint| checkpoint.id == branch.head_checkpoint_id);
-        let previous = head.or_else(|| history.iter().max_by_key(|checkpoint| checkpoint.created));
+        let history = || self.history.iter().filter(|checkpoint| own(checkpoint));
+        let head = history().find(|checkpoint| checkpoint.id == branch.head_checkpoint_id);
+        let previous = head.or_else(|| history().max_by_key(|checkpoint| checkpoint.created));
         checkpoint.parent_checkpoint_id = previous.filter(|previous| previous.id != checkpoint.id).map(|previous| previous.id.clone());
         checkpoint.branch_id = Some(branch.id.clone());
         branch.head_checkpoint_id.clone_from(&checkpoint.id);

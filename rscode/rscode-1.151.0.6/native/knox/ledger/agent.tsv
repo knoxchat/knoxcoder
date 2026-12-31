@@ -169,7 +169,7 @@ extensions/knox/src/core/util/treeSitter.test.ts	46	2	knox_agent::ast	ported	Ski
 extensions/knox/src/core/util/treeSitter.ts	400		knox_agent::ast	ported	Without getQueryForFile, getFullLanguageName and IGNORE_PATH_PATTERNS, which nothing uses. Without QL: its grammar has ABI 10, which neither 2.x nor Rust can load. symbols_of_files gives an unreadable file no symbols instead of failing.
 extensions/knox/src/host/agent/AgentModeManager.ts	614			todo	
 extensions/knox/src/host/agent/CodeIntelligenceService.ts	1052			todo	
-extensions/knox/src/host/agent/CommandHistoryService.ts	381			todo	
+extensions/knox/src/host/agent/CommandHistoryService.ts	381		knox_checkpoints::manager::tool_undo	ported	the list and its question; the commands that call them are in app.tsv
 extensions/knox/src/host/agent/DebugIntegrationService.ts	344			todo	
 extensions/knox/src/host/agent/DiagnosticChecker.ts	164			todo	
 extensions/knox/src/host/agent/DiagnosticFixManager.ts	285			todo	
@@ -186,13 +186,13 @@ extensions/knox/src/host/agent/debugIntegration.ts	478			todo
 extensions/knox/src/host/agent/diagnostics.test.ts	309	12		todo	
 extensions/knox/src/host/agent/diagnostics.ts	515			todo	
 extensions/knox/src/host/agent/diagnostics.vitest.ts	69	5		todo	
-extensions/knox/src/host/agent/fileSnapshots.test.ts	105	5		todo	
-extensions/knox/src/host/agent/fileSnapshots.ts	227			todo	
+extensions/knox/src/host/agent/fileSnapshots.test.ts	105	5	knox_checkpoints::manager::tool_undo	ported	
+extensions/knox/src/host/agent/fileSnapshots.ts	227		knox_checkpoints::manager::tool_undo	ported	
 extensions/knox/src/host/agent/index.ts	522			todo	
-extensions/knox/src/host/agent/mutatingToolUndo.test.ts	79	4		todo	
-extensions/knox/src/host/agent/mutatingToolUndo.ts	108			todo	
-extensions/knox/src/host/agent/operationHistory.test.ts	219	7		todo	
-extensions/knox/src/host/agent/operationHistory.ts	277			todo	
+extensions/knox/src/host/agent/mutatingToolUndo.test.ts	79	4	knox_checkpoints::manager::tool_undo	ported	
+extensions/knox/src/host/agent/mutatingToolUndo.ts	108		knox_checkpoints::manager::tool_undo	ported	
+extensions/knox/src/host/agent/operationHistory.test.ts	219	7	knox_checkpoints::manager::tool_undo	ported	
+extensions/knox/src/host/agent/operationHistory.ts	277		knox_checkpoints::manager::tool_undo	ported	
 extensions/knox/src/host/agent/orgRedBuild.ts	44			todo	
 extensions/knox/src/host/agent/orgRedBuild.vitest.ts	36	2		todo	
 extensions/knox/src/host/agent/postEditVerification.ts	144			todo	

@@ -71,7 +71,7 @@ fn snapshot(mut snapshot: FileSnapshot) -> Option<FileSnapshot> {
     Some(snapshot)
 }
 
-/// The stack, newest last; damaged entries are left out.
+/// The stack, newest first; damaged entries are left out.
 pub fn load(store: &Path) -> Vec<Entry> {
     match durable::read(&index_path(store)).and_then(|mut file| file.remove("entries")) {
         Some(Value::Array(entries)) => entries.into_iter().filter_map(parse).collect(),

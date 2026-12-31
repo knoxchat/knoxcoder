@@ -1,0 +1,87 @@
+{
+  "files": [
+    {
+      "relativePath": "a.ts",
+      "status": "modified",
+      "oldContent": "keep\nshared\n",
+      "newContent": "keep\nshared-theirs\n"
+    },
+    {
+      "relativePath": "src/new.ts",
+      "status": "added",
+      "oldContent": null,
+      "newContent": "one\n\n- two\n+++ three\n"
+    },
+    {
+      "relativePath": "gone.ts",
+      "status": "deleted",
+      "oldContent": "--- old\nlast\n",
+      "newContent": null
+    },
+    {
+      "relativePath": "src/to.ts",
+      "oldPath": "from.ts",
+      "status": "renamed",
+      "oldContent": "hello\nworld\n",
+      "newContent": "hello\nthere\n"
+    },
+    {
+      "relativePath": "copy.ts",
+      "oldPath": "a.ts",
+      "status": "copied",
+      "oldContent": "keep\nshared\n",
+      "newContent": "keep\nshared\nmore\n"
+    }
+  ],
+  "meta": {
+    "id": "cp_11111111-1111-4111-8111-111111111111",
+    "description": "Add line é",
+    "created": "2026-03-04T05:06:07.089Z"
+  },
+  "patch": "From cp_11111111-1111-4111-8111-111111111111 Wed, 04 Mar 2026 05:06:07 GMT\nDate: 2026-03-04T05:06:07.089Z\nSubject: Add line é\nX-Knox-Checkpoint: cp_11111111-1111-4111-8111-111111111111\ndiff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,2 +1,2 @@\n-keep\n-shared\n+keep\n+shared-theirs\ndiff --git src/new.ts b/src/new.ts\n--- /dev/null\n+++ b/src/new.ts\n@@ -0,0 +1,4 @@\n+one\n+\n+- two\n++++ three\ndiff --git a/gone.ts gone.ts\n--- a/gone.ts\n+++ /dev/null\n@@ -1,2 +0,0 @@\n---- old\n-last\ndiff --git a/from.ts b/src/to.ts\nrename from from.ts\nrename to src/to.ts\n--- a/from.ts\n+++ b/src/to.ts\n@@ -1,2 +1,2 @@\n-hello\n-world\n+hello\n+there\ndiff --git a/a.ts b/copy.ts\ncopy from a.ts\ncopy to copy.ts\n--- a/a.ts\n+++ b/copy.ts\n@@ -1,2 +1,3 @@\n-keep\n-shared\n+keep\n+shared\n+more\n",
+  "parsed": {
+    "files": [
+      {
+        "oldPath": "a.ts",
+        "newPath": "a.ts",
+        "oldContent": "keep\nshared\n",
+        "newContent": "keep\nshared-theirs\n",
+        "deleted": false,
+        "added": false
+      },
+      {
+        "newPath": "src/new.ts",
+        "oldContent": "",
+        "newContent": "one\n\n- two\n+++ three\n",
+        "deleted": false,
+        "added": true
+      },
+      {
+        "oldPath": "gone.ts",
+        "oldContent": "--- old\nlast\n",
+        "newContent": "",
+        "deleted": true,
+        "added": false
+      },
+      {
+        "oldPath": "from.ts",
+        "newPath": "src/to.ts",
+        "renamedFrom": "from.ts",
+        "oldContent": "hello\nworld\n",
+        "newContent": "hello\nthere\n",
+        "deleted": false,
+        "added": false
+      },
+      {
+        "oldPath": "a.ts",
+        "newPath": "copy.ts",
+        "oldContent": "keep\nshared\n",
+        "newContent": "keep\nshared\nmore\n",
+        "deleted": false,
+        "added": false
+      }
+    ],
+    "checkpointId": "cp_11111111-1111-4111-8111-111111111111",
+    "subject": "Add line é"
+  }
+}

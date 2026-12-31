@@ -4677,6 +4677,7 @@ dependencies = [
  "futures",
  "getrandom 0.4.4",
  "indexmap",
+ "knox_shell",
  "knox_types",
  "knox_util",
  "regex",

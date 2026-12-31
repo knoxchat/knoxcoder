@@ -39,6 +39,9 @@ pub struct Journal {
     /// Always empty: no version reads it, and 2.x wrote the whole journal again for every file to fill it.
     pub completed_writes: Vec<String>,
     pub status: Phase,
+    /// The backup is the checkpoint that a checkout left. 2.x had no way back from a checkout that was cut off.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub checkout: bool,
 }
 
 impl Journal {

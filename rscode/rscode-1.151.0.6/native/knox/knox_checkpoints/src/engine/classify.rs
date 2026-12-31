@@ -20,7 +20,7 @@ fn extension(path: &str) -> String {
     Path::new(path).extension().map(|extension| extension.to_string_lossy().to_lowercase()).unwrap_or_default()
 }
 
-fn is_binary_name(path: &str) -> bool {
+pub fn is_binary_name(path: &str) -> bool {
     BINARY.contains(&extension(path).as_str())
 }
 

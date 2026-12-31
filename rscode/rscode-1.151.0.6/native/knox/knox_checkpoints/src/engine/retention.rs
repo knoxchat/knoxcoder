@@ -105,13 +105,26 @@ impl Engine {
         Ok(true)
     }
 
+    /// What cannot go on without a checkpoint.
+    pub(super) fn needed_by(&self, id: &str) -> Option<&'static str> {
+        if stash::base_checkpoint_ids(&self.store).contains(id) {
+            Some("is the base of a stash")
+        } else if self.merge_checkpoints().any(|needed| needed == id) {
+            Some("is needed by the merge in progress")
+        } else if self.bisect_checkpoints().any(|needed| needed == id) {
+            Some("is needed by the bisect in progress")
+        } else {
+            None
+        }
+    }
+
     /// Whether retention must keep a checkpoint.
     fn is_kept(&self, checkpoint: &Checkpoint) -> bool {
         let id = &checkpoint.id;
         let reason = if checkpoint.is_pinned() {
             "is pinned"
-        } else if stash::base_checkpoint_ids(&self.store).contains(id) {
-            "is the base of a stash"
+        } else if let Some(reason) = self.needed_by(id) {
+            reason
         } else if self.shared.pins.checkpoints().inspect_err(|error| LOG.warn(format!("{error:#}"))).is_ok_and(|ids| !ids.contains(id)) {
             return false;
         } else {
@@ -139,12 +152,20 @@ impl Engine {
             }
         };
         {
-            let previous = predecessor(&self.history(), &checkpoint).map(|previous| previous.id.clone());
+            let history = self.history();
+            let previous = predecessor(&history, &checkpoint).map(|previous| previous.id.clone());
+            let next = successors(&history, &checkpoint).first().map(|next| next.id.clone());
             let mut state = self.state();
             state.messages.retain(|_, checkpoint| checkpoint != id);
             state.stable_ids.retain(|_, checkpoint| checkpoint != id);
             state.history.retain(|checkpoint| checkpoint.id != id);
             state.removed.insert(id.into());
+            // 2.x left the start of a branch at the deleted checkpoint, and then never deleted that branch.
+            if let Some(base) = previous.as_ref().or(next.as_ref()) {
+                for branch in state.branches.iter_mut().filter(|branch| branch.base_checkpoint_id == id) {
+                    branch.base_checkpoint_id.clone_from(base);
+                }
+            }
             if let Some(previous) = previous {
                 for branch in state.branches.iter_mut().filter(|branch| branch.head_checkpoint_id == id) {
                     branch.head_checkpoint_id.clone_from(&previous);
@@ -168,8 +189,12 @@ impl Engine {
         true
     }
 
-    /// Deletes a checkpoint of the user. `false` when there is none.
+    /// Deletes a checkpoint of the user. `false` when there is none, an error when a stash, a merge or a bisect needs it:
+    /// 2.x deleted it, and the stash could not come back.
     pub fn delete(&self, id: &str) -> anyhow::Result<bool> {
+        if let Some(reason) = self.needed_by(id).filter(|_| self.find(id).is_some()) {
+            anyhow::bail!("Checkpoint {id} {reason}");
+        }
         let deleted = with_store_lock(&self.store, || {
             let deleted = self.take_out(id, false);
             if deleted {

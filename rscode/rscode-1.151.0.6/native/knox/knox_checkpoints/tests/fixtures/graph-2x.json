@@ -1,0 +1,997 @@
+{
+ "history": [
+  {
+   "id": "cp_root0000000",
+   "description": "root",
+   "created": "2026-08-17T08:00:00.000Z",
+   "branchId": "br_main",
+   "captureMode": "baseline",
+   "changedPaths": [
+    "a.ts",
+    "src/B.ts"
+   ],
+   "fileStats": {
+    "total": 2,
+    "created": 2,
+    "deleted": 0,
+    "modified": 0,
+    "inventoryCount": 2
+   }
+  },
+  {
+   "id": "cp_user",
+   "description": "User query at index 1",
+   "created": "2026-08-17T09:00:00.000Z",
+   "conversationContext": {
+    "messageContent": "hi",
+    "role": "user",
+    "timestamp": "2026-08-17T09:00:00.000Z",
+    "index": 1
+   }
+  },
+  {
+   "id": "cp_ai",
+   "description": "Agent turn",
+   "label": "Add JWT · a.ts",
+   "intent": "add jwt",
+   "created": "2026-08-17T10:00:00.000Z",
+   "branchId": "br_main",
+   "parentCheckpointId": "cp_root0000000",
+   "captureMode": "delta",
+   "conversationContext": {
+    "messageContent": "edit",
+    "role": "agent-turn",
+    "timestamp": "2026-08-17T10:00:00.000Z",
+    "index": 0,
+    "sessionId": "s1"
+   },
+   "fileStats": {
+    "total": 3,
+    "created": 0,
+    "deleted": 1,
+    "modified": 1,
+    "renamed": 1,
+    "copied": 2
+   }
+  },
+  {
+   "id": "cp_auto",
+   "description": "Auto: Periodic checkpoint at 12:00",
+   "messageId": "auto-5",
+   "created": "2026-08-17T11:00:00.000Z",
+   "branchId": "br_feature",
+   "parentCheckpointId": " cp_root0000000 ",
+   "tags": [
+    "x"
+   ],
+   "pinned": true,
+   "sessionId": "s2"
+  },
+  {
+   "id": "cp_merge",
+   "description": "",
+   "created": "2026-08-17T12:00:00.000Z",
+   "branchId": "br_main",
+   "parentCheckpointId": "cp_ai",
+   "parentCheckpointIds": [
+    "cp_ai",
+    "",
+    "cp_auto"
+   ],
+   "tags": [
+    "Merge",
+    "keep"
+   ]
+  },
+  {
+   "id": "cp_b",
+   "description": "b",
+   "created": "2026-08-17T13:00:00.000Z"
+  },
+  {
+   "id": "cp_a",
+   "description": "a",
+   "created": "2026-08-17T13:00:00.000Z",
+   "branchId": ""
+  },
+  {
+   "id": "old-style-id",
+   "description": "very old",
+   "created": "2026-08-17T07:00:00.000Z"
+  }
+ ],
+ "branches": [
+  {
+   "id": "br_main",
+   "name": "main",
+   "headCheckpointId": "cp_merge",
+   "baseCheckpointId": "cp_root0000000",
+   "createdAt": "2026-08-17T08:00:00.000Z"
+  },
+  {
+   "id": "br_feature",
+   "name": "feature",
+   "headCheckpointId": "cp_auto",
+   "baseCheckpointId": "cp_root0000000",
+   "parentBranchId": "br_main",
+   "createdAt": "2026-08-17T11:00:00.000Z"
+  }
+ ],
+ "graphs": [
+  {
+   "query": {
+    "activeBranchId": "br_main"
+   },
+   "graph": {
+    "nodes": [
+     {
+      "id": "cp_a",
+      "description": "a",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "branchId": "",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_a",
+      "pinned": false
+     },
+     {
+      "id": "cp_b",
+      "description": "b",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_b",
+      "pinned": false
+     },
+     {
+      "id": "cp_merge",
+      "description": "",
+      "created": "2026-08-17T12:00:00.000Z",
+      "kind": "merge",
+      "branchId": "br_main",
+      "parents": [
+       "cp_ai",
+       "cp_auto"
+      ],
+      "tags": [
+       "Merge",
+       "keep"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_merge",
+      "pinned": false
+     },
+     {
+      "id": "cp_auto",
+      "description": "Auto: Periodic checkpoint at 12:00",
+      "created": "2026-08-17T11:00:00.000Z",
+      "kind": "auto",
+      "branchId": "br_feature",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [
+       "x"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "sessionId": "s2",
+      "shortId": "cp_auto",
+      "pinned": true
+     },
+     {
+      "id": "cp_ai",
+      "description": "Add JWT · a.ts",
+      "label": "Add JWT · a.ts",
+      "intent": "add jwt",
+      "created": "2026-08-17T10:00:00.000Z",
+      "kind": "ai",
+      "branchId": "br_main",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 4,
+       "deleted": 1
+      },
+      "changedPaths": [],
+      "sessionId": "s1",
+      "shortId": "cp_ai",
+      "pinned": false
+     },
+     {
+      "id": "cp_root0000000",
+      "description": "root",
+      "created": "2026-08-17T08:00:00.000Z",
+      "kind": "branch-point",
+      "branchId": "br_main",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 2,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [
+       "a.ts",
+       "src/B.ts"
+      ],
+      "shortId": "cp_root0000",
+      "pinned": false
+     },
+     {
+      "id": "old-style-id",
+      "description": "very old",
+      "created": "2026-08-17T07:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "old-styl",
+      "pinned": false
+     }
+    ],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": true
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": false
+     }
+    ],
+    "headCheckpointId": "cp_merge",
+    "hasMore": false
+   }
+  },
+  {
+   "query": {
+    "activeBranchId": "br_feature",
+    "branchIds": [
+     "br_feature",
+     " "
+    ]
+   },
+   "graph": {
+    "nodes": [
+     {
+      "id": "cp_auto",
+      "description": "Auto: Periodic checkpoint at 12:00",
+      "created": "2026-08-17T11:00:00.000Z",
+      "kind": "auto",
+      "branchId": "br_feature",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [
+       "x"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "sessionId": "s2",
+      "shortId": "cp_auto",
+      "pinned": true
+     },
+     {
+      "id": "cp_root0000000",
+      "description": "root",
+      "created": "2026-08-17T08:00:00.000Z",
+      "kind": "branch-point",
+      "branchId": "br_main",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 2,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [
+       "a.ts",
+       "src/B.ts"
+      ],
+      "shortId": "cp_root0000",
+      "pinned": false
+     }
+    ],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": false
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": true
+     }
+    ],
+    "headCheckpointId": "cp_auto",
+    "hasMore": false
+   }
+  },
+  {
+   "query": {
+    "activeBranchId": "br_main",
+    "limit": 3
+   },
+   "graph": {
+    "nodes": [
+     {
+      "id": "cp_a",
+      "description": "a",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "branchId": "",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_a",
+      "pinned": false
+     },
+     {
+      "id": "cp_b",
+      "description": "b",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_b",
+      "pinned": false
+     },
+     {
+      "id": "cp_merge",
+      "description": "",
+      "created": "2026-08-17T12:00:00.000Z",
+      "kind": "merge",
+      "branchId": "br_main",
+      "parents": [
+       "cp_ai",
+       "cp_auto"
+      ],
+      "tags": [
+       "Merge",
+       "keep"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_merge",
+      "pinned": false
+     }
+    ],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": true
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": false
+     }
+    ],
+    "headCheckpointId": "cp_merge",
+    "hasMore": true
+   }
+  },
+  {
+   "query": {
+    "activeBranchId": "br_main",
+    "limit": -1
+   },
+   "graph": {
+    "nodes": [],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": true
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": false
+     }
+    ],
+    "headCheckpointId": "cp_merge",
+    "hasMore": true
+   }
+  },
+  {
+   "query": {
+    "activeBranchId": "br_main",
+    "branchIds": []
+   },
+   "graph": {
+    "nodes": [],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": true
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": false
+     }
+    ],
+    "headCheckpointId": "cp_merge",
+    "hasMore": false
+   }
+  },
+  {
+   "query": {
+    "activeBranchId": "br_main",
+    "detachedFrom": {
+     "checkpointId": "cp_ai",
+     "previousBranchId": "br_main"
+    }
+   },
+   "graph": {
+    "nodes": [
+     {
+      "id": "cp_a",
+      "description": "a",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "branchId": "",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_a",
+      "pinned": false
+     },
+     {
+      "id": "cp_b",
+      "description": "b",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_b",
+      "pinned": false
+     },
+     {
+      "id": "cp_merge",
+      "description": "",
+      "created": "2026-08-17T12:00:00.000Z",
+      "kind": "merge",
+      "branchId": "br_main",
+      "parents": [
+       "cp_ai",
+       "cp_auto"
+      ],
+      "tags": [
+       "Merge",
+       "keep"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_merge",
+      "pinned": false
+     },
+     {
+      "id": "cp_auto",
+      "description": "Auto: Periodic checkpoint at 12:00",
+      "created": "2026-08-17T11:00:00.000Z",
+      "kind": "auto",
+      "branchId": "br_feature",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [
+       "x"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "sessionId": "s2",
+      "shortId": "cp_auto",
+      "pinned": true
+     },
+     {
+      "id": "cp_ai",
+      "description": "Add JWT · a.ts",
+      "label": "Add JWT · a.ts",
+      "intent": "add jwt",
+      "created": "2026-08-17T10:00:00.000Z",
+      "kind": "ai",
+      "branchId": "br_main",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 4,
+       "deleted": 1
+      },
+      "changedPaths": [],
+      "sessionId": "s1",
+      "shortId": "cp_ai",
+      "pinned": false
+     },
+     {
+      "id": "cp_root0000000",
+      "description": "root",
+      "created": "2026-08-17T08:00:00.000Z",
+      "kind": "branch-point",
+      "branchId": "br_main",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 2,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [
+       "a.ts",
+       "src/B.ts"
+      ],
+      "shortId": "cp_root0000",
+      "pinned": false
+     },
+     {
+      "id": "old-style-id",
+      "description": "very old",
+      "created": "2026-08-17T07:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "old-styl",
+      "pinned": false
+     }
+    ],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": false
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": false
+     }
+    ],
+    "headCheckpointId": "cp_ai",
+    "hasMore": false,
+    "detachedFrom": {
+     "checkpointId": "cp_ai",
+     "previousBranchId": "br_main"
+    }
+   }
+  },
+  {
+   "query": {
+    "activeBranchId": "gone"
+   },
+   "graph": {
+    "nodes": [
+     {
+      "id": "cp_a",
+      "description": "a",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "branchId": "",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_a",
+      "pinned": false
+     },
+     {
+      "id": "cp_b",
+      "description": "b",
+      "created": "2026-08-17T13:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_b",
+      "pinned": false
+     },
+     {
+      "id": "cp_merge",
+      "description": "",
+      "created": "2026-08-17T12:00:00.000Z",
+      "kind": "merge",
+      "branchId": "br_main",
+      "parents": [
+       "cp_ai",
+       "cp_auto"
+      ],
+      "tags": [
+       "Merge",
+       "keep"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "cp_merge",
+      "pinned": false
+     },
+     {
+      "id": "cp_auto",
+      "description": "Auto: Periodic checkpoint at 12:00",
+      "created": "2026-08-17T11:00:00.000Z",
+      "kind": "auto",
+      "branchId": "br_feature",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [
+       "x"
+      ],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "sessionId": "s2",
+      "shortId": "cp_auto",
+      "pinned": true
+     },
+     {
+      "id": "cp_ai",
+      "description": "Add JWT · a.ts",
+      "label": "Add JWT · a.ts",
+      "intent": "add jwt",
+      "created": "2026-08-17T10:00:00.000Z",
+      "kind": "ai",
+      "branchId": "br_main",
+      "parents": [
+       "cp_root0000000"
+      ],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 4,
+       "deleted": 1
+      },
+      "changedPaths": [],
+      "sessionId": "s1",
+      "shortId": "cp_ai",
+      "pinned": false
+     },
+     {
+      "id": "cp_root0000000",
+      "description": "root",
+      "created": "2026-08-17T08:00:00.000Z",
+      "kind": "branch-point",
+      "branchId": "br_main",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 2,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [
+       "a.ts",
+       "src/B.ts"
+      ],
+      "shortId": "cp_root0000",
+      "pinned": false
+     },
+     {
+      "id": "old-style-id",
+      "description": "very old",
+      "created": "2026-08-17T07:00:00.000Z",
+      "kind": "manual",
+      "parents": [],
+      "tags": [],
+      "fileChanges": {
+       "added": 0,
+       "modified": 0,
+       "deleted": 0
+      },
+      "changedPaths": [],
+      "shortId": "old-styl",
+      "pinned": false
+     }
+    ],
+    "branches": [
+     {
+      "id": "br_main",
+      "name": "main",
+      "headCheckpointId": "cp_merge",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#61afef",
+      "isActive": false
+     },
+     {
+      "id": "br_feature",
+      "name": "feature",
+      "headCheckpointId": "cp_auto",
+      "baseCheckpointId": "cp_root0000000",
+      "color": "#98c379",
+      "isActive": false
+     }
+    ],
+    "headCheckpointId": null,
+    "hasMore": false
+   }
+  }
+ ],
+ "timeline": {
+  "checkpoints": [
+   {
+    "id": "cp_b",
+    "description": "b",
+    "created": "2026-08-17T13:00:00.000Z",
+    "type": "manual",
+    "tags": [],
+    "isIncremental": false
+   },
+   {
+    "id": "cp_a",
+    "description": "a",
+    "created": "2026-08-17T13:00:00.000Z",
+    "type": "manual",
+    "branchId": "",
+    "tags": [],
+    "isIncremental": false
+   },
+   {
+    "id": "cp_merge",
+    "description": "",
+    "created": "2026-08-17T12:00:00.000Z",
+    "type": "merge",
+    "branchId": "br_main",
+    "parentId": "cp_ai",
+    "tags": [
+     "Merge",
+     "keep"
+    ],
+    "isIncremental": false
+   },
+   {
+    "id": "cp_auto",
+    "description": "Auto: Periodic checkpoint at 12:00",
+    "created": "2026-08-17T11:00:00.000Z",
+    "type": "auto",
+    "branchId": "br_feature",
+    "parentId": " cp_root0000000 ",
+    "tags": [
+     "x"
+    ],
+    "isIncremental": false
+   },
+   {
+    "id": "cp_ai",
+    "description": "Agent turn",
+    "created": "2026-08-17T10:00:00.000Z",
+    "type": "ai",
+    "branchId": "br_main",
+    "parentId": "cp_root0000000",
+    "tags": [],
+    "fileChanges": {
+     "added": 0,
+     "modified": 1,
+     "deleted": 1
+    },
+    "metadata": {
+     "messageContent": "edit",
+     "role": "agent-turn"
+    },
+    "isIncremental": true
+   },
+   {
+    "id": "cp_root0000000",
+    "description": "root",
+    "created": "2026-08-17T08:00:00.000Z",
+    "type": "branch-point",
+    "branchId": "br_main",
+    "tags": [],
+    "fileChanges": {
+     "added": 2,
+     "modified": 0,
+     "deleted": 0
+    },
+    "isIncremental": false
+   }
+  ],
+  "branches": [
+   {
+    "id": "br_main",
+    "name": "main",
+    "color": "#61afef",
+    "baseCheckpointId": "cp_root0000000",
+    "checkpoints": [
+     "cp_merge",
+     "cp_ai",
+     "cp_root0000000"
+    ],
+    "isActive": false
+   },
+   {
+    "id": "br_feature",
+    "name": "feature",
+    "color": "#98c379",
+    "baseCheckpointId": "cp_root0000000",
+    "checkpoints": [
+     "cp_auto"
+    ],
+    "isActive": true
+   }
+  ],
+  "activeBranchId": "br_feature"
+ },
+ "searches": [
+  {
+   "query": "",
+   "ids": [
+    "cp_root0000000",
+    "cp_user",
+    "cp_ai",
+    "cp_auto",
+    "cp_merge",
+    "cp_b",
+    "cp_a",
+    "old-style-id"
+   ]
+  },
+  {
+   "query": " AI ",
+   "ids": [
+    "cp_ai"
+   ]
+  },
+  {
+   "query": "jwt",
+   "ids": [
+    "cp_ai"
+   ]
+  },
+  {
+   "query": "src/b",
+   "ids": [
+    "cp_root0000000"
+   ]
+  },
+  {
+   "query": "s2",
+   "ids": [
+    "cp_auto"
+   ]
+  },
+  {
+   "query": "merge",
+   "ids": [
+    "cp_merge"
+   ]
+  },
+  {
+   "query": "nothing",
+   "ids": []
+  }
+ ]
+}

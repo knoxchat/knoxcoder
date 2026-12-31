@@ -1,0 +1,908 @@
+{
+ "analyses": [
+  {
+   "input": {
+    "checkpointId": "cp_1",
+    "description": "Touch package.json",
+    "captureMode": "delta",
+    "paths": [
+     {
+      "relativePath": "package.json",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/old.ts",
+      "changeType": "deleted",
+      "encoding": "utf8",
+      "deleted": true
+     }
+    ],
+    "linesAdded": 4,
+    "linesDeleted": 20
+   },
+   "analysis": {
+    "checkpointId": "cp_1",
+    "generatedDescription": "Touch package.json — Delta, 2 file(s), 2 directories, scope SystemWide, +4/-20 lines, 1 deleted, includes config.",
+    "riskAssessment": {
+     "level": "High",
+     "score": 5,
+     "factors": [
+      {
+       "category": "Deletions",
+       "description": "1 file(s) removed from the reconstructed tree",
+       "weight": 1.5,
+       "affectedFiles": []
+      },
+      {
+       "category": "Config",
+       "description": "1 project config file(s) changed",
+       "weight": 2,
+       "affectedFiles": []
+      },
+      {
+       "category": "Scope",
+       "description": "Changes span config or many top-level directories",
+       "weight": 1.5,
+       "affectedFiles": []
+      }
+     ],
+     "recommendations": [
+      "Review deleted paths before restoring this checkpoint.",
+      "Reinstall or re-sync dependencies if you restore this checkpoint.",
+      "Pin this checkpoint if it is a known-good rollback point."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [
+      {
+       "name": "package.json",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "package.json"
+       ]
+      },
+      {
+       "name": "src",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "src/old.ts"
+       ]
+      }
+     ],
+     "affectedLayers": [
+      "config",
+      "src"
+     ],
+     "scope": "SystemWide",
+     "uniqueDirectories": 2,
+     "testFilesChanged": false,
+     "linesAdded": 4,
+     "linesDeleted": 20
+    },
+    "groupingSuggestion": {
+     "id": "session:session sess-1-l:cp_a",
+     "kind": "session",
+     "groupName": "session sess-1-l",
+     "rationale": "2 checkpoints from the same session",
+     "confidence": 0.9,
+     "checkpointIds": [
+      "cp_a",
+      "cp_b"
+     ]
+    },
+    "counts": {
+     "changed": 2,
+     "created": 0,
+     "deleted": 1,
+     "modified": 1,
+     "binary": 0,
+     "config": 1,
+     "lockfile": 0,
+     "tests": 0
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\nTouch package.json — Delta, 2 file(s), 2 directories, scope SystemWide, +4/-20 lines, 1 deleted, includes config.\n\n- **Id:** `cp_a`\n- **Risk:** High (5)\n- **Scope:** SystemWide\n- **Files:** 2 changed, 0 created, 1 modified, 1 deleted\n- **Lines:** +4 / -20\n- **Directories:** 2\n- **Tests changed:** no\n- **Config / lockfile / binary:** 1 / 0 / 0\n\n## Risk factors\n- **Deletions** (1.5): 1 file(s) removed from the reconstructed tree\n- **Config** (2): 1 project config file(s) changed\n- **Scope** (1.5): Changes span config or many top-level directories\n\n## Recommendations\n- Review deleted paths before restoring this checkpoint.\n- Reinstall or re-sync dependencies if you restore this checkpoint.\n- Pin this checkpoint if it is a known-good rollback point.\n\n## Affected areas\n- package.json (Low, 1 files)\n- src (Low, 1 files)\n\n## Groups\n- **session sess-1-l** (session, 90%): 2 checkpoints from the same session\n- **burst 2026-08-17T10:00** (time, 70%): 2 checkpoints within 30 minutes\n- **src** (path, 60%): 2 checkpoints mainly changing src/\n"
+  },
+  {
+   "input": {
+    "checkpointId": "cp_2",
+    "description": " ",
+    "captureMode": "baseline",
+    "paths": [],
+    "linesAdded": 0,
+    "linesDeleted": 0
+   },
+   "analysis": {
+    "checkpointId": "cp_2",
+    "generatedDescription": "Full-tree baseline, 0 file(s), 0 directories, scope Isolated.",
+    "riskAssessment": {
+     "level": "Low",
+     "score": 0,
+     "factors": [],
+     "recommendations": [
+      "Low-risk change set; restore is unlikely to affect project config."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [],
+     "affectedLayers": [],
+     "scope": "Isolated",
+     "uniqueDirectories": 0,
+     "testFilesChanged": false,
+     "linesAdded": 0,
+     "linesDeleted": 0
+    },
+    "counts": {
+     "changed": 0,
+     "created": 0,
+     "deleted": 0,
+     "modified": 0,
+     "binary": 0,
+     "config": 0,
+     "lockfile": 0,
+     "tests": 0
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\nFull-tree baseline, 0 file(s), 0 directories, scope Isolated.\n\n- **Id:** `cp_2`\n- **Risk:** Low (0)\n- **Scope:** Isolated\n- **Files:** 0 changed, 0 created, 0 modified, 0 deleted\n- **Lines:** +0 / -0\n- **Directories:** 0\n- **Tests changed:** no\n- **Config / lockfile / binary:** 0 / 0 / 0\n\n## Recommendations\n- Low-risk change set; restore is unlikely to affect project config.\n"
+  },
+  {
+   "input": {
+    "checkpointId": "cp_3",
+    "description": "all kinds",
+    "captureMode": "delta",
+    "paths": [
+     {
+      "relativePath": "package.json",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "yarn.lock",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/app.test.ts",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "gone.ts",
+      "changeType": "deleted",
+      "encoding": "utf8",
+      "deleted": true
+     },
+     {
+      "relativePath": "b.ts",
+      "changeType": "deleted",
+      "encoding": "utf8",
+      "deleted": true
+     },
+     {
+      "relativePath": "c.ts",
+      "changeType": "deleted",
+      "encoding": "utf8",
+      "deleted": true
+     },
+     {
+      "relativePath": "icon.png",
+      "changeType": "created",
+      "encoding": "base64"
+     }
+    ],
+    "linesAdded": 700,
+    "linesDeleted": 100
+   },
+   "analysis": {
+    "checkpointId": "cp_3",
+    "generatedDescription": "all kinds — Delta, 7 file(s), 2 directories, scope SystemWide, +700/-100 lines, 3 deleted, includes config, includes tests.",
+    "riskAssessment": {
+     "level": "Critical",
+     "score": 10,
+     "factors": [
+      {
+       "category": "Deletions",
+       "description": "3 file(s) removed from the reconstructed tree",
+       "weight": 4,
+       "affectedFiles": []
+      },
+      {
+       "category": "Binary",
+       "description": "1 binary file(s) changed",
+       "weight": 1,
+       "affectedFiles": []
+      },
+      {
+       "category": "Config",
+       "description": "1 project config file(s) changed",
+       "weight": 2,
+       "affectedFiles": []
+      },
+      {
+       "category": "Lockfile",
+       "description": "1 dependency lockfile(s) changed",
+       "weight": 1.5,
+       "affectedFiles": []
+      },
+      {
+       "category": "Diff size",
+       "description": "800 lines changed",
+       "weight": 2,
+       "affectedFiles": []
+      },
+      {
+       "category": "Scope",
+       "description": "Changes span config or many top-level directories",
+       "weight": 1.5,
+       "affectedFiles": []
+      }
+     ],
+     "recommendations": [
+      "Review deleted paths before restoring this checkpoint.",
+      "Reinstall or re-sync dependencies if you restore this checkpoint.",
+      "Run the affected tests after restore or merge.",
+      "Pin this checkpoint if it is a known-good rollback point."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [
+      {
+       "name": "b.ts",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "b.ts"
+       ]
+      },
+      {
+       "name": "c.ts",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "c.ts"
+       ]
+      },
+      {
+       "name": "gone.ts",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "gone.ts"
+       ]
+      },
+      {
+       "name": "icon.png",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "icon.png"
+       ]
+      },
+      {
+       "name": "package.json",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "package.json"
+       ]
+      },
+      {
+       "name": "src",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "src/app.test.ts"
+       ]
+      },
+      {
+       "name": "yarn.lock",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "yarn.lock"
+       ]
+      }
+     ],
+     "affectedLayers": [
+      "config",
+      "src",
+      "test"
+     ],
+     "scope": "SystemWide",
+     "uniqueDirectories": 2,
+     "testFilesChanged": true,
+     "linesAdded": 700,
+     "linesDeleted": 100
+    },
+    "counts": {
+     "changed": 7,
+     "created": 1,
+     "deleted": 3,
+     "modified": 3,
+     "binary": 1,
+     "config": 1,
+     "lockfile": 1,
+     "tests": 1
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\nall kinds — Delta, 7 file(s), 2 directories, scope SystemWide, +700/-100 lines, 3 deleted, includes config, includes tests.\n\n- **Id:** `cp_3`\n- **Risk:** Critical (10)\n- **Scope:** SystemWide\n- **Files:** 7 changed, 1 created, 3 modified, 3 deleted\n- **Lines:** +700 / -100\n- **Directories:** 2\n- **Tests changed:** yes\n- **Config / lockfile / binary:** 1 / 1 / 1\n\n## Risk factors\n- **Deletions** (4): 3 file(s) removed from the reconstructed tree\n- **Binary** (1): 1 binary file(s) changed\n- **Config** (2): 1 project config file(s) changed\n- **Lockfile** (1.5): 1 dependency lockfile(s) changed\n- **Diff size** (2): 800 lines changed\n- **Scope** (1.5): Changes span config or many top-level directories\n\n## Recommendations\n- Review deleted paths before restoring this checkpoint.\n- Reinstall or re-sync dependencies if you restore this checkpoint.\n- Run the affected tests after restore or merge.\n- Pin this checkpoint if it is a known-good rollback point.\n\n## Affected areas\n- b.ts (Low, 1 files)\n- c.ts (Low, 1 files)\n- gone.ts (Low, 1 files)\n- icon.png (Low, 1 files)\n- package.json (Low, 1 files)\n- src (Low, 1 files)\n- yarn.lock (Low, 1 files)\n"
+  },
+  {
+   "input": {
+    "checkpointId": "cp_4",
+    "description": "one module",
+    "captureMode": "delta",
+    "paths": [
+     {
+      "relativePath": "src/Lib/a.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/b.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/c.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/d.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/e.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/f.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/g.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/Lib/h.rs",
+      "changeType": "created",
+      "encoding": "utf8"
+     }
+    ],
+    "linesAdded": 200,
+    "linesDeleted": 0
+   },
+   "analysis": {
+    "checkpointId": "cp_4",
+    "generatedDescription": "one module — Delta, 8 file(s), 1 directory, scope Module, +200/-0 lines.",
+    "riskAssessment": {
+     "level": "Low",
+     "score": 1,
+     "factors": [
+      {
+       "category": "Diff size",
+       "description": "200 lines changed",
+       "weight": 1,
+       "affectedFiles": []
+      }
+     ],
+     "recommendations": [
+      "Low-risk change set; restore is unlikely to affect project config."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [
+      {
+       "name": "src",
+       "impactLevel": "High",
+       "changedFiles": [
+        "src/Lib/a.rs",
+        "src/Lib/b.rs",
+        "src/Lib/c.rs",
+        "src/Lib/d.rs",
+        "src/Lib/e.rs",
+        "src/Lib/f.rs",
+        "src/Lib/g.rs",
+        "src/Lib/h.rs"
+       ]
+      }
+     ],
+     "affectedLayers": [
+      "lib",
+      "src"
+     ],
+     "scope": "Module",
+     "uniqueDirectories": 1,
+     "testFilesChanged": false,
+     "linesAdded": 200,
+     "linesDeleted": 0
+    },
+    "counts": {
+     "changed": 8,
+     "created": 8,
+     "deleted": 0,
+     "modified": 0,
+     "binary": 0,
+     "config": 0,
+     "lockfile": 0,
+     "tests": 0
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\none module — Delta, 8 file(s), 1 directory, scope Module, +200/-0 lines.\n\n- **Id:** `cp_4`\n- **Risk:** Low (1)\n- **Scope:** Module\n- **Files:** 8 changed, 8 created, 0 modified, 0 deleted\n- **Lines:** +200 / -0\n- **Directories:** 1\n- **Tests changed:** no\n- **Config / lockfile / binary:** 0 / 0 / 0\n\n## Risk factors\n- **Diff size** (1): 200 lines changed\n\n## Recommendations\n- Low-risk change set; restore is unlikely to affect project config.\n\n## Affected areas\n- src (High, 8 files)\n"
+  },
+  {
+   "input": {
+    "checkpointId": "cp_5",
+    "description": "two",
+    "paths": [
+     {
+      "relativePath": "docs\\x.md",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/__tests__/y.js",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/z.config.mjs",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/z.config.mjs",
+      "changeType": "modified",
+      "encoding": "utf8"
+     }
+    ],
+    "linesAdded": 0,
+    "linesDeleted": 1
+   },
+   "analysis": {
+    "checkpointId": "cp_5",
+    "generatedDescription": "two — Delta, 3 file(s), 3 directories, scope SystemWide, +0/-1 lines, includes config, includes tests.",
+    "riskAssessment": {
+     "level": "Medium",
+     "score": 3.5,
+     "factors": [
+      {
+       "category": "Config",
+       "description": "1 project config file(s) changed",
+       "weight": 2,
+       "affectedFiles": []
+      },
+      {
+       "category": "Scope",
+       "description": "Changes span config or many top-level directories",
+       "weight": 1.5,
+       "affectedFiles": []
+      }
+     ],
+     "recommendations": [
+      "Reinstall or re-sync dependencies if you restore this checkpoint.",
+      "Run the affected tests after restore or merge."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [
+      {
+       "name": "src",
+       "impactLevel": "Medium",
+       "changedFiles": [
+        "src/__tests__/y.js",
+        "src/z.config.mjs",
+        "src/z.config.mjs"
+       ]
+      },
+      {
+       "name": "docs",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "docs/x.md"
+       ]
+      }
+     ],
+     "affectedLayers": [
+      "config",
+      "docs",
+      "src",
+      "test"
+     ],
+     "scope": "SystemWide",
+     "uniqueDirectories": 3,
+     "testFilesChanged": true,
+     "linesAdded": 0,
+     "linesDeleted": 1
+    },
+    "counts": {
+     "changed": 3,
+     "created": 0,
+     "deleted": 0,
+     "modified": 3,
+     "binary": 0,
+     "config": 1,
+     "lockfile": 0,
+     "tests": 1
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\ntwo — Delta, 3 file(s), 3 directories, scope SystemWide, +0/-1 lines, includes config, includes tests.\n\n- **Id:** `cp_5`\n- **Risk:** Medium (3.5)\n- **Scope:** SystemWide\n- **Files:** 3 changed, 0 created, 3 modified, 0 deleted\n- **Lines:** +0 / -1\n- **Directories:** 3\n- **Tests changed:** yes\n- **Config / lockfile / binary:** 1 / 0 / 0\n\n## Risk factors\n- **Config** (2): 1 project config file(s) changed\n- **Scope** (1.5): Changes span config or many top-level directories\n\n## Recommendations\n- Reinstall or re-sync dependencies if you restore this checkpoint.\n- Run the affected tests after restore or merge.\n\n## Affected areas\n- src (Medium, 3 files)\n- docs (Low, 1 files)\n"
+  },
+  {
+   "input": {
+    "checkpointId": "cp_6",
+    "description": "cross",
+    "captureMode": "delta",
+    "paths": [
+     {
+      "relativePath": "gui/x.ts",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "src/test_a.py",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "pkg/foo_test.go",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "gui/y.WOFF",
+      "changeType": "modified",
+      "encoding": "utf8"
+     }
+    ],
+    "linesAdded": 1,
+    "linesDeleted": 1
+   },
+   "analysis": {
+    "checkpointId": "cp_6",
+    "generatedDescription": "cross — Delta, 4 file(s), 3 directories, scope CrossModule, +1/-1 lines, includes tests.",
+    "riskAssessment": {
+     "level": "Low",
+     "score": 1.5,
+     "factors": [
+      {
+       "category": "Binary",
+       "description": "1 binary file(s) changed",
+       "weight": 1,
+       "affectedFiles": []
+      },
+      {
+       "category": "Scope",
+       "description": "Changes span multiple top-level directories",
+       "weight": 0.5,
+       "affectedFiles": []
+      }
+     ],
+     "recommendations": [
+      "Run the affected tests after restore or merge."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [
+      {
+       "name": "gui",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "gui/x.ts",
+        "gui/y.WOFF"
+       ]
+      },
+      {
+       "name": "pkg",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "pkg/foo_test.go"
+       ]
+      },
+      {
+       "name": "src",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "src/test_a.py"
+       ]
+      }
+     ],
+     "affectedLayers": [
+      "gui",
+      "src",
+      "test"
+     ],
+     "scope": "CrossModule",
+     "uniqueDirectories": 3,
+     "testFilesChanged": true,
+     "linesAdded": 1,
+     "linesDeleted": 1
+    },
+    "counts": {
+     "changed": 4,
+     "created": 0,
+     "deleted": 0,
+     "modified": 4,
+     "binary": 1,
+     "config": 0,
+     "lockfile": 0,
+     "tests": 2
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\ncross — Delta, 4 file(s), 3 directories, scope CrossModule, +1/-1 lines, includes tests.\n\n- **Id:** `cp_6`\n- **Risk:** Low (1.5)\n- **Scope:** CrossModule\n- **Files:** 4 changed, 0 created, 4 modified, 0 deleted\n- **Lines:** +1 / -1\n- **Directories:** 3\n- **Tests changed:** yes\n- **Config / lockfile / binary:** 0 / 0 / 1\n\n## Risk factors\n- **Binary** (1): 1 binary file(s) changed\n- **Scope** (0.5): Changes span multiple top-level directories\n\n## Recommendations\n- Run the affected tests after restore or merge.\n\n## Affected areas\n- gui (Low, 2 files)\n- pkg (Low, 1 files)\n- src (Low, 1 files)\n"
+  },
+  {
+   "input": {
+    "checkpointId": "cp_7",
+    "description": "ci",
+    "captureMode": "delta",
+    "paths": [
+     {
+      "relativePath": ".github/workflows/ci.yml",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "Cargo.lock",
+      "changeType": "modified",
+      "encoding": "utf8"
+     },
+     {
+      "relativePath": "Dockerfile",
+      "changeType": "modified",
+      "encoding": "utf8"
+     }
+    ],
+    "linesAdded": 1,
+    "linesDeleted": 1
+   },
+   "analysis": {
+    "checkpointId": "cp_7",
+    "generatedDescription": "ci — Delta, 3 file(s), 2 directories, scope SystemWide, +1/-1 lines, includes config.",
+    "riskAssessment": {
+     "level": "High",
+     "score": 5,
+     "factors": [
+      {
+       "category": "Config",
+       "description": "2 project config file(s) changed",
+       "weight": 2,
+       "affectedFiles": []
+      },
+      {
+       "category": "Lockfile",
+       "description": "1 dependency lockfile(s) changed",
+       "weight": 1.5,
+       "affectedFiles": []
+      },
+      {
+       "category": "Scope",
+       "description": "Changes span config or many top-level directories",
+       "weight": 1.5,
+       "affectedFiles": []
+      }
+     ],
+     "recommendations": [
+      "Reinstall or re-sync dependencies if you restore this checkpoint.",
+      "Pin this checkpoint if it is a known-good rollback point."
+     ]
+    },
+    "impactAnalysis": {
+     "affectedFeatures": [
+      {
+       "name": ".github",
+       "impactLevel": "Low",
+       "changedFiles": [
+        ".github/workflows/ci.yml"
+       ]
+      },
+      {
+       "name": "Cargo.lock",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "Cargo.lock"
+       ]
+      },
+      {
+       "name": "Dockerfile",
+       "impactLevel": "Low",
+       "changedFiles": [
+        "Dockerfile"
+       ]
+      }
+     ],
+     "affectedLayers": [
+      "config"
+     ],
+     "scope": "SystemWide",
+     "uniqueDirectories": 2,
+     "testFilesChanged": false,
+     "linesAdded": 1,
+     "linesDeleted": 1
+    },
+    "counts": {
+     "changed": 3,
+     "created": 0,
+     "deleted": 0,
+     "modified": 3,
+     "binary": 0,
+     "config": 2,
+     "lockfile": 1,
+     "tests": 0
+    }
+   },
+   "markdown": "# Checkpoint analysis\n\nci — Delta, 3 file(s), 2 directories, scope SystemWide, +1/-1 lines, includes config.\n\n- **Id:** `cp_7`\n- **Risk:** High (5)\n- **Scope:** SystemWide\n- **Files:** 3 changed, 0 created, 3 modified, 0 deleted\n- **Lines:** +1 / -1\n- **Directories:** 2\n- **Tests changed:** no\n- **Config / lockfile / binary:** 2 / 1 / 0\n\n## Risk factors\n- **Config** (2): 2 project config file(s) changed\n- **Lockfile** (1.5): 1 dependency lockfile(s) changed\n- **Scope** (1.5): Changes span config or many top-level directories\n\n## Recommendations\n- Reinstall or re-sync dependencies if you restore this checkpoint.\n- Pin this checkpoint if it is a known-good rollback point.\n\n## Affected areas\n- .github (Low, 1 files)\n- Cargo.lock (Low, 1 files)\n- Dockerfile (Low, 1 files)\n"
+  }
+ ],
+ "history": [
+  {
+   "id": "cp_a",
+   "description": "cp_a",
+   "created": "2026-08-17T10:00:00.000Z",
+   "sessionId": "sess-1-long",
+   "changedPaths": [
+    "src/a.ts"
+   ]
+  },
+  {
+   "id": "cp_b",
+   "description": "cp_b",
+   "created": "2026-08-17T10:05:00.000Z",
+   "sessionId": "sess-1-long",
+   "changedPaths": [
+    "docs/x.md",
+    "src/b.ts",
+    "src/c.ts"
+   ]
+  },
+  {
+   "id": "cp_c",
+   "description": "cp_c",
+   "created": "2026-08-17T10:40:00.000Z",
+   "sessionId": "sess-2",
+   "changedPaths": [
+    "docs/readme.md"
+   ]
+  },
+  {
+   "id": "cp_d",
+   "description": "cp_d",
+   "created": "2026-08-17T11:10:00.000Z",
+   "conversationContext": {
+    "role": "assistant",
+    "messageContent": "",
+    "timestamp": "",
+    "index": 0,
+    "sessionId": "sess-2"
+   },
+   "changedPaths": [
+    "docs/guide.md"
+   ]
+  },
+  {
+   "id": "cp_e",
+   "description": "cp_e",
+   "created": "2026-08-17T11:41:00.000Z",
+   "changedPaths": [
+    "README.md"
+   ]
+  },
+  {
+   "id": "cp_u",
+   "description": "cp_u",
+   "created": "2026-08-17T11:42:00.000Z",
+   "sessionId": "sess-2",
+   "conversationContext": {
+    "role": "user",
+    "messageContent": "hi",
+    "timestamp": "",
+    "index": 0
+   },
+   "changedPaths": [
+    "src/a.ts"
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "id": "session:session sess-1-l:cp_a",
+   "kind": "session",
+   "groupName": "session sess-1-l",
+   "rationale": "2 checkpoints from the same session",
+   "confidence": 0.9,
+   "checkpointIds": [
+    "cp_a",
+    "cp_b"
+   ]
+  },
+  {
+   "id": "session:session sess-2:cp_c",
+   "kind": "session",
+   "groupName": "session sess-2",
+   "rationale": "2 checkpoints from the same session",
+   "confidence": 0.9,
+   "checkpointIds": [
+    "cp_c",
+    "cp_d"
+   ]
+  },
+  {
+   "id": "time:burst 2026-08-17T10:00:cp_a",
+   "kind": "time",
+   "groupName": "burst 2026-08-17T10:00",
+   "rationale": "2 checkpoints within 30 minutes",
+   "confidence": 0.7,
+   "checkpointIds": [
+    "cp_a",
+    "cp_b"
+   ]
+  },
+  {
+   "id": "time:burst 2026-08-17T10:40:cp_c",
+   "kind": "time",
+   "groupName": "burst 2026-08-17T10:40",
+   "rationale": "2 checkpoints within 30 minutes",
+   "confidence": 0.7,
+   "checkpointIds": [
+    "cp_c",
+    "cp_d"
+   ]
+  },
+  {
+   "id": "path:src:cp_a",
+   "kind": "path",
+   "groupName": "src",
+   "rationale": "2 checkpoints mainly changing src/",
+   "confidence": 0.6,
+   "checkpointIds": [
+    "cp_a",
+    "cp_b"
+   ]
+  },
+  {
+   "id": "path:docs:cp_c",
+   "kind": "path",
+   "groupName": "docs",
+   "rationale": "2 checkpoints mainly changing docs/",
+   "confidence": 0.6,
+   "checkpointIds": [
+    "cp_c",
+    "cp_d"
+   ]
+  }
+ ],
+ "latest": [
+  {
+   "id": "session:session sess-2:cp_c",
+   "kind": "session",
+   "groupName": "session sess-2",
+   "rationale": "2 checkpoints from the same session",
+   "confidence": 0.9,
+   "checkpointIds": [
+    "cp_c",
+    "cp_d"
+   ]
+  },
+  {
+   "id": "time:burst 2026-08-17T10:40:cp_c",
+   "kind": "time",
+   "groupName": "burst 2026-08-17T10:40",
+   "rationale": "2 checkpoints within 30 minutes",
+   "confidence": 0.7,
+   "checkpointIds": [
+    "cp_c",
+    "cp_d"
+   ]
+  },
+  {
+   "id": "path:docs:cp_c",
+   "kind": "path",
+   "groupName": "docs",
+   "rationale": "2 checkpoints mainly changing docs/",
+   "confidence": 0.6,
+   "checkpointIds": [
+    "cp_c",
+    "cp_d"
+   ]
+  }
+ ]
+}

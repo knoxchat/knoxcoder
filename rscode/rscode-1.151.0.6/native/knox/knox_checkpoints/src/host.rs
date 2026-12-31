@@ -3,9 +3,11 @@
 //!
 //! The engine calls it from worker threads, where it may wait for an answer of the user.
 
+use crate::engine::transfer::OnRecipes;
 use crate::time::Time;
 use async_trait::async_trait;
 use serde_json::Value;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
@@ -85,7 +87,49 @@ pub trait Host: Send + Sync {
     /// The index of the button, or `None` when the question was closed.
     async fn ask(&self, question: Question) -> Option<usize>;
     async fn choose(&self, placeholder: &str, choices: Vec<Choice>) -> Option<usize>;
+
+    /// Lets the user check rows; those in `checked` are at first. `None` when the list was closed, or cannot be shown.
+    async fn choose_many(&self, _placeholder: &str, _choices: Vec<Choice>, _checked: &[usize]) -> Option<Vec<usize>> {
+        None
+    }
+
+    /// Asks for a line of text. `None` when the user called it off, or cannot be asked.
+    async fn input(&self, _prompt: &str, _placeholder: &str, _value: &str) -> Option<String> {
+        None
+    }
+
+    /// Asks where to save a file. `filter` names the kind of files with these `extensions`.
+    async fn save_file(&self, _suggested: &str, _filter: &str, _extensions: &[&str]) -> Option<PathBuf> {
+        None
+    }
+
+    fn open_file(&self, _path: &Path) {}
+
+    /// Shows a file or a folder in the file manager.
+    fn reveal(&self, _path: &Path) {}
+
     fn progress(&self, title: &str) -> Box<dyn Progress>;
+
+    /// Why the shell must not run a command that the agent chose. The app asks the policy (`detectDangerousCommand` of
+    /// `core/policy`); without an answer nothing runs.
+    fn refuse_command(&self, _command: &str) -> Option<String> {
+        Some("commands cannot be checked here".into())
+    }
+
+    /// The numbers of recipes of the project and of all projects, for the dashboard.
+    async fn recipe_counts(&self) -> Option<(usize, usize)> {
+        None
+    }
+
+    /// MC-63: the verified recipes of the project, which the user may put into a shared bundle; none while recipes are off.
+    async fn shareable_recipes(&self) -> Vec<Value> {
+        Vec::new()
+    }
+
+    /// Takes the recipes of an imported bundle as candidates; `None` while recipes are off.
+    fn import_recipes(&self) -> Option<OnRecipes> {
+        None
+    }
 
     /// The history that old versions kept outside of the store: `checkpoint-history.json` in the global storage of the
     /// extension, or the global state `knox.checkpointHistory`. Read when a folder has no store.

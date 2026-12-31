@@ -19,6 +19,7 @@ pub struct FileState {
     /// The blob.
     pub hash: Option<String>,
     pub encoding: String,
+    pub size: u64,
     /// Instead of the blob in manifests of schema 1.
     pub content: Option<String>,
 }
@@ -36,7 +37,7 @@ pub fn apply(tree: &mut Tree, files: &[FileSnapshot]) {
         }
         let encoding = if snapshot.encoding.is_empty() { "utf8" } else { &snapshot.encoding };
         let hash = snapshot.hash.clone().filter(|hash| !hash.is_empty());
-        tree.insert(path, FileState { hash, encoding: encoding.into(), content: snapshot.content.clone() });
+        tree.insert(path, FileState { hash, encoding: encoding.into(), size: snapshot.size, content: snapshot.content.clone() });
     }
 }
 

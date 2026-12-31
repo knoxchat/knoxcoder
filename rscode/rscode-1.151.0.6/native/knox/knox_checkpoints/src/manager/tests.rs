@@ -495,9 +495,37 @@ async fn the_list_restores_what_the_user_confirms() {
     assert_eq!(shown[..2], ["$(history) the new one", "$(history) the old one"]);
     assert!(shown[2].contains("the old one") && shown.last().unwrap().contains("1 files restored"), "{shown:?}");
     window.write("a/x.ts", "new");
-    window.host.answers.lock().unwrap().extend([2, 1]);
+    window.host.answers.lock().unwrap().extend([2, 3]);
     window.manager.show_list().await;
     assert_eq!(window.read("a/x.ts"), "new", "the user said no");
+}
+
+#[tokio::test]
+async fn the_question_offers_single_files_and_the_memory() {
+    let window = Window::open(&["a"], &[("a/x.ts", "old\n"), ("a/y.ts", "old\n")]).await;
+    let id = window.checkpoint("old").await;
+    let checkpoint = window.manager.active().unwrap().engine.find(&id).unwrap();
+    let ask = async |answers: &[usize]| {
+        window.host.answers.lock().unwrap().extend(answers);
+        window.manager.restore_with_question(&checkpoint).await;
+        window.host.take_shown()
+    };
+    let same = "Workspace already matches checkpoint \"old\". Restore anyway?\n0 modified, 0 added, 0 deleted";
+    assert_eq!(ask(&[1]).await, [same, "✅ Checkpoint restored successfully! Workspace is already in the correct state."]);
+    assert_eq!(ask(&[0]).await.len(), 2);
+
+    window.write("a/x.ts", "new\nnew\n");
+    window.write("a/extra.ts", "extra\n");
+    let shown = ask(&[1]).await;
+    assert_eq!(shown[1..], ["extra.ts: not in checkpoint +0 / -2 · 1 hunks", "x.ts: overwrite +1 / -2 · 1 hunks", "✅ 1 file(s) restored from checkpoint."]);
+    assert_eq!((window.read("a/x.ts"), window.read("a/extra.ts")), ("old\n".into(), "extra\n".into()), "an extra file is not checked at first");
+
+    window.host.restored.lock().unwrap().clear();
+    // The question, and whether to delete the extra file.
+    let shown = ask(&[2, 0]).await;
+    assert_eq!(shown.last().unwrap(), "✅ Checkpoint restored successfully! 2 files restored, 1 files removed.", "{shown:?}");
+    assert_eq!(window.read("a/extra.ts"), "-");
+    assert!(window.host.restored.lock().unwrap()[0].rewind_memory);
 }
 
 #[test]

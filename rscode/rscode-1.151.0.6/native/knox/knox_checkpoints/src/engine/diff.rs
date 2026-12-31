@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What differs between two checkpoints, and between a checkpoint and the workspace (`diff.ts`).
 
+use super::branch::{by_creation, lineage, predecessor};
 use super::manifest::{BATCH, LoadError};
 use super::preview::{LineDelta, line_delta};
 use super::renames::collapse;
@@ -9,7 +10,7 @@ use super::{Engine, LOG};
 use crate::model::{Checkpoint, FileSnapshot, Manifest};
 use crate::store::encryption::Key;
 use crate::time::Time;
-use crate::{parallel, sandbox};
+use crate::{TEXTS, parallel, sandbox};
 use indexmap::IndexSet;
 use knox_types::checkpoint::{CheckpointDiffFile, CheckpointDiffSummary, CheckpointRef};
 use knox_util::js;
@@ -67,6 +68,19 @@ pub struct Diff {
     pub files: Vec<FileDiff>,
 }
 
+impl Diff {
+    /// One file of a diff, or the message why there is nothing to show (CPG-07, `selectCheckpointFileDiff`).
+    pub fn file<'a>(diff: Option<&'a Diff>, path: &str) -> Result<&'a FileDiff, String> {
+        let plain = |path: &str| {
+            let path = path.replace('\\', "/");
+            path.strip_prefix("./").map(String::from).unwrap_or(path)
+        };
+        let diff = diff.ok_or_else(|| TEXTS.t("checkpoint.diff.noSnapshots"))?;
+        let file = diff.files.iter().find(|file| plain(&file.path) == plain(path));
+        file.filter(|file| file.old_content.is_some() || file.new_content.is_some()).ok_or_else(|| TEXTS.t("checkpoint.diff.noOriginalContent"))
+    }
+}
+
 /// The text of a file and the name of its encoding.
 type Text = (String, String);
 
@@ -116,51 +130,61 @@ impl Engine {
         Ok((content, file.encoding.clone()))
     }
 
-    /// Manifests for a diff, in the order of `ids`. One that cannot be read shows no changes.
-    fn readable(&self, ids: &[Checkpoint]) -> Vec<Manifest> {
+    /// The manifests of `ids`, in this order. One that cannot be read shows no changes.
+    pub(super) fn readable(&self, ids: &[Checkpoint]) -> Vec<Manifest> {
         let ids: Vec<String> = ids.iter().map(|checkpoint| checkpoint.id.clone()).collect();
-        let readable = |loaded: Result<Manifest, LoadError>| loaded.inspect_err(|error| LOG.warn(format!("A diff lacks a checkpoint: {error}"))).ok();
+        let readable = |loaded: Result<Manifest, LoadError>| loaded.inspect_err(|error| LOG.warn(format!("Leaving out a checkpoint: {error}"))).ok();
         ids.chunks(BATCH).flat_map(|batch| self.load_all(batch)).filter_map(readable).collect()
     }
 
     /// What changed from the checkpoint before `id`, or from `compare_to`, whichever of the two is older. `None` when
     /// there is no such checkpoint (`computeCheckpointDiff`).
+    ///
+    /// 2.x took the one before in time and everything between, also when those were on another branch.
     pub fn diff(&self, id: &str, compare_to: Option<&str>) -> anyhow::Result<Option<Diff>> {
         let history = self.chronological();
-        let position = |id: &str| history.iter().position(|checkpoint| checkpoint.id == id);
-        let Some(target) = position(id) else { return Ok(None) };
+        let Some(target) = history.iter().find(|checkpoint| checkpoint.id == id) else { return Ok(None) };
         let base = match compare_to.filter(|id| !id.is_empty()) {
-            Some(id) => match position(id) {
+            Some(id) => match history.iter().find(|checkpoint| checkpoint.id == id) {
                 Some(base) => Some(base),
                 None => return Ok(None),
             },
-            None => target.checked_sub(1),
+            None => predecessor(&history, target),
         };
-        let Some(base) = base.filter(|base| *base != target) else {
-            return Ok(Some(Diff { old_checkpoint: None, new_checkpoint: named(&history[target]), files: Vec::new() }));
+        let Some(base) = base.filter(|base| base.id != id) else {
+            return Ok(Some(Diff { old_checkpoint: None, new_checkpoint: named(target), files: Vec::new() }));
         };
-        let (low, high) = (base.min(target), base.max(target));
+        let (low, high) = if by_creation(base, target).is_lt() { (base, target) } else { (target, base) };
+        let line = |checkpoint: &Checkpoint| lineage(&history, &checkpoint.id).unwrap_or_default().into_iter().cloned().collect::<Vec<_>>();
+        let (old_line, new_line) = (line(low), line(high));
+        let common = old_line.iter().zip(&new_line).take_while(|(old, new)| old.id == new.id).count();
 
-        // The newest snapshot of a file is its state; before the older checkpoint, any earlier one is.
-        let between = self.readable(&history[low + 1..=high]);
-        let mut paths: IndexSet<&str> = between.iter().flat_map(|manifest| &manifest.file_snapshots).map(|file| file.relative_path.as_str()).collect();
+        // The newest snapshot of a file is its state. What neither side has is in the checkpoints before both.
+        let (old_side, between) = (self.readable(&old_line[common..]), self.readable(&new_line[common..]));
+        let changed = |side: &[Manifest]| side.iter().rev().flat_map(|manifest| manifest.file_snapshots.clone()).collect::<Vec<_>>();
+        let (old_side, new_side) = (changed(&old_side), changed(&between));
+        let mut paths: IndexSet<&str> = old_side.iter().chain(&new_side).map(|file| file.relative_path.as_str()).collect();
         paths.sort_by(|a, b| js::compare(a, b));
         let state = |file: &FileSnapshot| {
-            let state = || FileState { hash: file.hash.clone(), encoding: file.encoding.clone(), content: file.content.clone() };
+            let state = || FileState { hash: file.hash.clone(), encoding: file.encoding.clone(), size: file.size, content: file.content.clone() };
             (!file.is_deleted()).then(state)
         };
-        let mut new: HashMap<&str, Option<FileState>> = HashMap::new();
-        for file in between.iter().rev().flat_map(|manifest| &manifest.file_snapshots) {
-            new.entry(&file.relative_path).or_insert_with(|| state(file));
-        }
-        let mut old: HashMap<String, Option<FileState>> = HashMap::new();
-        for batch in history[..=low].rchunks(BATCH) {
-            if old.len() == paths.len() {
+        let [mut old, mut new] = [&old_side, &new_side].map(|side| {
+            let mut states: HashMap<String, Option<FileState>> = HashMap::new();
+            for file in side {
+                states.entry(file.relative_path.clone()).or_insert_with(|| state(file));
+            }
+            states
+        });
+        for batch in old_line[..common].rchunks(BATCH) {
+            if old.len() == paths.len() && new.len() == paths.len() {
                 break;
             }
             for file in self.readable(batch).iter().rev().flat_map(|manifest| &manifest.file_snapshots) {
                 if paths.contains(file.relative_path.as_str()) {
-                    old.entry(file.relative_path.clone()).or_insert_with(|| state(file));
+                    for states in [&mut old, &mut new] {
+                        states.entry(file.relative_path.clone()).or_insert_with(|| state(file));
+                    }
                 }
             }
         }
@@ -168,14 +192,14 @@ impl Engine {
         let key = self.read_key()?;
         let changed: Vec<(&str, Option<&FileState>, Option<&FileState>)> = paths
             .iter()
-            .map(|path| (*path, old.get(*path).and_then(Option::as_ref), new.get(path).and_then(Option::as_ref)))
+            .map(|path| (*path, old.get(*path).and_then(Option::as_ref), new.get(*path).and_then(Option::as_ref)))
             .filter(|(_, old, new)| !matches!((old, new), (Some(old), Some(new)) if old.hash.is_some() && old.hash == new.hash))
             .collect();
         let text = |file: Option<&FileState>| file.map(|file| self.text(file, key.as_ref())).transpose();
         let files = parallel::map(&changed, |(path, old, new)| anyhow::Ok(compare(path, text(*old)?, text(*new)?)));
         let files = files.into_iter().filter_map(Result::transpose).collect::<anyhow::Result<Vec<_>>>()?;
         let snapshots: Vec<&FileSnapshot> = between.iter().flat_map(|manifest| &manifest.file_snapshots).collect();
-        Ok(Some(Diff { old_checkpoint: Some(named(&history[low])), new_checkpoint: named(&history[high]), files: collapse(files, &snapshots) }))
+        Ok(Some(Diff { old_checkpoint: Some(named(low)), new_checkpoint: named(high), files: collapse(files, &snapshots) }))
     }
 
     /// What changed in the workspace since a checkpoint (`computeCheckpointDiffAgainstWorkspace`).
@@ -209,5 +233,32 @@ impl Engine {
         let files = files.into_iter().filter_map(Result::transpose).collect::<anyhow::Result<Vec<_>>>()?;
         let workspace = CheckpointRef { id: "workspace".into(), description: "Current workspace".into(), created: Time::now().to_string() };
         Ok(Some(Diff { old_checkpoint: Some(named(&history[target])), new_checkpoint: workspace, files: collapse(files, &[]) }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_of_a_diff_is_found_or_there_is_a_reason() {
+        let entry = |path: &str, text: Option<&str>| FileDiff {
+            path: path.into(),
+            status: Status::Modified,
+            old_path: None,
+            old_content: text.map(String::from),
+            new_content: None,
+            old_encoding: None,
+            new_encoding: None,
+        };
+        let new_checkpoint = CheckpointRef { id: "cp".into(), description: String::new(), created: String::new() };
+        let diff = Diff { old_checkpoint: None, new_checkpoint, files: vec![entry("src/auth.ts", Some("a")), entry("src/empty.ts", None)] };
+        for path in ["src\\auth.ts", "./src/auth.ts"] {
+            assert_eq!(Diff::file(Some(&diff), path).unwrap().path, "src/auth.ts");
+        }
+        assert_eq!(Diff::file(None, "src/auth.ts").unwrap_err(), "Checkpoint has no file snapshots");
+        for path in ["src/missing.ts", "src/empty.ts"] {
+            assert_eq!(Diff::file(Some(&diff), path).unwrap_err(), "No original content to restore");
+        }
     }
 }

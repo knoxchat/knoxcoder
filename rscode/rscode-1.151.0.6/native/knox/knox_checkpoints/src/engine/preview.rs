@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What a restore would do, without doing it (`restorePreview.ts`).
 
-use super::Engine;
+use super::{Engine, LOG};
 use crate::model::{LandingFileState, SkippedFile};
 use crate::store::encoding::Encoding;
 use crate::{parallel, sandbox};
@@ -58,6 +58,17 @@ fn file(path: &str, action: &str, delta: LineDelta) -> RestorePreviewFile {
 }
 
 impl Engine {
+    /// Whether a restore of the checkpoint would change nothing.
+    pub fn is_at(&self, id: &str) -> bool {
+        match self.preview_restore(id) {
+            Ok(preview) => preview.is_some_and(|preview| preview.write_paths.is_empty() && preview.extra_paths.is_empty()),
+            Err(error) => {
+                LOG.warn(format!("Cannot preview the restore of {id}: {error:#}"));
+                false
+            }
+        }
+    }
+
     /// The files that a restore would write or delete. `None` when there is no such checkpoint.
     pub fn preview_restore(&self, id: &str) -> anyhow::Result<Option<RestorePreview>> {
         let Some(info) = self.find(id) else { return Ok(None) };

@@ -17,13 +17,14 @@ flate2 = "1"
 futures = "0.3"
 getrandom = "0.4"
 indexmap = { version = "2", features = ["serde"] }
+knox_shell = { path = "../knox_shell" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 regex = "1"
 serde.workspace = true
 serde_json.workspace = true
 serde_with = { version = "3", default-features = false, features = ["macros"] }
-tokio = { version = "1", features = ["rt", "sync", "time"] }
+tokio = { version = "1", features = ["fs", "process", "rt", "sync", "time"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "test-util"] }

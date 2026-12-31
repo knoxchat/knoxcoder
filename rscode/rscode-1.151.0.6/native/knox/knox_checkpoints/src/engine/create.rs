@@ -52,6 +52,8 @@ pub struct AgentOptions {
     pub include: Vec<String>,
     pub exclude: Vec<String>,
     pub session_id: Option<String>,
+    /// Without it there is one checkpoint for the session.
+    pub message_id: Option<String>,
 }
 
 fn given(text: Option<String>) -> Option<String> {
@@ -185,6 +187,7 @@ impl Engine {
         self.state().last_capture = started;
 
         let id = manifest.info.id.clone();
+        self.push_undo(&id);
         self.shared.events.fire(&Event::Created { checkpoint_id: id.clone() });
         self.history_changed();
         let settings = self.settings();
@@ -213,7 +216,7 @@ impl Engine {
     }
 
     /// The history is sorted by time, so two checkpoints never have the same.
-    fn next_time(&self, now: i64) -> Time {
+    pub(super) fn next_time(&self, now: i64) -> Time {
         let newest = self.state().history.iter().map(|checkpoint| checkpoint.created).max();
         Time(if newest == Some(Time(now)) { now + 1 } else { now })
     }
@@ -290,7 +293,7 @@ impl Engine {
             include: options.include,
             exclude: options.exclude,
             allow_empty: true,
-            message_id: Some(session.unwrap_or_else(|| format!("agent-{}", clock::now_ms()))),
+            message_id: options.message_id.or(session).or_else(|| Some(format!("agent-{}", clock::now_ms()))),
             context,
             ai_files: true,
             ..CreateOptions::default()

@@ -149,6 +149,11 @@ impl Default for Bundle {
     }
 }
 
+/// The JSON of a bundle, or of an export from before there were bundles.
+pub fn read(bytes: &[u8]) -> Result<Value, BundleError> {
+    json::parse(bytes).map_err(|error| BundleError::new(BundleProblem::Truncated, format!("Truncated or invalid checkpoint bundle: {error}")))
+}
+
 fn text<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     object.get(key).and_then(Value::as_str)
 }
@@ -233,9 +238,7 @@ impl Bundle {
 
     /// Reads and checks a file.
     pub fn parse(bytes: &[u8]) -> Result<Self, BundleError> {
-        let value =
-            json::parse(bytes).map_err(|error| BundleError::new(BundleProblem::Truncated, format!("Truncated or invalid checkpoint bundle: {error}")))?;
-        Self::verify(value)
+        Self::verify(read(bytes)?)
     }
 
     /// Checks the digests of the bundle, its manifests and its blobs, and that no blob is missing (`verifyCheckpointBundle`).

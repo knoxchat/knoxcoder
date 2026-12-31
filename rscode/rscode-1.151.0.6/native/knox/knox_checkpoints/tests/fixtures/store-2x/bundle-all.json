@@ -1,0 +1,253 @@
+{
+  "format": "knox.checkpoint.bundle",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-31T01:28:25.810Z",
+  "workspaceHint": "/tmp/knox-fixture/project",
+  "workspaceKey": "bd0ef274fe819a08",
+  "checkpointIds": [
+    "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+    "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+    "cp_ffdce480-50db-4fd2-90b6-3306b155cbb4"
+  ],
+  "messageCheckpoints": {
+    "msg-1": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5"
+  },
+  "stableIdCheckpoints": {
+    "stable-1": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5"
+  },
+  "checkpoints": [
+    {
+      "id": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+      "description": "baseline \"quoted\" 🎉",
+      "created": "2026-12-31T00:34:36.649Z",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "workspaceKey": "bd0ef274fe819a08",
+      "captureMode": "baseline",
+      "skippedFiles": [],
+      "schemaVersion": 2,
+      "contentSha256": "15ae58663b32eba19ac59e72fdbbed2f281ac87f23e41bd24a2fc7c9a75daea1",
+      "fileInventory": [
+        "empty.txt",
+        "logo.png",
+        "wide.txt",
+        "src/app.ts",
+        "docs/中文.md",
+        "src/util.ts"
+      ],
+      "tags": [
+        "one",
+        "two"
+      ],
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "changedPaths": [
+        "empty.txt",
+        "logo.png",
+        "wide.txt",
+        "src/app.ts",
+        "docs/中文.md",
+        "src/util.ts"
+      ],
+      "fileSnapshots": [
+        {
+          "relativePath": "empty.txt",
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:36.626Z",
+          "size": 0,
+          "changeType": "created"
+        },
+        {
+          "relativePath": "logo.png",
+          "hash": "ffdb519b788f33bddc8647611c3a24cc5e1a9ef5780c1f6f828a637c309ad8f1",
+          "encoding": "base64",
+          "lastModified": "2026-12-31T00:34:36.626Z",
+          "size": 6,
+          "changeType": "created"
+        },
+        {
+          "relativePath": "wide.txt",
+          "hash": "5489e3597a1e2f5799f3757d093cbffaa6d1330e15e81be25d2d4b0acdd2b226",
+          "encoding": "utf16le",
+          "lastModified": "2026-12-31T00:34:36.626Z",
+          "size": 12,
+          "changeType": "created"
+        },
+        {
+          "relativePath": "src/app.ts",
+          "hash": "037ecd1db38c230c248787e60fd7bfc0cb0101b187b59535b6e7483be762d350",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:36.626Z",
+          "size": 20,
+          "changeType": "created"
+        },
+        {
+          "relativePath": "docs/中文.md",
+          "hash": "4600567536b0924e08c9db19a0634d6d1f26bdef2b03b473193a77d447f11ced",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:36.626Z",
+          "size": 15,
+          "changeType": "created"
+        },
+        {
+          "relativePath": "src/util.ts",
+          "hash": "24490edfe0630b71acb9691ee9232e610392b8737e0a2d468966045abe5479a6",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:36.626Z",
+          "size": 5400,
+          "changeType": "created"
+        }
+      ]
+    },
+    {
+      "id": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+      "description": "for a message",
+      "created": "2026-12-31T00:34:37.027Z",
+      "messageId": "msg-1",
+      "stableId": "stable-1",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "workspaceKey": "bd0ef274fe819a08",
+      "captureMode": "delta",
+      "skippedFiles": [],
+      "schemaVersion": 2,
+      "contentSha256": "62031d9cd45111fb27a6d319a924710f66b9f12abcadc8a1acf7acdd70efee99",
+      "fileInventory": [
+        "logo.png",
+        "wide.txt",
+        "src/app.ts",
+        "docs/中文.md",
+        "src/helpers.ts"
+      ],
+      "pinned": true,
+      "sessionId": "session-1",
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "parentCheckpointId": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+      "changedPaths": [
+        "src/helpers.ts",
+        "empty.txt"
+      ],
+      "conversationContext": {
+        "role": "user",
+        "messageContent": "do   it",
+        "timestamp": "2026-08-01T10:00:00.000Z",
+        "index": 3,
+        "sessionId": "session-1"
+      },
+      "fileSnapshots": [
+        {
+          "relativePath": "src/helpers.ts",
+          "hash": "6551c5e4f7909d61f25fc651171cc6054b4a629204f533a31fc94b649b75d97b",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:37.018Z",
+          "size": 5445,
+          "changeType": "created",
+          "renamedFrom": "src/util.ts"
+        },
+        {
+          "relativePath": "empty.txt",
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:37.024Z",
+          "size": 0,
+          "deleted": true,
+          "changeType": "deleted"
+        },
+        {
+          "relativePath": "src/util.ts",
+          "hash": "24490edfe0630b71acb9691ee9232e610392b8737e0a2d468966045abe5479a6",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:37.024Z",
+          "size": 0,
+          "deleted": true,
+          "changeType": "deleted"
+        }
+      ]
+    },
+    {
+      "id": "cp_ffdce480-50db-4fd2-90b6-3306b155cbb4",
+      "description": "landing",
+      "created": "2026-12-31T00:34:37.061Z",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "workspaceKey": "bd0ef274fe819a08",
+      "captureMode": "delta",
+      "skippedFiles": [],
+      "schemaVersion": 2,
+      "contentSha256": "f28b9299b99d7b8b1192727332f3560561aca8daab2e06e4853fa4c0e785ae60",
+      "fileInventory": [
+        "logo.png",
+        "wide.txt",
+        "docs/中文.md",
+        "src/app.ts",
+        "src/helpers.ts"
+      ],
+      "tags": [
+        "org"
+      ],
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "parentCheckpointId": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+      "changedPaths": [
+        "src/app.ts"
+      ],
+      "fileSnapshots": [
+        {
+          "relativePath": "src/app.ts",
+          "hash": "0fa9987ff72a8f326c6ce03c22d89313a14ce2f47a8bc301364bd9fa13afc1e5",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:37.054Z",
+          "size": 27,
+          "changeType": "modified"
+        }
+      ]
+    }
+  ],
+  "blobs": [
+    {
+      "hash": "037ecd1db38c230c248787e60fd7bfc0cb0101b187b59535b6e7483be762d350",
+      "size": 20,
+      "gzipped": false,
+      "data": "ZXhwb3J0IGNvbnN0IGEgPSAxOwo="
+    },
+    {
+      "hash": "0fa9987ff72a8f326c6ce03c22d89313a14ce2f47a8bc301364bd9fa13afc1e5",
+      "size": 27,
+      "gzipped": false,
+      "data": "ZXhwb3J0IGNvbnN0IGEgPSAnc2VjcmV0JzsK"
+    },
+    {
+      "hash": "24490edfe0630b71acb9691ee9232e610392b8737e0a2d468966045abe5479a6",
+      "size": 5400,
+      "gzipped": true,
+      "data": "H4sIAAAAAAAAA+3KsQ2AMAxFwZ4p/mpGGMdSZBck+2cOpHf1mWaWaw1byk+zK+TVO4ZW63a9veuRhWVdRiaTyWQymUwmk8lkMplMJpPJ/88HLN2MMhgVAAA="
+    },
+    {
+      "hash": "4600567536b0924e08c9db19a0634d6d1f26bdef2b03b473193a77d447f11ced",
+      "size": 15,
+      "gzipped": false,
+      "data": "IyDkvaDlpb0g8J+OiQ0K"
+    },
+    {
+      "hash": "5489e3597a1e2f5799f3757d093cbffaa6d1330e15e81be25d2d4b0acdd2b226",
+      "size": 12,
+      "gzipped": false,
+      "data": "//5oAOkAbABsAG8A"
+    },
+    {
+      "hash": "6551c5e4f7909d61f25fc651171cc6054b4a629204f533a31fc94b649b75d97b",
+      "size": 5445,
+      "gzipped": true,
+      "data": "H4sIAAAAAAAAA+3KsQ2AMAxFwZ4p/mpGGMdSZBck+2cQ3tVnmlmuNWwpP82ukFfvGFqt2/X2rkcWlnUZmUwmk8lkMplMJpPJZDKZTCb/LB9sUCJNRRUAAA=="
+    },
+    {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "gzipped": false,
+      "data": ""
+    },
+    {
+      "hash": "ffdb519b788f33bddc8647611c3a24cc5e1a9ef5780c1f6f828a637c309ad8f1",
+      "size": 6,
+      "gzipped": false,
+      "data": "iVBORwD/"
+    }
+  ],
+  "contentSha256": "810bec33b0bbc771e6ab5d1ca8ae70c72932bccf135b7617ae2dbe075883e5a1"
+}

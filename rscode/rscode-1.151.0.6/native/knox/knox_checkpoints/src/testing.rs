@@ -36,6 +36,9 @@ pub struct TestHost {
     /// Turns with their checkpoints.
     pub turns: Mutex<Vec<(String, String)>>,
     pub restored: Mutex<Vec<RestoredCheckpoint>>,
+    /// Where files are saved; without it the user cancels.
+    pub file: Mutex<Option<PathBuf>>,
+    pub recipes: Mutex<Vec<Value>>,
 }
 
 impl TestHost {
@@ -113,6 +116,42 @@ impl Host for TestHost {
         self.answers.lock().unwrap().pop_front()
     }
 
+    async fn choose_many(&self, _placeholder: &str, choices: Vec<Choice>, checked: &[usize]) -> Option<Vec<usize>> {
+        self.shown.lock().unwrap().extend(choices.into_iter().map(|choice| format!("{}: {} {}", choice.label, choice.description, choice.detail)));
+        Some(checked.to_vec())
+    }
+
+    /// Refuses a harmless command, so that a mistake in a test cannot do damage.
+    fn refuse_command(&self, command: &str) -> Option<String> {
+        (command == "echo refused").then(|| "the policy says no".into())
+    }
+
+    async fn recipe_counts(&self) -> Option<(usize, usize)> {
+        Some((2, 1))
+    }
+
+    async fn input(&self, prompt: &str, _placeholder: &str, value: &str) -> Option<String> {
+        self.shown.lock().unwrap().push(prompt.into());
+        Some(format!(" {value}! "))
+    }
+
+    async fn save_file(&self, suggested: &str, filter: &str, extensions: &[&str]) -> Option<PathBuf> {
+        self.shown.lock().unwrap().push(format!("save {suggested} as {filter} {extensions:?}"));
+        self.file.lock().unwrap().clone()
+    }
+
+    fn open_file(&self, path: &Path) {
+        self.shown.lock().unwrap().push(format!("open {}", path.display()));
+    }
+
+    fn reveal(&self, path: &Path) {
+        self.shown.lock().unwrap().push(format!("reveal {}", path.display()));
+    }
+
+    async fn shareable_recipes(&self) -> Vec<Value> {
+        self.recipes.lock().unwrap().clone()
+    }
+
     fn progress(&self, _title: &str) -> Box<dyn Progress> {
         Box::new(TestProgress(self.on_progress.clone(), self.cancelled.clone()))
     }
@@ -146,7 +185,8 @@ impl Host for TestHost {
 }
 
 /// Only the files of the checkpoint.
-pub const PLAIN: RestoreOptions = RestoreOptions { backup: false, on_conflict: OnConflict::Overwrite, include: None, exclude: Vec::new(), delete_extra: false };
+pub const PLAIN: RestoreOptions =
+    RestoreOptions { backup: false, on_conflict: OnConflict::Overwrite, include: None, exclude: Vec::new(), delete_extra: false, back_to: None };
 
 /// A workspace folder, an empty `~/.knoxcoder` and an engine.
 pub struct Workspace {
@@ -326,4 +366,10 @@ pub fn blob_names(store: &Path) -> Vec<String> {
         entries(&store.join("objects")).iter().flat_map(|dir| entries(dir)).map(|path| path.file_name().unwrap().to_string_lossy().into_owned()).collect();
     names.sort();
     names
+}
+
+/// A file of `tests/fixtures`, which 2.x made.
+pub fn fixture(name: &str) -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }

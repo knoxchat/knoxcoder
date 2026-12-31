@@ -46,7 +46,11 @@ data! {
     /// `kind`: manual, auto, ai, merge or branch-point.
     pub struct GraphNode {
         pub id: String,
+        /// The label when there is one.
         pub description: String,
+        pub label: Option<String>,
+        /// What the user asked for, when it was recorded (MC-61).
+        pub intent: Option<String>,
         pub created: String,
         pub kind: String,
         pub branch_id: Option<String>,
@@ -55,6 +59,8 @@ data! {
         pub file_changes: FileChangeCounts,
         /// Relative, capped as in list search.
         pub changed_paths: Vec<String>,
+        /// New path → old path of the renamed files (CP-40).
+        pub renamed_from: Option<IndexMap<String, String>>,
         pub session_id: Option<String>,
         pub short_id: String,
         pub pinned: bool,
@@ -216,7 +222,7 @@ data! {
         pub description: Option<String>,
     }
     pub struct CreatedBranch { pub success: bool, pub branch: Option<CheckpointBranch>, pub message: Option<String> }
-    pub struct MergedBranches { pub success: bool, pub conflicts: Vec<CheckpointConflict>, pub message: Option<String> }
+    pub struct MergedBranches { pub success: bool, pub conflicts: Vec<CheckpointConflict>, pub merge_in_progress: Option<bool>, pub message: Option<String> }
     pub struct SwitchedBranch { pub success: bool, pub message: Option<String>, pub detached: Option<bool>, pub stash_id: Option<String>, pub stashed: Option<bool> }
     pub struct PickedCheckpoint { pub success: bool, pub empty: Option<bool>, pub checkpoint_id: Option<String>, pub conflicts: Vec<CheckpointConflict>, pub message: Option<String> }
 

@@ -5,14 +5,20 @@
 
 use crate::engine::Engine;
 use anyhow::Context;
+use knox_util::clock;
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::{Mutex as Queue, OwnedMutexGuard};
+
+const WAITS: usize = 1000;
 
 pub struct Folder {
     pub engine: Engine,
     queue: Arc<Queue<()>>,
     /// The change that runs now, for the question to the user.
     running: Mutex<Option<&'static str>>,
+    /// When a change had to wait for another one, the last [`WAITS`] times.
+    waits: Mutex<VecDeque<i64>>,
 }
 
 /// The right to change a folder, until it is dropped.
@@ -29,7 +35,7 @@ impl Drop for Turn {
 
 impl Folder {
     pub fn new(engine: Engine) -> Self {
-        Self { engine, queue: Arc::default(), running: Mutex::default() }
+        Self { engine, queue: Arc::default(), running: Mutex::default(), waits: Mutex::default() }
     }
 
     /// The name of the change that runs now.
@@ -48,7 +54,25 @@ impl Folder {
 
     /// Waits until the earlier changes are done.
     pub async fn turn(self: &Arc<Self>, name: &'static str) -> Turn {
+        if let Some(turn) = self.try_turn(name) {
+            return turn;
+        }
+        {
+            let mut waits = self.waits.lock().unwrap_or_else(PoisonError::into_inner);
+            waits.truncate(WAITS - 1);
+            waits.push_front(clock::now_ms());
+        }
         self.start(name, self.queue.clone().lock_owned().await)
+    }
+
+    /// How often a change had to wait for another one since a time.
+    pub fn waits_since(&self, time: i64) -> usize {
+        self.waits.lock().unwrap_or_else(PoisonError::into_inner).iter().filter(|wait| **wait >= time).count()
+    }
+
+    /// Forgets the changes that had to wait.
+    pub fn forget_waits(&self) {
+        self.waits.lock().unwrap_or_else(PoisonError::into_inner).clear();
     }
 
     /// A turn if no change runs or waits.

@@ -3,6 +3,7 @@
 //! did, for the dashboard.
 
 use super::CheckpointManager;
+use super::smart::Smart;
 use crate::engine::LOG;
 use crate::engine::filter::{is_outside, posix};
 use crate::model::ConversationContext;
@@ -33,6 +34,7 @@ struct Running {
     /// Somebody else logged it already, with more numbers.
     recorded: bool,
     most_files: usize,
+    smart: Option<Smart>,
 }
 
 /// What a session did. Written to the audit log as an `ai_session` event.
@@ -88,6 +90,23 @@ fn turn_key(session_id: &str, turn_id: &str) -> (String, String) {
 impl CheckpointManager {
     fn sessions(&self) -> MutexGuard<'_, Sessions> {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The session that runs with smart checkpoints, and when it began.
+    pub(super) fn smart_session(&self) -> Option<(String, Time)> {
+        let sessions = self.sessions();
+        let running = sessions.running.as_ref().filter(|running| running.smart.is_some())?;
+        Some((running.session_id.clone(), running.started))
+    }
+
+    pub(super) fn with_smart<T>(&self, read: impl FnOnce(&Smart) -> T) -> Option<T> {
+        self.sessions().running.as_ref()?.smart.as_ref().map(read)
+    }
+
+    pub(super) fn set_smart_session(&self, smart: Smart) {
+        if let Some(running) = &mut self.sessions().running {
+            running.smart.get_or_insert(smart);
+        }
     }
 
     /// Changes who the session is. New checkpoints name the agent session, or else that of the workspace.
@@ -276,7 +295,7 @@ impl CheckpointManager {
 impl Sessions {
     fn begin(&mut self, session_id: &str) {
         if self.running.as_ref().is_none_or(|running| running.session_id != session_id) {
-            self.running = Some(Running { session_id: session_id.into(), started: Time(clock::now_ms()), recorded: false, most_files: 0 });
+            self.running = Some(Running { session_id: session_id.into(), started: Time(clock::now_ms()), recorded: false, most_files: 0, smart: None });
         }
     }
 }

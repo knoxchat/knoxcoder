@@ -15,6 +15,7 @@ pub mod host;
 pub mod id;
 pub mod ide;
 pub mod ignore;
+pub mod inline_diff;
 pub mod json;
 pub mod manager;
 pub mod model;

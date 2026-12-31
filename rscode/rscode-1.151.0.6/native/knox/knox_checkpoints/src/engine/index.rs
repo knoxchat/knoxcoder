@@ -150,7 +150,7 @@ impl State {
             self.history.push(checkpoint);
         }
         let branches: HashSet<String> = self.branches.iter().map(|branch| branch.id.clone()).collect();
-        self.branches.extend(index.branches.into_iter().filter(|branch| !branches.contains(&branch.id)));
+        self.branches.extend(index.branches.into_iter().filter(|branch| !branches.contains(&branch.id) && !self.removed.contains(&branch.id)));
         self.active_branch = self.active_branch.take().or(index.active_branch);
         self.detached = self.detached.take().or(index.detached);
         self.history.sort_by_key(|checkpoint| checkpoint.created);

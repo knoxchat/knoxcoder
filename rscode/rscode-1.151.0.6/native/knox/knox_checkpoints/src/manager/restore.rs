@@ -8,10 +8,10 @@ use crate::engine::format::age;
 use crate::engine::restore::{FilesRestored, OnConflict, RestoreOptions, Restored};
 use crate::engine::{Engine, LOG};
 use crate::folder::{Folder, Turn};
-use crate::host::{Choice, Level, Question, RestoredCheckpoint};
+use crate::host::{Choice, Level, MemoryRewind, Question, RestoredCheckpoint};
 use crate::model::Checkpoint;
 use anyhow::anyhow;
-use knox_types::checkpoint::{RestoreResult, SkippedFile};
+use knox_types::checkpoint::{RestorePreviewFile, RestoreResult, SkippedFile};
 use knox_util::js;
 use std::sync::Arc;
 
@@ -108,30 +108,31 @@ impl CheckpointManager {
             return result;
         }
         say(Level::Info, TEXTS.t_with("checkpoint.restoredFiles", &[("count", &result.restored_files.len())]));
-        let session = checkpoint.conversation_context.and_then(|context| context.session_id).filter(|id| !id.is_empty());
-        let news = RestoredCheckpoint {
-            checkpoint_id: id.into(),
-            description: checkpoint.description,
-            created: checkpoint.created,
-            files: result.restored_files.clone(),
-            session_id: session.or_else(|| self.agent_session()),
-            rewind_memory: options.rewind_memory,
-        };
-        let memory = self.shared.host.checkpoint_restored(&news).await;
+        let memory = self.announce(checkpoint, result.restored_files.clone(), options.rewind_memory).await;
         (result.memory_rewound, result.memory_message) = (Some(memory.rewound), memory.message);
         result
+    }
+
+    /// Tells the app that files came back.
+    pub(super) async fn announce(&self, checkpoint: Checkpoint, files: Vec<String>, rewind_memory: bool) -> MemoryRewind {
+        let session = checkpoint.conversation_context.and_then(|context| context.session_id).filter(|id| !id.is_empty());
+        let news = RestoredCheckpoint {
+            checkpoint_id: checkpoint.id,
+            description: checkpoint.description,
+            created: checkpoint.created,
+            files,
+            session_id: session.or_else(|| self.agent_session()),
+            rewind_memory,
+        };
+        self.shared.host.checkpoint_restored(&news).await
     }
 
     /// A workspace that is as the checkpoint already gets no safety checkpoint.
     async fn restore_unless_current(&self, folder: &Arc<Folder>, id: &str, keep_extra: bool) -> anyhow::Result<Restored> {
         let id = id.to_owned();
         let restore = move |engine: &Engine| {
-            match engine.preview_restore(&id) {
-                Ok(Some(preview)) if preview.write_paths.is_empty() && preview.extra_paths.is_empty() => {
-                    return Ok(Restored { success: true, ..Restored::default() });
-                }
-                Ok(_) => {}
-                Err(error) => LOG.warn(format!("Cannot preview the restore of {id}: {error:#}")),
+            if engine.is_at(&id) {
+                return Ok(Restored { success: true, ..Restored::default() });
             }
             engine.restore(&id, &RestoreOptions { delete_extra: !keep_extra, ..RestoreOptions::default() })
         };
@@ -163,37 +164,95 @@ impl CheckpointManager {
         }
     }
 
-    /// Restores a checkpoint after the user saw what changes and agreed (`restoreCheckpointWithConfirmation`).
+    /// Restores a checkpoint after the user saw what changes and agreed (`restoreCheckpointWithConfirmation`): all files, a
+    /// choice of them, or the memory too.
     pub async fn restore_with_question(&self, checkpoint: &Checkpoint) {
         let host = &self.shared.host;
-        let counts = match self.preview_restore(&checkpoint.id).await {
-            Ok(Some(preview)) => {
+        let preview = self.preview_restore(&checkpoint.id).await.unwrap_or_else(|error| {
+            LOG.debug(format!("Cannot preview the restore: {error:#}"));
+            None
+        });
+        let counts = match &preview {
+            Some(preview) => {
                 TEXTS.t_with("checkpoint.restorePreview", &[("modified", &preview.modified), ("added", &preview.added), ("deleted", &preview.deleted)])
             }
-            Ok(None) => TEXTS.t("checkpoint.restorePreviewUnavailable"),
-            Err(error) => {
-                LOG.debug(format!("Cannot preview the restore: {error:#}"));
-                TEXTS.t("checkpoint.restorePreviewUnavailable")
-            }
+            None => TEXTS.t("checkpoint.restorePreviewUnavailable"),
         };
-        let question = TEXTS.t_with("checkpoint.restoreQuestion", &[("description", &checkpoint.description)]);
+        let is_same = preview.as_ref().is_some_and(|preview| preview.files.is_empty());
+        let question = if is_same { "checkpoint.restorePreviewEmpty" } else { "checkpoint.restoreQuestion" };
+        let question = TEXTS.t_with(question, &[("description", &checkpoint.description)]);
         let question = Question {
             text: format!("{question}\n{counts}"),
             modal: true,
-            buttons: ["checkpoint.restoreAll", "checkpoint.cancel"].map(|key| TEXTS.t(key)).into(),
+            buttons: ["checkpoint.restoreAll", "checkpoint.restoreSelected", "checkpoint.restoreWithMemory", "checkpoint.cancel"]
+                .map(|key| TEXTS.t(key))
+                .into(),
         };
-        if host.ask(question).await != Some(0) {
-            return;
+        let restored = match host.ask(question).await {
+            Some(0) => self.restore_all(checkpoint, false).await,
+            Some(1) => self.restore_chosen(checkpoint, preview.map(|preview| preview.files).unwrap_or_default()).await,
+            Some(2) => self.restore_all(checkpoint, true).await,
+            _ => Ok(()),
+        };
+        if let Err(error) = restored {
+            LOG.error(format!("Cannot restore the checkpoint: {error:#}"));
+            host.notify(Level::Error, &TEXTS.t_with("checkpoint.failedRestore", &[("error", &format!("{error:#}"))]));
         }
-        match self.restore(&checkpoint.id, RestoreOptions { on_conflict: OnConflict::Ask, ..RestoreOptions::default() }).await {
-            Ok(Restored { success: true, restored, .. }) => {
-                host.notify(Level::Info, &TEXTS.t_with("checkpoint.restoredSuccess", &[("count", &restored.len())]));
-            }
-            Ok(Restored { failed, .. }) => host.notify(Level::Warning, &TEXTS.t_with("checkpoint.restoredWithErrors", &[("count", &failed.len())])),
-            Err(error) => {
-                LOG.error(format!("Cannot restore the checkpoint: {error:#}"));
-                host.notify(Level::Error, &TEXTS.t_with("checkpoint.failedRestore", &[("error", &format!("{error:#}"))]));
-            }
+    }
+
+    async fn restore_all(&self, checkpoint: &Checkpoint, rewind_memory: bool) -> anyhow::Result<()> {
+        let host = &self.shared.host;
+        if self.read_at(&checkpoint.id, |engine, id| Ok(engine.is_at(id))).await? {
+            self.announce(checkpoint.clone(), Vec::new(), rewind_memory).await;
+            host.notify(Level::Info, &TEXTS.t("checkpoint.workspaceCorrectState"));
+            return Ok(());
+        }
+        let result = self.restore(&checkpoint.id, RestoreOptions { on_conflict: OnConflict::Ask, ..RestoreOptions::default() }).await?;
+        let (restored, removed, failed) = (result.restored.len(), result.removed.len(), result.failed.len());
+        let removed = if removed > 0 { TEXTS.t_with("checkpoint.filesRemoved", &[("removed", &removed)]) } else { String::new() };
+        if result.success {
+            self.announce(checkpoint.clone(), result.restored, rewind_memory).await;
+            host.notify(Level::Info, &format!("{}{removed}.", TEXTS.t_with("checkpoint.restoredSuccessDetail", &[("restored", &restored)])));
+        } else if failed > 0 && restored > 0 {
+            let text = TEXTS.t_with("checkpoint.restoredWithIssues", &[("restored", &restored)]);
+            host.notify(Level::Warning, &format!("{text}{removed}{}", TEXTS.t_with("checkpoint.filesFailed", &[("failed", &failed)])));
+        } else if failed > 0 {
+            host.notify(Level::Error, &TEXTS.t_with("checkpoint.restorationFailed", &[("failed", &failed)]));
+        }
+        Ok(())
+    }
+
+    /// Lets the user choose files. Those that the checkpoint does not have are not checked at first, because they are
+    /// deleted; 2.x left them alone even when they were checked.
+    async fn restore_chosen(&self, checkpoint: &Checkpoint, files: Vec<RestorePreviewFile>) -> anyhow::Result<()> {
+        let host = &self.shared.host;
+        if files.is_empty() {
+            host.notify(Level::Info, &TEXTS.t("checkpoint.workspaceCorrectState"));
+            return Ok(());
+        }
+        let row = |file: &RestorePreviewFile| Choice {
+            label: file.relative_path.clone(),
+            description: TEXTS.t(&format!("checkpoint.restoreAction.{}", file.action)),
+            detail: TEXTS
+                .t_with("checkpoint.restoreHunkDetail", &[("additions", &file.additions), ("deletions", &file.deletions), ("hunks", &file.hunk_count)]),
+        };
+        let checked: Vec<usize> = (0..files.len()).filter(|index| files[*index].action != "delete").collect();
+        let chosen = host.choose_many(&TEXTS.t("checkpoint.restorePreviewPick"), files.iter().map(row).collect(), &checked).await;
+        let paths: Vec<String> = chosen.into_iter().flatten().filter_map(|index| Some(files.get(index)?.relative_path.clone())).collect();
+        if paths.is_empty() {
+            return Ok(());
+        }
+        let result = self.restore_files(&checkpoint.id, &paths).await?;
+        self.tell_restored_files(&result);
+        Ok(())
+    }
+
+    pub(super) fn tell_restored_files(&self, result: &FilesRestored) {
+        let host = &self.shared.host;
+        if result.success {
+            host.notify(Level::Info, &TEXTS.t_with("checkpoint.filesRestoredSuccess", &[("count", &result.restored.len())]));
+        } else if !result.failed.is_empty() {
+            host.notify(Level::Warning, &TEXTS.t_with("checkpoint.filesRestoredWithErrors", &[("count", &result.failed.len())]));
         }
     }
 }

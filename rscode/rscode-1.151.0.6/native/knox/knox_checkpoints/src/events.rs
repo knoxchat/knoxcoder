@@ -23,6 +23,8 @@ pub enum Event {
     },
     /// The chat session that the side bar shows; the graph has no chat of its own.
     ChatSession(Option<String>),
+    /// A change of a tool was recorded, undone or redone, so `can_undo_tool` and `can_redo_tool` may be different.
+    ToolHistory,
 }
 
 type Listener = Arc<dyn Fn(&Event) + Send + Sync>;

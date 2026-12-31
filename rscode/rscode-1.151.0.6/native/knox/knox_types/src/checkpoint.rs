@@ -86,6 +86,8 @@ data! {
         pub restored_files: Vec<String>,
         pub removed_files: Vec<String>,
         pub conflicts: Vec<CheckpointConflict>,
+        /// The conflicts are marked in the files: resolve them and continue, or abort.
+        pub merge_in_progress: Option<bool>,
         pub message: Option<String>,
     }
 

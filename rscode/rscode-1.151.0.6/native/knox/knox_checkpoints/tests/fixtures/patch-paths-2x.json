@@ -1,0 +1,104 @@
+[
+ {
+  "patch": "",
+  "paths": []
+ },
+ {
+  "patch": "  \n",
+  "paths": []
+ },
+ {
+  "patch": "just text",
+  "paths": []
+ },
+ {
+  "patch": "*** Begin Patch\nno header\n*** End Patch",
+  "paths": []
+ },
+ {
+  "patch": "*** Begin Patch\n\n*** End Patch",
+  "paths": []
+ },
+ {
+  "patch": "*** Begin Patch\n*** Update File: src/a.ts\n@@\n-a\n+b\n*** Add File: src/b.ts\n+c\n*** End Patch",
+  "paths": [
+   "src/a.ts",
+   "src/b.ts"
+  ]
+ },
+ {
+  "patch": "*** Begin Patch\n*** Update File: src/a.ts\n*** Move to: src/c.ts\n@@\n a\n-b\n+c\n*** Delete File: old.ts\n*** End Patch",
+  "paths": [
+   "src/a.ts",
+   "src/c.ts",
+   "old.ts"
+  ]
+ },
+ {
+  "patch": "*** Update File: `src/a.ts`\n@@\n-a\n+b\n*** Update File: src/a.ts\n@@\n-c\n+d",
+  "paths": [
+   "src/a.ts"
+  ]
+ },
+ {
+  "patch": "```patch\r\n*** Begin Patch\r\n*** Delete File: x y.ts\r\n*** End Patch\r\n```",
+  "paths": [
+   "x y.ts"
+  ]
+ },
+ {
+  "patch": "﻿*** Begin Patch\n*** Add File: n.ts\n+*** Update File: inside.ts\n+x\n*** End Patch",
+  "paths": [
+   "n.ts"
+  ]
+ },
+ {
+  "patch": "*** Begin Patch\n*** Add File: n.ts\n+a\n+--- a/no.ts\n+++ b/no.ts\n*** End Patch",
+  "paths": [
+   "n.ts"
+  ]
+ },
+ {
+  "patch": "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n",
+  "paths": [
+   "src/a.ts"
+  ]
+ },
+ {
+  "patch": "diff --git a/n.ts b/n.ts\nnew file mode 100644\nindex 000..111\n--- /dev/null\n+++ b/n.ts\n@@ -0,0 +1 @@\n+x\n",
+  "paths": [
+   "n.ts"
+  ]
+ },
+ {
+  "patch": "--- a/gone.ts\t2026-01-01\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n",
+  "paths": [
+   "gone.ts"
+  ]
+ },
+ {
+  "patch": "--- a/old.ts\n+++ b/new.ts\n@@ -1 +1 @@\n-a\n+b\n--- \"a/q r.ts\"\n+++ \"b/q r.ts\"\n@@ -1 +1 @@\n-a\n+++ b/added-line.ts\n+c\n",
+  "paths": [
+   "new.ts",
+   "q r.ts"
+  ]
+ },
+ {
+  "patch": "--- a/x.ts\n+++ b/x.ts\nno hunks",
+  "paths": []
+ },
+ {
+  "patch": "diff --git a/x.ts b/x.ts\nrename from x.ts\nrename to y.ts\n",
+  "paths": []
+ },
+ {
+  "patch": "+++ b/only-new.ts\n@@ -1 +1 @@\n-a\n+b\n",
+  "paths": [
+   "only-new.ts"
+  ]
+ },
+ {
+  "patch": "@@ -1 +1 @@\n-a\n+b\n--- a/late.ts\n+++ b/late.ts\n@@ -1 +1 @@\n-a\n+b\n",
+  "paths": []
+ }
+]

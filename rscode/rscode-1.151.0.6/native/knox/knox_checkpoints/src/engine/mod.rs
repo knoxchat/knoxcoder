@@ -4,27 +4,44 @@
 //! 2.x had one engine, and changed its folder for every operation on another one. Here each folder has its own, so that
 //! they do not wait for each other. What the folders have in common is [`Shared`].
 
+pub mod analysis;
+pub mod bisect;
+pub mod blame;
 pub mod branch;
+pub mod branches;
 mod capture;
 pub mod classify;
 pub mod create;
+pub mod dashboard;
 pub mod diff;
+pub mod file_history;
+mod files;
 pub mod filter;
 pub mod format;
 pub mod health;
 mod index;
 pub mod journal;
 pub mod landing;
+pub mod lcs;
 pub mod lifecycle;
+pub mod list;
 pub mod manifest;
+pub mod merge;
+pub mod merge_state;
+pub mod patch;
+pub mod pick;
 pub mod preview;
 pub mod renames;
 pub mod replay;
 pub mod restore;
 pub mod retention;
 pub mod scan;
+pub mod stash;
 #[cfg(test)]
 mod tests;
+pub mod transfer;
+pub mod undo;
+pub mod worktree;
 
 use crate::events::{Event, Events};
 use crate::host::Host;
@@ -65,6 +82,8 @@ pub struct Shared {
     session: RwLock<Option<String>>,
     /// `~/.knoxcoder/checkpoints`, with the stores of all folders.
     pub common: PathBuf,
+    /// `~/.knoxcoder/worktrees`, with a folder for each workspace folder.
+    worktrees: PathBuf,
     config_file: PathBuf,
     global_ignore: PathBuf,
 }
@@ -79,6 +98,7 @@ impl Shared {
             settings: RwLock::default(),
             session: RwLock::default(),
             common: paths::checkpoints(),
+            worktrees: paths::global().join("worktrees"),
             config_file,
             global_ignore,
         };
