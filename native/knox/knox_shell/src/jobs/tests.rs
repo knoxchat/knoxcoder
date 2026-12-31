@@ -512,7 +512,7 @@ mod pty {
         knox_util::console::allow_ctrl_c();
         let test = fixture();
         let program =
-            if cfg!(windows) { "set /p line=& call echo %line%& ping -t 127.0.0.1 >nul" } else { "stty size; echo \"$TERM\"; test -t 0 && test -t 1 && cat" };
+            if cfg!(windows) { "set /p line=& call echo %line%& ping -t 127.0.0.1" } else { "stty size; echo \"$TERM\"; test -t 0 && test -t 1 && cat" };
         let id = test.jobs.start(StartJob { pty: true, ..StartJob::new(program, test.cwd()) });
         assert!(id.starts_with("pty_"));
         let job = test.jobs.get(&id).unwrap();
@@ -520,8 +520,8 @@ mod pty {
         assert!(test.jobs.write_stdin(&id, "xhello\r"));
         let mut job = job;
         let started = Instant::now();
-        // The terminal shows it, and then the program.
-        while job.stdout.matches("xhello").count() < 2 {
+        // The terminal shows it, and then the program. ping says that it sends 32 bytes: a Ctrl-C before it runs ends nothing.
+        while job.stdout.matches("xhello").count() < 2 || cfg!(windows) && !job.stdout.contains(" 32 ") {
             assert!(started.elapsed() < Duration::from_secs(20) && job.status == JobStatus::Running, "{:?}, only {:?}", job.status, job.stdout);
             let more = WaitOutputOptions { since_byte: Some(job.output_bytes), ..WaitOutputOptions::default() };
             job = test.jobs.wait_output(&id, more).await.unwrap();
