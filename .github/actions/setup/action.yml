@@ -1,9 +1,6 @@
 name: Setup
 description: Toolchains, VS Code 1.151.0 in upstream/ (full tree, test fixtures or compile-only source) and optionally the extension host bundle.
 inputs:
-  macos-reference:
-    description: Build the reference Info.plist before trimming the upstream dependencies.
-    default: 'false'
   save-rust-cache:
     description: Save the Rust cache on main.
     default: 'true'
@@ -76,7 +73,6 @@ runs:
           exit 0
         fi
         case "$RUNNER_OS-$RUNNER_ARCH" in
-          macOS-ARM64) zig=zig-aarch64-macos-0.17.1.tar.xz sha=75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d ;;
           Linux-X64) zig=zig-x86_64-linux-0.17.1.tar.xz sha=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a ;;
           Linux-ARM64) zig=zig-aarch64-linux-0.17.1.tar.xz sha=a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 ;;
           Windows-X64) zig=zig-x86_64-windows-0.17.1.zip sha=b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e ;;
@@ -84,10 +80,7 @@ runs:
           *) echo "::error::no Zig 0.17.1 archive for $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
         esac
         curl -fsSL -o "$RUNNER_TEMP/$zig" "https://ziglang.org/download/0.17.1/$zig"
-        # macOS has shasum, not sha256sum; Git Bash on Windows has sha256sum, not shasum.
-        sha256=(shasum -a 256)
-        command -v sha256sum > /dev/null && sha256=(sha256sum)
-        echo "$sha  $RUNNER_TEMP/$zig" | "${sha256[@]}" -c -
+        echo "$sha  $RUNNER_TEMP/$zig" | sha256sum -c -
         case "$zig" in
           # Git Bash on the Windows runners has no unzip; 7-Zip is on their PATH.
           *.zip) 7z x -y -bso0 -o"$RUNNER_TEMP" "$RUNNER_TEMP/$zig"; dir=${zig%.zip} ;;
@@ -111,7 +104,6 @@ runs:
         cache-on-failure: true
         save-if: ${{ github.ref == 'refs/heads/main' && inputs.save-rust-cache == 'true' }}
     # Clippy reads src/vs. Tests also read extension manifests, grammars and standalone npm assets.
-    # The test tarballs include every platform, so Linux and macOS can restore the same tree.
     - id: upstream-source
       if: inputs.upstream-mode != 'full'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -144,7 +136,7 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: upstream
-        key: upstream-1.151.0-pnpm12.26.0-node24-${{ inputs.macos-reference == 'true' && 'electron' || 'trimmed' }}-${{ runner.os }}-${{ runner.arch }}
+        key: upstream-1.151.0-pnpm12.26.0-node24-trimmed-${{ runner.os }}-${{ runner.arch }}
     - name: VS Code 1.151.0
       if: inputs.upstream-mode == 'full' && steps.upstream.outputs.cache-hit != 'true'
       shell: bash
@@ -157,9 +149,6 @@ runs:
         cd "${VSCODE_SRC:-upstream}"
         VSCODE_SKIP_NODE_VERSION_CHECK=1 npx -y pnpm@12.26.0 install
         npx -y pnpm@12.26.0 run compile
-        if [[ '${{ inputs.macos-reference }}' == true ]]; then
-          node build/lib/electron.ts
-        fi
         # Nothing the tests, build-exthost or the smoke run read (port/notes.md "CI"): about half of the cache.
         rm -rf .git out build/node_modules node_modules/.pnpm/{electron@,@openai+codex,@github+copilot,@anthropic-ai+claude-agent-sdk,@microsoft+copilot-sdk,foundry-local-sdk}*
     # Saved here, not in a post step, so a failing test run later in the job still keeps it.

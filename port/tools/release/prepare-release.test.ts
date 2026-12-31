@@ -22,7 +22,6 @@ beforeEach(async () => {
 		const folder = platform === 'darwin-arm64' ? mac : join(artifacts, `knoxcoder-rust-${platform}-unsigned`);
 		await write(folder, platform);
 	}
-	await write(join(artifacts, 'knoxcoder-rust-darwin-arm64-unsigned'), 'darwin-arm64', 'ad-hoc');
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 

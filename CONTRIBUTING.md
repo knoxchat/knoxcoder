@@ -15,6 +15,8 @@ On macOS, check two more prerequisites before building.
 - Install the full [Xcode](https://developer.apple.com/xcode/) app (26 or later) and open it once to finish setup. The build uses Xcode's Icon Composer to render Dock icons. If `xcode-select -p` points to `/Library/Developer/CommandLineTools`, select Xcode with `sudo xcode-select --switch /Applications/Xcode.app`.
 - GPUI uses the [Metal Toolchain](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components) to compile shaders. If `xcrun metal --version` reports a missing toolchain, run `xcodebuild -downloadComponent metalToolchain` and check again.
 
+On a Mac, `port/tools/macos/setup.sh` checks these tools and does the steps below; `port/tools/macos/debug.sh` then builds and starts the app, and `port/tools/macos/test.sh` runs the tests.
+
 ```sh
 git clone --branch 1.151.0 --depth 1 https://github.com/microsoft/vscode upstream
 (cd upstream && npx -y pnpm@12.26.0 install && npx -y pnpm@12.26.0 run compile)
@@ -23,7 +25,7 @@ bun port/tools/build/build-exthost
 native/target/release/knoxcoder
 ```
 
-`port/tools/macos/package-app` (macOS) and `port/tools/linux/package-linux` make the release app; their headers list the options. Run `port/tools/build/build-exthost` again after a change to `port/patches/` or `port/product.json`.
+`build_dmg.sh` (macOS) and `port/tools/linux/package-linux` make the release app; their headers list the options. Run `port/tools/build/build-exthost` again after a change to `port/patches/` or `port/product.json`.
 
 ### Recover from a Ghostty package hash mismatch on macOS
 

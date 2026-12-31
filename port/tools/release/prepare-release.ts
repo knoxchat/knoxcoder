@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 // Collects what one release on GitHub needs, and refuses packages that do not belong together (docs/packaging.md "What a release needs"):
 //   port/tools/release/prepare-release.ts <out> <dir>...
-// The <dir>s hold the artifacts of one run of the workflow "Build desktop apps (Rust)", and what port/tools/macos/package-app signed;
-// the workflow's own macOS packages (a folder `*darwin*-unsigned`) are left out. <out> gets the packages and the stable feed entries,
-// SHA256SUMS, `pre-release/` with the entries of that channel, and beside it `<out>.md`, the release notes: the version's section of
-// CHANGELOG.md with the downloads and their sums. Publishes nothing: it prints the commands that do. Also writes nix/release.json.
+// The <dir>s hold the artifacts of one run of the workflow "Build desktop apps (Rust)", and what build_dmg.sh signed on a Mac.
+// <out> gets the packages and the stable feed entries, SHA256SUMS, `pre-release/` with the entries of that channel, and beside it
+// `<out>.md`, the release notes: the version's section of CHANGELOG.md with the downloads and their sums. Publishes nothing: it prints
+// the commands that do. Also writes nix/release.json.
 // WITHOUT=win32-arm64,... leaves out a platform that 3.x does not ship: an installed 2.x there finds no update.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -105,7 +105,7 @@ async function sha256(file: string) {
 	return hasher.digest('hex');
 }
 
-/** Every file under the folders by its name, without the ad-hoc signed macOS packages. */
+/** Every file under the folders by its name. */
 function find(dirs: string[]): Map<string, string[]> {
 	const files = new Map<string, string[]>();
 	const walk = (dir: string, depth: number) => {
@@ -113,7 +113,7 @@ function find(dirs: string[]): Map<string, string[]> {
 			const path = join(dir, entry.name);
 			if (entry.isDirectory()) {
 				// `native/target` holds the packages beside the folders of cargo: only artifacts are one level deeper.
-				if (depth === 0 && entry.name.startsWith('knoxcoder-rust-') && !/darwin.*-unsigned$/.test(entry.name)) {
+				if (depth === 0 && entry.name.startsWith('knoxcoder-rust-')) {
 					walk(path, 1);
 				}
 			} else if (/^(KnoxCoder-|latest-)/.test(entry.name)) {

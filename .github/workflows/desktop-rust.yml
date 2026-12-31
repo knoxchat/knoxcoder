@@ -1,11 +1,10 @@
-# Builds and tests the packages of KnoxCoder 3 on Linux, macOS and Windows.
+# Builds and tests the packages of KnoxCoder 3 on Linux and Windows. macOS is not built here, as in 2.x: a Mac builds, signs and
+# notarizes it with ./build_dmg.sh.
 #
 # Runs by hand (Actions -> "Build desktop apps (Rust)" -> Run workflow) and when a push to main changes how packages are made,
-# then for all systems with the defaults below and for Windows on Arm, which 2.x has too. It publishes nothing: the packages and their update
-# feed entries are artifacts of the run, unsigned on Windows and signed ad-hoc on macOS. An installed KnoxCoder 2.x on macOS
-# accepts only an update signed by the same team, so a release for it is signed on the signing Mac with
-# port/tools/macos/package-app. docs/packaging.md describes the packages, the upgrade from 2.x and
-# the feed. KnoxCoder 2.x is built by build-desktop.yml.
+# then for both systems with the defaults below and for Windows on Arm, which 2.x has too. It publishes nothing: the packages and
+# their update feed entries are artifacts of the run, unsigned on Windows. docs/packaging.md describes the packages, the upgrade
+# from 2.x and the feed. KnoxCoder 2.x is built by build-desktop.yml.
 
 name: Build desktop apps (Rust)
 
@@ -17,7 +16,6 @@ on:
       - .github/actions/setup/**
       - port/product.json
       - port/tools/linux/**
-      - port/tools/macos/**
       - port/tools/package/**
       - port/tools/windows/**
   workflow_dispatch:
@@ -25,12 +23,8 @@ on:
       platforms:
         description: Systems to build for
         type: choice
-        options: [all, linux, macos, windows]
+        options: [all, linux, windows]
         default: all
-      macos_x64:
-        description: Also build for Intel Macs (2.x has no such build)
-        type: boolean
-        default: false
       windows_arm64:
         description: Also build for Windows on Arm (windows-11-arm)
         type: boolean
@@ -145,61 +139,6 @@ jobs:
           path: |
             native/target/KnoxCoder-*-linux-${{ matrix.arch }}.*
             native/target/latest-linux-${{ matrix.arch }}*.json
-          if-no-files-found: error
-
-  macos:
-    name: macOS ${{ matrix.arch }}
-    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos'
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(inputs.macos_x64 && '["arm64","x64"]' || '["arm64"]') }}
-    # app's build.rs renders the Dock icons with Xcode 26's ictool.
-    runs-on: macos-26
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          macos-reference: 'true'
-          save-rust-cache: 'false'
-      - name: Grammars
-        run: bun port/tools/package/knox-grammars.ts
-      # The fat LTO link of `app` needs several times the runner's 7 GB, and swaps until the job runs out of time.
-      - name: Build
-        working-directory: native
-        env:
-          CARGO_PROFILE_RELEASE_LTO: thin
-        run: |
-          if [[ '${{ matrix.arch }}' == x64 ]]; then
-            rustup target add x86_64-apple-darwin
-            cargo build --release -p app --locked --target x86_64-apple-darwin
-          else
-            cargo build --release -p app --locked
-          fi
-      - name: Package, signed ad-hoc
-        run: |
-          command -v uvx >/dev/null || brew install uv
-          REF="$PWD/upstream" ARCH=${{ matrix.arch }} DMG=1 port/tools/macos/package-app
-      - name: Check the bundle's identity
-        run: |
-          plist=native/target/KnoxCoder.app/Contents/Info.plist
-          [[ $(plutil -extract CFBundleIdentifier raw "$plist") == com.knox.knoxcoder ]]
-          [[ $(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$plist") == knoxcoder ]]
-          hdiutil verify -quiet native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.dmg
-      - name: Start the packaged app
-        if: matrix.arch == 'arm64'
-        run: APP=$PWD/native/target/KnoxCoder.app/Contents/MacOS/knoxcoder port/tools/linux/smoke
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: knoxcoder-rust-darwin-${{ matrix.arch }}-unsigned
-          compression-level: 0
-          path: |
-            native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.zip
-            native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.dmg
-            native/target/latest-darwin-${{ matrix.arch }}*.json
           if-no-files-found: error
 
   windows:

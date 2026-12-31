@@ -4,7 +4,7 @@
 // runtime and `spctl -a`. Run on the Studio after a release build and port/tools/build/build-exthost:
 //   port/tools/infra/studio 'port/tools/macos/package-app'    env IDENTITY="Developer ID Application: ..." (default ad-hoc "-";
 //   a Developer ID signs in the GUI session), NOTARIZE=1 (notarize and staple); without IDENTITY, .env.signing in the root is read (signing.ts),
-//   APP_ZIP (the zip of an app that the workflow "Build desktop apps (Rust)" made: signs that and builds nothing), VSCODE_GPUI_EXTENSIONS (default the reference's extensions), OUT (default native/target/KnoxCoder.app),
+//   APP_ZIP (the zip of an app that is already packaged, perhaps on another Mac: signs that and builds nothing), VSCODE_GPUI_EXTENSIONS (default the reference's extensions), OUT (default native/target/KnoxCoder.app),
 //   VERSION (default the VS Code tree's), PRERELEASE=1 (a pre-release: quality insider, version <VERSION>-insider; else quality stable), TAG (the GitHub release tag, default v<display version>, app-files.ts displayVersion),
 //   PRODUCT (a JSON object merged into product.json, for tests: '{"updateUrl": "http://127.0.0.1:8080"}'),
 //   ARCH (arm64 or x64, default the host's; for another arch first `cargo gc build --release -p app --target <triple>`)
@@ -258,7 +258,7 @@ if (signingKeychain) {
 const size = (await Bun.$`du -sh ${out}`.text()).split('\t')[0];
 console.log(`size ${size}`);
 if (identity === '-') {
-	// Gatekeeper refuses every ad-hoc signature: CI's packages are for tests on machines that allow them.
+	// Gatekeeper refuses every ad-hoc signature: such a package is for tests on machines that allow it.
 	console.log('spctl -a: not assessed, the signature is ad-hoc');
 	process.exit(verify.exitCode);
 }

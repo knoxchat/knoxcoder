@@ -17,9 +17,19 @@ Tools that open a window run in a GUI lane on the Studio with `port/tools/infra/
 
 `port/tools/checks/cargo-test [-p <crate>] [<filter>...]` (default crate `app`) runs `cargo gc test` in `native/` and prints only compile errors, failed tests and the summary lines. It exits non-zero when cargo fails or when the filter matches no test, where `cargo test ... | rg` passes on both.
 
-`.github/workflows/rust-ci.yml` runs for each push to `main` and each pull request that touches the Rust edition: the repository checks (`ledger-check`, the tests of `port/tools`, `docs-check`, the format of Knox, licenses and advisories), clippy, and `cargo test --workspace --lib --bins --tests` on Linux x64, macOS arm64 and Windows x64, with Knox and the editor in a job each. `port/tools/ci/annotate-failures` shows a failed test as an annotation of the run. `.github/workflows/desktop-rust.yml` builds the packages and starts the packaged app (`port/tools/linux/smoke`), by hand. The checks that need the reference app and a window do not run there.
+`.github/workflows/rust-ci.yml` runs for each push to `main` and each pull request that touches the Rust edition: the repository checks (`ledger-check`, the tests of `port/tools`, `docs-check`, the format of Knox, licenses and advisories), clippy, and `cargo test --workspace --lib --bins --tests` on Linux x64 and Windows x64, with Knox and the editor in a job each. `port/tools/ci/annotate-failures` shows a failed test as an annotation of the run. `.github/workflows/desktop-rust.yml` builds the packages and starts the packaged app (`port/tools/linux/smoke`), by hand. The checks that need the reference app and a window do not run there.
 
-The Linux and macOS Rust test jobs use the pinned upstream source, built-in extension sources and the standalone npm assets listed in `.github/actions/setup/test-packages.ts`. If a test starts reading another bundled asset, include it in that setup. Smoke and packaging jobs use the full upstream install.
+No workflow runs on macOS, as in 2.x. On a Mac, `port/tools/macos/setup.sh` checks the tools and prepares the checkout, then:
+
+| Command | What it does |
+|---|---|
+| `port/tools/macos/test.sh` | The tests of Knox and of the editor, and the lints. `knox`, `editor` or `clippy` runs one of them, `-p <crate> <filter>` some tests of a crate. |
+| `port/tools/macos/debug.sh` | Builds the app and starts it with settings, chats and memories of its own. `--lldb` starts it in the debugger, `--logs` prints the logs of the last run. |
+| `./build_dmg.sh --skip-sign`, then `port/tools/macos/test.sh app` | Packages the app without a signing identity, and tests the packaged app from inside. |
+
+`port/tools/macos/test.sh` writes `.build/macos/report.txt`: the versions, the results and what the failed tests printed, without the user's name and home folder. `port/tools/macos/scripts.test.ts` tests these scripts on Linux with stand-ins for the programs of macOS.
+
+The Rust test jobs use the pinned upstream source, built-in extension sources and the standalone npm assets listed in `.github/actions/setup/test-packages.ts`. If a test starts reading another bundled asset, include it in that setup. Smoke and packaging jobs use the full upstream install.
 
 ## The kinds of check
 

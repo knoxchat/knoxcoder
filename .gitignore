@@ -4,6 +4,8 @@
 /upstream
 /native/target
 /out-exthost/
+# Logs, the debug profile and the pinned Zig of port/tools/macos.
+/.build/
 /extensions/builtin/*/node_modules
 /node_modules
 /port/results/raw
