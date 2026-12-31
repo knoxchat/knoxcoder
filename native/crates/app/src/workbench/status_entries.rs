@@ -71,9 +71,7 @@ impl Workbench {
             // statusbarItem.ts: a non-breaking space between the spinner and the text.
             label = self.status_entry_label(&entry.entry_id, &format!("\u{a0}{}", entry.text), color, hover);
             // codicon-animations.css: `codicon-modifier-spin` turns once in 1.5s in 30 steps.
-            let path = self.app_root.join("node_modules/@vscode/codicons/src/icons/loading.svg");
-            let spinner = svg()
-                .external_path(path.to_string_lossy().into_owned())
+            let spinner = crate::codicons::icon(&self.app_root, "loading")
                 .size(px(16.))
                 .flex_none()
                 .text_color(color)
@@ -138,7 +136,7 @@ impl Workbench {
             Some(glyph) => svg().data(&glyph),
             None => {
                 let codicon = ids.last().expect("icon_ids starts with the id");
-                svg().external_path(crate::codicons::svg_path(&self.app_root, crate::symbol_icons::svg_name(codicon)).to_string_lossy().into_owned())
+                crate::codicons::icon(&self.app_root, crate::symbol_icons::svg_name(codicon))
             }
         };
         let icon = style(icon.size(px(icon_size))).with_animation(animation_id, Animation::new(Duration::from_millis(1500)).repeat(), |icon, delta| {

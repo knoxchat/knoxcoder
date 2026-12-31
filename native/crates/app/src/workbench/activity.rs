@@ -235,8 +235,7 @@ impl Workbench {
     /// An `IconBadge`'s codicon; codicon-animations.css `spin`: one turn in 1.5s in 30 steps.
     pub(super) fn badge_icon(&self, icon: &'static str, size: f32, color: gpui::Rgba) -> AnyElement {
         let Some(name) = icon.strip_suffix("~spin") else { return self.icon(icon, size, size, color).into_any_element() };
-        svg()
-            .external_path(crate::codicons::svg_path(&self.app_root, crate::symbol_icons::svg_name(name)).to_string_lossy().into_owned())
+        crate::codicons::icon(&self.app_root, crate::symbol_icons::svg_name(name))
             .size(px(size))
             .text_color(color)
             .with_animation("activity-badge-spin", Animation::new(Duration::from_millis(1500)).repeat(), |icon, delta| icon.with_transformation(Transformation::rotate(percentage((delta * 30.).floor() / 30.))))

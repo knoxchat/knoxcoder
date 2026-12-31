@@ -172,7 +172,7 @@ fn carousel_page(app_root: &Path, images: &[PathBuf], start_index: usize) -> Str
         .collect();
     let mut icons = serde_json::Map::new();
     for name in ["chevron-left", "chevron-right", "play", "warning", "cloud-download"] {
-        icons.insert(name.into(), json!(std::fs::read_to_string(crate::codicons::svg_path(app_root, name)).unwrap_or_default()));
+        icons.insert(name.into(), json!(crate::codicons::svg_text(app_root, name)));
     }
     // `<` escaped so a file named `</script>` stays inside the script's strings.
     let script_json = |value: Value| value.to_string().replace('<', "\\u003c");

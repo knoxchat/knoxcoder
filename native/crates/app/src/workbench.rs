@@ -2693,7 +2693,7 @@ impl Workbench {
             Some(glyph) => svg().data(&glyph),
             None => {
                 let codicon = ids.last().expect("icon_ids starts with the id");
-                svg().external_path(crate::codicons::svg_path(&self.app_root, crate::symbol_icons::svg_name(codicon)).to_string_lossy().into_owned())
+                crate::codicons::icon(&self.app_root, crate::symbol_icons::svg_name(codicon))
             }
         };
         div()

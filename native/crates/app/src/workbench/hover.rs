@@ -790,7 +790,6 @@ impl Workbench {
         let foreground = self.color("editorHoverWidget.foreground");
         let border = self.color("editorHoverWidget.border");
         let high_contrast = self.theme.kind.is_high_contrast();
-        let gear = self.app_root.join("node_modules/@vscode/codicons/src/icons/gear.svg");
         // The measuring frame lays the contents out at the window's origin, where nothing narrows them.
         let origin = if measuring { point(0., 0.) } else { layout.origin };
         let panel = div()
@@ -854,7 +853,7 @@ impl Workbench {
                         div()
                             .id("configure-preview-mode")
                             .cursor_pointer()
-                            .child(gpui::svg().external_path(gear.to_string_lossy().into_owned()).size(px(FONT_SIZE)).text_color(self.hover_link_color("textLink.foreground")))
+                            .child(crate::codicons::icon(&self.app_root, "gear").size(px(FONT_SIZE)).text_color(self.hover_link_color("textLink.foreground")))
                             .on_click(cx.listener(|workbench, _, window, cx| {
                                 workbench.dismiss_hover(cx);
                                 workbench.execute_command("workbench.action.openSettings", vec![serde_json::json!("workbench.editor.enablePreview")], window, cx);

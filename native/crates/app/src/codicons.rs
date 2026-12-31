@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
+
+use gpui::{Svg, svg};
 
 /// codicons.ts: the icons the workbench registers as another codicon's glyph, by its id or by its code point
 /// (`register('drop-down-button', 0xeab4)`, chevron-down's; mapping.json lists none of these).
@@ -31,14 +33,69 @@ const DERIVED: [(&str, &str); 24] = [
     ("quick-input-back", "arrow-left"),
 ];
 
-/// The SVG for a codicon name. codiconsLibrary.ts registers aliases (`plus`, `gist-new`) under the code point of
-/// another icon, and src/icons ships one file per code point; mapping.json lists the names of each code point.
-pub fn svg_path(app_root: &Path, name: &str) -> PathBuf {
-    static ALIASES: OnceLock<HashMap<String, String>> = OnceLock::new();
-    let icons = app_root.join("node_modules/@vscode/codicons/src/icons");
-    let aliases = ALIASES.get_or_init(|| read_aliases(&app_root.join("node_modules/@vscode/codicons/src/template/mapping.json"), &icons));
+/// KnoxCoder's icons, the font of 2.x: icons of Lucide at the code points of the codicons.
+static KNOX_FONT: &[u8] = include_bytes!("codicons/lucide.ttf");
+
+/// mapping.json, which lists the names of each code point.
+struct Library {
+    /// codiconsLibrary.ts registers aliases (`plus`, `gist-new`) under the code point of another icon, and src/icons
+    /// ships one file per code point: the file of each name that has none.
+    files: HashMap<String, String>,
+    characters: HashMap<String, char>,
+}
+
+const ICONS: &str = "node_modules/@vscode/codicons/src/icons";
+
+fn library(app_root: &Path) -> &'static Library {
+    static LIBRARY: OnceLock<Library> = OnceLock::new();
+    LIBRARY.get_or_init(|| read_library(&app_root.join("node_modules/@vscode/codicons/src/template/mapping.json"), &app_root.join(ICONS)))
+}
+
+/// The icon by the name of its file.
+fn file_name<'a>(app_root: &Path, name: &'a str) -> &'a str {
     let name = DERIVED.iter().find(|(derived, _)| *derived == name).map_or(name, |(_, glyph)| glyph);
-    icons.join(format!("{}.svg", aliases.get(name).map_or(name, String::as_str)))
+    library(app_root).files.get(name).map_or(name, String::as_str)
+}
+
+/// VS Code's SVG for a codicon name.
+pub fn svg_path(app_root: &Path, name: &str) -> PathBuf {
+    app_root.join(ICONS).join(format!("{}.svg", file_name(app_root, name)))
+}
+
+/// The SVG that KnoxCoder draws for a codicon name: None for an icon that its font lacks.
+pub fn knox_svg(app_root: &Path, name: &str) -> Option<Arc<[u8]>> {
+    type Drawn = HashMap<String, Option<Arc<[u8]>>>;
+    static DRAWN: LazyLock<Mutex<Drawn>> = LazyLock::new(Mutex::default);
+    static FACE: LazyLock<ttf_parser::Face> = LazyLock::new(|| ttf_parser::Face::parse(KNOX_FONT, 0).expect("the icon font is a font"));
+    let name = file_name(app_root, name);
+    let mut drawn = DRAWN.lock().unwrap();
+    if let Some(svg) = drawn.get(name) {
+        return svg.clone();
+    }
+    let outline = library(app_root).characters.get(name).and_then(|character| crate::file_icons::glyph_outline(&FACE, *character));
+    let svg = outline.map(|(outline, em)| {
+        // Every glyph fills the square of the font, from the baseline to the ascender.
+        let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 {em} {em}" fill="currentColor"><path transform="matrix(1 0 0 -1 0 {em})" d="{outline}"/></svg>"#);
+        Arc::from(svg.into_bytes())
+    });
+    drawn.insert(name.into(), svg.clone());
+    svg
+}
+
+/// The icon of a codicon name: KnoxCoder's, or VS Code's for one that is newer than the font.
+pub fn icon(app_root: &Path, name: &str) -> Svg {
+    match knox_svg(app_root, name) {
+        Some(data) => svg().data(&data),
+        None => svg().external_path(svg_path(app_root, name).to_string_lossy().into_owned()),
+    }
+}
+
+/// [`icon`] as the text of its SVG, for a web page.
+pub fn svg_text(app_root: &Path, name: &str) -> String {
+    match knox_svg(app_root, name) {
+        Some(data) => String::from_utf8_lossy(&data).into_owned(),
+        None => std::fs::read_to_string(svg_path(app_root, name)).unwrap_or_default(),
+    }
 }
 
 // A null default denotes a built-in font glyph. Borrow the names from the embedded registry.
@@ -59,19 +116,20 @@ pub fn icon_ids(id: &str) -> Vec<&str> {
     ids
 }
 
-fn read_aliases(mapping: &Path, icons: &Path) -> HashMap<String, String> {
-    let Ok(text) = std::fs::read_to_string(mapping) else { return HashMap::new() };
-    let groups: HashMap<String, Vec<String>> = serde_json::from_str(&text).expect("codicons mapping.json is a map of code points to names");
-    let mut aliases = HashMap::new();
-    for names in groups.into_values() {
+fn read_library(mapping: &Path, icons: &Path) -> Library {
+    let mut library = Library { files: HashMap::new(), characters: HashMap::new() };
+    let Ok(text) = std::fs::read_to_string(mapping) else { return library };
+    let groups: HashMap<u32, Vec<String>> = serde_json::from_str(&text).expect("codicons mapping.json is a map of code points to names");
+    for (code_point, names) in groups {
+        library.characters.extend(names.iter().cloned().zip(std::iter::repeat(char::from_u32(code_point).expect("a code point is a character"))));
         let Some(file) = names.iter().find(|name| icons.join(format!("{name}.svg")).exists()) else { continue };
         for name in &names {
             if name != file {
-                aliases.insert(name.clone(), file.clone());
+                library.files.insert(name.clone(), file.clone());
             }
         }
     }
-    aliases
+    library
 }
 
 #[cfg(test)]
@@ -83,6 +141,29 @@ mod tests {
         assert!(super::svg_path(&app_root, "gear").ends_with("gear.svg"));
         assert!(super::svg_path(&app_root, "git-fetch").ends_with("repo-fetch.svg"));
         assert!(super::svg_path(&app_root, "toolbar-more").ends_with("ellipsis.svg"));
+    }
+
+    /// The font of 2.x has all icons but these, which are newer than it.
+    #[test]
+    fn the_icons_are_those_of_knoxcoder() {
+        let app_root = std::path::Path::new(env!("VSCODE_SRC")).to_path_buf();
+        let face = ttf_parser::Face::parse(super::KNOX_FONT, 0).unwrap();
+        assert_eq!((face.ascender(), face.descender()), (i16::try_from(face.units_per_em()).unwrap(), 0));
+        let library = super::library(&app_root);
+        let mut missing: Vec<&str> = library.characters.iter().filter(|(_, character)| face.glyph_index(**character).is_none()).map(|(name, _)| name.as_str()).collect();
+        missing.sort_unstable();
+        assert_eq!(missing, [
+            "book-compact", "compare", "copilot-dot", "copilot-dot-compact", "git-branch-checkout", "gripper-corner",
+            "layout-density-compact", "layout-density-default", "mcp-compact", "metered-connection", "mic-off", "mic-off-compact",
+            "report-question", "terminal-secure-compact", "thinking-compact", "tools-compact", "trophy",
+        ]);
+        let width = |name: &str| face.glyph_index(library.characters[name]).and_then(|glyph| face.glyph_hor_advance(glyph));
+        assert!(library.characters.keys().filter(|name| !missing.contains(&name.as_str())).all(|name| width(name) == Some(face.units_per_em())));
+
+        let add = super::knox_svg(&app_root, "plus").unwrap();
+        assert!(String::from_utf8_lossy(&add).contains("<path") && std::sync::Arc::ptr_eq(&add, &super::knox_svg(&app_root, "add").unwrap()));
+        assert_eq!(super::knox_svg(&app_root, "git-branch-checkout"), None);
+        assert!(super::svg_text(&app_root, "git-branch-checkout").contains("<svg"));
     }
 
     #[test]

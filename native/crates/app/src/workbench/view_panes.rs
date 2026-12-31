@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AppContext, Bounds, Context, Div, DragMoveEvent, FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Render, Rgba,
-    Stateful, StatefulInteractiveElement, Styled, Task, Window, canvas, div, prelude::FluentBuilder, px, svg,
+    Stateful, StatefulInteractiveElement, Styled, Task, Window, canvas, div, prelude::FluentBuilder, px,
 };
 use serde_json::{Value, json};
 
@@ -309,7 +309,8 @@ pub(super) struct DraggedPane {
     container: PaneContainer,
     pub(super) id: &'static str,
     title: String,
-    chevron: String,
+    app_root: std::path::PathBuf,
+    chevron: &'static str,
     width: f32,
     background: Rgba,
     foreground: Rgba,
@@ -326,7 +327,7 @@ impl Render for DraggedPane {
             .rounded(px(4.))
             .bg(self.background)
             .text_color(self.foreground)
-            .child(div().size(px(16.)).mx(px(2.)).flex().items_center().justify_center().child(svg().external_path(self.chevron.clone()).size(px(16.)).text_color(self.foreground)))
+            .child(div().size(px(16.)).mx(px(2.)).flex().items_center().justify_center().child(crate::codicons::icon(&self.app_root, self.chevron).size(px(16.)).text_color(self.foreground)))
             .child(div().text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).child(self.title.clone()))
     }
 }
@@ -888,7 +889,8 @@ impl Workbench {
             container,
             id,
             title: title.to_string(),
-            chevron: self.app_root.join("node_modules/@vscode/codicons/src/icons").join(format!("{chevron}.svg")).to_string_lossy().into_owned(),
+            app_root: self.app_root.clone(),
+            chevron,
             // The side bar part less the card's borders and the header's margins.
             width: self.part_grid.grid.as_ref().map_or(0., |grid| grid.size(super::layout::Part::SideBar)) - 10.,
             background,

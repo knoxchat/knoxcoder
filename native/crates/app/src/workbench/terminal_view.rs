@@ -1905,8 +1905,7 @@ impl Workbench {
     fn terminal_status_icon(&self, id: u32, icon: &str, color: gpui::Rgba) -> gpui::AnyElement {
         let Some(name) = icon.strip_suffix("~spin") else { return self.icon(icon, 16., 16., color).into_any_element() };
         use gpui::AnimationExt;
-        let path = crate::codicons::svg_path(&self.app_root, name);
-        let icon = gpui::svg().external_path(path.to_string_lossy().into_owned()).size(px(16.)).flex_none().text_color(color);
+        let icon = crate::codicons::icon(&self.app_root, name).size(px(16.)).flex_none().text_color(color);
         let spin = icon.with_animation(("terminal-status-spin", id as usize), gpui::Animation::new(Duration::from_millis(1500)).repeat(), |icon, delta| {
             icon.with_transformation(gpui::Transformation::rotate(gpui::percentage((delta * 30.).floor() / 30.)))
         });

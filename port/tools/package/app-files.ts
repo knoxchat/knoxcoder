@@ -174,6 +174,9 @@ export async function copyAppFiles(app: string, extensionsDir: string, platform:
 	for (const { title, url, license } of grammarLicenses()) {
 		notices += notice(title, url, license);
 	}
+	// The editor's icons (app/src/codicons/lucide.ttf) and most of those on Knox's pages (knox_gui/src/icons.rs).
+	const lucideLicense = readFileSync(join(root, 'native/crates/app/src/codicons/lucide.LICENSE'), 'utf8');
+	notices += notice('Lucide', 'https://github.com/lucide-icons/lucide', lucideLicense);
 	// The files crate embeds iconv-lite's cp950 table (files/src/cp950.json).
 	const cp950License = readFileSync(join(root, 'native/crates/files/src/cp950.LICENSE'), 'utf8');
 	notices += notice('iconv-lite 0.7.2 (cp950 table)', 'https://github.com/pillarjs/iconv-lite', cp950License);

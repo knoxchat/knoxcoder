@@ -105,7 +105,11 @@ impl Workbench {
             Some(svg) => IconSvg::Data(Some(svg)),
             None => {
                 let codicon = ids.last().expect("icon_ids starts with the id");
-                IconSvg::File(crate::codicons::svg_path(&self.app_root, crate::symbol_icons::svg_name(codicon)).to_string_lossy().into_owned().into())
+                let name = crate::symbol_icons::svg_name(codicon);
+                match crate::codicons::knox_svg(&self.app_root, name) {
+                    Some(svg) => IconSvg::Data(Some(svg)),
+                    None => IconSvg::File(crate::codicons::svg_path(&self.app_root, name).to_string_lossy().into_owned().into()),
+                }
             }
         }
     }

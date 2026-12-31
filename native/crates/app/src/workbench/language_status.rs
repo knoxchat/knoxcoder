@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Animation, AnimationExt, AnyElement, Bounds, Context, Div, Pixels, Rgba, Size, Stateful, Transformation, Window, canvas, div, percentage, prelude::*, px, size, svg};
+use gpui::{Animation, AnimationExt, AnyElement, Bounds, Context, Div, Pixels, Rgba, Size, Stateful, Transformation, Window, canvas, div, percentage, prelude::*, px, size};
 use serde_json::{Value, json};
 
 use super::Workbench;
@@ -238,9 +238,8 @@ impl Workbench {
         let text = view.combined_text()?;
         let state = &self.language_status;
         let serial = state.serial;
-        let path = self.app_root.join("node_modules/@vscode/codicons/src/icons").join(format!("{}.svg", codicon_file(text)));
         let foreground = if state.compact_hover == Some(ID) { self.color("statusBarItem.hoverForeground") } else { foreground };
-        let icon = svg().external_path(path.to_string_lossy().into_owned()).size(px(16.)).flex_none().text_color(foreground);
+        let icon = crate::codicons::icon(&self.app_root, codicon_file(text)).size(px(16.)).flex_none().text_color(foreground);
         let icon = if text == BUSY {
             // codicon-animations.css: `codicon-modifier-spin` turns once in 1.5s in 30 steps.
             icon.with_animation("language-status-spin", Animation::new(Duration::from_millis(1500)).repeat(), |icon, delta| icon.with_transformation(Transformation::rotate(percentage((delta * 30.).floor() / 30.))))

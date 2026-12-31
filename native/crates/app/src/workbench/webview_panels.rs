@@ -822,7 +822,7 @@ impl Workbench {
     pub(super) fn register_webview_actions(&mut self) {
         self.commands.register("editor.action.webvieweditor.showFind", |workbench, _, _, _| {
             let styles = workbench.webview_styles();
-            let icon = |name: &str| std::fs::read_to_string(crate::codicons::svg_path(&workbench.app_root, name)).unwrap_or_default();
+            let icon = |name: &str| crate::codicons::svg_text(&workbench.app_root, name);
             let icons = [icon("arrow-up"), icon("arrow-down"), icon("close")];
             if let Some(panel) = workbench.active_webview_panel_mut().filter(|panel| panel.find_enabled) {
                 panel.find_visible = true;
