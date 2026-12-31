@@ -1,0 +1,25 @@
+#!/bin/bash
+# annotate-failures <log>: shows the errors and the failed tests of a `cargo` log as annotations of the GitHub run, which anybody can read.
+# GitHub takes ten of a step and 4096 characters of each. With more failures the first annotation lists their names.
+set -euo pipefail
+tr -d '\r' < "$1" | sed $'s/\x1b\\[[0-9;]*m//g' | awk '
+function add(line) { if (length(text[count]) < 2500) text[count] = text[count] line "\n" }
+function flush_name() { left = 0 }
+/^error(\[E[0-9]+\])?: / && !/^error: (could not compile|test failed|[0-9]+ targets? failed|aborting due to)/ { count++; title[count] = substr($0, 1, 200); left = 14 }
+/^---- .* stdout ----$/ { count++; title[count] = $2; left = 24; next }
+/^test .* \.\.\. FAILED$/ { names = names $2 "\n"; failed++ }
+/^failures:$/ { flush_name() }
+left > 0 { add($0); left-- }
+function out(name, body) {
+	gsub(/%/, "%25", body); gsub(/\n/, "%0A", body)
+	gsub(/%/, "%25", name); gsub(/:/, "%3A", name); gsub(/,/, "%2C", name)
+	printf "::error title=%s::%s\n", name, body
+}
+END {
+	first = 1
+	if (count > 10 || failed > count) {
+		out(failed " failed tests, " count " reports", substr(count > failed && !failed ? "The first are below." : names, 1, 3500))
+		first = 2
+	}
+	for (i = 1; i <= count && first <= 10; i++) { out(title[i], text[i]); first++ }
+}'

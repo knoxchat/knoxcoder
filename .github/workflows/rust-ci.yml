@@ -1,0 +1,147 @@
+name: Rust CI
+
+# KnoxCoder 3 on the three systems: lints, and the tests of Knox (native/knox) and of the editor (native/crates).
+# Packages, their upgrades and the start of a packaged app are in desktop-rust.yml. The Electron edition has knox-ci.yml and pre-commit.yml.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'native/**'
+      - 'extensions/builtin/**'
+      - 'port/**'
+      - '.github/actions/setup/**'
+      - '.github/workflows/rust-ci.yml'
+      - '!**/*.md'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Nothing here reads debug info, and it is most of the size of target/.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  checks:
+    name: Repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: rustfmt
+      - run: bun port/tools/ledger/ledger-check.ts
+      - run: bun port/tools/ci/docs-check.ts
+      - run: bun test port/tools extensions/builtin port/node-pty
+      - name: Format of Knox
+        working-directory: native
+        run: cargo fmt $(ls knox | sed -n 's/^knox_/-p &/p') -- --config-path knox --check
+      - run: port/tools/ci/check-licenses
+      # native/deny.toml has the ignored advisories, each with its reason.
+      - name: cargo deny check advisories
+        run: |
+          tarball=cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$tarball"
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny" --manifest-path native/Cargo.toml --locked check advisories
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          upstream-mode: source
+      - name: Clippy
+        working-directory: native
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee "$RUNNER_TEMP/cargo.log"
+      - if: failure()
+        run: port/tools/ci/annotate-failures "$RUNNER_TEMP/cargo.log"
+
+  test:
+    name: ${{ matrix.part }} (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [Knox, Editor]
+        system: [linux-x64, darwin-arm64, win32-x64]
+        include:
+          - part: Knox
+            packages: -p knox_*
+          - part: Editor
+            packages: --workspace --exclude knox_*
+          - system: linux-x64
+            runner: ubuntu-24.04
+          # app's build.rs renders the Dock icons with Xcode 26's ictool.
+          - system: darwin-arm64
+            runner: macos-26
+          - system: win32-x64
+            runner: windows-2022
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      # CRLF breaks port/patches, the fixtures and a script hash of the webview page.
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false && git config --global core.eol lf && git config --global core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          upstream-mode: tests
+      - name: Folder for temporary files
+        # The tests compare URIs of temporary files: the drive in small letters, and no 8.3 name such as RUNNER~1.
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tmp = $env:RUNNER_TEMP.Substring(0, 1).ToLower() + $env:RUNNER_TEMP.Substring(1) + '\tests'
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          "TMP=$tmp", "TEMP=$tmp" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Target of the Zed extension fixture
+        if: matrix.part == 'Editor'
+        working-directory: native
+        run: rustup target add wasm32-wasip2
+      - name: Tests
+        working-directory: native
+        env:
+          PACKAGES: ${{ matrix.packages }}
+          SYSTEM: ${{ matrix.system }}
+        # On Linux the tests open X11 windows, and GPUI draws with Mesa's Vulkan. The patterns of the packages are cargo's, not the shell's.
+        run: |
+          set -fo pipefail
+          exe=; screen=
+          case "$RUNNER_OS" in
+            Windows) exe=.exe ;;
+            Linux) screen='xvfb-run -a' ;;
+          esac
+          export KNOX_REQUIRE_TEST_RG=1 KNOX_TEST_RG="$GITHUB_WORKSPACE/upstream/node_modules/@vscode/ripgrep-universal/bin/$SYSTEM/rg$exe"
+          chmod +x "$KNOX_TEST_RG"
+          $screen cargo test $PACKAGES --locked --no-fail-fast --lib --bins --tests 2>&1 | tee "$RUNNER_TEMP/cargo.log"
+      - if: failure()
+        run: port/tools/ci/annotate-failures "$RUNNER_TEMP/cargo.log"

@@ -1,0 +1,37 @@
+import { expect, test } from 'bun:test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+async function annotate(log: string): Promise<string[]> {
+	const file = join(tmpdir(), `annotate-failures-${process.pid}.log`);
+	await Bun.write(file, log);
+	const result = Bun.spawnSync(['bash', join(import.meta.dir, 'annotate-failures'), file]);
+	await Bun.file(file).delete();
+	expect(result.exitCode).toBe(0);
+	return result.stdout.toString().split('\n').filter(Boolean);
+}
+
+const failure = (name: string) => `test ${name} ... FAILED\n`;
+const report = (name: string, text: string) => `---- ${name} stdout ----\n\nthread '${name}' panicked at a.rs:1:2:\n${text}\n\n`;
+
+test('a failed test is one annotation with its panic', async () => {
+	const log = `running 2 tests\ntest a::good ... ok\n${failure('a::bad')}\nfailures:\n\n${report('a::bad', '50% of it, left: 1')}\nfailures:\n    a::bad\n\ntest result: FAILED. 1 passed; 1 failed\n`;
+	expect(await annotate(log)).toEqual(["::error title=a%3A%3Abad::%0Athread 'a::bad' panicked at a.rs:1:2:%0A50%25 of it, left: 1%0A%0A%0A"]);
+});
+
+test('an error of the compiler keeps its place, and the summary of cargo is left out', async () => {
+	const lines = await annotate('\x1b[1merror[E0425]\x1b[0m: cannot find value `x`\r\n  --> knox/a.rs:3:4\r\nerror: could not compile `a` due to 1 previous error\r\n');
+	expect(lines).toEqual(['::error title=error[E0425]%3A cannot find value `x`::error[E0425]: cannot find value `x`%0A  --> knox/a.rs:3:4%0Aerror: could not compile `a` due to 1 previous error%0A']);
+});
+
+test('more failures than GitHub shows begin with a list of all names', async () => {
+	const names = Array.from({ length: 12 }, (_, index) => `t::n${index}`);
+	const lines = await annotate(names.map(failure).join('') + 'failures:\n' + names.map(name => report(name, 'x')).join(''));
+	expect(lines.length).toBe(10);
+	expect(lines[0]).toStartWith('::error title=12 failed tests%2C 12 reports::t::n0%0At::n1%0A');
+	expect(lines[9]).toContain('title=t%3A%3An8::');
+});
+
+test('a log without a failure says nothing', async () => {
+	expect(await annotate('test result: ok. 3 passed\n')).toEqual([]);
+});
