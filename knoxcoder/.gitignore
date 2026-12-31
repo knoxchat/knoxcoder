@@ -1,0 +1,64 @@
+.DS_Store
+.cache
+npm-debug.log
+Thumbs.db
+# No trailing slash, so a symlinked node_modules is ignored too
+node_modules
+.tmp/
+.build/
+/extensionsCG/
+.vscode/extensions/**/out/
+extensions/**/dist/
+src/vs/base/browser/ui/codicons/codicon/codicon.ttf
+/out*/
+/extensions/**/out/
+build/node_modules
+build/darwin/.dmgbuild
+coverage/
+test_data/
+test-results/
+test-results*.xml
+vscode.lsif
+vscode.db
+/.profile-oss
+/cli/target
+/cli/openssl
+/copilot_shim/target
+product.overrides.json
+*.snap.actual
+*.tsbuildinfo
+.eslintcache
+.vscode-test
+.simulation-data
+test-output.json
+test/componentFixtures/.screenshots/*
+dist
+.playwright-cli
+.claude/
+.env.signing
+.agents/agents/*.local.md
+.github/agents/*.local.md
+.agents/agents/*.local.agent.md
+.github/agents/*.local.agent.md
+.agents/hooks/*.local.json
+.github/hooks/*.local.json
+.agents/instructions/*.local.instructions.md
+.github/instructions/*.local.instructions.md
+.agents/prompts/*.local.prompt.md
+.github/prompts/*.local.prompt.md
+.agents/skills/.local/
+.github/skills/.local/
+
+# Knox webview production assets and native addons (build output)
+extensions/knox/gui/
+extensions/knox/**/*.node
+extensions/knox/build/
+
+
+# Throwaway Code OSS dev profiles created by the launch skill
+.v[0-9]*/
+# Local agent validation evidence
+.agent-validation/
+
+# Unpublished Memory Brain plan
+extensions/knox/docs/mem-impl.md
