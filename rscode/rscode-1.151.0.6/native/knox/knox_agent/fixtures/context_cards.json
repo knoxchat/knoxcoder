@@ -1,0 +1,327 @@
+{
+ "cards": [
+  {
+   "files": {
+    "Kconfig": "",
+    "Makefile": "",
+    "arch/x": "",
+    "mm/x": "",
+    "fs/x": "",
+    ".config": "# x\nCONFIG_X86_64=y\nCONFIG_MMU=y\n",
+    ".git/HEAD": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Linux kernel (Kconfig + Makefile/arch).\nBuild: `make ARCH=x86_64` (or knoxchat.verifyCommand). Prefer builtin_build. Do not run make mrproper/clean unless asked.\nTop-level dirs: arch/ fs/ mm/\nSearch with builtin_exact_search: prefer path (e.g. \"mm/\") and fileType \"c\".\nWho owns a path: builtin_maintainers lookup (do not dump MAINTAINERS).\nclangd needs compile_commands.json (bear -- make, or scripts/clang-tools). If missing, use tags (`make tags`) or grep."
+  },
+  {
+   "files": {
+    "Kconfig": "",
+    "Makefile": "",
+    "arch/x": "",
+    ".config": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nCONFIG_ARM64=y\n"
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Linux kernel (Kconfig + Makefile/arch).\nBuild: `make ARCH=x86_64` (or knoxchat.verifyCommand). Prefer builtin_build. Do not run make mrproper/clean unless asked.\nTop-level dirs: arch/\nSearch with builtin_exact_search: prefer path (e.g. \"mm/\") and fileType \"c\".\nWho owns a path: builtin_maintainers lookup (do not dump MAINTAINERS).\nclangd needs compile_commands.json (bear -- make, or scripts/clang-tools). If missing, use tags (`make tags`) or grep."
+  },
+  {
+   "files": {
+    "Kconfig": "",
+    "Makefile": "",
+    "arch/x": "",
+    ".config": "CONFIG_X86=y\nCONFIG_RISCV=y\n"
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Linux kernel (Kconfig + Makefile/arch).\nBuild: `make ARCH=riscv` (or knoxchat.verifyCommand). Prefer builtin_build. Do not run make mrproper/clean unless asked.\nTop-level dirs: arch/\nSearch with builtin_exact_search: prefer path (e.g. \"mm/\") and fileType \"c\".\nWho owns a path: builtin_maintainers lookup (do not dump MAINTAINERS).\nclangd needs compile_commands.json (bear -- make, or scripts/clang-tools). If missing, use tags (`make tags`) or grep."
+  },
+  {
+   "files": {
+    "meson.build": "",
+    "target/x": "",
+    "accel/x": "",
+    "hw/x": "",
+    "include/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like QEMU (meson.build + target/accel/hw).\nBuild: `ninja -C build` or `meson compile -C build`. Prefer builtin_build.\nTop-level dirs: accel/ hw/ include/ target/\nSearch with builtin_exact_search path (e.g. target/i386/) and fileType c.\nWho owns a path: builtin_maintainers lookup. Do not dump pc-bios/ blobs into context. Use builtin_pty_* for qemu-system serial."
+  },
+  {
+   "files": {
+    "Cargo.toml": "[package]\nname = \"mini-rust\"\nedition = \"2024\"\nrust-version = \"1.98.1\"\n\n[workspace]\nmembers = [\n  \"crates/foo\",\n  \"crates\\\\bar/\",\n]\n\n[dependencies]\nserde = \"1.0\"\ntokio = { version = \"1\" }\nmissing = \"1\"\nanyhow.workspace = true\n\n[dev-dependencies]\nZed = \"0.1\"\n",
+    "src/main.rs": "",
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.210\"\n\n[[package]]\nname = \"serde\"\nversion = \"0.9.0\"\n\n[[package]]\nname = \"tokio\"\nversion = \"1.40.0\"\n\n[[package]]\nname = \"Zed\"\nversion = \"0.1.2\"\n\n[[package]]\nname = \"anyhow\"\nversion = \"1.0.1\"\n",
+    "rust-toolchain.toml": "[toolchain]\nchannel = \" 1.98.1\"\n",
+    "clippy.toml": "",
+    "rustfmt.toml": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Cargo crate / workspace: mini-rust (edition 2024).\nWorkspace members: foo, bar.\nToolchain files: rust-toolchain.toml, clippy.toml, rustfmt.toml\nMSRV / toolchain: channel 1.98.1; package.rust-version 1.98.1. Pass through rustup — do not append +nightly unless miri/sanitizers are required.\nPinned crates (Cargo.lock): anyhow 1.0.1, serde 1.0.210, tokio 1.40.0, Zed 0.1.2. Use these versions, not caret ranges.\nOracle: builtin_build → `cargo check --workspace --all-targets`. Do not cargo clean.\nSearch with builtin_exact_search: fileType rust and path src/ (or a crate member).\nPrefer rust-analyzer hover / go-to-definition over guessing method names."
+  },
+  {
+   "files": {
+    "Cargo.toml": "[package]\nname = \"x\"\n[dependencies]\naxum = \"0.7\"\n",
+    "src/main.rs": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Cargo crate / workspace: x.\nWorkspace members: none (single crate).\nToolchain files: none at repo root\nPinned crates: no Cargo.lock — run cargo generate-lockfile. Do not invent crate versions.\nOracle: builtin_build → `cargo check --workspace --all-targets`. Do not cargo clean.\nSearch with builtin_exact_search: fileType rust and path src/ (or a crate member).\nPrefer rust-analyzer hover / go-to-definition over guessing method names."
+  },
+  {
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers = [\"a\"]\n[workspace.package]\nedition = \"2021\"\nrust-version = \"1.80\"\n",
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"1.0.0\"\n",
+    "rust-toolchain": "# note\nnightly-2026-01-02\n",
+    "a/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Cargo crate / workspace: edition 2021.\nWorkspace members: a.\nToolchain files: rust-toolchain.toml\nMSRV / toolchain: channel nightly-2026-01-02; package.rust-version 1.80. Pass through rustup — do not append +nightly unless miri/sanitizers are required.\nPinned crates (Cargo.lock): none (no direct deps resolved).\nOracle: builtin_build → `cargo check --workspace --all-targets`. Do not cargo clean.\nSearch with builtin_exact_search: fileType rust and path src/ (or a crate member).\nPrefer rust-analyzer hover / go-to-definition over guessing method names."
+  },
+  {
+   "files": {
+    "Cargo.toml": "",
+    "Cargo.lock": " \n",
+    "rust-toolchain": "weird\n",
+    "src/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Cargo crate / workspace: Cargo crate.\nWorkspace members: none (single crate).\nToolchain files: rust-toolchain.toml\nMSRV / toolchain: rust-toolchain.toml present. Pass through rustup — do not append +nightly unless miri/sanitizers are required.\nPinned crates: no Cargo.lock — run cargo generate-lockfile. Do not invent crate versions.\nOracle: builtin_build → `cargo check --workspace --all-targets`. Do not cargo clean.\nSearch with builtin_exact_search: fileType rust and path src/ (or a crate member).\nPrefer rust-analyzer hover / go-to-definition over guessing method names."
+  },
+  {
+   "files": {
+    "Cargo.toml": "[package]\nname = \"x\"\nedition = \"2024\"\n[dependencies]\ndep0 = \"1\"\ndep1 = \"1\"\ndep2 = \"1\"\ndep3 = \"1\"\ndep4 = \"1\"\ndep5 = \"1\"\ndep6 = \"1\"\ndep7 = \"1\"\ndep8 = \"1\"\ndep9 = \"1\"\ndep10 = \"1\"\ndep11 = \"1\"\ndep12 = \"1\"\ndep13 = \"1\"\ndep14 = \"1\"\ndep15 = \"1\"\ndep16 = \"1\"\ndep17 = \"1\"\ndep18 = \"1\"\ndep19 = \"1\"\ndep20 = \"1\"\ndep21 = \"1\"\ndep22 = \"1\"\ndep23 = \"1\"\ndep24 = \"1\"\ndep25 = \"1\"\ndep26 = \"1\"\ndep27 = \"1\"\ndep28 = \"1\"\ndep29 = \"1\"\n",
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"dep0\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"dep1\"\nversion = \"1.0.1\"\n\n[[package]]\nname = \"dep2\"\nversion = \"1.0.2\"\n\n[[package]]\nname = \"dep3\"\nversion = \"1.0.3\"\n\n[[package]]\nname = \"dep4\"\nversion = \"1.0.4\"\n\n[[package]]\nname = \"dep5\"\nversion = \"1.0.5\"\n\n[[package]]\nname = \"dep6\"\nversion = \"1.0.6\"\n\n[[package]]\nname = \"dep7\"\nversion = \"1.0.7\"\n\n[[package]]\nname = \"dep8\"\nversion = \"1.0.8\"\n\n[[package]]\nname = \"dep9\"\nversion = \"1.0.9\"\n\n[[package]]\nname = \"dep10\"\nversion = \"1.0.10\"\n\n[[package]]\nname = \"dep11\"\nversion = \"1.0.11\"\n\n[[package]]\nname = \"dep12\"\nversion = \"1.0.12\"\n\n[[package]]\nname = \"dep13\"\nversion = \"1.0.13\"\n\n[[package]]\nname = \"dep14\"\nversion = \"1.0.14\"\n\n[[package]]\nname = \"dep15\"\nversion = \"1.0.15\"\n\n[[package]]\nname = \"dep16\"\nversion = \"1.0.16\"\n\n[[package]]\nname = \"dep17\"\nversion = \"1.0.17\"\n\n[[package]]\nname = \"dep18\"\nversion = \"1.0.18\"\n\n[[package]]\nname = \"dep19\"\nversion = \"1.0.19\"\n\n[[package]]\nname = \"dep20\"\nversion = \"1.0.20\"\n\n[[package]]\nname = \"dep21\"\nversion = \"1.0.21\"\n\n[[package]]\nname = \"dep22\"\nversion = \"1.0.22\"\n\n[[package]]\nname = \"dep23\"\nversion = \"1.0.23\"\n\n[[package]]\nname = \"dep24\"\nversion = \"1.0.24\"\n\n[[package]]\nname = \"dep25\"\nversion = \"1.0.25\"\n\n[[package]]\nname = \"dep26\"\nversion = \"1.0.26\"\n\n[[package]]\nname = \"dep27\"\nversion = \"1.0.27\"\n\n[[package]]\nname = \"dep28\"\nversion = \"1.0.28\"\n\n[[package]]\nname = \"dep29\"\nversion = \"1.0.29\"\n",
+    "rust-toolchain": "1.90\n"
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Cargo crate / workspace: x (edition 2024).\nWorkspace members: none (single crate).\nToolchain files: rust-toolchain.toml\nMSRV / toolchain: channel 1.90. Pass through rustup — do not append +nightly unless miri/sanitizers are required.\nPinned crates (Cargo.lock): dep0 1.0.0, dep1 1.0.1, dep10 1.0.10, dep11 1.0.11, dep12 1.0.12, dep13 1.0.13, dep14 1.0.14, dep15 1.0.15, dep16 1.0.16, dep17 1.0.17, dep18 1.0.18, dep19 1.0.19, dep2 1.0.2, dep20 1.0.20, dep21 1.0.21, dep22 1.0.22, dep23 1.0.23, dep24 1.0.24, dep25 1.0.25, dep26 1.0.26, dep27 1.0.27, dep28 1.0.28, dep29 1.0.29, dep3 1.0.3. Use these versions, not caret ranges.\nOracle: builtin_build → `cargo check --workspace --all-targets`. Do not cargo clean.\nSearch with builtin_exact_search: fileType rust and path src/ (or a crate member).\nPrefer rust-analyzer hover / go-to-definition over guessing method names."
+  },
+  {
+   "files": {
+    "package.json": "{\"name\":\"demo-app\",\"scripts\":{\"test\":\"vitest\",\"lint\":\"eslint .\",\"build\":\"tsc\"}}",
+    "pnpm-lock.yaml": "",
+    "src/x": "",
+    "test/x": "",
+    ".github/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Node/JS app: demo-app (pnpm).\nScripts: test: `pnpm test --silent`; lint: `pnpm lint`; build: `pnpm build`.\nTop-level dirs: src/ test/\nSearch with builtin_exact_search (narrow path/fileType). Prefer builtin_lsp definition/references before inventing APIs.\nDo not dump lockfiles into context."
+  },
+  {
+   "files": {
+    "package.json": "{\"scripts\":{\"build\":\"tsc\",\"lint\":3}}",
+    "yarn.lock": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Node/JS app: Node project (yarn).\nScripts: build: `yarn build`.\nTop-level dirs: (unknown)\nSearch with builtin_exact_search (narrow path/fileType). Prefer builtin_lsp definition/references before inventing APIs.\nDo not dump lockfiles into context."
+  },
+  {
+   "files": {
+    "package.json": "{\"name\":\"\",\"scripts\":{\"test\":\"bun test\"}}",
+    "bun.lockb": "",
+    "index.js": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Node/JS app: Node project (bun).\nScripts: test: `bun run test --silent`.\nTop-level dirs: (unknown)\nSearch with builtin_exact_search (narrow path/fileType). Prefer builtin_lsp definition/references before inventing APIs.\nDo not dump lockfiles into context."
+  },
+  {
+   "files": {
+    "package.json": "{\"name\":\"n\",\"scripts\":{\"test\":\"a\",\"lint\":\"b\",\"build\":\"c\"}}",
+    "lib/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Node/JS app: n (npm).\nScripts: test: `npm test --silent`; lint: `npm run lint`; build: `npm run build`.\nTop-level dirs: lib/\nSearch with builtin_exact_search (narrow path/fileType). Prefer builtin_lsp definition/references before inventing APIs.\nDo not dump lockfiles into context."
+  },
+  {
+   "files": {
+    "package.json": "broken",
+    "lib/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Node/JS app: Node project (npm).\nScripts: none of test/lint/build at package.json root.\nTop-level dirs: lib/\nSearch with builtin_exact_search (narrow path/fileType). Prefer builtin_lsp definition/references before inventing APIs.\nDo not dump lockfiles into context."
+  },
+  {
+   "files": {
+    "package.json": "{}",
+    "src/x": "",
+    "extensions/x": "",
+    "product.json": "",
+    "scripts/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like KnoxCoder (src/vs + extensions/knox).\nBuild the Knox extension: `gulp compile-extension:knox`. Refresh natives: `gulp compile-extension-knox-native`. Launch: `scripts/code.sh`.\nTop-level dirs: extensions/ scripts/ src/\nSearch with builtin_exact_search path (extensions/knox or src/vs/workbench/contrib/knox) and fileType ts.\nPrefer builtin_lsp go-to-definition over guessing. Do not dump lockfiles."
+  },
+  {
+   "files": {
+    "pyproject.toml": "[tool.ruff]\nline-length = 100\n",
+    "pytest.ini": "",
+    "src/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Python project.\nTools: pytest, ruff. Oracle: `python -m pytest -q`.\nTop-level dirs: src/\nSearch with builtin_exact_search fileType py. Prefer builtin_lsp."
+  },
+  {
+   "files": {
+    "pyproject.toml": "[project]\nname = 'x'\n[tool.pytest.ini_options]\n[tool.mypy]\n",
+    "src/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Python project.\nTools: pytest, mypy. Oracle: `python -m pytest -q`.\nTop-level dirs: src/\nSearch with builtin_exact_search fileType py. Prefer builtin_lsp."
+  },
+  {
+   "files": {
+    "setup.py": "",
+    "pkg/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Python project.\nOracle: `python -m pytest -q` if tests exist.\nTop-level dirs: pkg/\nSearch with builtin_exact_search fileType py. Prefer builtin_lsp."
+  },
+  {
+   "files": {
+    "go.mod": "",
+    "go.sum": "",
+    "cmd/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Go module (`go.mod`).\nOracle: `go test ./...`. Prefer builtin_lsp for definitions.\nTop-level dirs: cmd/\nSearch with builtin_exact_search fileType go."
+  },
+  {
+   "files": {
+    "CMakeLists.txt": "",
+    "src/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a CMake project (CMakeLists.txt, not a kernel tree).\nBuild: `cmake -S . -B build && cmake --build build`. Prefer builtin_build.\nTop-level dirs: src/\nSearch with builtin_exact_search fileType c / cpp."
+  },
+  {
+   "files": {
+    "notes.txt": ""
+   },
+   "card": ""
+  },
+  {
+   "files": {
+    "go.mod": "",
+    "dir00/x": "",
+    "dir01/x": "",
+    "dir02/x": "",
+    "dir03/x": "",
+    "dir04/x": "",
+    "dir05/x": "",
+    "dir06/x": "",
+    "dir07/x": "",
+    "dir08/x": "",
+    "dir09/x": "",
+    "dir10/x": "",
+    "dir11/x": "",
+    "dir12/x": "",
+    "dir13/x": "",
+    "dir14/x": "",
+    "dir15/x": "",
+    "dir16/x": "",
+    "dir17/x": "",
+    "dir18/x": "",
+    "dir19/x": "",
+    "dir20/x": "",
+    "dir21/x": "",
+    "dir22/x": "",
+    "dir23/x": "",
+    "dir24/x": "",
+    "dir25/x": "",
+    "dir26/x": "",
+    "dir27/x": "",
+    "dir28/x": "",
+    "dir29/x": ""
+   },
+   "card": "## Codebase Card\nThis workspace looks like a Go module (`go.mod`).\nOracle: `go test ./...`. Prefer builtin_lsp for definitions.\nTop-level dirs: dir00/ dir01/ dir02/ dir03/ dir04/ dir05/ dir06/ dir07/ dir08/ dir09/ dir10/ dir11/ dir12/ dir13/ dir14/ dir15/ dir16/ dir17/ dir18/ dir19/ dir20/ dir21/ dir22/ dir23/\nSearch with builtin_exact_search fileType go."
+  }
+ ],
+ "serial": [
+  {
+   "jobs": [],
+   "text": ""
+  },
+  {
+   "jobs": [
+    {
+     "id": "1",
+     "command": "make -j8",
+     "status": "running",
+     "stdout": "x",
+     "stderr": ""
+    }
+   ],
+   "text": ""
+  },
+  {
+   "jobs": [
+    {
+     "id": "pty_1",
+     "command": "qemu-system-x86_64 -serial stdio",
+     "status": "running",
+     "stdout": "Booting...\nKernel panic - not syncing: Fatal exception\nRIP: 0010:copy_to_user+0x10/0x20\nCall Trace:\n do_fault+0x1c/0x40 mm/filemap.c:42",
+     "stderr": "",
+     "stdin": true,
+     "logPath": "/tmp/knox-fixture/log"
+    },
+    {
+     "id": "2",
+     "command": "make",
+     "status": "running",
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "text": "## Serial / dmesg\n### Job pty_1 (running)\nqemu-system-x86_64 -serial stdio\nFull log: /tmp/knox-fixture/log\nOops: panic\nTitle: Kernel panic - not syncing: Fatal exception\nRIP: copy_to_user+0x10/0x20\nCall trace:\n  copy_to_user+0x10/0x20\n  do_fault+0x1c/0x40 mm/filemap.c:42\nBooting...\nKernel panic - not syncing: Fatal exception\nRIP: 0010:copy_to_user+0x10/0x20\nCall Trace:\n do_fault+0x1c/0x40 mm/filemap.c:42"
+  },
+  {
+   "jobs": [
+    {
+     "id": "3",
+     "command": "sudo DMESG -w",
+     "status": "killed",
+     "stdout": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\nline 61\nline 62\nline 63\nline 64\nline 65\nline 66\nline 67\nline 68\nline 69\nline 70\nline 71\nline 72\nline 73\nline 74\nline 75\nline 76\nline 77\nline 78\nline 79\nline 80\nline 81\nline 82\nline 83\nline 84\nline 85\nline 86\nline 87\nline 88\nline 89\nline 90\nline 91\nline 92\nline 93\nline 94\nline 95\nline 96\nline 97\nline 98\nline 99\nline 100\nline 101\nline 102\nline 103\nline 104\nline 105\nline 106\nline 107\nline 108\nline 109\nline 110\nline 111\nline 112\nline 113\nline 114\nline 115\nline 116\nline 117\nline 118\nline 119\n\n",
+     "stderr": "bad\r\nworse\r\n"
+    }
+   ],
+   "text": "## Serial / dmesg\n### Job 3 (killed)\nsudo DMESG -w\n\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\nline 61\nline 62\nline 63\nline 64\nline 65\nline 66\nline 67\nline 68\nline 69\nline 70\nline 71\nline 72\nline 73\nline 74\nline 75\nline 76\nline 77\nline 78\nline 79\nline 80\nline 81\nline 82\nline 83\nline 84\nline 85\nline 86\nline 87\nline 88\nline 89\nline 90\nline 91\nline 92\nline 93\nline 94\nline 95\nline 96\nline 97\nline 98\nline 99\nline 100\nline 101\nline 102\nline 103\nline 104\nline 105\nline 106\nline 107\nline 108\nline 109\nline 110\nline 111\nline 112\nline 113\nline 114\nline 115\nline 116\nline 117\nline 118\nline 119\n\n\nbad\nworse"
+  },
+  {
+   "jobs": [
+    {
+     "id": "j0",
+     "command": "run-pty 0",
+     "status": "exited",
+     "stdout": "",
+     "stderr": "",
+     "stdin": true
+    },
+    {
+     "id": "j1",
+     "command": "run-pty 1",
+     "status": "exited",
+     "stdout": "",
+     "stderr": "",
+     "stdin": false
+    },
+    {
+     "id": "j2",
+     "command": "run-pty 2",
+     "status": "exited",
+     "stdout": "",
+     "stderr": "",
+     "stdin": true
+    },
+    {
+     "id": "j3",
+     "command": "run-pty 3",
+     "status": "exited",
+     "stdout": "",
+     "stderr": "",
+     "stdin": false
+    },
+    {
+     "id": "j4",
+     "command": "run-pty 4",
+     "status": "exited",
+     "stdout": "",
+     "stderr": "",
+     "stdin": true
+    },
+    {
+     "id": "j5",
+     "command": "run-pty 5",
+     "status": "exited",
+     "stdout": "",
+     "stderr": "",
+     "stdin": false
+    },
+    {
+     "id": "k",
+     "command": "kgdb",
+     "status": "running",
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "text": "## Serial / dmesg\n### Job j0 (exited)\nrun-pty 0\n\n(empty)\n### Job j1 (exited)\nrun-pty 1\n\n(empty)\n### Job j2 (exited)\nrun-pty 2\n\n(empty)\n### Job j3 (exited)\nrun-pty 3\n\n(empty)"
+  }
+ ]
+}

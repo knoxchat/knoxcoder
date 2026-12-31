@@ -85,20 +85,20 @@ ide_layer! {
         async fn git_status_porcelain(&self) -> Result<Option<String>>;
         async fn git_diff_cached(&self, cached: bool) -> Result<Option<Vec<String>>>;
         async fn debug_control(&self, request: DebugControlRequest) -> Result<DebugControlResult>;
-    }
-    closed {
-        async fn ide_info(&self) -> Result<IdeInfo>;
         async fn ide_settings(&self) -> Result<IdeSettings>;
-        async fn unique_id(&self) -> Result<String>;
-        async fn show_virtual_file(&self, title: &str, contents: &str) -> Result<()>;
-        async fn open_url(&self, url: &str) -> Result<()>;
-        async fn clipboard_content(&self) -> Result<ClipboardContent>;
         async fn show_toast(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>>;
         async fn run_command(&self, command: &str, options: TerminalOptions) -> Result<()>;
         async fn terminal_contents(&self) -> Result<String>;
         async fn debug_locals(&self, thread_index: usize) -> Result<String>;
         async fn call_stack_sources(&self, thread_index: usize, stack_depth: usize) -> Result<Vec<String>>;
         async fn available_threads(&self) -> Result<Vec<DebugThread>>;
+    }
+    closed {
+        async fn ide_info(&self) -> Result<IdeInfo>;
+        async fn unique_id(&self) -> Result<String>;
+        async fn show_virtual_file(&self, title: &str, contents: &str) -> Result<()>;
+        async fn open_url(&self, url: &str) -> Result<()>;
+        async fn clipboard_content(&self) -> Result<ClipboardContent>;
         async fn read_secrets(&self, keys: &[String]) -> Result<IndexMap<String, String>>;
         async fn write_secrets(&self, secrets: IndexMap<String, String>) -> Result<()>;
     }

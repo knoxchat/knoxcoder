@@ -41,6 +41,8 @@
   "failedToFetchMessages": "获取消息失败：{{status}}",
   "failedToFetchChannels": "获取频道失败：{{status}}",
   "databaseSchema": "数据库架构",
+  "databaseNotSupported": "KnoxCoder 暂不支持读取 {{kind}} 数据库，目前仅支持 PostgreSQL 和 SQLite。",
+  "databaseWithoutTls": "KnoxCoder 目前以非 TLS 方式连接数据库，因此无法使用 `ssl`。",
   "allTableSchemas": "所有表架构",
   "retrievePostgresSchemas": "检索 PostgreSQL 表架构和示例行",
   "failedToQueryPostgres": "查询 PostgreSQL 数据库失败：{{error}}",

@@ -18,17 +18,57 @@ pub(super) fn scripts(package_json: Option<&str>) -> Map<String, Value> {
     package.get("scripts").and_then(Value::as_object).cloned().unwrap_or_default()
 }
 
-/// The quiet test command of the package manager that wrote the lock file.
-fn node_test_command(entries: &[String]) -> &'static str {
-    let has = |name: &str| entries.iter().any(|entry| entry.trim_end_matches('/') == name);
-    if has("pnpm-lock.yaml") {
-        "pnpm test --silent"
-    } else if has("yarn.lock") {
-        "yarn test --silent"
-    } else if has("bun.lock") || has("bun.lockb") {
-        "bun run test --silent"
-    } else {
-        "npm test --silent"
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NodePackageManager {
+    Pnpm,
+    Yarn,
+    Bun,
+    Npm,
+}
+
+impl NodePackageManager {
+    /// The one that wrote the lock file among the names in the root folder.
+    pub fn of(entries: &[impl AsRef<str>]) -> Self {
+        let has = |name: &str| entries.iter().any(|entry| entry.as_ref().trim_end_matches('/') == name);
+        if has("pnpm-lock.yaml") {
+            Self::Pnpm
+        } else if has("yarn.lock") {
+            Self::Yarn
+        } else if has("bun.lock") || has("bun.lockb") {
+            Self::Bun
+        } else {
+            Self::Npm
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Pnpm => "pnpm",
+            Self::Yarn => "yarn",
+            Self::Bun => "bun",
+            Self::Npm => "npm",
+        }
+    }
+
+    /// The tests without the chatter of the package manager.
+    pub fn test_command(self) -> &'static str {
+        match self {
+            Self::Pnpm => "pnpm test --silent",
+            Self::Yarn => "yarn test --silent",
+            Self::Bun => "bun run test --silent",
+            Self::Npm => "npm test --silent",
+        }
+    }
+
+    /// `nodeRunCommand`: runs a script of package.json.
+    pub fn run_command(self, script: &str) -> String {
+        match (self, script) {
+            (_, "test") => self.test_command().into(),
+            (Self::Bun, _) => format!("bun run {script}"),
+            (Self::Npm, "start") => "npm start".into(),
+            (Self::Npm, _) => format!("npm run {script}"),
+            _ => format!("{} {script}", self.name()),
+        }
     }
 }
 
@@ -55,7 +95,9 @@ pub fn default_command(kind: Option<WorkspaceKind>, probe: Probe) -> Option<&'st
         Some(WorkspaceKind::Python) => python_command(probe),
         // Its build is too heavy to run after every edit.
         Some(WorkspaceKind::Editor) => return None,
-        Some(WorkspaceKind::Node) if scripts(probe.package_json).get("test").is_some_and(Value::is_string) => node_test_command(probe.entries),
+        Some(WorkspaceKind::Node) if scripts(probe.package_json).get("test").is_some_and(Value::is_string) => {
+            NodePackageManager::of(probe.entries).test_command()
+        }
         Some(WorkspaceKind::Node) | None => return oracle::detect(probe).map(|choice| choice.command),
     })
 }

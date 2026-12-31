@@ -171,8 +171,20 @@ impl Default for Options<'_> {
     }
 }
 
+/// A file or folder that a walk found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub uri: String,
+    pub is_dir: bool,
+}
+
 /// The URIs of all files below `folder`. Links are not followed.
 pub async fn walk(ide: &dyn Ide, folder: &str, options: Options<'_>) -> Vec<String> {
+    entries(ide, folder, options).await.into_iter().map(|entry| entry.uri).collect()
+}
+
+/// [`walk`], for those who list folders and need to tell them from files.
+pub async fn entries(ide: &dyn Ide, folder: &str, options: Options<'_>) -> Vec<Entry> {
     let mut found = Vec::new();
     let mut layers = IgnoreLayers::default();
     if options.use_ignore_files {
@@ -216,7 +228,7 @@ pub async fn walk(ide: &dyn Ide, folder: &str, options: Options<'_>) -> Vec<Stri
             }
         };
         if !is_dir || options.with_dirs {
-            found.push(uri.clone());
+            found.push(Entry { uri: uri.clone(), is_dir });
         }
         next = is_dir.then_some(uri);
     }
@@ -257,6 +269,13 @@ mod tests {
         let with_dirs = Options { with_dirs: true, ..Options::default() };
         assert_eq!(list(TREE, with_dirs).await, ["Makefile", "arch", "arch/a%20b.c", "arch/x86", "arch/x86/foo.c", "mm"]);
         assert_eq!(list(TREE, Options { max_entries: 1, ..Options::default() }).await, ["Makefile"]);
+
+        let dir = TempDir::new("walk-entries");
+        std::fs::create_dir_all(dir.path().join("a.b")).unwrap();
+        std::fs::write(dir.path().join("a.b/c"), "").unwrap();
+        let root = uri::from_path(dir.path());
+        let found = entries(&FileSystemIde::new(root.clone()), &root, with_dirs).await;
+        assert_eq!(found, [Entry { uri: format!("{root}/a.b"), is_dir: true }, Entry { uri: format!("{root}/a.b/c"), is_dir: false }]);
     }
 
     #[tokio::test]

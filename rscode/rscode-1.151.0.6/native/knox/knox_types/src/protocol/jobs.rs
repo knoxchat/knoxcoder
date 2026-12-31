@@ -28,6 +28,21 @@ pub enum JobStatus {
     Discarded,
 }
 
+impl JobStatus {
+    /// As in JSON.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Exited => "exited",
+            Self::Killed => "killed",
+            Self::Failed => "failed",
+            Self::Done => "done",
+            Self::Merged => "merged",
+            Self::Discarded => "discarded",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum JobAction {

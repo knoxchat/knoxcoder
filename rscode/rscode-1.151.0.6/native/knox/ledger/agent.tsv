@@ -18,23 +18,23 @@ extensions/knox/src/core/agent/streamRetry.test.ts	28	3		todo
 extensions/knox/src/core/agent/streamRetry.ts	208			todo	
 extensions/knox/src/core/agent/toolBatch.test.ts	41	2		todo	
 extensions/knox/src/core/agent/toolBatch.ts	52			todo	
-extensions/knox/src/core/commands/index.ts	36			todo	
-extensions/knox/src/core/commands/slash/autonomous.ts	17			todo	
-extensions/knox/src/core/commands/slash/catalog.test.ts	24	1		todo	
-extensions/knox/src/core/commands/slash/changelog.ts	105			todo	
-extensions/knox/src/core/commands/slash/cmd.ts	63			todo	
-extensions/knox/src/core/commands/slash/commit.ts	47			todo	
-extensions/knox/src/core/commands/slash/draftIssue.ts	63			todo	
-extensions/knox/src/core/commands/slash/hooks.ts	35			todo	
-extensions/knox/src/core/commands/slash/http.ts	34			todo	
-extensions/knox/src/core/commands/slash/index.ts	29			todo	
-extensions/knox/src/core/commands/slash/init.ts	48			todo	
-extensions/knox/src/core/commands/slash/instructions.ts	25			todo	
-extensions/knox/src/core/commands/slash/pr.ts	124			todo	
-extensions/knox/src/core/commands/slash/review.ts	73			todo	
-extensions/knox/src/core/commands/slash/share.test.ts	49	1		todo	
-extensions/knox/src/core/commands/slash/share.ts	106			todo	
-extensions/knox/src/core/commands/slash/skills.ts	41			todo	
+extensions/knox/src/core/commands/index.ts	36		knox_agent::commands	ported	add_to_config is the part of Complete; a command of the config wins over a built-in one with its name
+extensions/knox/src/core/commands/slash/autonomous.ts	17		knox_agent::commands::autonomous	ported	
+extensions/knox/src/core/commands/slash/catalog.test.ts	24	1	knox_agent::commands::tests	ported	the whole catalog is compared, in English and in Chinese (tests/chinese.rs)
+extensions/knox/src/core/commands/slash/changelog.ts	105		knox_agent::commands::changelog	ported	git without a shell; a ref that starts with "-" is refused
+extensions/knox/src/core/commands/slash/cmd.ts	63		knox_agent::commands::cmd	ported	policy::command::dangerous_command also decides what is not run; a lone ``` is no command (2.x ran an empty one); thinking of the model is left out, as in all commands
+extensions/knox/src/core/commands/slash/commit.ts	47		knox_agent::commands::commit	ported	
+extensions/knox/src/core/commands/slash/draftIssue.ts	63		knox_agent::commands::draft_issue	ported	
+extensions/knox/src/core/commands/slash/hooks.ts	35		knox_agent::commands::hooks	ported	the context says if the workspace is trusted
+extensions/knox/src/core/commands/slash/http.ts	34		knox_agent::commands::http	ported	the answer comes in one piece; the request goes through the checks of fetch_url, private addresses are allowed because the user wrote the URL
+extensions/knox/src/core/commands/slash/index.ts	29		knox_agent::commands	ported	SlashCommand is a table of names, descriptions and functions; addContextItem, contextItems and selectedCode were used by no command and are gone
+extensions/knox/src/core/commands/slash/init.ts	48		knox_agent::commands::init	ported	
+extensions/knox/src/core/commands/slash/instructions.ts	25		knox_agent::commands::instructions	ported	
+extensions/knox/src/core/commands/slash/pr.ts	124		knox_agent::commands::pr	ported	git without a shell; when only the remote has the base, commits and stat also use origin/BASE (2.x left them empty)
+extensions/knox/src/core/commands/slash/review.ts	73		knox_agent::commands::review	ported	2.x reversed the history of the chat in place; not here
+extensions/knox/src/core/commands/slash/share.test.ts	49	1	knox_agent::commands::tests	ported	
+extensions/knox/src/core/commands/slash/share.ts	106		knox_agent::commands::share	ported	times are UTC; a relative outputDir is below the workspace, others are where the user says
+extensions/knox/src/core/commands/slash/skills.ts	41		knox_agent::commands::skills	ported	
 extensions/knox/src/core/compaction/compaction.test.ts	665	24	knox_agent::compaction, knox_agent::compaction::*	ported	Also compared with 2.x on random chats (fixtures/compaction.json). The test for E0502 passed in 2.x only because of the verifyCommand bug, see loopState.ts.
 extensions/knox/src/core/compaction/contextPruner.ts	265		knox_agent::compaction::relevance	ported	
 extensions/knox/src/core/compaction/deduplicator.ts	177		knox_agent::compaction::dedup	ported	Fixed: a message keeps its images when a block in it is replaced.
@@ -44,49 +44,49 @@ extensions/knox/src/core/compaction/summarizer.ts	387		knox_agent::compaction::s
 extensions/knox/src/core/compaction/tokenBudget.ts	79		knox_agent::compaction	ported	Without exceedsBudget and tokenBreakdown, which nothing uses.
 extensions/knox/src/core/compaction/toolPairs.ts	116		knox_agent::compaction::tool_pairs	ported	
 extensions/knox/src/core/compaction/types.ts	139		knox_agent::compaction, knox_types::protocol::events	ported	
-extensions/knox/src/core/context/autoContext.test.ts	56	1		todo	
-extensions/knox/src/core/context/autoContext.ts	416			todo	
-extensions/knox/src/core/context/cargoCard.test.ts	114	6		todo	
-extensions/knox/src/core/context/cargoCard.ts	162			todo	
-extensions/knox/src/core/context/codebaseCard.test.ts	205	12		todo	
-extensions/knox/src/core/context/codebaseCard.ts	435			todo	
-extensions/knox/src/core/context/dependencyGraph.test.ts	91	1		todo	
-extensions/knox/src/core/context/dependencyGraph.ts	297			todo	
-extensions/knox/src/core/context/index.ts	34			todo	
+extensions/knox/src/core/context/autoContext.test.ts	56	1	knox_agent::context::auto_context	ported	
+extensions/knox/src/core/context/autoContext.ts	416		knox_agent::context::auto_context	ported	the search for symbols found nothing in 2.x (it read another output format) and works now, with at most 50 files; paths that leave the workspace and hidden files are refused; every candidate keeps its weighted score; modelName was not used
+extensions/knox/src/core/context/cargoCard.test.ts	114	6	knox_agent::context::cargo_card, codebase_card	ported	most cases are cards in fixtures/context_cards.json
+extensions/knox/src/core/context/cargoCard.ts	162		knox_agent::context::cargo_card	ported	
+extensions/knox/src/core/context/codebaseCard.test.ts	205	12	knox_agent::context::codebase_card	ported	most cases are cards in fixtures/context_cards.json
+extensions/knox/src/core/context/codebaseCard.ts	435		knox_agent::context::codebase_card	ported	
+extensions/knox/src/core/context/dependencyGraph.test.ts	91	1	knox_agent::context::imports	ported	nothing is cached between messages, so the case about the cache is gone: only the folders of import targets are listed
+extensions/knox/src/core/context/dependencyGraph.ts	297		knox_agent::context::imports	ported	gives the neighbours that automatic context needs, not a graph; lists the folders of import targets instead of the workspace
+extensions/knox/src/core/context/index.ts	34		knox_agent::context	ported	the trait ContextProvider
 extensions/knox/src/core/context/memoryBlockHistory.test.ts	114	6		todo	
 extensions/knox/src/core/context/memoryBlockHistory.ts	116			todo	
-extensions/knox/src/core/context/providers/ClipboardContextProvider.ts	58			todo	
-extensions/knox/src/core/context/providers/CurrentFileContextProvider.ts	56			todo	
-extensions/knox/src/core/context/providers/DatabaseContextProvider.ts	131			todo	
-extensions/knox/src/core/context/providers/DebugLocalsProvider.test.ts	40	3		todo	
-extensions/knox/src/core/context/providers/DebugLocalsProvider.ts	84			todo	
-extensions/knox/src/core/context/providers/DiffContextProvider.ts	37			todo	
-extensions/knox/src/core/context/providers/DiscordContextProvider.ts	140			todo	
-extensions/knox/src/core/context/providers/FileFolderContextProvider.test.ts	205	9		todo	
-extensions/knox/src/core/context/providers/FileFolderContextProvider.ts	215			todo	
-extensions/knox/src/core/context/providers/FileTreeContextProvider.ts	93			todo	
-extensions/knox/src/core/context/providers/GitCommitContextProvider.ts	77			todo	
-extensions/knox/src/core/context/providers/GitHubIssuesContextProvider.ts	104			todo	
-extensions/knox/src/core/context/providers/GoogleContextProvider.ts	66			todo	
-extensions/knox/src/core/context/providers/GreptileContextProvider.ts	201			todo	
-extensions/knox/src/core/context/providers/HttpContextProvider.ts	69			todo	
-extensions/knox/src/core/context/providers/OSContextProvider.ts	37			todo	
-extensions/knox/src/core/context/providers/OpenFilesContextProvider.ts	49			todo	
-extensions/knox/src/core/context/providers/PostgresContextProvider.ts	138			todo	
-extensions/knox/src/core/context/providers/ProblemsContextProvider.ts	61			todo	
-extensions/knox/src/core/context/providers/ProjectMemoryContextProvider.ts	77			todo	
-extensions/knox/src/core/context/providers/RecipeContextProvider.ts	67			todo	
-extensions/knox/src/core/context/providers/RepoMapContextProvider.test.ts	77	2		todo	
-extensions/knox/src/core/context/providers/RepoMapContextProvider.ts	98			todo	
-extensions/knox/src/core/context/providers/SearchContextProvider.ts	33			todo	
-extensions/knox/src/core/context/providers/SerialContextProvider.ts	38			todo	
-extensions/knox/src/core/context/providers/TerminalContextProvider.ts	32			todo	
-extensions/knox/src/core/context/providers/URLContextProvider.ts	67			todo	
-extensions/knox/src/core/context/providers/WebContextProvider.ts	54			todo	
-extensions/knox/src/core/context/providers/defaultProviders.test.ts	86	5		todo	
-extensions/knox/src/core/context/providers/defaultProviders.ts	209			todo	
-extensions/knox/src/core/context/providers/index.ts	38			todo	
-extensions/knox/src/core/context/relevanceScorer.ts	204			todo	
+extensions/knox/src/core/context/providers/ClipboardContextProvider.ts	58		knox_agent::context::providers::clipboard, context::ContextServices	ported	the copied texts belong to ContextServices
+extensions/knox/src/core/context/providers/CurrentFileContextProvider.ts	56		knox_agent::context::providers::current_file	ported	the shortcut leaves out ignored files and those with secrets
+extensions/knox/src/core/context/providers/DatabaseContextProvider.ts	131		knox_agent::context::providers::database, context::pg	partial	PostgreSQL and SQLite, read-only and at most 1,000 tables; MySQL, SQL Server and TLS to PostgreSQL are an error with a text, because their drivers need large trees; names with dots work
+extensions/knox/src/core/context/providers/DebugLocalsProvider.test.ts	40	3	knox_agent::context::providers::tests	ported	cases of fixtures/context_providers.json
+extensions/knox/src/core/context/providers/DebugLocalsProvider.ts	84		knox_agent::context::providers::debugger	ported	an id that is no number is an error
+extensions/knox/src/core/context/providers/DiffContextProvider.ts	37		knox_agent::context::providers::diff	ported	
+extensions/knox/src/core/context/providers/DiscordContextProvider.ts	140		knox_agent::context::providers::discord	ported	no channels in the config and no guild give an empty menu
+extensions/knox/src/core/context/providers/FileFolderContextProvider.test.ts	205	9	knox_agent::context::providers::tests, context::mentions	ported	
+extensions/knox/src/core/context/providers/FileFolderContextProvider.ts	215		knox_agent::context::providers::file, context::mentions	ported	the menu and the search share one walk, kept for 10 s
+extensions/knox/src/core/context/providers/FileTreeContextProvider.ts	93		knox_agent::context::providers::tree	ported	
+extensions/knox/src/core/context/providers/GitCommitContextProvider.ts	77		knox_agent::context::providers::commit	ported	git without a shell; without a workspace it is an error; an empty log gives no empty entry
+extensions/knox/src/core/context/providers/GitHubIssuesContextProvider.ts	104		knox_agent::context::providers::issue	ported	the menu asks the domain of the config (2.x sent the token of an enterprise server to api.github.com); an error status is an error
+extensions/knox/src/core/context/providers/GoogleContextProvider.ts	66		knox_agent::context::providers::google	ported	an error status is an error; missing fields are empty, not "undefined"
+extensions/knox/src/core/context/providers/GreptileContextProvider.ts	201		knox_agent::context::providers::greptile	ported	the remote is read in the folder (2.x passed a file:// URI as a path)
+extensions/knox/src/core/context/providers/HttpContextProvider.ts	69		knox_agent::context::providers::http	ported	an error status is an error; private addresses are allowed because the user wrote the URL; extraBodyProperties of requestOptions are not added to the body, as in all providers
+extensions/knox/src/core/context/providers/OSContextProvider.ts	37		knox_agent::context::providers::os	ported	
+extensions/knox/src/core/context/providers/OpenFilesContextProvider.ts	49		knox_agent::context::providers::open_files	ported	ignored files and those with secrets are left out
+extensions/knox/src/core/context/providers/PostgresContextProvider.ts	138		knox_agent::context::providers::postgres, context::pg	partial	no TLS (an error with a text); one read-only transaction with limits of time, tables and value length; names are quoted; columns in the order of the table; dates without a zone count as UTC
+extensions/knox/src/core/context/providers/ProblemsContextProvider.ts	61		knox_agent::context::providers::problems	ported	ignored files and those with secrets are left out
+extensions/knox/src/core/context/providers/ProjectMemoryContextProvider.ts	77		knox_agent::context::providers::memory, context::ProjectMemory	ported	an error when no service is there
+extensions/knox/src/core/context/providers/RecipeContextProvider.ts	67		knox_agent::context::providers::recipe	ported	through Ide::recipe_control
+extensions/knox/src/core/context/providers/RepoMapContextProvider.test.ts	77	2	knox_agent::context::providers::tests	ported	
+extensions/knox/src/core/context/providers/RepoMapContextProvider.ts	98		knox_agent::context::providers::repo_map	ported	
+extensions/knox/src/core/context/providers/SearchContextProvider.ts	33		knox_agent::context::providers::search	ported	
+extensions/knox/src/core/context/providers/SerialContextProvider.ts	38		knox_agent::context::providers::serial, context::serial	ported	
+extensions/knox/src/core/context/providers/TerminalContextProvider.ts	32		knox_agent::context::providers::terminal	ported	
+extensions/knox/src/core/context/providers/URLContextProvider.ts	67		knox_agent::context::providers::url, context::web	ported	the page of fetch_url with its checks and limits; an error is shown (2.x said nothing)
+extensions/knox/src/core/context/providers/WebContextProvider.ts	54		knox_agent::context::providers::web, knox_tools::context::WebSearch	ported	
+extensions/knox/src/core/context/providers/defaultProviders.test.ts	86	5	knox_agent::context::providers::tests	ported	
+extensions/knox/src/core/context/providers/defaultProviders.ts	209		knox_agent::context::providers	ported	of_config and add_to_config; descriptions are translated when asked, not once at start
+extensions/knox/src/core/context/providers/index.ts	38		knox_agent::context::providers	ported	the table BUILTINS
+extensions/knox/src/core/context/relevanceScorer.ts	204		knox_agent::context::auto_context	ported	the weights and the overlap; the table of affinities and the helpers that nothing called are gone
 extensions/knox/src/core/context/rustDefaults.test.ts	92	8	knox_tools::rust_defaults	ported	
 extensions/knox/src/core/context/rustDefaults.ts	186		knox_tools::rust_defaults	ported	
 extensions/knox/src/core/context/rustGitignore.test.ts	146	15	knox_tools::rust_project::tests	ported	
@@ -95,10 +95,10 @@ extensions/knox/src/core/context/rustNewProject.test.ts	129	8	knox_tools::rust_p
 extensions/knox/src/core/context/rustNewProject.ts	178		knox_tools::rust_project	ported	Fixed: a crate outside the workspace gets no pins.
 extensions/knox/src/core/context/rustPolicy.test.ts	38	3	knox_tools::guards	partial	the guard before a write; what the prompts and the loop use is left
 extensions/knox/src/core/context/rustPolicy.ts	76		knox_tools::guards	partial	the guard before a write; what the prompts and the loop use is left
-extensions/knox/src/core/context/searchWorkspaceMentions.test.ts	71	4		todo	
-extensions/knox/src/core/context/searchWorkspaceMentions.ts	115			todo	
-extensions/knox/src/core/context/serialContext.test.ts	46	2		todo	
-extensions/knox/src/core/context/serialContext.ts	81			todo	
+extensions/knox/src/core/context/searchWorkspaceMentions.test.ts	71	4	knox_agent::context::mentions	ported	
+extensions/knox/src/core/context/searchWorkspaceMentions.ts	115		knox_agent::context::mentions	ported	
+extensions/knox/src/core/context/serialContext.test.ts	46	2	knox_agent::context::serial	ported	
+extensions/knox/src/core/context/serialContext.ts	81		knox_agent::context::serial	ported	
 extensions/knox/src/core/context/turnBudget.test.ts	372	17		todo	
 extensions/knox/src/core/context/turnBudget.ts	524			todo	
 extensions/knox/src/core/context/turnContext.test.ts	101	4		todo	
@@ -111,7 +111,7 @@ extensions/knox/src/core/core/brain.ts	391			todo
 extensions/knox/src/core/core/brainAdmin.ts	228			todo	
 extensions/knox/src/core/core/brainLoop.ts	265			todo	
 extensions/knox/src/core/core/config.ts	108			todo	
-extensions/knox/src/core/core/context.ts	122			todo	
+extensions/knox/src/core/core/context.ts	122		knox_agent::context::requests	ported	functions for the handlers of the core; context/getSymbolsForFiles is ast::symbols_of_files
 extensions/knox/src/core/core/files.ts	99			todo	
 extensions/knox/src/core/core/history.ts	32			todo	
 extensions/knox/src/core/core/index.ts	3			todo	
@@ -234,3 +234,4 @@ extensions/knox/src/host/memory/memoryEvents.test.ts	27	3		todo
 extensions/knox/src/host/memory/memoryEvents.ts	53			todo	
 extensions/knox/src/host/memory/statusBar.ts	84			todo	
 extensions/knox/src/host/memory/statusBar.vitest.ts	126	5		todo	
+extensions/knox/src/core/context/providers/context_provider_server.py	45			dropped	An example for users who write a server for @http, not code of Knox.

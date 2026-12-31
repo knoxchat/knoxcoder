@@ -14,6 +14,8 @@ struct Prepared {
     addresses: Vec<IpAddr>,
     answers: Mutex<VecDeque<Answer>>,
     asked: Mutex<Vec<String>>,
+    /// The names of the headers and the body of each request.
+    sent: Mutex<Vec<(Vec<String>, Option<String>)>>,
 }
 
 #[async_trait]
@@ -21,9 +23,10 @@ impl Pages for Prepared {
     async fn resolve(&self, _: &str) -> Result<Vec<IpAddr>> {
         Ok(self.addresses.clone())
     }
-    async fn get(&self, url: &Url, addresses: &[IpAddr]) -> Result<Answer> {
+    async fn ask(&self, url: &Url, addresses: &[IpAddr], headers: &[(&str, &str)], body: Option<&str>) -> Result<Answer> {
         assert_eq!(addresses, self.addresses);
         self.asked.lock().unwrap().push(url.to_string());
+        self.sent.lock().unwrap().push((headers.iter().map(|(name, _)| name.to_string()).collect(), body.map(Into::into)));
         let next = self.answers.lock().unwrap().pop_front();
         match next {
             Some(answer) => Ok(answer),
@@ -42,7 +45,7 @@ fn redirect(status: u16, location: &str) -> Answer {
 }
 
 fn pages(answers: impl IntoIterator<Item = Answer>) -> Prepared {
-    Prepared { addresses: vec![PUBLIC], answers: Mutex::new(answers.into_iter().collect()), asked: Mutex::default() }
+    Prepared { addresses: vec![PUBLIC], answers: Mutex::new(answers.into_iter().collect()), asked: Mutex::default(), sent: Mutex::default() }
 }
 
 fn guard(allow_private: bool) -> Guard {
@@ -185,9 +188,67 @@ async fn a_request_goes_to_the_checked_address() {
     });
     let web = Web { client: Some(Arc::new(|_| Ok(ClientBuilder::new().no_proxy()))) };
     let url = Url::parse(&format!("http://knox-fixture.invalid:{port}/page")).unwrap();
-    let answer = web.get(&url, &[Ipv4Addr::LOCALHOST.into()]).await.unwrap();
+    let answer = web.ask(&url, &[Ipv4Addr::LOCALHOST.into()], &PAGE_HEADERS, None).await.unwrap();
     assert_eq!((answer.status.as_u16(), answer.location.as_deref(), answer.content_type.as_str()), (302, Some("/next"), "text/plain"));
     assert_eq!(answer.body.try_concat().await.unwrap(), b"hi");
     let request = server.await.unwrap().to_lowercase();
     assert!(request.starts_with("get /page http/1.1\r\n") && request.contains("user-agent: knoxcoder/1.0 (+fetch_url)"), "{request}");
+}
+
+fn request(url: &str) -> Request {
+    Request { url: url.into(), headers: vec![("X-API-KEY".into(), "SECRET".into())], body: Some("{}".into()), options: None }
+}
+
+async fn ask(url: &str, reach: Reach, pages: &Prepared) -> Result<Response, String> {
+    send(request(url), reach, &guard(false), pages, Duration::from_millis(200)).await.map_err(|error| format!("{error:#}"))
+}
+
+#[tokio::test]
+async fn a_server_that_the_user_configured_may_be_private() {
+    let local = || Prepared { addresses: vec![Ipv4Addr::LOCALHOST.into()], ..pages([answer(500, "", "no")]) };
+    let answer_of_localhost = ask("http://localhost:8000/context", Reach::Configured, &local()).await.unwrap();
+    assert_eq!(answer_of_localhost, Response { status: 500, body: "no".into() }, "the caller looks at the status");
+    assert_eq!(ask("http://localhost:8000/context", Reach::Public, &local()).await.unwrap_err(), "Blocked host: localhost");
+
+    for url in ["http://169.254.169.254/latest", "http://[fe80::1]/", "http://[::ffff:169.254.169.254]/"] {
+        assert!(ask(url, Reach::Configured, &pages([])).await.unwrap_err().starts_with("Blocked address: "), "{url}");
+    }
+    let metadata = Prepared { addresses: vec!["169.254.169.254".parse().unwrap()], ..pages([]) };
+    assert!(ask("http://metadata.example/", Reach::Configured, &metadata).await.unwrap_err().starts_with("Blocked host"));
+
+    let denied = Guard { policy: NetworkPolicy { mode: NetworkMode::Deny, allowlist: Vec::new() }, allow_private: false };
+    let error = send(request("http://localhost:8000/"), Reach::Configured, &denied, &pages([]), TIME_LIMIT).await.unwrap_err();
+    assert_eq!(error.to_string(), denied.policy.denied_message("localhost"));
+}
+
+#[tokio::test]
+async fn a_key_goes_to_no_other_server() {
+    for location in ["https://evil.example/", "http://api.example:81/", "http://localhost/"] {
+        let away = pages([redirect(307, location), answer(200, "", "")]);
+        assert!(ask("http://api.example/v1", Reach::Configured, &away).await.unwrap_err().starts_with("api.example redirects to another server"));
+        assert_eq!(away.asked.lock().unwrap().len(), 1, "{location}");
+    }
+    // The same server may ask for the safer address; only 307 and 308 repeat the body.
+    let moved = pages([redirect(308, "https://api.example/v2"), redirect(303, "/result"), answer(200, "", "done")]);
+    assert_eq!(ask("http://api.example/v1", Reach::Public, &moved).await.unwrap().body, "done");
+    let headers = vec!["X-API-KEY".to_string()];
+    let body = || Some("{}".to_string());
+    assert_eq!(*moved.sent.lock().unwrap(), [(headers.clone(), body()), (headers.clone(), body()), (headers, None)]);
+}
+
+#[tokio::test]
+async fn errors_do_not_repeat_what_was_sent() {
+    let slow = ask("https://api.example/?key=SECRET", Reach::Public, &pages([])).await.unwrap_err();
+    let large = ask("https://api.example/?key=SECRET", Reach::Public, &pages([answer(200, "", vec![b'x'; MAX_BYTES + 1])])).await.unwrap_err();
+    let invalid = ask("api.example?key=SECRET", Reach::Public, &pages([])).await.unwrap_err();
+    // Nobody listens there.
+    let web = Web { client: Some(Arc::new(|_| Ok(ClientBuilder::new().no_proxy()))) };
+    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+    let refused = send(request(&format!("http://127.0.0.1:{closed}/?key=SECRET")), Reach::Configured, &guard(false), &web, TIME_LIMIT).await;
+    let mut bad_header = request("http://127.0.0.1/");
+    bad_header.headers[0].1 = "SECRET\n".into();
+    let bad_header = send(bad_header, Reach::Configured, &guard(false), &web, TIME_LIMIT).await;
+    let errors = [slow, large, invalid, format!("{:#}", refused.unwrap_err()), format!("{:#}", bad_header.unwrap_err())];
+    assert!(errors[1].ends_with("is larger than 2 MB"));
+    assert!(errors.iter().all(|error| !error.contains("SECRET")), "{errors:#?}");
 }

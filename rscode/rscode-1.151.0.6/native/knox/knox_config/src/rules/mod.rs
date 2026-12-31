@@ -77,7 +77,7 @@ impl RuleFile {
 }
 
 /// `process.platform`, which the rules people wrote know.
-fn node_platform() -> &'static str {
+pub fn node_platform() -> &'static str {
     match std::env::consts::OS {
         "macos" => "darwin",
         "windows" => "win32",
@@ -86,7 +86,7 @@ fn node_platform() -> &'static str {
 }
 
 /// `process.arch`.
-fn node_arch() -> &'static str {
+pub fn node_arch() -> &'static str {
     match std::env::consts::ARCH {
         "x86_64" => "x64",
         "aarch64" => "arm64",

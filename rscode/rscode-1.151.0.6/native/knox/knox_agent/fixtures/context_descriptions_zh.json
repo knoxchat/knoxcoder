@@ -1,0 +1,242 @@
+{
+ "providers": [
+  {
+   "title": "file",
+   "displayTitle": "File | Folder",
+   "description": "搜索文件和文件夹",
+   "type": "submenu",
+   "category": "core"
+  },
+  {
+   "title": "diff",
+   "displayTitle": "Git Diff",
+   "description": "当前 Git 差异",
+   "type": "normal",
+   "category": "core"
+  },
+  {
+   "title": "problems",
+   "displayTitle": "Problems",
+   "description": "当前打开文件中的问题",
+   "type": "normal",
+   "category": "core"
+  },
+  {
+   "title": "repo-map",
+   "displayTitle": "Repository Structure Map",
+   "description": "请选择一个文件夹",
+   "type": "submenu",
+   "category": "core"
+  },
+  {
+   "title": "terminal",
+   "displayTitle": "Terminal",
+   "description": "上次终端命令",
+   "type": "normal",
+   "category": "core"
+  },
+  {
+   "title": "memory",
+   "displayTitle": "Project Memory",
+   "description": "Search stored project memories — conventions, fix patterns, and learnings",
+   "type": "query",
+   "category": "core"
+  },
+  {
+   "title": "recipe",
+   "displayTitle": "Recipe",
+   "description": "Attach a verified recipe (replayable procedure) to this turn",
+   "type": "submenu",
+   "category": "core"
+  },
+  {
+   "title": "currentFile",
+   "displayTitle": "Current File",
+   "description": "当前打开的文件",
+   "type": "normal",
+   "renderInlineAs": "",
+   "category": "core"
+  },
+  {
+   "title": "open",
+   "displayTitle": "Open Files",
+   "description": "当前打开的文件",
+   "type": "normal",
+   "renderInlineAs": "",
+   "category": "core"
+  },
+  {
+   "title": "clipboard",
+   "displayTitle": "Clipboard",
+   "description": "最近复制",
+   "type": "submenu",
+   "category": "core"
+  },
+  {
+   "title": "commit",
+   "displayTitle": "Commit",
+   "description": "输入搜索",
+   "type": "submenu",
+   "category": "core"
+  },
+  {
+   "title": "tree",
+   "displayTitle": "File Tree",
+   "description": "附加文件树列表",
+   "type": "normal",
+   "renderInlineAs": "",
+   "category": "core"
+  },
+  {
+   "title": "search",
+   "displayTitle": "Search",
+   "description": "使用 ripgrep 精确搜索工作区",
+   "type": "query",
+   "renderInlineAs": "",
+   "category": "core"
+  },
+  {
+   "title": "os",
+   "displayTitle": "Operating System",
+   "description": "操作系统和 CPU 信息",
+   "type": "normal",
+   "category": "core"
+  },
+  {
+   "title": "url",
+   "displayTitle": "URL",
+   "description": "给定 URL 的网页",
+   "type": "query",
+   "category": "core"
+  },
+  {
+   "title": "serial",
+   "displayTitle": "Serial",
+   "description": "Last QEMU / PTY / serial job log lines",
+   "type": "normal",
+   "category": "core"
+  },
+  {
+   "title": "google",
+   "displayTitle": "Google",
+   "description": "附加 Google 搜索结果",
+   "type": "query",
+   "category": "integration"
+  },
+  {
+   "title": "discord",
+   "displayTitle": "Discord",
+   "description": "选择频道",
+   "type": "submenu",
+   "category": "integration"
+  },
+  {
+   "title": "greptile",
+   "displayTitle": "Greptile",
+   "description": "向 Greptile 插入查询",
+   "type": "query",
+   "category": "integration"
+  },
+  {
+   "title": "postgres",
+   "displayTitle": "PostgreSQL",
+   "description": "检索 PostgreSQL 表架构和示例行",
+   "type": "submenu",
+   "renderInlineAs": "",
+   "category": "integration"
+  },
+  {
+   "title": "database",
+   "displayTitle": "Database",
+   "description": "数据库架构",
+   "type": "submenu",
+   "renderInlineAs": "",
+   "category": "integration"
+  },
+  {
+   "title": "issue",
+   "displayTitle": "GitHub Issues",
+   "description": "引用 GitHub 问题",
+   "type": "submenu",
+   "category": "integration"
+  },
+  {
+   "title": "http",
+   "displayTitle": "HTTP",
+   "description": "从自定义服务器检索上下文项",
+   "type": "normal",
+   "renderInlineAs": "",
+   "category": "integration"
+  },
+  {
+   "title": "web",
+   "displayTitle": "Web",
+   "description": "搜索网络",
+   "type": "normal",
+   "renderInlineAs": "",
+   "category": "integration"
+  },
+  {
+   "title": "debugger",
+   "displayTitle": "Debugger",
+   "description": "本地变量",
+   "type": "submenu",
+   "renderInlineAs": "",
+   "category": "integration"
+  }
+ ],
+ "commands": [
+  {
+   "name": "autonomous",
+   "description": "运行多步自主助理循环（集成记忆系统）"
+  },
+  {
+   "name": "issue",
+   "description": "草拟 GitHub Issue"
+  },
+  {
+   "name": "share",
+   "description": "将当前对话会话导出为 Markdown"
+  },
+  {
+   "name": "cmd",
+   "description": "生成终端命令"
+  },
+  {
+   "name": "http",
+   "description": "调用 HTTP 端点以提供响应"
+  },
+  {
+   "name": "commit",
+   "description": "为当前更改生成提交消息"
+  },
+  {
+   "name": "review",
+   "description": "审查代码并提供反馈"
+  },
+  {
+   "name": "pr",
+   "description": "Generate a PR description from current branch changes"
+  },
+  {
+   "name": "changelog",
+   "description": "Generate a changelog from recent git history"
+  },
+  {
+   "name": "skills",
+   "description": "List all loaded skills and their sources"
+  },
+  {
+   "name": "init",
+   "description": "Create AGENTS.md from this repository (use --force to overwrite)"
+  },
+  {
+   "name": "instructions",
+   "description": "Show loaded rules, AGENTS.md files and skills with their token cost"
+  },
+  {
+   "name": "hooks",
+   "description": "Show configured lifecycle hooks and the recent hook audit log"
+  }
+ ]
+}

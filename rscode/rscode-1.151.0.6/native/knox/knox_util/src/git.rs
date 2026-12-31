@@ -96,12 +96,74 @@ fn owner_and_repo(url: &str) -> String {
     parts[parts.len().saturating_sub(2)..].join("/")
 }
 
+/// The address of the remote `origin`.
+pub async fn origin_url(dir: &Path) -> Option<String> {
+    git_line(dir, &["remote", "get-url", "origin"]).await
+}
+
+/// Readable names and fixed prefixes in patches, whatever the configuration of the user.
+const PLAIN_PATCH: [&str; 8] = ["-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "log.showSignature=false"];
+/// No program that the configuration names for a patch.
+const NO_PROGRAMS: [&str; 3] = ["--no-ext-diff", "--no-textconv", "--no-color"];
+
 /// `git diff` or `git diff --cached` of a repository.
 pub async fn diff(root: &Path, cached: bool) -> Result<String> {
-    // Readable names, fixed prefixes and no external program, whatever the configuration of the user.
-    let mut args = vec!["-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "diff", "--no-ext-diff", "--no-color"];
+    let mut args = PLAIN_PATCH.to_vec();
+    args.extend(["diff", "--no-ext-diff", "--no-color"]);
     args.extend(cached.then_some("--cached"));
     git_text(root, &args).await
+}
+
+/// A commit or a range that a person or a model wrote. Git would take one with a dash in front for an option, and some write files.
+fn revision(text: &str) -> Result<&str> {
+    if text.is_empty() || text.starts_with('-') || text.contains(['\0', '\n']) {
+        bail!("Not a git revision: {text}");
+    }
+    Ok(text)
+}
+
+/// Which commits [`log`] lists, from new to old.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LogOptions<'a> {
+    /// For example `main..HEAD`; the history of `HEAD` without it.
+    pub range: Option<&'a str>,
+    pub count: Option<usize>,
+    pub without_merges: bool,
+    pub with_patch: bool,
+}
+
+/// `git log` with each commit in `format`, as `--pretty` takes it.
+pub async fn log(dir: &Path, format: &str, options: LogOptions<'_>) -> Result<String> {
+    let (format, count) = (format!("--pretty=format:{format}"), options.count.map(|count| format!("--max-count={count}")));
+    let mut args = PLAIN_PATCH.to_vec();
+    args.extend(["log", &format]);
+    args.extend(NO_PROGRAMS);
+    args.extend(count.as_deref());
+    args.extend(options.without_merges.then_some("--no-merges"));
+    args.extend(options.with_patch.then_some("--patch"));
+    args.extend(options.range.map(revision).transpose()?);
+    args.push("--");
+    git_text(dir, &args).await
+}
+
+/// `git show` of one commit.
+pub async fn show(dir: &Path, commit: &str, format: &str) -> Result<String> {
+    let format = format!("--pretty=format:{format}");
+    let mut args = PLAIN_PATCH.to_vec();
+    args.extend(["show", &format]);
+    args.extend(NO_PROGRAMS);
+    args.extend([revision(commit)?, "--"]);
+    git_text(dir, &args).await
+}
+
+/// The changes of a range such as `main...HEAD`, as a patch or as `--stat`.
+pub async fn diff_range(dir: &Path, range: &str, stat: bool) -> Result<String> {
+    let mut args = PLAIN_PATCH.to_vec();
+    args.push("diff");
+    args.extend(NO_PROGRAMS);
+    args.extend(stat.then_some("--stat"));
+    args.extend([revision(range)?, "--"]);
+    git_text(dir, &args).await
 }
 
 /// The staged changes of every repository, and the unstaged ones, a text per file.
@@ -355,6 +417,35 @@ mod tests {
         assert_eq!(status_porcelain(&[]).await.unwrap(), None);
         let broken = [dir.path().to_path_buf()];
         assert!(file_diffs(&broken, true).await.is_empty() && changed_files(&broken, &[]).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn commits_and_ranges() {
+        let dir = TempDir::new("git-range");
+        run(dir.path(), &["init", "-q"]).await;
+        for (name, text) in [("a.txt", "1\n"), ("größe.txt", "2\n")] {
+            write(&dir, name, text);
+            run(dir.path(), &["add", "."]).await;
+            run(dir.path(), &["commit", "-q", "-m", &format!("Add {name}")]).await;
+        }
+        run(dir.path(), &["remote", "add", "origin", "https://example.com/o/r.git"]).await;
+        let options = |range, count| LogOptions { range, count, ..LogOptions::default() };
+        assert_eq!(log(dir.path(), "%s", options(None, None)).await.unwrap(), "Add größe.txt\nAdd a.txt");
+        assert_eq!(log(dir.path(), "%s", options(Some("HEAD~1..HEAD"), None)).await.unwrap(), "Add größe.txt");
+        let last = log(dir.path(), "%s", LogOptions { with_patch: true, without_merges: true, ..options(None, Some(1)) }).await.unwrap();
+        assert!(last.starts_with("Add größe.txt\ndiff --git a/größe.txt b/größe.txt") && last.ends_with("+2\n"), "{last}");
+        assert_eq!(show(dir.path(), "HEAD", "%s").await.unwrap(), last);
+        assert!(diff_range(dir.path(), "HEAD~1...HEAD", false).await.unwrap().ends_with("+2\n"));
+        assert!(diff_range(dir.path(), "HEAD~1...HEAD", true).await.unwrap().contains("1 file changed"));
+        assert_eq!(origin_url(dir.path()).await.as_deref(), Some("https://example.com/o/r.git"));
+
+        let target = dir.path().join("written");
+        let option = format!("--output={}", target.display());
+        assert!(show(dir.path(), &option, "%s").await.is_err());
+        assert!(diff_range(dir.path(), &option, false).await.is_err());
+        assert!(log(dir.path(), "%s", options(Some(&option), None)).await.is_err());
+        assert!(show(dir.path(), "", "%s").await.is_err() && show(dir.path(), "none", "%s").await.is_err());
+        assert!(!target.exists());
     }
 
     #[test]

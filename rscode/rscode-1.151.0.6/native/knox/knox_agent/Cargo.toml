@@ -10,21 +10,29 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 async-stream = "0.3"
+async-trait = "0.1"
 futures = "0.3"
+# The names of HTTP statuses.
+http = "1"
 indexmap = { version = "2", features = ["serde"] }
+knox_brain = { path = "../knox_brain" }
 knox_config = { path = "../knox_config" }
 knox_llm = { path = "../knox_llm" }
 knox_shell = { path = "../knox_shell" }
+knox_tools = { path = "../knox_tools" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 regex = "1"
+# `@database` reads SQLite files.
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde.workspace = true
 serde_json.workspace = true
 # The names of the files in `~/.knoxcoder/repo-map` are SHA-1 hashes, which 2.x shares.
 sha1 = "0.11"
 tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+# `@postgres` and `@database`.
+tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
 treesitter = { path = "../../crates/treesitter" }
 
 [dev-dependencies]
-async-trait = "0.1"
-tokio = { version = "1", features = ["test-util"] }
+tokio = { version = "1", features = ["test-util", "rt-multi-thread", "net", "io-util"] }

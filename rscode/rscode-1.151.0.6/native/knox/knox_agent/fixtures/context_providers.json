@@ -1,0 +1,2373 @@
+{
+ "cases": [
+  {
+   "name": "file",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "file",
+    "displayTitle": "File | Folder",
+    "description": "Search files and folders",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "file:///tmp/knox-fixture/ws/src/lib/cache.ts",
+     "ok": [
+      {
+       "name": "cache.ts",
+       "description": "lib/cache.ts",
+       "content": "```src/lib/cache.ts\nimport { log } from \"./log\";\nexport class Cache {\n  size = 3;\n}\n\n```",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/src/lib/cache.ts"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": " file:///tmp/knox-fixture/ws/src ",
+     "ok": [
+      {
+       "name": "src",
+       "description": "src",
+       "content": "Folder listing of src/\n\n```\napp.test.ts\napp.ts\nlib\nlib/cache.ts\nlib/index.ts\nlib/log.ts\nlong.ts\nview\nview/App.tsx\n```",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/src"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "",
+     "ok": [],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "file:///tmp/knox-fixture/ws/none.ts",
+     "ok": [],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "file:///tmp/knox-fixture/ws/docs/gr%C3%B6%C3%9Fe%20%26%20ma%C3%9F.md",
+     "ok": [
+      {
+       "name": "größe & maß.md",
+       "description": "docs/größe & maß.md",
+       "content": "```docs/größe & maß.md\nUmlauts\n\n```",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/docs/gr%C3%B6%C3%9Fe%20%26%20ma%C3%9F.md"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "file:///tmp/knox-fixture/ws",
+     "ok": [
+      {
+       "name": "ws",
+       "description": "",
+       "content": "Folder listing of /\n\n```\n.gitignore\n.knoxignore\ndocs\ndocs/größe & maß.md\npackage.json\nREADME.md\nsrc\nsrc/app.test.ts\nsrc/app.ts\nsrc/lib\nsrc/lib/cache.ts\nsrc/lib/index.ts\nsrc/lib/log.ts\nsrc/long.ts\nsrc/view\nsrc/view/App.tsx\ntest\ntest/lib\ntest/lib/cache.ts\n```",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "file:///tmp/knox-fixture/ws/.gitignore",
+      "title": ".gitignore",
+      "description": ".gitignore",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/.knoxignore",
+      "title": ".knoxignore",
+      "description": ".knoxignore",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/docs",
+      "title": "docs",
+      "description": "docs",
+      "icon": "folder"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/package.json",
+      "title": "package.json",
+      "description": "package.json",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/README.md",
+      "title": "README.md",
+      "description": "README.md",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src",
+      "title": "src",
+      "description": "src",
+      "icon": "folder"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/test",
+      "title": "test",
+      "description": "test",
+      "icon": "folder"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/docs/gr%C3%B6%C3%9Fe%20%26%20ma%C3%9F.md",
+      "title": "größe & maß.md",
+      "description": "größe & maß.md",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/app.test.ts",
+      "title": "app.test.ts",
+      "description": "app.test.ts",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/app.ts",
+      "title": "app.ts",
+      "description": "app.ts",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/lib",
+      "title": "lib",
+      "description": "src/lib",
+      "icon": "folder"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/long.ts",
+      "title": "long.ts",
+      "description": "long.ts",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/view",
+      "title": "view",
+      "description": "view",
+      "icon": "folder"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/test/lib",
+      "title": "lib",
+      "description": "test/lib",
+      "icon": "folder"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/lib/cache.ts",
+      "title": "cache.ts",
+      "description": "src/lib/cache.ts",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/lib/index.ts",
+      "title": "index.ts",
+      "description": "index.ts",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/lib/log.ts",
+      "title": "log.ts",
+      "description": "log.ts",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/src/view/App.tsx",
+      "title": "App.tsx",
+      "description": "App.tsx",
+      "icon": "file"
+     },
+     {
+      "id": "file:///tmp/knox-fixture/ws/test/lib/cache.ts",
+      "title": "cache.ts",
+      "description": "test/lib/cache.ts",
+      "icon": "file"
+     }
+    ],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "diff",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "diff",
+    "displayTitle": "Git Diff",
+    "description": "Current Git Diff",
+    "type": "normal"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "Current Git Diff",
+       "content": "```git diff\ndiff --git a/x b/x\n+1\ndiff --git a/y b/y\n+UNSTAGED\n```",
+       "name": "Git Diff"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "diff",
+   "params": {
+    "includeUnstaged": false
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "diff",
+    "displayTitle": "Git Diff",
+    "description": "Current Git Diff",
+    "type": "normal"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "Current Git Diff",
+       "content": "```git diff\ndiff --git a/x b/x\n+1\n```",
+       "name": "Git Diff"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "diff",
+   "params": {},
+   "world": "empty",
+   "replies": [],
+   "description": {
+    "title": "diff",
+    "displayTitle": "Git Diff",
+    "description": "Current Git Diff",
+    "type": "normal"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "Current Git Diff",
+       "content": "Git shows no current changes.",
+       "name": "Git Diff"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "problems",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "problems",
+    "displayTitle": "Problems",
+    "description": "Problems in currently opened files",
+    "type": "normal"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "Problem in currently opened file",
+       "content": "```src/lib/cache.ts\nimport { log } from \"./log\";\nexport class Cache {\n  size = 3;\n}\n```\nUnused 'size'\n\n",
+       "name": "Warning in cache.ts"
+      },
+      {
+       "description": "Problem in currently opened file",
+       "content": "```src/app.ts\n\nexport class AppShell {\n  cache = new Cache();\n}\n\n```\nBroken\n\n",
+       "name": "Warning in app.ts"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "problems",
+   "params": {},
+   "world": "empty",
+   "replies": [],
+   "description": {
+    "title": "problems",
+    "displayTitle": "Problems",
+    "description": "Problems in currently opened files",
+    "type": "normal"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "Problem in currently opened file",
+       "content": "No problems found in opened files",
+       "name": "No problems found"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "terminal",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "terminal",
+    "displayTitle": "Terminal",
+    "description": "Last terminal command",
+    "type": "normal"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "Terminal content",
+       "content": "Current terminal content:\n\n$ npm test\nok\n",
+       "name": "Terminal"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "memory",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "memory",
+    "displayTitle": "Project Memory",
+    "description": "Search stored project memories — conventions, fix patterns, and learnings",
+    "type": "query"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "name": "Memory: Naming",
+       "description": "[convention] Naming",
+       "content": "# Naming\n\nCategory: convention\nSource: session-1\n\nUse snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. "
+      },
+      {
+       "name": "Memory: Tabs",
+       "description": "[user-note] Tabs",
+       "content": "# Tabs\n\nCategory: user-note\nSource: brain\n\nFour spaces"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "list 5"
+     ]
+    },
+    {
+     "query": "naming",
+     "ok": [
+      {
+       "name": "Memory: Naming",
+       "description": "[convention] Naming",
+       "content": "# Naming\n\nCategory: convention\nSource: session-1\nRelevance: 88%\n\nUse snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. "
+      },
+      {
+       "name": "Memory: Tabs",
+       "description": "[user-note] Tabs",
+       "content": "# Tabs\n\nCategory: user-note\nSource: brain\nRelevance: 13%\n\nFour spaces"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recall [\"naming\",null,8]"
+     ]
+    },
+    {
+     "query": "Convention:  naming",
+     "ok": [
+      {
+       "name": "Memory: Naming",
+       "description": "[convention] Naming",
+       "content": "# Naming\n\nCategory: convention\nSource: session-1\nRelevance: 88%\n\nUse snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. "
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recall [\"naming\",\"convention\",8]"
+     ]
+    },
+    {
+     "query": "user-note:tabs",
+     "ok": [
+      {
+       "name": "Memory: Tabs",
+       "description": "[user-note] Tabs",
+       "content": "# Tabs\n\nCategory: user-note\nSource: brain\nRelevance: 13%\n\nFour spaces"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recall [\"tabs\",\"user-note\",8]"
+     ]
+    },
+    {
+     "query": "other: x",
+     "ok": [
+      {
+       "name": "Memory: Naming",
+       "description": "[convention] Naming",
+       "content": "# Naming\n\nCategory: convention\nSource: session-1\nRelevance: 88%\n\nUse snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. "
+      },
+      {
+       "name": "Memory: Tabs",
+       "description": "[user-note] Tabs",
+       "content": "# Tabs\n\nCategory: user-note\nSource: brain\nRelevance: 13%\n\nFour spaces"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recall [\"other: x\",null,8]"
+     ]
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "3",
+      "title": "Naming",
+      "description": "[convention] Use snake case. Use snake case. Use snake case. Use snake case. Use snake case. "
+     },
+     {
+      "id": "9",
+      "title": "Tabs",
+      "description": "[user-note] Four spaces"
+     }
+    ],
+    "requests": [],
+    "calls": [
+     "list 20"
+    ]
+   }
+  },
+  {
+   "name": "recipe",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "recipe",
+    "displayTitle": "Recipe",
+    "description": "Attach a verified recipe (replayable procedure) to this turn",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "name": "Recipes",
+       "description": "ok",
+       "content": "2 recipes"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recipes {\"op\":\"list\",\"query\":\"\",\"limit\":8}"
+     ]
+    },
+    {
+     "query": "add page",
+     "ok": [
+      {
+       "name": "Recipes matching \"add page\"",
+       "description": "ok",
+       "content": "2 recipes"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recipes {\"op\":\"list\",\"query\":\"add page\",\"limit\":8}"
+     ]
+    },
+    {
+     "query": "aaaaaaaaaaaaaaaa",
+     "ok": [
+      {
+       "name": "Add a page",
+       "description": "ok",
+       "content": "Step: write"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recipes {\"op\":\"preview\",\"recipeId\":\"aaaaaaaaaaaaaaaa\"}"
+     ]
+    },
+    {
+     "query": "AAAAAAAAAAAA",
+     "ok": [
+      {
+       "name": "Add a page",
+       "description": "ok",
+       "content": "Step: write"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recipes {\"op\":\"preview\",\"recipeId\":\"AAAAAAAAAAAA\"}"
+     ]
+    },
+    {
+     "query": "abc",
+     "ok": [
+      {
+       "name": "Recipes matching \"abc\"",
+       "description": "ok",
+       "content": "2 recipes"
+      }
+     ],
+     "requests": [],
+     "calls": [
+      "recipes {\"op\":\"list\",\"query\":\"abc\",\"limit\":8}"
+     ]
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "aaaaaaaaaaaaaaaa",
+      "title": "Add a page",
+      "description": "verified · 2 file(s) · slots name, route"
+     },
+     {
+      "id": "bbbbbbbbbbbbbbbb",
+      "title": "Bump",
+      "description": "candidate · 1 file(s)"
+     }
+    ],
+    "requests": [],
+    "calls": [
+     "recipes {\"op\":\"list\",\"limit\":20}"
+    ]
+   }
+  },
+  {
+   "name": "recipe",
+   "params": {},
+   "world": "empty",
+   "replies": [],
+   "description": {
+    "title": "recipe",
+    "displayTitle": "Recipe",
+    "description": "Attach a verified recipe (replayable procedure) to this turn",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "x",
+     "ok": [
+      {
+       "name": "Recipes",
+       "description": "unavailable",
+       "content": "Recipes are only available in the VS Code host."
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "currentFile",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "currentFile",
+    "displayTitle": "Current File",
+    "description": "The currently open file",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "lib/cache.ts",
+       "content": "This is the currently open file:\n\n```src/lib/cache.ts\nimport { log } from \"./log\";\nexport class Cache {\n  size = 3;\n}\n\n```",
+       "name": "cache.ts",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/src/lib/cache.ts"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "non-mention-usage",
+     "ok": [
+      {
+       "description": "lib/cache.ts",
+       "content": "The following file is currently open. Do not reference it if it is not relevant to the user's message:\n\n```src/lib/cache.ts\nimport { log } from \"./log\";\nexport class Cache {\n  size = 3;\n}\n\n```",
+       "name": "Open File: cache.ts",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/src/lib/cache.ts"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "currentFile",
+   "params": {},
+   "world": "empty",
+   "replies": [],
+   "description": {
+    "title": "currentFile",
+    "displayTitle": "Current File",
+    "description": "The currently open file",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "open",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "open",
+    "displayTitle": "Open Files",
+    "description": "Currently open files",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "view/App.tsx",
+       "content": "```src/view/App.tsx\nexport default function App() {}\n\n```",
+       "name": "App.tsx",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/src/view/App.tsx"
+       }
+      },
+      {
+       "description": "README.md",
+       "content": "```README.md\n# Demo\n\n```",
+       "name": "README.md",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/README.md"
+       }
+      },
+      {
+       "description": "lib/log.ts",
+       "content": "```src/lib/log.ts\nexport function log(text: string) {}\n\n```",
+       "name": "log.ts",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/src/lib/log.ts"
+       }
+      },
+      {
+       "description": "package.json",
+       "content": "```package.json\n{\"name\":\"demo\",\"scripts\":{\"test\":\"vitest\",\"build\":\"tsc\"}}\n```",
+       "name": "package.json",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/package.json"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "open",
+   "params": {
+    "onlyPinned": true
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "open",
+    "displayTitle": "Open Files",
+    "description": "Currently open files",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "README.md",
+       "content": "```README.md\n# Demo\n\n```",
+       "name": "README.md",
+       "uri": {
+        "type": "file",
+        "value": "file:///tmp/knox-fixture/ws/README.md"
+       }
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "clipboard",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "clipboard",
+    "displayTitle": "Clipboard",
+    "description": "Recently copied",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "none",
+     "ok": [],
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "c2",
+      "title": "second",
+      "description": "#1"
+     },
+     {
+      "id": "c1",
+      "title": "first text that is q",
+      "description": "#2"
+     }
+    ],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "tree",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "tree",
+    "displayTitle": "File Tree",
+    "description": "Attach a file tree listing",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "content": "Here is the file tree of the current workspace:\n\n.gitignore\n.knoxignore\nREADME.md\npackage.json\ndocs/\n  größe & maß.md\nsrc/\n  app.test.ts\n  app.ts\n  long.ts\n  lib/\n    cache.ts\n    index.ts\n    log.ts\n  view/\n    App.tsx\ntest/\n  lib/\n    cache.ts\n",
+       "name": "File Tree",
+       "description": "File Tree"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "search",
+   "params": {},
+   "world": "found",
+   "replies": [],
+   "description": {
+    "title": "search",
+    "displayTitle": "Search",
+    "description": "Use ripgrep to search the workspace precisely",
+    "type": "query",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "Cache",
+     "ok": [
+      {
+       "description": "Search Results",
+       "content": "Search results for \"Cache\":\n\n./src/app.ts\n5:export class AppShell {",
+       "name": "Search Results"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "debugger",
+   "params": {},
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "debugger",
+    "displayTitle": "Debugger",
+    "description": "Local Variables",
+    "type": "submenu",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "7",
+     "ok": [
+      {
+       "description": "Values, names, and possible types of local variables",
+       "content": "This is the paused thread: main\nCurrent local variables content: \na = 1\nb = 'x'.\nCurrent top-level call stack: \n\ncall stack 0\n```\nfn a() {}\n```\n\ncall stack 1\n```\nfn b() {}\n```\n\ncall stack 2\n```\nfn c() {}\n```",
+       "name": "Debugger"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "8",
+     "ok": [
+      {
+       "description": "Values, names, and possible types of local variables",
+       "content": "This is the paused thread: \nCurrent local variables content: \na = 1\nb = 'x'.\nCurrent top-level call stack: \n\ncall stack 0\n```\nfn a() {}\n```\n\ncall stack 1\n```\nfn b() {}\n```\n\ncall stack 2\n```\nfn c() {}\n```",
+       "name": "Debugger"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "7",
+      "title": "main",
+      "description": "7"
+     },
+     {
+      "id": "9",
+      "title": "worker",
+      "description": "9"
+     }
+    ],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "debugger",
+   "params": {
+    "stackDepth": 2
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "debugger",
+    "displayTitle": "Debugger",
+    "description": "Local Variables",
+    "type": "submenu",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "9",
+     "ok": [
+      {
+       "description": "Values, names, and possible types of local variables",
+       "content": "This is the paused thread: worker\nCurrent local variables content: \na = 1\nb = 'x'.\nCurrent top-level call stack: \n\ncall stack 0\n```\nfn a() {}\n```\n\ncall stack 1\n```\nfn b() {}\n```",
+       "name": "Debugger"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "debugger",
+   "params": {
+    "stackDepth": 0
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "debugger",
+    "displayTitle": "Debugger",
+    "description": "Local Variables",
+    "type": "submenu",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "9",
+     "ok": [
+      {
+       "description": "Values, names, and possible types of local variables",
+       "content": "This is the paused thread: worker\nCurrent local variables content: \na = 1\nb = 'x'.\nCurrent top-level call stack: \n\ncall stack 0\n```\nfn a() {}\n```\n\ncall stack 1\n```\nfn b() {}\n```\n\ncall stack 2\n```\nfn c() {}\n```",
+       "name": "Debugger"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "google",
+   "params": {
+    "serperApiKey": "SECRET-serper"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": {
+      "answerBox": {
+       "title": "T",
+       "answer": "42"
+      },
+      "organic": [
+       {
+        "title": "A",
+        "link": "https://a",
+        "snippet": "aa"
+       },
+       {
+        "title": "B",
+        "link": "https://b"
+       }
+      ]
+     }
+    }
+   ],
+   "description": {
+    "title": "google",
+    "displayTitle": "Google",
+    "description": "Append Google search results",
+    "type": "query"
+   },
+   "queries": [
+    {
+     "query": "rust gpui",
+     "ok": [
+      {
+       "content": "Google Search: rust gpui\n\nAnswer Box (T): 42\n\nA\nhttps://a\naa\n\nB\nhttps://b\nundefined\n\n",
+       "name": "Google Search",
+       "description": "Google Search"
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://google.serper.dev/search",
+       "headers": {
+        "x-api-key": "SECRET-serper",
+        "content-type": "application/json"
+       },
+       "body": "{\"q\":\"rust gpui\"}"
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "google",
+   "params": {
+    "serperApiKey": "SECRET-serper"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": {
+      "organic": []
+     }
+    }
+   ],
+   "description": {
+    "title": "google",
+    "displayTitle": "Google",
+    "description": "Append Google search results",
+    "type": "query"
+   },
+   "queries": [
+    {
+     "query": "x",
+     "ok": [
+      {
+       "content": "Google Search: x\n\n",
+       "name": "Google Search",
+       "description": "Google Search"
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://google.serper.dev/search",
+       "headers": {
+        "x-api-key": "SECRET-serper",
+        "content-type": "application/json"
+       },
+       "body": "{\"q\":\"x\"}"
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "discord",
+   "params": {
+    "discordKey": "SECRET-discord",
+    "guildId": "77"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "id": "1",
+       "name": "general",
+       "type": 0,
+       "topic": "All"
+      },
+      {
+       "id": "2",
+       "name": "voice",
+       "type": 2
+      },
+      {
+       "id": "3",
+       "type": 0
+      }
+     ]
+    },
+    {
+     "body": [
+      {
+       "id": "m",
+       "content": "hi",
+       "author": {
+        "id": "u",
+        "username": "ann"
+       },
+       "timestamp": "2026-01-01"
+      },
+      {
+       "id": "n",
+       "content": "yo",
+       "timestamp": "2026-01-02"
+      }
+     ]
+    }
+   ],
+   "description": {
+    "title": "discord",
+    "displayTitle": "Discord",
+    "description": "Select a channel",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "general",
+     "ok": [
+      {
+       "name": "Messages from channel 1",
+       "content": "# Discord Channel Messages\n\nChannel ID: 1\n\n## Messages\n\n### ann at 2026-01-01\n\nhi\n\n### Unknown User at 2026-01-02\n\nyo",
+       "description": "Latest messages from the channel"
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://discord.com/api/v10/guilds/77/channels",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      },
+      {
+       "url": "https://discord.com/api/v10/channels/1/messages",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "discord",
+   "params": {
+    "discordKey": "SECRET-discord",
+    "guildId": "77"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "id": "1",
+       "name": "general",
+       "type": 0,
+       "topic": "All"
+      },
+      {
+       "id": "2",
+       "name": "voice",
+       "type": 2
+      },
+      {
+       "id": "3",
+       "type": 0
+      }
+     ]
+    },
+    {
+     "body": []
+    }
+   ],
+   "description": {
+    "title": "discord",
+    "displayTitle": "Discord",
+    "description": "Select a channel",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "nope",
+     "ok": [
+      {
+       "name": "Messages from channel 1",
+       "content": "# Discord Channel Messages\n\nChannel ID: 1\n\nNo messages found",
+       "description": "Latest messages from the channel"
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://discord.com/api/v10/guilds/77/channels",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      },
+      {
+       "url": "https://discord.com/api/v10/channels/1/messages",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "discord",
+   "params": {
+    "discordKey": "SECRET-discord",
+    "guildId": "77"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "status": 401,
+     "statusText": "Unauthorized",
+     "body": {}
+    }
+   ],
+   "description": {
+    "title": "discord",
+    "displayTitle": "Discord",
+    "description": "Select a channel",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "1",
+     "error": "Failed to fetch channels: Unauthorized",
+     "requests": [
+      {
+       "url": "https://discord.com/api/v10/guilds/77/channels",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "discord",
+   "params": {
+    "discordKey": "SECRET-discord",
+    "guildId": "77"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "id": "1",
+       "name": "general",
+       "type": 0,
+       "topic": "All"
+      },
+      {
+       "id": "2",
+       "name": "voice",
+       "type": 2
+      },
+      {
+       "id": "3",
+       "type": 0
+      }
+     ]
+    },
+    {
+     "status": 403,
+     "statusText": "Forbidden",
+     "body": {}
+    }
+   ],
+   "description": {
+    "title": "discord",
+    "displayTitle": "Discord",
+    "description": "Select a channel",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "1",
+     "error": "Failed to fetch messages: Forbidden",
+     "requests": [
+      {
+       "url": "https://discord.com/api/v10/guilds/77/channels",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      },
+      {
+       "url": "https://discord.com/api/v10/channels/1/messages",
+       "headers": {
+        "authorization": "Bot SECRET-discord",
+        "content-type": "application/json"
+       },
+       "body": null
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "discord",
+   "params": {
+    "discordKey": "SECRET-discord",
+    "guildId": "77"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "id": "1",
+       "name": "general",
+       "type": 0,
+       "topic": "All"
+      },
+      {
+       "id": "2",
+       "name": "voice",
+       "type": 2
+      },
+      {
+       "id": "3",
+       "type": 0
+      }
+     ]
+    }
+   ],
+   "description": {
+    "title": "discord",
+    "displayTitle": "Discord",
+    "description": "Select a channel",
+    "type": "submenu"
+   },
+   "queries": [],
+   "submenu": {
+    "ok": [
+     {
+      "id": "1",
+      "title": "general",
+      "description": "All"
+     },
+     {
+      "id": "3",
+      "title": "Channel 3",
+      "description": ""
+     }
+    ],
+    "requests": [
+     {
+      "url": "https://discord.com/api/v10/guilds/77/channels",
+      "headers": {
+       "authorization": "Bot SECRET-discord",
+       "content-type": "application/json"
+      },
+      "body": null
+     }
+    ],
+    "calls": []
+   }
+  },
+  {
+   "name": "issue",
+   "params": {
+    "githubToken": "SECRET-github"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": {
+      "title": "It breaks",
+      "number": 12,
+      "body": "Steps",
+      "state": "open"
+     }
+    },
+    {
+     "body": [
+      {
+       "body": "First"
+      },
+      {
+       "body": "Second"
+      }
+     ]
+    }
+   ],
+   "description": {
+    "title": "issue",
+    "displayTitle": "GitHub Issues",
+    "description": "Reference GitHub issues",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "{\"owner\":\"o\",\"repo\":\"r\",\"issue_number\":12}",
+     "ok": [
+      {
+       "name": "It breaks",
+       "content": "# GitHub Issue #12 in o/r\n\nSteps\n\n---\n\nFirst\n\n---\n\nSecond",
+       "description": "#12"
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.github.com/repos/o/r/issues/12",
+       "headers": {
+        "authorization": "token SECRET-github"
+       },
+       "body": null
+      },
+      {
+       "url": "https://api.github.com/repos/o/r/issues/12/comments",
+       "headers": {
+        "authorization": "token SECRET-github"
+       },
+       "body": null
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "issue",
+   "params": {
+    "githubToken": "SECRET-github",
+    "domain": "git.example.com"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": {
+      "title": "It breaks",
+      "number": 12,
+      "body": null,
+      "state": "open"
+     }
+    },
+    {
+     "body": []
+    }
+   ],
+   "description": {
+    "title": "issue",
+    "displayTitle": "GitHub Issues",
+    "description": "Reference GitHub issues",
+    "type": "submenu"
+   },
+   "queries": [
+    {
+     "query": "{\"owner\":\"o\",\"repo\":\"r\",\"issue_number\":12}",
+     "ok": [
+      {
+       "name": "It breaks",
+       "content": "# GitHub Issue #12 in o/r\n\nNo description",
+       "description": "#12"
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://git.example.com/api/v3/repos/o/r/issues/12",
+       "headers": {
+        "authorization": "token SECRET-github"
+       },
+       "body": null
+      },
+      {
+       "url": "https://git.example.com/api/v3/repos/o/r/issues/12/comments",
+       "headers": {
+        "authorization": "token SECRET-github"
+       },
+       "body": null
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "issue",
+   "params": {
+    "githubToken": "SECRET-github",
+    "repos": [
+     {
+      "owner": "o",
+      "repo": "r"
+     },
+     {
+      "owner": "o",
+      "repo": "s",
+      "type": "closed"
+     }
+    ]
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "title": "It breaks",
+       "number": 12,
+       "body": "Steps",
+       "state": "open"
+      },
+      {
+       "title": "Other",
+       "number": 13,
+       "body": "Steps",
+       "state": "open"
+      }
+     ]
+    },
+    {
+     "body": []
+    }
+   ],
+   "description": {
+    "title": "issue",
+    "displayTitle": "GitHub Issues",
+    "description": "Reference GitHub issues",
+    "type": "submenu"
+   },
+   "queries": [],
+   "submenu": {
+    "ok": [
+     {
+      "title": "It breaks",
+      "description": "#12",
+      "id": "{\"owner\":\"o\",\"repo\":\"r\",\"issue_number\":12}"
+     },
+     {
+      "title": "Other",
+      "description": "#13",
+      "id": "{\"owner\":\"o\",\"repo\":\"r\",\"issue_number\":13}"
+     }
+    ],
+    "requests": [
+     {
+      "url": "https://api.github.com/repos/o/r/issues?state=open",
+      "headers": {
+       "authorization": "token SECRET-github"
+      },
+      "body": null
+     },
+     {
+      "url": "https://api.github.com/repos/o/s/issues?state=closed",
+      "headers": {
+       "authorization": "token SECRET-github"
+      },
+      "body": null
+     }
+    ],
+    "calls": []
+   }
+  },
+  {
+   "name": "http",
+   "params": {
+    "url": "http://localhost:8000/hello"
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": {
+      "name": "Hello",
+      "description": "World",
+      "content": "text"
+     }
+    }
+   ],
+   "description": {
+    "title": "http",
+    "displayTitle": "HTTP",
+    "description": "Retrieve context items from a custom server",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "q",
+     "ok": [
+      {
+       "description": "World",
+       "content": "text",
+       "name": "Hello"
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://localhost:8000/hello",
+       "headers": {
+        "content-type": "application/json"
+       },
+       "body": "{\"query\":\"q\",\"fullInput\":\"the whole message\"}"
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "http",
+   "params": {
+    "url": "http://localhost:8000/hello",
+    "title": "docs",
+    "displayTitle": "Docs",
+    "description": "Our docs",
+    "headers": {
+     "X-Key": "SECRET-http"
+    },
+    "options": {
+     "a": 1
+    }
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "content": "a"
+      },
+      {
+       "name": "n"
+      }
+     ]
+    }
+   ],
+   "description": {
+    "title": "docs",
+    "displayTitle": "Docs",
+    "description": "Our docs",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "",
+     "ok": [
+      {
+       "description": "HTTP context item",
+       "content": "a",
+       "name": "docs"
+      },
+      {
+       "description": "HTTP context item",
+       "content": "",
+       "name": "n"
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://localhost:8000/hello",
+       "headers": {
+        "content-type": "application/json",
+        "x-key": "SECRET-http"
+       },
+       "body": "{\"query\":\"\",\"fullInput\":\"the whole message\",\"options\":{\"a\":1}}"
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "postgres",
+   "params": {
+    "host": "h",
+    "database": "db",
+    "password": "SECRET-pg"
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "postgres",
+    "displayTitle": "PostgreSQL",
+    "description": "Retrieve PostgreSQL table schemas and sample rows",
+    "type": "submenu",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "public.users",
+     "ok": [
+      {
+       "name": "db-public.users-schema-and-sample-rows",
+       "description": "Schema and sample rows for table public.users",
+       "content": "Postgres schema for database db table public.users:\n[\n  {\n    \"column_name\": \"id\",\n    \"data_type\": \"integer\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"name\",\n    \"data_type\": \"character varying\",\n    \"character_maximum_length\": 40\n  },\n  {\n    \"column_name\": \"big\",\n    \"data_type\": \"bigint\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"ok\",\n    \"data_type\": \"boolean\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"at\",\n    \"data_type\": \"timestamp with time zone\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"price\",\n    \"data_type\": \"numeric\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"data\",\n    \"data_type\": \"jsonb\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"ratio\",\n    \"data_type\": \"double precision\",\n    \"character_maximum_length\": null\n  }\n]\n\nSample rows: [\n  {\n    \"id\": 1,\n    \"name\": \"Ann \\\"A\\\"\",\n    \"big\": \"9007199254740993\",\n    \"ok\": true,\n    \"at\": \"2026-01-02T03:04:05.678Z\",\n    \"price\": \"12.50\",\n    \"data\": {\n      \"a\": [\n        1,\n        2\n      ]\n    },\n    \"ratio\": 0.1\n  },\n  {\n    \"id\": 2,\n    \"name\": null,\n    \"big\": \"2\",\n    \"ok\": false,\n    \"at\": \"2026-01-02T01:04:05.000Z\",\n    \"price\": \"1\",\n    \"data\": null,\n    \"ratio\": 1e+21\n  },\n  {\n    \"id\": 3,\n    \"name\": \"ü\",\n    \"big\": \"3\",\n    \"ok\": true,\n    \"at\": null,\n    \"price\": null,\n    \"data\": [],\n    \"ratio\": null\n  }\n]"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "__all_tables",
+     "ok": [
+      {
+       "name": "db-public.users-schema-and-sample-rows",
+       "description": "Schema and sample rows for table public.users",
+       "content": "Postgres schema for database db table public.users:\n[\n  {\n    \"column_name\": \"id\",\n    \"data_type\": \"integer\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"name\",\n    \"data_type\": \"character varying\",\n    \"character_maximum_length\": 40\n  },\n  {\n    \"column_name\": \"big\",\n    \"data_type\": \"bigint\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"ok\",\n    \"data_type\": \"boolean\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"at\",\n    \"data_type\": \"timestamp with time zone\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"price\",\n    \"data_type\": \"numeric\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"data\",\n    \"data_type\": \"jsonb\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"ratio\",\n    \"data_type\": \"double precision\",\n    \"character_maximum_length\": null\n  }\n]\n\nSample rows: [\n  {\n    \"id\": 1,\n    \"name\": \"Ann \\\"A\\\"\",\n    \"big\": \"9007199254740993\",\n    \"ok\": true,\n    \"at\": \"2026-01-02T03:04:05.678Z\",\n    \"price\": \"12.50\",\n    \"data\": {\n      \"a\": [\n        1,\n        2\n      ]\n    },\n    \"ratio\": 0.1\n  },\n  {\n    \"id\": 2,\n    \"name\": null,\n    \"big\": \"2\",\n    \"ok\": false,\n    \"at\": \"2026-01-02T01:04:05.000Z\",\n    \"price\": \"1\",\n    \"data\": null,\n    \"ratio\": 1e+21\n  },\n  {\n    \"id\": 3,\n    \"name\": \"ü\",\n    \"big\": \"3\",\n    \"ok\": true,\n    \"at\": null,\n    \"price\": null,\n    \"data\": [],\n    \"ratio\": null\n  }\n]"
+      },
+      {
+       "name": "db-public.empty-schema-and-sample-rows",
+       "description": "Schema and sample rows for table public.empty",
+       "content": "Postgres schema for database db table public.empty:\n[\n  {\n    \"column_name\": \"x\",\n    \"data_type\": \"text\",\n    \"character_maximum_length\": null\n  }\n]\n\nSample rows: []"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "users",
+     "error": "Failed to query PostgreSQL database: Error: Table name must be in format schema.table_name, got users",
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "public.users",
+      "title": "public.users",
+      "description": "Schema from public.users and undefined sample rows."
+     },
+     {
+      "id": "public.empty",
+      "title": "public.empty",
+      "description": "Schema from public.empty and undefined sample rows."
+     },
+     {
+      "id": "__all_tables",
+      "title": "All tables",
+      "description": "Schema from all tables and undefined sample rows each."
+     }
+    ],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "postgres",
+   "params": {
+    "host": "h",
+    "database": "db",
+    "sampleRows": 1
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "postgres",
+    "displayTitle": "PostgreSQL",
+    "description": "Retrieve PostgreSQL table schemas and sample rows",
+    "type": "submenu",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "public.users",
+     "ok": [
+      {
+       "name": "db-public.users-schema-and-sample-rows",
+       "description": "Schema and sample rows for table public.users",
+       "content": "Postgres schema for database db table public.users:\n[\n  {\n    \"column_name\": \"id\",\n    \"data_type\": \"integer\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"name\",\n    \"data_type\": \"character varying\",\n    \"character_maximum_length\": 40\n  },\n  {\n    \"column_name\": \"big\",\n    \"data_type\": \"bigint\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"ok\",\n    \"data_type\": \"boolean\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"at\",\n    \"data_type\": \"timestamp with time zone\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"price\",\n    \"data_type\": \"numeric\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"data\",\n    \"data_type\": \"jsonb\",\n    \"character_maximum_length\": null\n  },\n  {\n    \"column_name\": \"ratio\",\n    \"data_type\": \"double precision\",\n    \"character_maximum_length\": null\n  }\n]\n\nSample rows: [\n  {\n    \"id\": 1,\n    \"name\": \"Ann \\\"A\\\"\",\n    \"big\": \"9007199254740993\",\n    \"ok\": true,\n    \"at\": \"2026-01-02T03:04:05.678Z\",\n    \"price\": \"12.50\",\n    \"data\": {\n      \"a\": [\n        1,\n        2\n      ]\n    },\n    \"ratio\": 0.1\n  }\n]"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "public.users",
+      "title": "public.users",
+      "description": "Schema from public.users and 1 sample rows."
+     },
+     {
+      "id": "public.empty",
+      "title": "public.empty",
+      "description": "Schema from public.empty and 1 sample rows."
+     },
+     {
+      "id": "__all_tables",
+      "title": "All tables",
+      "description": "Schema from all tables and 1 sample rows each."
+     }
+    ],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "database",
+   "params": {
+    "connections": [
+     {
+      "name": "pg",
+      "connection_type": "postgres",
+      "connection": {
+       "database": "db"
+      }
+     },
+     {
+      "name": "other",
+      "connection_type": "postgres",
+      "connection": {
+       "database": "db"
+      }
+     }
+    ]
+   },
+   "world": "app",
+   "replies": [],
+   "description": {
+    "title": "database",
+    "displayTitle": "Database",
+    "description": "Database schema",
+    "type": "submenu",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "pg.all",
+     "ok": [
+      {
+       "name": "pg-all-tables-schemas",
+       "description": "All table schemas",
+       "content": "Schema for all tables on postgres is {\"users\":{\"id\":\"integer\",\"name\":\"character varying\",\"big\":\"bigint\",\"ok\":\"boolean\",\"at\":\"timestamp with time zone\",\"price\":\"numeric\",\"data\":\"jsonb\",\"ratio\":\"double precision\"},\"empty\":{\"x\":\"text\"}}"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "pg.users",
+     "ok": [
+      {
+       "name": "pg-users-schema",
+       "description": "users model",
+       "content": "Schema for users on postgres is {\"id\":\"integer\",\"name\":\"character varying\",\"big\":\"bigint\",\"ok\":\"boolean\",\"at\":\"timestamp with time zone\",\"price\":\"numeric\",\"data\":\"jsonb\",\"ratio\":\"double precision\"}"
+      }
+     ],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "pg.none",
+     "ok": [],
+     "requests": [],
+     "calls": []
+    },
+    {
+     "query": "none.all",
+     "ok": [],
+     "requests": [],
+     "calls": []
+    }
+   ],
+   "submenu": {
+    "ok": [
+     {
+      "id": "pg.all",
+      "title": "pg All Table Schemas",
+      "description": ""
+     },
+     {
+      "id": "pg.users",
+      "title": "pg.users schema",
+      "description": ""
+     },
+     {
+      "id": "pg.empty",
+      "title": "pg.empty schema",
+      "description": ""
+     },
+     {
+      "id": "other.all",
+      "title": "other All Table Schemas",
+      "description": ""
+     },
+     {
+      "id": "other.users",
+      "title": "other.users schema",
+      "description": ""
+     },
+     {
+      "id": "other.empty",
+      "title": "other.empty schema",
+      "description": ""
+     }
+    ],
+    "requests": [],
+    "calls": []
+   }
+  },
+  {
+   "name": "web",
+   "params": {},
+   "world": "app",
+   "replies": [
+    {
+     "body": [
+      {
+       "name": "n",
+       "description": "d",
+       "content": "c"
+      }
+     ]
+    }
+   ],
+   "description": {
+    "title": "web",
+    "displayTitle": "Web",
+    "description": "Search the Web",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "q",
+     "ok": [
+      {
+       "name": "n",
+       "description": "d",
+       "content": "c"
+      }
+     ],
+     "requests": [
+      {
+       "url": "web",
+       "headers": {
+        "content-type": "application/json"
+       },
+       "body": "{\"query\":\"the whole message\",\"n\":6}"
+      }
+     ],
+     "calls": []
+    }
+   ]
+  },
+  {
+   "name": "web",
+   "params": {
+    "n": 2
+   },
+   "world": "app",
+   "replies": [
+    {
+     "body": []
+    }
+   ],
+   "description": {
+    "title": "web",
+    "displayTitle": "Web",
+    "description": "Search the Web",
+    "type": "normal",
+    "renderInlineAs": ""
+   },
+   "queries": [
+    {
+     "query": "q",
+     "ok": [],
+     "requests": [
+      {
+       "url": "web",
+       "headers": {
+        "content-type": "application/json"
+       },
+       "body": "{\"query\":\"the whole message\",\"n\":2}"
+      }
+     ],
+     "calls": []
+    }
+   ]
+  }
+ ],
+ "descriptions": {
+  "providers": [
+   {
+    "title": "file",
+    "displayTitle": "File | Folder",
+    "description": "Search files and folders",
+    "type": "submenu",
+    "category": "core"
+   },
+   {
+    "title": "diff",
+    "displayTitle": "Git Diff",
+    "description": "Current Git Diff",
+    "type": "normal",
+    "category": "core"
+   },
+   {
+    "title": "problems",
+    "displayTitle": "Problems",
+    "description": "Problems in currently opened files",
+    "type": "normal",
+    "category": "core"
+   },
+   {
+    "title": "repo-map",
+    "displayTitle": "Repository Structure Map",
+    "description": "Please select a folder",
+    "type": "submenu",
+    "category": "core"
+   },
+   {
+    "title": "terminal",
+    "displayTitle": "Terminal",
+    "description": "Last terminal command",
+    "type": "normal",
+    "category": "core"
+   },
+   {
+    "title": "memory",
+    "displayTitle": "Project Memory",
+    "description": "Search stored project memories — conventions, fix patterns, and learnings",
+    "type": "query",
+    "category": "core"
+   },
+   {
+    "title": "recipe",
+    "displayTitle": "Recipe",
+    "description": "Attach a verified recipe (replayable procedure) to this turn",
+    "type": "submenu",
+    "category": "core"
+   },
+   {
+    "title": "currentFile",
+    "displayTitle": "Current File",
+    "description": "The currently open file",
+    "type": "normal",
+    "renderInlineAs": "",
+    "category": "core"
+   },
+   {
+    "title": "open",
+    "displayTitle": "Open Files",
+    "description": "Currently open files",
+    "type": "normal",
+    "renderInlineAs": "",
+    "category": "core"
+   },
+   {
+    "title": "clipboard",
+    "displayTitle": "Clipboard",
+    "description": "Recently copied",
+    "type": "submenu",
+    "category": "core"
+   },
+   {
+    "title": "commit",
+    "displayTitle": "Commit",
+    "description": "Input search",
+    "type": "submenu",
+    "category": "core"
+   },
+   {
+    "title": "tree",
+    "displayTitle": "File Tree",
+    "description": "Attach a file tree listing",
+    "type": "normal",
+    "renderInlineAs": "",
+    "category": "core"
+   },
+   {
+    "title": "search",
+    "displayTitle": "Search",
+    "description": "Use ripgrep to search the workspace precisely",
+    "type": "query",
+    "renderInlineAs": "",
+    "category": "core"
+   },
+   {
+    "title": "os",
+    "displayTitle": "Operating System",
+    "description": "Operating system and CPU information",
+    "type": "normal",
+    "category": "core"
+   },
+   {
+    "title": "url",
+    "displayTitle": "URL",
+    "description": "Given URL's webpage",
+    "type": "query",
+    "category": "core"
+   },
+   {
+    "title": "serial",
+    "displayTitle": "Serial",
+    "description": "Last QEMU / PTY / serial job log lines",
+    "type": "normal",
+    "category": "core"
+   },
+   {
+    "title": "google",
+    "displayTitle": "Google",
+    "description": "Append Google search results",
+    "type": "query",
+    "category": "integration"
+   },
+   {
+    "title": "discord",
+    "displayTitle": "Discord",
+    "description": "Select a channel",
+    "type": "submenu",
+    "category": "integration"
+   },
+   {
+    "title": "greptile",
+    "displayTitle": "Greptile",
+    "description": "Insert query to Greptile",
+    "type": "query",
+    "category": "integration"
+   },
+   {
+    "title": "postgres",
+    "displayTitle": "PostgreSQL",
+    "description": "Retrieve PostgreSQL table schemas and sample rows",
+    "type": "submenu",
+    "renderInlineAs": "",
+    "category": "integration"
+   },
+   {
+    "title": "database",
+    "displayTitle": "Database",
+    "description": "Database schema",
+    "type": "submenu",
+    "renderInlineAs": "",
+    "category": "integration"
+   },
+   {
+    "title": "issue",
+    "displayTitle": "GitHub Issues",
+    "description": "Reference GitHub issues",
+    "type": "submenu",
+    "category": "integration"
+   },
+   {
+    "title": "http",
+    "displayTitle": "HTTP",
+    "description": "Retrieve context items from a custom server",
+    "type": "normal",
+    "renderInlineAs": "",
+    "category": "integration"
+   },
+   {
+    "title": "web",
+    "displayTitle": "Web",
+    "description": "Search the Web",
+    "type": "normal",
+    "renderInlineAs": "",
+    "category": "integration"
+   },
+   {
+    "title": "debugger",
+    "displayTitle": "Debugger",
+    "description": "Local Variables",
+    "type": "submenu",
+    "renderInlineAs": "",
+    "category": "integration"
+   }
+  ],
+  "commands": [
+   {
+    "name": "autonomous",
+    "description": "Run a multi-step autonomous agent loop with memory integration"
+   },
+   {
+    "name": "issue",
+    "description": "Draft a GitHub issue"
+   },
+   {
+    "name": "share",
+    "description": "Export the current chat session to markdown"
+   },
+   {
+    "name": "cmd",
+    "description": "Generate a shell command"
+   },
+   {
+    "name": "http",
+    "description": "Call an HTTP endpoint to serve response"
+   },
+   {
+    "name": "commit",
+    "description": "Generate a commit message for current changes"
+   },
+   {
+    "name": "review",
+    "description": "Review code and give feedback"
+   },
+   {
+    "name": "pr",
+    "description": "Generate a PR description from current branch changes"
+   },
+   {
+    "name": "changelog",
+    "description": "Generate a changelog from recent git history"
+   },
+   {
+    "name": "skills",
+    "description": "List all loaded skills and their sources"
+   },
+   {
+    "name": "init",
+    "description": "Create AGENTS.md from this repository (use --force to overwrite)"
+   },
+   {
+    "name": "instructions",
+    "description": "Show loaded rules, AGENTS.md files and skills with their token cost"
+   },
+   {
+    "name": "hooks",
+    "description": "Show configured lifecycle hooks and the recent hook audit log"
+   }
+  ]
+ },
+ "sqlite": {
+  "sql": "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT 'x', at); CREATE TABLE \"odd\" (a VARCHAR(10), b REAL DEFAULT 1.5, PRIMARY KEY (a, b)); CREATE VIEW v AS SELECT 1; CREATE TABLE auto (id INTEGER PRIMARY KEY AUTOINCREMENT);",
+  "tables": "{\"users\":{\"id\":{\"type\":\"INTEGER\",\"nullable\":true,\"default\":null,\"primaryKey\":true},\"name\":{\"type\":\"TEXT\",\"nullable\":false,\"default\":\"'x'\",\"primaryKey\":false},\"at\":{\"type\":\"\",\"nullable\":true,\"default\":null,\"primaryKey\":false}},\"odd\":{\"a\":{\"type\":\"VARCHAR(10)\",\"nullable\":true,\"default\":null,\"primaryKey\":true},\"b\":{\"type\":\"REAL\",\"nullable\":true,\"default\":\"1.5\",\"primaryKey\":true}},\"auto\":{\"id\":{\"type\":\"INTEGER\",\"nullable\":true,\"default\":null,\"primaryKey\":true}}}"
+ },
+ "pg_values": [
+  {
+   "type": "smallint",
+   "text": "7",
+   "json": "7"
+  },
+  {
+   "type": "integer",
+   "text": "-5",
+   "json": "-5"
+  },
+  {
+   "type": "bigint",
+   "text": "12",
+   "json": "\"12\""
+  },
+  {
+   "type": "oid",
+   "text": "44",
+   "json": "44"
+  },
+  {
+   "type": "real",
+   "text": "1.5",
+   "json": "1.5"
+  },
+  {
+   "type": "double precision",
+   "text": "100",
+   "json": "100"
+  },
+  {
+   "type": "double precision",
+   "text": "Infinity",
+   "json": "null"
+  },
+  {
+   "type": "numeric",
+   "text": "1.10",
+   "json": "\"1.10\""
+  },
+  {
+   "type": "boolean",
+   "text": "t",
+   "json": "true"
+  },
+  {
+   "type": "json",
+   "text": "{\"b\":1,\"a\":[true,null]}",
+   "json": "{\"b\":1,\"a\":[true,null]}"
+  },
+  {
+   "type": "jsonb",
+   "text": "\"x\"",
+   "json": "\"x\""
+  },
+  {
+   "type": "text",
+   "text": "a\nb",
+   "json": "\"a\\nb\""
+  },
+  {
+   "type": "uuid",
+   "text": "6e2b1f1c-0000-4000-8000-000000000000",
+   "json": "\"6e2b1f1c-0000-4000-8000-000000000000\""
+  },
+  {
+   "type": "date",
+   "text": "2026-03-04",
+   "json": "\"2026-03-04T00:00:00.000Z\""
+  },
+  {
+   "type": "timestamp without time zone",
+   "text": "2026-03-04 05:06:07",
+   "json": "\"2026-03-04T05:06:07.000Z\""
+  },
+  {
+   "type": "timestamp with time zone",
+   "text": "2026-03-04 05:06:07.123456+02",
+   "json": "\"2026-03-04T03:06:07.123Z\""
+  },
+  {
+   "type": "timestamp with time zone",
+   "text": "2026-03-04 05:06:07-03:30",
+   "json": "\"2026-03-04T08:36:07.000Z\""
+  },
+  {
+   "type": "time without time zone",
+   "text": "05:06:07",
+   "json": "\"05:06:07\""
+  },
+  {
+   "type": "interval",
+   "text": "1 day",
+   "json": "{\"days\":1}"
+  },
+  {
+   "type": "ARRAY",
+   "text": "{1,2,NULL}",
+   "json": "[1,2,null]"
+  },
+  {
+   "type": "ARRAY",
+   "text": "{a,\"b c\"}",
+   "json": "[\"a\",\"b c\"]"
+  }
+ ]
+}

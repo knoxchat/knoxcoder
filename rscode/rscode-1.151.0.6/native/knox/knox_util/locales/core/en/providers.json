@@ -41,6 +41,8 @@
   "failedToFetchMessages": "Failed to fetch messages: {{status}}",
   "failedToFetchChannels": "Failed to fetch channels: {{status}}",
   "databaseSchema": "Database schema",
+  "databaseNotSupported": "KnoxCoder cannot read {{kind}} databases yet, only PostgreSQL and SQLite.",
+  "databaseWithoutTls": "KnoxCoder connects to databases without TLS so far, so it cannot use `ssl`.",
   "allTableSchemas": "All table schemas",
   "retrievePostgresSchemas": "Retrieve PostgreSQL table schemas and sample rows",
   "failedToQueryPostgres": "Failed to query PostgreSQL database: {{error}}",
