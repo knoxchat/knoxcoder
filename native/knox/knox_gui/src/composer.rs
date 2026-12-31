@@ -35,6 +35,7 @@ use knox_view::state::{ChatMode, Overlay, Target};
 use self::cards::Cards;
 use self::code_to_edit::CodeToEdit;
 use self::editor::Editor;
+pub(crate) use self::editor::key_press;
 use self::fold::{Fade, Fold};
 use self::images::{Images, is_image_file};
 use self::message::Messages;

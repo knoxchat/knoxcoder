@@ -190,7 +190,24 @@ impl Controller {
 
     /// Makes a recipe of the last turn (P3.4). The user vouches for it.
     pub async fn save_recipe(&self) {
-        let request = RecipeSave { user_accepted: Some(true), session_id: self.memory_session(), intent: None, checkpoint_id: None, paths: None };
+        self.save_recipe_of(None).await;
+    }
+
+    /// Makes a recipe of what led to a checkpoint: its message says what it is for, else its description.
+    pub async fn save_checkpoint_recipe(&self, id: &str) {
+        let intent = self.store.read(|state| {
+            // The graph does not know the messages.
+            let listed = state.checkpoints.timeline.nodes.iter().find(|node| node.id == id);
+            let node = listed.or_else(|| state.checkpoints.node(id))?;
+            let message = node.message.as_ref().map(|message| &message.content).filter(|content| !content.is_empty());
+            Some(message.unwrap_or(&node.description).clone()).filter(|intent| !intent.is_empty())
+        });
+        self.save_recipe_of(Some((id.into(), intent))).await;
+    }
+
+    async fn save_recipe_of(&self, checkpoint: Option<(String, Option<String>)>) {
+        let (checkpoint_id, intent) = checkpoint.map_or((None, None), |(id, intent)| (Some(id), intent));
+        let request = RecipeSave { user_accepted: Some(true), session_id: self.memory_session(), intent, checkpoint_id, paths: None };
         let change = async {
             let saved = self.ask(request).await?;
             let has_reason = saved.captured || saved.reason.as_ref().is_some_and(|reason| !reason.is_empty());

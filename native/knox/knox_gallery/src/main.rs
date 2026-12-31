@@ -65,6 +65,7 @@ fn main() -> Result<()> {
     let host = Host::new("/tmp/knox-gallery");
     // Without an answer, the panel of the review shows an error.
     host.reply("agent/review", serde_json::json!({ "enabled": false }));
+    scenes::checkpoints::answer(scene.name, &host);
     let messenger = host.messenger.get().context("no messenger")?.clone();
     let controller = Controller::start(scene.route, host.clone(), messenger, runtime.handle().clone());
     // The first load is over when the scene sets its state.
@@ -74,6 +75,7 @@ fn main() -> Result<()> {
         (state.setup_complete, state.locked_route) = (true, scene.route);
         (scene.set)(state);
     });
+    runtime.block_on(scenes::checkpoints::open(scene.name, &controller));
     gpui_platform::application().run(move |cx| {
         let (width, height) = options.size;
         let bounds = Bounds::new(point(px(0.), px(0.)), size(px(width), px(height)));

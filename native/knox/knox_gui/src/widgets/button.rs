@@ -204,7 +204,10 @@ impl RenderOnce for Button {
             .when_some(fill, |button, fill| button.bg(fill))
             .map(|button| if is_plain { button.px(px(5.)).py(px(1.)).rounded_full() } else { button.px(px(13.)).py(px(4.)).rounded(px(8.)) })
             .when_some(is_selected, |button, is_selected| {
-                button.aria_toggled(Toggled::from(is_selected)).when(is_selected, |button| button.bg(fade(look.primary(), 0.2)))
+                button
+                    .aria_toggled(Toggled::from(is_selected))
+                    // One that is filled shows it by that.
+                    .when(is_selected && fill.is_none(), |button| button.bg(fade(look.primary(), 0.2)))
             })
             .when_some(is_expanded, |button, is_expanded| button.aria_expanded(is_expanded))
             .children(icon)

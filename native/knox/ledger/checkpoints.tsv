@@ -15,7 +15,7 @@ extensions/knox/src/host/checkpoints/chatRestoreOps.ts	296		knox_checkpoints::ma
 extensions/knox/src/host/checkpoints/checkpointAge.test.ts	23	2	knox_checkpoints::engine::format::tests	ported	
 extensions/knox/src/host/checkpoints/checkpointAnalysis.test.ts	149	2	knox_checkpoints::engine::analysis	ported	
 extensions/knox/src/host/checkpoints/checkpointBaseline.test.ts	1360	27	knox_checkpoints::engine::tests, manager::tests	ported	the import case is engine::tests::transfer
-extensions/knox/src/host/checkpoints/checkpointBranching.test.ts	247	3	knox_checkpoints::engine::tests::lines, engine::merge	partial	the case of a switch that moves only the pointer is dropped with that behaviour: the editor and the agent always ask for a hard checkout
+extensions/knox/src/host/checkpoints/checkpointBranching.test.ts	247	3	knox_checkpoints::engine::tests::lines, engine::merge	ported	the case of a switch that moves only the pointer is dropped with that behaviour: the editor and the agent always ask for a hard checkout
 extensions/knox/src/host/checkpoints/checkpointBundle.test.ts	378	6	knox_checkpoints::engine::tests::transfer	ported	
 extensions/knox/src/host/checkpoints/checkpointCheckout.test.ts	187	5	knox_checkpoints::engine::tests::lines	ported	
 extensions/knox/src/host/checkpoints/checkpointCherryPick.test.ts	108	3	knox_checkpoints::engine::tests::lines	ported	
@@ -36,11 +36,11 @@ extensions/knox/src/host/checkpoints/checkpointReplay.ts	74		knox_checkpoints::e
 extensions/knox/src/host/checkpoints/checkpointSettings.test.ts	130	5	knox_checkpoints::settings::tests, manager::tests_pages	ported	the defaults are compared with a copy of the settings in package.json; automatic checkpoints read their settings each time, so nothing has to be reloaded
 extensions/knox/src/host/checkpoints/checkpointSettings.ts	197		knox_checkpoints::settings	ported	
 extensions/knox/src/host/checkpoints/checkpointTestHarness.ts	171		knox_checkpoints::testing	ported	test support of the crate
-extensions/knox/src/host/checkpoints/checkpointTree.test.ts	176	10	knox_checkpoints::engine::list, knox_host::commands::checkpoints::tests, knox_host::checkpoints::documents::tests	partial	the kinds of checkpoints, the arguments of commands and the URIs of a diff; the groups, the counts of a diff and the tree went with CheckpointTreeProvider.ts
+extensions/knox/src/host/checkpoints/checkpointTree.test.ts	176	10	knox_checkpoints::engine::list, knox_host::commands::checkpoints::tests, knox_host::checkpoints::documents::tests	ported	the kinds of checkpoints, the arguments of commands and the URIs of a diff; the groups, the counts of a diff and the tree went with CheckpointTreeProvider.ts
 extensions/knox/src/host/checkpoints/checkpoints.test.ts	540	11	knox_checkpoints::engine::tests, manager::{auto, smart, workspace_session, tests}, inline_diff, knox_host::checkpoints::tests	ported	agentModeOnly and the strategies of ConflictResolver are dropped, and each folder has a store of its own instead of a filter by path; the restore from the margin is in knox_host
-extensions/knox/src/host/checkpoints/conflictResolver.test.ts	143	4	knox_checkpoints::manager::tests, manager::monitor	partial	the case of two restores of different files at once is dropped with that behaviour
+extensions/knox/src/host/checkpoints/conflictResolver.test.ts	143	4	knox_checkpoints::manager::tests, manager::monitor	ported	the case of two restores of different files at once is dropped with that behaviour
 extensions/knox/src/host/checkpoints/createApi.test.ts	296	5	knox_checkpoints::engine::tests::create	ported	
-extensions/knox/src/host/checkpoints/fileHistory.test.ts	295	6	knox_checkpoints::engine::file_history, ide::tests	partial	uriFromFileHistoryArg is of the command in app.tsv
+extensions/knox/src/host/checkpoints/fileHistory.test.ts	295	6	knox_checkpoints::engine::file_history, ide::tests	ported	uriFromFileHistoryArg is of the command in app.tsv
 extensions/knox/src/host/checkpoints/graphClickPath.test.ts	129	1	app workbench::knox::tests::window	ported	the command opens the graph, once; there is no status bar item
 extensions/knox/src/host/checkpoints/graphMessages.ts	600		knox_checkpoints::manager::pages, manager::exchange	ported	each request is a method that answers with a type of knox_types::protocol::host; the state of the page, the clipboard and opening files are of the app; the checkpoint before is the one on the same line, 2.x took the one before in time
 extensions/knox/src/host/checkpoints/historyEvents.ts	32		knox_checkpoints::events	ported	
@@ -65,7 +65,7 @@ extensions/knox/src/host/checkpoints/manager/branches.ts	744		knox_checkpoints::
 extensions/knox/src/host/checkpoints/manager/bundleTransfer.ts	669		knox_checkpoints::engine::transfer	ported	bundles compared with 2.x; a part of the history starts with a whole checkpoint; imports are a line of their own; unsafe ids get new ones; missing blobs are refused; a replace is refused when a stash, merge or bisect needs an old checkpoint; landing files are not exported
 extensions/knox/src/host/checkpoints/manager/capture.ts	750		knox_checkpoints::engine::{capture, manifest}	ported	also finds files whose time or size is not the recorded one; keeps what a filter left out and what the watcher saw meanwhile; an unreadable root fails and an unreadable folder is skipped (2.x saved their files as deleted); files that are now too large leave the state; previousCheckpointFiles dropped
 extensions/knox/src/host/checkpoints/manager/captureHash.vitest.ts	47	2	knox_checkpoints::engine::tests::create	ported	
-extensions/knox/src/host/checkpoints/manager/checkout.vitest.ts	285	6	knox_checkpoints::engine::tests::lines	partial	the pointer-only case is dropped with that behaviour
+extensions/knox/src/host/checkpoints/manager/checkout.vitest.ts	285	6	knox_checkpoints::engine::tests::lines	ported	the pointer-only case is dropped with that behaviour
 extensions/knox/src/host/checkpoints/manager/checkpointAge.ts	25		knox_checkpoints::engine::format	ported	
 extensions/knox/src/host/checkpoints/manager/cherryPick.ts	563		knox_checkpoints::engine::pick, engine::files	ported	all files are written or none; the unused option onto is dropped
 extensions/knox/src/host/checkpoints/manager/cherryPick.vitest.ts	470	12	knox_checkpoints::engine::tests::lines	ported	
@@ -122,11 +122,11 @@ extensions/knox/src/host/checkpoints/manager/workspaceScan.vitest.ts	51	2	knox_c
 extensions/knox/src/host/checkpoints/manager/worktree.ts	188		knox_checkpoints::engine::worktree	ported	only empty folders and those of the engine are used and deleted; the same checkpoint replaces its worktree; it fails instead of leaving files out; it needs no git, as in 2.x
 extensions/knox/src/host/checkpoints/manager/worktree.vitest.ts	165	3	knox_checkpoints::engine::worktree	ported	
 extensions/knox/src/host/checkpoints/orgCheckpointPins.ts	8		knox_checkpoints::store::pins::Pins::register_checkpoints, knox_host::org::keep_landings	ported	
-extensions/knox/src/host/checkpoints/phase4.test.ts	470	14	knox_checkpoints::engine::tests::history, engine::list, manager::monitor	partial	the cases of retries and of the logs in memory are dropped with them
+extensions/knox/src/host/checkpoints/phase4.test.ts	470	14	knox_checkpoints::engine::tests::history, engine::list, manager::monitor	ported	the cases of retries and of the logs in memory are dropped with them
 extensions/knox/src/host/checkpoints/phase7.test.ts	233	10	knox_checkpoints::manager::tests, manager::auto	ported	
 extensions/knox/src/host/checkpoints/recipeBlobPins.ts	16		knox_checkpoints::store::pins::Pins::register_blobs	ported	knox_host registers the recipes of the brain before the stores open. While memory is off it only reads them from the file
 extensions/knox/src/host/checkpoints/restorePreview.test.ts	214	3	knox_checkpoints::engine::preview::tests, engine::tests::restore	ported	
-extensions/knox/src/host/checkpoints/sessionDurability.test.ts	248	5	knox_checkpoints::manager::tests, manager::workspace_session, store::durable	partial	the two cases of file watchers are dropped: the app owns the only watcher
+extensions/knox/src/host/checkpoints/sessionDurability.test.ts	248	5	knox_checkpoints::manager::tests, manager::workspace_session, store::durable	ported	the two cases of file watchers are dropped: the app owns the only watcher
 extensions/knox/src/host/checkpoints/shareBundles.test.ts	212	2	knox_checkpoints::engine::tests::transfer, manager::tests_pages	ported	
 extensions/knox/src/host/checkpoints/smartSessionMetrics.test.ts	242	3	knox_checkpoints::manager::smart, manager::session	ported	
 extensions/knox/src/host/checkpoints/store/atomicWrite.test.ts	43	3	knox_checkpoints::store::atomic::tests	ported	

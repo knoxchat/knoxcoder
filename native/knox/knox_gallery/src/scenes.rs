@@ -2,6 +2,7 @@
 //! What the gallery can show. Each area of the views has a file with its scenes.
 
 mod chat;
+pub mod checkpoints;
 mod composer;
 mod controls;
 mod overlays;
@@ -30,5 +31,6 @@ pub struct Scene {
 }
 
 pub fn all() -> impl Iterator<Item = &'static Scene> {
-    [chat::SCENES, composer::SCENES, controls::SCENES, overlays::SCENES, pages::SCENES, panels::SCENES].into_iter().flatten()
+    let areas = [chat::SCENES, checkpoints::SCENES, composer::SCENES, controls::SCENES, overlays::SCENES, pages::SCENES, panels::SCENES];
+    areas.into_iter().flatten()
 }

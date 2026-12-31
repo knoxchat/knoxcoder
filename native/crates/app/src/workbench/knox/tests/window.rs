@@ -15,7 +15,7 @@ const URI_SCHEME: &str = knox_host::checkpoints::SCHEME;
 
 impl Fixture {
     /// Runs the window until `is_true`: something comes from another thread.
-    fn wait(&self, cx: &mut VisualTestContext, what: &str, is_true: impl Fn(&Workbench) -> bool) {
+    pub(super) fn wait(&self, cx: &mut VisualTestContext, what: &str, is_true: impl Fn(&Workbench) -> bool) {
         for _ in 0..500 {
             cx.run_until_parked();
             if self.workbench.read_with(cx, |workbench, _| is_true(workbench)) {

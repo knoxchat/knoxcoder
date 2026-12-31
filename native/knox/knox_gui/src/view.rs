@@ -104,6 +104,7 @@ impl KnoxView {
         self.codes.clear();
         self.markdown.clear();
         self.transcript.forget_look();
+        self.checkpoints.forget_look();
         cx.notify();
     }
 

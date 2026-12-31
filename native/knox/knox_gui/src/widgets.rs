@@ -16,7 +16,7 @@ pub use copy::{CopyButton, copy_button};
 pub use dialog::{Dialog, dialog};
 pub use fields::{input_box, number_field};
 pub use loading::{Loading, loading, tick};
-pub use menu::{Choice, MenuItem, context_menu, menu, select};
+pub use menu::{Choice, MenuItem, context_menu, menu, menu_at, select};
 pub use scrollbar::scrollbar;
 
 use std::time::Duration;

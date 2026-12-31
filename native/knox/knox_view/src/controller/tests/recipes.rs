@@ -2,6 +2,7 @@
 //! The Recipes tab (T5, T13).
 
 use super::*;
+use crate::checkpoints::Tab;
 use crate::controller::recipes::RecipeChoice;
 use crate::memory::recipes::{Action, AutoReplay, Scope, SlotKind, Status};
 use crate::recipe_card::{RecipeCard, Replayed};
@@ -225,6 +226,25 @@ async fn the_last_turn() {
     window.reply_with("knox/recipeList", |_, _| anyhow::bail!("offline"));
     view.load_recipes().await;
     assert_eq!(view.recipes(|recipes| (recipes.error.clone(), recipes.is_loading)), (Some(Text::key("memoryRecipesLoadError")), false));
+}
+
+/// "Save recipe" of a card in the timeline.
+#[tokio::test(start_paused = true)]
+async fn a_checkpoint_becomes_a_recipe() {
+    let window = Window::new("file:///w");
+    let node = |id: &str, message: Option<&str>| json!({ "id": id, "description": "step", "created": "", "type": "manual", "metadata": message.map(|content| json!({ "messageContent": content, "role": "user" })) });
+    window.reply("getCheckpointGraphShell", json!({ "state": "ready", "checkpointCount": 1 }));
+    window.reply("checkpointGraph", json!({ "nodes": [{ "id": "cp-0", "description": "step", "created": "", "kind": "manual" }], "branches": [] }));
+    window.reply("getCheckpointTimeline", json!({ "success": true, "checkpoints": [node("cp-0", Some("Add lint")), node("cp-1", None)], "branches": [] }));
+    window.reply("knox/recipeSave", json!({ "captured": true }));
+    let view = window.open(Some(Route::CheckpointGraph)).await;
+    view.set_checkpoint_tab(Tab::Timeline);
+    settle().await;
+    view.save_checkpoint_recipe("cp-0").await;
+    view.save_checkpoint_recipe("cp-1").await;
+    let sent: Vec<_> =
+        window.sent("knox/recipeSave").iter().map(|sent| (sent["userAccepted"].clone(), sent["checkpointId"].clone(), sent["intent"].clone())).collect();
+    assert_eq!(sent, [(json!(true), json!("cp-0"), json!("Add lint")), (json!(true), json!("cp-1"), json!("step"))]);
 }
 
 /// MC-72

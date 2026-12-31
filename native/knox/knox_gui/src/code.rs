@@ -329,7 +329,7 @@ pub fn measures(look: &Look) -> (f32, f32) {
     (look.code_size, (look.code_size * 1.4).round().max(19.))
 }
 
-fn code_style(look: &Look) -> TextStyle {
+pub(crate) fn code_style(look: &Look) -> TextStyle {
     TextStyle {
         color: look.first(&["editor.foreground", "foreground"], 0xcccccc).into(),
         font_family: look.code_font.family.clone(),

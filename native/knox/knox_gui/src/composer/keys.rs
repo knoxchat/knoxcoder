@@ -9,6 +9,16 @@ use knox_view::state::{ChatMode, Route, Target};
 use crate::field;
 use crate::view::KnoxView;
 
+/// Keys that only the Checkpoint Graph knows: reload, go to the head or along the branch, search, delete, the menu of a row.
+fn takes_checkpoint_key(keystroke: &Keystroke, is_text: bool) -> bool {
+    let modifiers = keystroke.modifiers;
+    match (modifiers.platform || modifiers.control, keystroke.key.as_str()) {
+        (true, key) => !modifiers.shift && matches!(key, "r" | "h" | "up" | "down"),
+        (false, "f10") => modifiers.shift,
+        (false, key) => !is_text && matches!(key, "/" | "backspace" | "menu"),
+    }
+}
+
 impl KnoxView {
     /// Whether this key means something here while the view has the keyboard. The shortcuts of the window may not have it then.
     pub fn takes_key(&self, keystroke: &Keystroke, window: &Window, cx: &App) -> bool {
@@ -19,7 +29,7 @@ impl KnoxView {
         if !is_text && self.is_history_key(keystroke) {
             return true;
         }
-        match keystroke.key.as_str() {
+        let is_taken = match keystroke.key.as_str() {
             "enter" | "backspace" if main && shift => has_pending(),
             "backspace" => main || is_text,
             "enter" => is_text || !main && !alt,
@@ -29,7 +39,9 @@ impl KnoxView {
             "." | "f" => main && !alt && !shift,
             "'" | "\"" => main && !alt,
             _ => false,
-        }
+        };
+        let is_in_graph = || self.controller().store.read(|state| state.route == Route::CheckpointGraph);
+        is_taken || !alt && takes_checkpoint_key(keystroke, is_text) && is_in_graph()
     }
 
     /// A key that nothing below the view took. `false`: it means nothing here either.
@@ -46,6 +58,11 @@ impl KnoxView {
         let controller = self.controller().clone();
         let state = controller.store.snapshot();
         let has_pending = || pending(&state.chat.apply_states).next().is_some();
+        // Stopping the answer goes before deleting a checkpoint.
+        let stops = main && event.keystroke.key == "backspace";
+        if state.route == Route::CheckpointGraph && !stops && self.checkpoint_key(event, window, cx) {
+            return true;
+        }
         match event.keystroke.key.as_str() {
             // Else it would open the quick fixes of the editor.
             "." if main => {}

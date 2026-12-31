@@ -5,8 +5,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     Anchor, AnyElement, App, Bounds, ClickEvent, Div, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
-    MouseDownEvent, ParentElement, Pixels, Point, RenderOnce, Rgba, Role, SharedString, Size, Stateful, StatefulInteractiveElement, Styled, Window,
-    accesskit::Toggled, anchored, canvas, deferred, div, point, px, relative,
+    MouseDownEvent, ParentElement, Pixels, Point, RenderOnce, Rgba, Role, ScrollHandle, SharedString, Size, Stateful, StatefulInteractiveElement, Styled,
+    Window, accesskit::Toggled, anchored, canvas, deferred, div, point, px, relative, size,
 };
 
 use super::{Button, label, row};
@@ -30,6 +30,8 @@ pub struct Choice {
     pub label: SharedString,
     /// After the label, paler.
     pub detail: Option<SharedString>,
+    /// Below the label, small and paler: what it does.
+    pub note: Option<SharedString>,
     pub icon: Option<AnyElement>,
     /// Whether it is the one that counts now; `None` when nothing is chosen but done.
     pub is_checked: Option<bool>,
@@ -48,6 +50,7 @@ impl Choice {
         Self {
             label: label.into(),
             detail: None,
+            note: None,
             icon: None,
             is_checked: None,
             color: None,
@@ -89,6 +92,11 @@ impl Choice {
         self
     }
 
+    pub fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.note = Some(note.into());
+        self
+    }
+
     pub fn color(mut self, color: Rgba) -> Self {
         self.color = Some(color);
         self
@@ -114,13 +122,22 @@ struct Open {
     focused_before: Option<FocusHandle>,
     /// The row that the arrows are on, counted among the choices that can be used.
     at: Option<usize>,
+    scroll: ScrollHandle,
     /// The press that closed the list. When it was on the button, its click does not open it again.
     closed_by: Option<Point<Pixels>>,
 }
 
 impl Open {
     fn closed(cx: &mut App) -> Self {
-        Self { is_open: false, trigger: Bounds::default(), focus: cx.focus_handle(), focused_before: None, at: None, closed_by: None }
+        Self {
+            is_open: false,
+            trigger: Bounds::default(),
+            focus: cx.focus_handle(),
+            focused_before: None,
+            at: None,
+            scroll: ScrollHandle::new(),
+            closed_by: None,
+        }
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
@@ -234,7 +251,7 @@ impl RenderOnce for Menu {
         });
         let measured = open.clone();
         let measure = canvas(move |bounds, _, cx| measured.update(cx, |open, _| open.trigger = bounds), |_, (), _, _| ()).absolute().inset_0();
-        let list = items.map(|items| draw_list(&look, &open, items, (is_above, ends_at_button), least_width, cx));
+        let list = items.map(|items| draw_list(&look, &open, items, (is_above, ends_at_button), (least_width, most(window, 300.)), cx));
         div()
             .relative()
             .min_w_0()
@@ -268,7 +285,7 @@ impl RenderOnce for ContextMenu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self { look, id, area, items } = self;
         let open: Entity<Open> = window.use_keyed_state(id, cx, |_, cx| Open::closed(cx));
-        let list = open.read(cx).is_open.then(|| draw_list(&look, &open, items(), (false, false), LEAST_WIDTH, cx));
+        let list = open.read(cx).is_open.then(|| draw_list(&look, &open, items(), (false, false), (LEAST_WIDTH, most(window, 300.)), cx));
         area.on_mouse_down(MouseButton::Right, move |event, window, cx| {
             if items().is_empty() {
                 return;
@@ -285,8 +302,63 @@ impl RenderOnce for ContextMenu {
     }
 }
 
-fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, (is_above, is_at_end): (bool, bool), least_width: f32, cx: &App) -> AnyElement {
-    let Open { trigger, focus, at, .. } = open.read(cx);
+type Items = Box<dyn FnOnce() -> Vec<MenuItem>>;
+
+/// A list at a place that the state of a page opened, not a button.
+#[derive(IntoElement)]
+pub struct MenuAt {
+    look: Rc<Look>,
+    id: ElementId,
+    at: Point<Pixels>,
+    items: Items,
+    close: Run,
+}
+
+/// Is drawn while the list is open. `close` runs when it should not be any more. A list at another place needs another id.
+pub fn menu_at(
+    ui: &Ui,
+    id: impl Into<ElementId>,
+    at: Point<Pixels>,
+    items: impl FnOnce() -> Vec<MenuItem> + 'static,
+    close: impl Fn(&mut Window, &mut App) + 'static,
+) -> MenuAt {
+    MenuAt { look: ui.look.clone(), id: id.into(), at, items: Box::new(items), close: Rc::new(close) }
+}
+
+impl RenderOnce for MenuAt {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Self { look, id, at, items, close } = self;
+        let open = window.use_keyed_state(id, cx, |window, cx| {
+            let open = Open { is_open: true, trigger: Bounds::new(at, Size::default()), focused_before: window.focused(cx), ..Open::closed(cx) };
+            window.focus(&open.focus, cx);
+            open
+        });
+        if open.read(cx).is_open {
+            return draw_list(&look, &open, items(), (false, false), (LEAST_WIDTH, most(window, f32::MAX)), cx);
+        }
+        window.defer(cx, move |window, cx| close(window, cx));
+        div().into_any_element()
+    }
+}
+
+/// The most that a list takes, for it never leaves the window.
+fn most(window: &Window, height: f32) -> Size<Pixels> {
+    let room = window.viewport_size() - size(px(16.), px(16.));
+    room.max(&size(px(LEAST_WIDTH), px(0.))).min(&size(px(420.), px(height)))
+}
+
+fn draw_list(
+    look: &Rc<Look>,
+    open: &Entity<Open>,
+    items: Vec<MenuItem>,
+    (is_above, is_at_end): (bool, bool),
+    (least_width, most): (f32, Size<Pixels>),
+    cx: &App,
+) -> AnyElement {
+    let Open { trigger, focus, at, scroll, .. } = open.read(cx);
+    // Where the choices that can be used are among the rows.
+    let places: Vec<usize> =
+        items.iter().enumerate().filter(|(_, item)| matches!(item, MenuItem::Choice(choice) if !choice.is_disabled)).map(|(row, _)| row).collect();
     let runs: Rc<Vec<Run>> = Rc::new(
         items
             .iter()
@@ -313,9 +385,10 @@ fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, (is_abo
         .track_focus(focus)
         .occlude()
         .min_w(px(least_width))
-        .max_w(px(420.))
-        .max_h(px(300.))
+        .max_w(most.width)
+        .max_h(most.height)
         .overflow_y_scroll()
+        .track_scroll(scroll)
         .p(px(4.))
         .rounded(px(6.))
         .border_1()
@@ -356,6 +429,9 @@ fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, (is_abo
             cx.stop_propagation();
             keys.update(cx, |open, cx| {
                 open.at = Some(next);
+                if let Some(row) = places.get(next) {
+                    open.scroll.scroll_to_item(*row);
+                }
                 cx.notify();
             });
         });
@@ -372,19 +448,21 @@ fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, (is_abo
 }
 
 fn draw_choice(look: &Rc<Look>, open: &Entity<Open>, key: usize, choice: Choice, is_current: bool) -> AnyElement {
-    let Choice { label: text, detail, icon, is_checked, color, is_disabled, run, is_toggle, tooltip: hint, actions } = choice;
+    let Choice { label: text, detail, note, icon, is_checked, color, is_disabled, run, is_toggle, tooltip: hint, actions } = choice;
     let role = match is_checked {
         Some(_) if is_toggle => Role::MenuItemCheckBox,
         Some(_) => Role::MenuItemRadio,
         None => Role::MenuItem,
     };
-    let hover = look.first(&["menu.selectionBackground", "list.hoverBackground"], 0x094771);
+    // The colours of the texts in the row stay, so its ground is only a little stronger.
+    let hover = fade(look.foreground(), 0.1);
     let color = color.or_else(|| (is_checked == Some(true)).then(|| look.accent()));
     let check = is_checked.map(|is_checked| div().flex_none().size(px(12.)).when(is_checked, |slot| slot.child(Icon::Check.draw(12., look.accent()))));
     let row = row(8.)
         .id(("choice", key))
         .role(role)
         .aria_label(text.clone())
+        .when_some(note.clone(), |row, note| row.aria_description(note))
         .when_some(is_checked, |row, is_checked| row.aria_toggled(Toggled::from(is_checked)))
         .px(px(8.))
         .py(px(4.))
@@ -393,7 +471,7 @@ fn draw_choice(look: &Rc<Look>, open: &Entity<Open>, key: usize, choice: Choice,
         .when_some(color, |row, color| row.text_color(color))
         .children(check)
         .children(icon)
-        .child(label(text).flex_1())
+        .child(div().flex_1().min_w_0().child(label(text)).children(note.map(|note| div().text_size(px(10.)).text_color(look.muted()).child(note))))
         .children(detail.map(|detail| label(detail).text_size(px(11.)).text_color(look.muted())))
         .when_some(hint, |row, hint| row.tooltip(tooltip(hint)));
     let has_actions = !actions.is_empty();

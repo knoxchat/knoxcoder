@@ -22,9 +22,13 @@ pub struct Dialog {
     look: Rc<Look>,
     view: FocusHandle,
     id: &'static str,
+    icon: Option<Icon>,
     title: Option<SharedString>,
+    subtitle: Option<SharedString>,
     close_text: SharedString,
     width: f32,
+    /// Of the view, when the card is always this high.
+    height: Option<f32>,
     body: Vec<AnyElement>,
     buttons: Vec<AnyElement>,
     close: Close,
@@ -35,9 +39,12 @@ pub fn dialog(ui: &Ui, id: &'static str, close: impl Fn(&mut Window, &mut App) +
         look: ui.look.clone(),
         view: ui.focus.clone(),
         id,
+        icon: None,
         title: None,
+        subtitle: None,
         close_text: ui.text("close"),
         width: 600.,
+        height: None,
         body: Vec::new(),
         buttons: Vec::new(),
         close: Rc::new(close),
@@ -47,6 +54,24 @@ pub fn dialog(ui: &Ui, id: &'static str, close: impl Fn(&mut Window, &mut App) +
 impl Dialog {
     pub fn title(mut self, title: impl Into<SharedString>) -> Self {
         self.title = Some(title.into());
+        self
+    }
+
+    /// Before the title.
+    pub fn icon(mut self, icon: Icon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    /// A paler line below the title.
+    pub fn subtitle(mut self, subtitle: impl Into<SharedString>) -> Self {
+        self.subtitle = Some(subtitle.into());
+        self
+    }
+
+    /// The card takes this share of the height, and what is in it scrolls by itself.
+    pub fn tall(mut self, share: f32) -> Self {
+        self.height = Some(share);
         self
     }
 
@@ -74,7 +99,7 @@ struct Focus {
 
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self { look, view, id, title, close_text, width, body, buttons, close } = self;
+        let Self { look, view, id, icon, title, subtitle, close_text, width, height, body, buttons, close } = self;
         let focus = window.use_keyed_state(id, cx, |window, cx| {
             let before = window.focused(cx);
             let takes_it = before.is_none() || view.contains_focused(window, cx);
@@ -105,7 +130,7 @@ impl RenderOnce for Dialog {
             .flex()
             .items_center()
             .justify_center()
-            .p(px(16.))
+            .p(px(if height.is_some() { 4. } else { 16. }))
             .bg(shade)
             .on_click(move |_, window, cx| beside(window, cx))
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
@@ -127,6 +152,7 @@ impl RenderOnce for Dialog {
                     .w_full()
                     .max_w(px(width))
                     .max_h_full()
+                    .when_some(height, |card, share| card.h(relative(share)))
                     .rounded(px(10.))
                     .border_1()
                     .border_color(look.border())
@@ -143,9 +169,31 @@ impl RenderOnce for Dialog {
                             .child(Button::with_look(&look, "close").icon(Icon::X, 16.).title(close_text).on_click(move |_, window, cx| by_cross(window, cx))),
                     )
                     .children(title.map(|title| {
-                        div().px(px(20.)).pt(px(16.)).pr(px(44.)).text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).line_height(relative(1.4)).child(title)
+                        let icon = icon.map(|icon| div().flex_none().pt(px(2.)).child(icon.draw(16., look.accent())));
+                        let subtitle =
+                            subtitle.map(|subtitle| div().text_size(px(12.)).font_weight(FontWeight::NORMAL).text_color(look.muted()).child(subtitle));
+                        div()
+                            .flex_none()
+                            .px(px(20.))
+                            .pt(px(16.))
+                            .pr(px(44.))
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .line_height(relative(1.4))
+                            .child(div().flex().gap(px(8.)).children(icon).child(div().min_w_0().child(title).children(subtitle)))
                     }))
-                    .child(div().id("body").flex().flex_col().gap(px(10.)).min_h_0().overflow_y_scroll().px(px(20.)).py(px(14.)).children(body))
+                    .child(
+                        div()
+                            .id("body")
+                            .flex()
+                            .flex_col()
+                            .gap(px(10.))
+                            .min_h_0()
+                            .px(px(if height.is_some() { 12. } else { 20. }))
+                            .py(px(14.))
+                            .map(|body| if height.is_some() { body.flex_1().overflow_hidden() } else { body.overflow_y_scroll() })
+                            .children(body),
+                    )
                     .when(!buttons.is_empty(), |card| {
                         card.child(div().flex().flex_none().flex_wrap().justify_end().gap(px(8.)).px(px(20.)).pb(px(16.)).children(buttons))
                     }),
