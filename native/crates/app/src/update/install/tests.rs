@@ -3,7 +3,7 @@ use std::process::Command;
 use super::*;
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("vsrustium-update-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("knoxcoder-update-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -13,11 +13,11 @@ fn scratch(name: &str) -> PathBuf {
 /// the Linux install is the M23 Linux row of update/install.rs.
 #[cfg(target_os = "macos")]
 fn bundle(dir: &Path, id: &str) -> PathBuf {
-    let app = dir.join("VSRustium.app");
+    let app = dir.join("KnoxCoder.app");
     std::fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
     std::fs::copy("/usr/bin/true", app.join("Contents/MacOS/knoxcoder")).unwrap();
     let plist = format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>{id}</string><key>CFBundleExecutable</key><string>vsrustium</string></dict></plist>"#
+        r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>{id}</string><key>CFBundleExecutable</key><string>knoxcoder</string></dict></plist>"#
     );
     std::fs::write(app.join("Contents/Info.plist"), plist).unwrap();
     assert!(Command::new("codesign").args(["--force", "-s", "-"]).arg(&app).status().unwrap().success());
@@ -84,11 +84,11 @@ fn the_sha256_matches_shasum() {
 #[test]
 fn a_read_only_or_translocated_bundle_cannot_update() {
     let dir = scratch("writable");
-    std::fs::create_dir_all(dir.join("VSRustium.app")).unwrap();
-    check_writable(&dir.join("VSRustium.app")).unwrap();
+    std::fs::create_dir_all(dir.join("KnoxCoder.app")).unwrap();
+    check_writable(&dir.join("KnoxCoder.app")).unwrap();
     let error = check_writable(Path::new("/System/Applications/Calculator.app")).unwrap_err();
     assert!(error.to_string().starts_with("Cannot update while running on a read-only volume."));
-    let translocated = dir.join("AppTranslocation/ABCD/d/VSRustium.app");
+    let translocated = dir.join("AppTranslocation/ABCD/d/KnoxCoder.app");
     std::fs::create_dir_all(&translocated).unwrap();
     assert!(check_writable(&translocated).is_err());
 }
@@ -107,11 +107,11 @@ fn marker(app: &Path) -> String {
 #[test]
 fn replace_moves_the_update_in_and_the_old_app_aside() {
     let dir = scratch("replace");
-    let installed = app_with(&dir, "VSRustium.app", "N");
-    let new = app_with(&dir.join("staging"), "VSRustium.app", "N+1");
-    replace(&new, &installed, &dir.join(".VSRustium.app.old")).unwrap();
+    let installed = app_with(&dir, "KnoxCoder.app", "N");
+    let new = app_with(&dir.join("staging"), "KnoxCoder.app", "N+1");
+    replace(&new, &installed, &dir.join(".KnoxCoder.app.old")).unwrap();
     assert_eq!(marker(&installed), "N+1");
-    assert_eq!(marker(&dir.join(".VSRustium.app.old")), "N");
+    assert_eq!(marker(&dir.join(".KnoxCoder.app.old")), "N");
     assert!(!new.exists());
 }
 
@@ -119,14 +119,14 @@ fn replace_moves_the_update_in_and_the_old_app_aside() {
 #[test]
 fn a_failed_move_in_puts_the_installed_app_back() {
     let dir = scratch("rollback");
-    let installed = app_with(&dir, "VSRustium.app", "N");
-    let aside = dir.join(".VSRustium.app.old");
+    let installed = app_with(&dir, "KnoxCoder.app", "N");
+    let aside = dir.join(".KnoxCoder.app.old");
     let error = replace(&dir.join("missing.app"), &installed, &aside).unwrap_err();
     assert!(format!("{error:#}").contains("the installed app was put back"), "{error:#}");
     assert_eq!(marker(&installed), "N");
     assert!(!aside.exists());
     // An immutable update cannot be renamed, the failure port/tools/release/update-check uses for the end-to-end rollback.
-    let new = app_with(&dir.join("staging"), "VSRustium.app", "N+1");
+    let new = app_with(&dir.join("staging"), "KnoxCoder.app", "N+1");
     assert!(Command::new("chflags").arg("uchg").arg(&new).status().unwrap().success());
     let result = replace(&new, &installed, &aside);
     assert!(Command::new("chflags").arg("nouchg").arg(&new).status().unwrap().success());

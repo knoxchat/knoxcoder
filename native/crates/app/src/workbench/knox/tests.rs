@@ -65,7 +65,12 @@ fn open_with<'a>(name: &str, folder: Option<&str>, starts: bool, cx: &'a mut gpu
             let registry = config::registry::Registry::with_extensions(&[("vscode.knox", &manifest)]);
             Arc::new(std::sync::Mutex::new(config::service::Settings::load(registry, dir.join("User"), Some(workspace.clone()))))
         }
-        None => crate::default_settings(),
+        None => {
+            // macOS asks with dialogs of its own, which a test cannot answer.
+            std::fs::create_dir_all(dir.join("User")).unwrap();
+            std::fs::write(dir.join("User/settings.json"), r#"{ "window.dialogStyle": "custom" }"#).unwrap();
+            Arc::new(std::sync::Mutex::new(config::service::Settings::load(config::registry::Registry::with_extensions(&[]), dir.join("User"), None)))
+        }
     };
     let host = crate::host_sync::HostSync::new(std::sync::mpsc::channel().0);
     let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root, workspace, crate::languages::Languages::new(&[]), settings, host, cx));

@@ -149,15 +149,15 @@ fn native_menus_show_keybindings_as_key_equivalents_or_in_the_label(cx: &mut Tes
     let menubar = cx.update(|window, cx| workbench.read(cx).menubar(window));
     let (menus, key_equivalents) = cx.update(|_, cx| native_menus(&menubar, cx));
     let names: Vec<&str> = menus.iter().map(|menu| menu.name.as_ref()).collect();
-    assert_eq!(names, ["RSCode", "File", "Edit", "Selection", "View", "Go", "Run", "Terminal", "Window", "Help"]);
+    assert_eq!(names, ["KnoxCoder", "File", "Edit", "Selection", "View", "Go", "Run", "Terminal", "Window", "Help"]);
     let MenuItem::Action { name, .. } = &menus[0].items[0] else { panic!("About first") };
-    assert_eq!(name.as_ref(), "About RSCode");
+    assert_eq!(name.as_ref(), "About KnoxCoder");
     let names: Vec<&str> = menus[0].items.iter().filter_map(|item| match item {
         MenuItem::Action { name, .. } => Some(name.as_ref()),
         _ => None,
     }).collect();
-    assert!(names.contains(&"Hide RSCode") && names.contains(&"Quit RSCode"), "{names:?}");
-    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.window_title()), "RSCode", "the empty window's title");
+    assert!(names.contains(&"Hide KnoxCoder") && names.contains(&"Quit KnoxCoder"), "{names:?}");
+    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.window_title()), "KnoxCoder", "the empty window's title");
     let MenuItem::Submenu(preferences) = &menus[0].items[2] else { panic!("Preferences after a separator") };
     let themes = preferences.items.iter().find_map(|item| match item {
         MenuItem::Submenu(menu) if menu.name.as_ref() == "Themes" => Some(menu),

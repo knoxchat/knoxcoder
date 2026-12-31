@@ -30,7 +30,7 @@ All notable changes to KnoxCoder are documented in this file.
 
 ### Security
 
-- **Folders that you have not trusted.** As in 2.x, Knox does not run in them. It starts when you trust the folder, without a reload.
+- **Folders that you have not trusted.** With Workspace Trust on (`security.workspace.trust.enabled`, off by default as in 2.x), Knox does not run in them. It starts when you trust the folder, without a reload.
 - **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
 - **Web access.** The address that was checked is the one that is called, also after a redirect.
 - **GitHub Enterprise.** The menu of `@issue` sends the token to your own server only.
