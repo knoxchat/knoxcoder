@@ -24,6 +24,9 @@ use crate::shell::{Highlighter, Shell};
 use crate::ui::Ui;
 use crate::view::KnoxView;
 
+/// The key of a text field and of a list that selects all.
+pub const SELECT_ALL: &str = if cfg!(target_os = "macos") { "cmd-a" } else { "ctrl-a" };
+
 /// Remembers the links that were opened.
 #[derive(Default)]
 pub struct TestShell {

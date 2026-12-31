@@ -5,7 +5,7 @@ use knox_view::checkpoints::dashboard::DashboardTab;
 use serde_json::{Value, json};
 
 use super::{labels, open, show};
-use crate::testing::Stage;
+use crate::testing::{SELECT_ALL, Stage};
 
 fn button(stage: &mut Stage, part: &str) -> String {
     let labels = labels(stage, "Button");
@@ -62,8 +62,6 @@ fn shared_checkpoints_and_the_audit_trail(cx: &mut TestAppContext) {
     stage.click(&row);
     assert!(!stage.shows("\"n\":3"));
 }
-
-const SELECT_ALL: &str = if cfg!(target_os = "macos") { "cmd-a" } else { "ctrl-a" };
 
 /// K-16.
 #[gpui::test]

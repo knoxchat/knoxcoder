@@ -391,7 +391,9 @@ fn the_command_center_is_centered_in_a_wide_window(cx: &mut TestAppContext) {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("User")).unwrap();
     let settings = Arc::new(Mutex::new(Settings::load(Registry::with_extensions(&[]), dir.join("User"), None)));
-    let (_workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), settings, HostSync::new(std::sync::mpsc::channel().0), cx));
+    let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), settings, HostSync::new(std::sync::mpsc::channel().0), cx));
+    // Without them the buttons show their titles, which take the room of the menus.
+    workbench.update(cx, |workbench, _| workbench.command_icons = crate::menus::command_icons(&[]));
     for width in [1920., 2560.] {
         cx.simulate_resize(gpui::size(px(width), px(800.)));
         cx.run_until_parked();
@@ -445,6 +447,8 @@ fn the_windows_menu_bar_overflows_before_the_command_center_and_restores_on_resi
     let user = std::env::temp_dir().join(format!("code-gpui-windows-menubar-overflow-{}", std::process::id())).join("User");
     let settings = Arc::new(Mutex::new(Settings::load(Registry::with_extensions(&[]), user, None)));
     let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), settings, HostSync::new(std::sync::mpsc::channel().0), cx));
+    // Without them the buttons show their titles, which take the room of the menus.
+    workbench.update(cx, |workbench, _| workbench.command_icons = crate::menus::command_icons(&[]));
     let selectors = ["menubar-0", "menubar-1", "menubar-2", "menubar-3", "menubar-4", "menubar-5", "menubar-6", "menubar-7"];
     let names = ["File", "Edit", "Selection", "View", "Go", "Run", "Terminal", "Help"];
     let resize = |width, cx: &mut VisualTestContext| {
@@ -490,7 +494,7 @@ fn the_windows_menu_bar_overflows_before_the_command_center_and_restores_on_resi
     let help_actions = workbench.read_with(cx, |workbench, _| workbench.context_menu.as_ref().unwrap().levels[0].actions.clone());
     cx.simulate_keystrokes("escape escape");
 
-    resize(1055., cx);
+    resize(1200., cx);
     let (shown, overflow) = check_folded(cx);
     cx.simulate_click(overflow.center(), Modifiers::default());
     assert_eq!(popup_titles(cx), names[shown..]);

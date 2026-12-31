@@ -6,7 +6,7 @@ use knox_view::state::memory::{MemoryTab, Selected};
 use serde_json::{Value, json};
 
 use super::{choose, click_last, labels, open, show, type_into};
-use crate::testing::{Node, Stage};
+use crate::testing::{Node, SELECT_ALL, Stage};
 
 /// `m1` is the newest.
 fn memories(count: i64) -> Value {
@@ -42,7 +42,7 @@ fn memories_are_selected(cx: &mut TestAppContext) {
     stage.press("escape");
     assert!(stage.state(|state| state.memory.browser.selection.is_none()));
     stage.click("Select");
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     assert_eq!(stage.state(|state| state.memory.browser.selected()), Selected::All);
 }
 
@@ -167,10 +167,10 @@ fn the_chat_remembers_its_draft(cx: &mut TestAppContext) {
 #[gpui::test]
 fn all_is_selected_only_in_the_list(cx: &mut TestAppContext) {
     let mut stage = list(cx, memories(2));
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     assert!(stage.state(|state| state.memory.browser.selection.is_none()));
     stage.click("Select");
     show(&mut stage, MemoryTab::Graph);
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     assert_ne!(stage.state(|state| state.memory.browser.selected()), Selected::All);
 }

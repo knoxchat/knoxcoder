@@ -340,7 +340,7 @@ fn a_reused_terminal_runs_the_next_process_below_the_last_one_and_keeps_its_name
 #[test]
 fn windows_powershell_reports_its_commands_through_shell_integration() {
     let env: HashMap<String, String> = std::env::vars().collect();
-    let executable = std::path::PathBuf::from(format!("{}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", env["SystemRoot"]));
+    let executable = std::path::PathBuf::from(format!("{}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", std::env::var("SystemRoot").unwrap()));
     let scripts = std::path::Path::new(env!("VSCODE_SRC")).join("src\\vs\\workbench\\contrib\\terminal\\common\\scripts");
     let injection = injection::injection(&executable, &[], "nonce", &scripts, "", std::path::Path::new(""), "").expect("PowerShell is injected");
     let launch = ShellLaunchConfig { executable, args: injection.args, cwd: std::env::temp_dir(), env: env.into_iter().chain(injection.env).collect(), nonce: "nonce".into(), ..Default::default() };

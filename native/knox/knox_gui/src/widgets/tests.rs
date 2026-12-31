@@ -8,7 +8,7 @@ use knox_view::state::Route;
 use knox_view::stream_error::StreamError;
 
 use super::*;
-use crate::testing::Stage;
+use crate::testing::{SELECT_ALL, Stage};
 
 type Seen<T> = Rc<RefCell<Vec<T>>>;
 
@@ -114,9 +114,8 @@ fn a_number_stays_in_its_range(cx: &mut TestAppContext) {
     stage.click("Part");
     stage.press("down");
     assert_eq!((*value.borrow(), stage.find("Part").value.as_str()), (0.3, "0.3"));
-    let all = if cfg!(target_os = "macos") { "cmd-a" } else { "ctrl-a" };
     for (typed, expected) in [("9", 0.4), ("x", 0.4), ("0.25", 0.25)] {
-        stage.press(all);
+        stage.press(SELECT_ALL);
         stage.cx.simulate_input(typed);
         stage.press("enter");
         assert_eq!((*value.borrow(), stage.find("Part").value.as_str()), (expected, expected.to_string().as_str()), "{typed}");

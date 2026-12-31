@@ -47,8 +47,8 @@ fn a_page_has_a_view_for_as_long_as_its_tab(cx: &mut TestAppContext) {
     assert_eq!(fixture.view(cx, Some(Page::Memory)).unwrap(), memory, "it is one tab with one view");
 
     fixture.run(cx, "workbench.action.closeActiveEditor");
-    cx.run_until_parked();
-    assert!(fixture.view(cx, Some(Page::Memory)).is_none() && fixture.view(cx, None).is_some());
+    assert!(fixture.comes_true(cx, |fixture, cx| fixture.view(cx, Some(Page::Memory)).is_none()));
+    assert!(fixture.view(cx, None).is_some());
     let open = fixture.workbench.read_with(cx, |workbench, _| [None, Some(Page::Memory.route())].map(|route| workbench.knox.views.get(route).is_some()));
     assert_eq!(open, [true, false]);
 }

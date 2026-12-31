@@ -107,6 +107,18 @@ impl Fixture {
         futures::FutureExt::now_or_never(answer).expect("the window answers").unwrap()
     }
 
+    /// Waits for what also depends on Knox's own threads, up to two seconds.
+    fn comes_true(&self, cx: &mut gpui::VisualTestContext, is_true: impl Fn(&Self, &mut gpui::VisualTestContext) -> bool) -> bool {
+        (0..200).any(|_| {
+            cx.executor().advance_clock(std::time::Duration::from_millis(300));
+            cx.run_until_parked();
+            is_true(self, cx) || {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                false
+            }
+        })
+    }
+
     fn run(&self, cx: &mut gpui::VisualTestContext, command: &str) {
         self.workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command(command, Vec::new(), window, cx)));
     }
@@ -537,30 +549,15 @@ fn code_lenses_of_knox_are_asked_for_and_drawn_like_an_extensions(cx: &mut gpui:
     });
     let provider = knox_host::editor::Provider { method: "$registerCodeLensSupport", args: vec![json!([{ "language": "*", "$serialized": true }]), Value::Null], follows_problems: true, answer };
     let handle = fixture.ask(cx, |editor| async move { editor.add_provider(provider).await });
-    cx.executor().advance_clock(std::time::Duration::from_millis(300));
-    for _ in 0..100 {
-        cx.run_until_parked();
-        if cx.debug_bounds("code-lens .SystemUIFont").is_some() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    assert!(cx.debug_bounds("code-lens .SystemUIFont").is_some());
+    let is_drawn = fixture.comes_true(cx, |_, cx| cx.debug_bounds("code-lens .SystemUIFont").is_some());
+    assert!(is_drawn, "asked {} times", asked.load(std::sync::atomic::Ordering::SeqCst));
 
     // A new problem in the document asks again.
     let before = asked.load(std::sync::atomic::Ordering::SeqCst);
     let marker = json!({ "severity": 8, "message": "wrong", "startLineNumber": 1, "startColumn": 1, "endLineNumber": 1, "endColumn": 2 });
     let resource = fixture.workbench.read_with(cx, |workbench, _| workbench.editors.active().unwrap().document().uri());
     fixture.workbench.update(cx, |workbench, cx| workbench.change_many_markers("test", &json!([[resource, [marker]]]), cx));
-    for _ in 0..100 {
-        cx.executor().advance_clock(std::time::Duration::from_millis(300));
-        cx.run_until_parked();
-        if asked.load(std::sync::atomic::Ordering::SeqCst) > before {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    assert!(asked.load(std::sync::atomic::Ordering::SeqCst) > before);
+    assert!(fixture.comes_true(cx, |_, _| asked.load(std::sync::atomic::Ordering::SeqCst) > before));
     fixture.workbench.update(cx, |workbench, _| {
         workbench.language_features.retain_native();
         assert!(workbench.language_features.registration(handle).is_some(), "an extension host that stops does not take it along");

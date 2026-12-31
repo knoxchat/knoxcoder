@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::super::kit::icon;
 use super::{assert_named, board, of_role, press};
-use crate::testing::{Node, Stage};
+use crate::testing::{Node, SELECT_ALL, Stage};
 
 fn config() -> Value {
     json!({
@@ -70,7 +70,7 @@ fn field(stage: &mut Stage, name: &str) -> Node {
 fn write(stage: &mut Stage, name: &str, text: &str) {
     let place = field(stage, name).bounds.center();
     stage.click_at(place);
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     stage.cx.simulate_input(text);
     stage.settle();
 }

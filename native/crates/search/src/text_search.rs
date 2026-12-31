@@ -1199,17 +1199,17 @@ mod tests {
     #[test]
     fn a_file_with_a_nul_byte_is_never_searched_by_name() {
         let text = format!("alpha beta\n{}\0\nalpha beta\n", "filler\n".repeat(50_000));
-        let folder = folder_with("nul", &[("nul.txt", &text), ("plain.txt", "alpha beta\n")]);
+        let folder = folder_with("nul", &[("binary.txt", &text), ("plain.txt", "alpha beta\n")]);
         assert_eq!(run(&query(&folder, "alpha"), None).1.files, None);
         let found = assert_same_as_full(&query(&folder, "alpha"), &query(&folder, "alpha beta"));
-        assert_eq!(found[&folder.join("nul.txt")].len(), 1);
+        assert_eq!(found[&folder.join("binary.txt")].len(), 1);
 
-        let files = [vec!["nul.txt".to_string(), "plain.txt".to_string()]];
+        let files = [vec!["binary.txt".to_string(), "plain.txt".to_string()]];
         let (found, complete) = run(&query(&folder, "alpha beta"), Some(&files));
         assert_eq!(found.into_keys().collect::<Vec<_>>(), [folder.join("plain.txt")], "the byte came after the search that listed the file");
         assert_eq!(complete.files, None);
         // With more matches than the limit too, and they do not count for it.
-        std::fs::write(folder.join("nul.txt"), "\0\nalpha beta\nalpha beta\n").unwrap();
+        std::fs::write(folder.join("binary.txt"), "\0\nalpha beta\nalpha beta\n").unwrap();
         let limited = Query { max_results: Some(2), ..query(&folder, "alpha beta") };
         let (found, complete) = run(&limited, Some(&files));
         assert_eq!((found.into_keys().collect::<Vec<_>>(), complete.limit_hit), (vec![folder.join("plain.txt")], false));

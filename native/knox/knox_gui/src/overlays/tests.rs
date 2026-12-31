@@ -9,7 +9,7 @@ use knox_view::state::{ChatMode, HistorySession, Overlay, Route, State};
 use knox_view::testing::{calling, reply, user};
 use serde_json::json;
 
-use crate::testing::{Node, Stage};
+use crate::testing::{Node, SELECT_ALL, Stage};
 
 macro_rules! parse {
     ($($json:tt)*) => { serde_json::from_value(json!($($json)*)).expect("a fixture") };
@@ -98,7 +98,7 @@ fn sessions_are_searched_selected_and_deleted(cx: &mut TestAppContext) {
     stage.press("escape");
     assert!(!stage.state(|state| state.sessions.selection_mode));
 
-    stage.press(if cfg!(target_os = "macos") { "cmd-a" } else { "ctrl-a" });
+    stage.press(SELECT_ALL);
     assert_eq!(selected(&stage).len(), 3);
     let delete = button(&mut stage, "Delete").label;
     stage.click(&delete);

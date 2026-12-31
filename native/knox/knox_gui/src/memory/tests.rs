@@ -13,7 +13,7 @@ use knox_view::state::Route;
 use knox_view::state::memory::MemoryTab;
 use serde_json::Value;
 
-use crate::testing::Stage;
+use crate::testing::{SELECT_ALL, Stage};
 
 /// The page with this tab, whose content the host answers.
 fn open(cx: &mut TestAppContext, tab: MemoryTab, replies: impl IntoIterator<Item = (&'static str, Value)>) -> Stage {
@@ -43,7 +43,8 @@ fn click_last(stage: &mut Stage, label: &str) {
 fn type_into(stage: &mut Stage, label: &str, text: &str) {
     let field = stage.nodes().into_iter().find(|node| node.role.contains("TextInput") && node.label == label).unwrap_or_else(|| panic!("no field {label}"));
     stage.click_at(field.bounds.center());
-    stage.press("ctrl-a backspace");
+    stage.press(SELECT_ALL);
+    stage.press("backspace");
     stage.cx.simulate_input(text);
     stage.settle();
 }
