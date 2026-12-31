@@ -309,7 +309,7 @@ impl Workbench {
             self.log_keybinding(&format!("| Converted keydown event - modifiers: [{}], code: {code}, keyCode: {} ('{}')", modifiers.join(","), chord.key, crate::keybindings::key_codes::KEY_CODES[chord.key].0));
         }
         // isKeyInComposition: the IME owns the keys while it composes.
-        if self.marked_text.is_some() || self.input_composing() || self.terminal_composing(window) {
+        if self.marked_text.is_some() || self.input_composing() || self.terminal_composing(window) || self.knox_composing(window, cx) {
             self.cancel_keybinding_repeat();
             self.log_keybinding("+ Ignoring keybinding dispatch because an IME composition is in progress.");
             return;
@@ -660,7 +660,7 @@ impl Workbench {
         let mut context = crate::contextkey::KeyContext::new(self.settings.lock().unwrap().configuration.context_keys());
         context.insert("isEditContextSupported".into(), json!(crate::webview::EDIT_CONTEXT_SUPPORTED));
         context.extend(self.context_keys.clone());
-        self.knox_context(&mut context);
+        self.knox_context(window, &mut context);
         // update.ts CONTEXT_UPDATE_STATE.
         context.insert("updateState".into(), json!(self.update_state.type_name()));
         // update.ts MAJOR_MINOR_UPDATE_AVAILABLE, set while an update is ready.

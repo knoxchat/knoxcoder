@@ -160,8 +160,7 @@ fn tool(chat: &ChatState, id: &str) -> Option<(ToolStatus, bool)> {
 async fn a_turn_from_the_chat_to_the_model_and_back() {
     let world = World::new(vec![runs("c1", "echo made > made.txt"), says("I made it."), says("It has one line.")]).await;
     let chat = world.chat().await;
-    // The view lets every tool run until the user says otherwise.
-    chat.cycle_tool_setting("builtin_run_terminal_command");
+    // The mode at first is Accept edits, which still asks before a command.
     chat.send_text("make a file");
     eventually(|| chat.store.read(|state| tool(&state.chat, "c1").is_some_and(|(_, asks)| asks))).await;
     assert!(!world.dir.path().join("made.txt").exists());
@@ -257,6 +256,20 @@ async fn the_chat_hears_of_files_and_git_once() {
     assert_eq!(world.count(changes), 1);
     world.window.folders_changed();
     assert_eq!(world.count(|event| matches!(event, UiEvent::RefreshSubmenuItems { .. })), 2);
+}
+
+#[tokio::test]
+async fn the_chat_hears_of_the_debugger_once_and_of_a_copied_text() {
+    let world = World::new(Vec::new()).await;
+    let refreshed = |provider: &str| world.count(|event| matches!(event, UiEvent::RefreshSubmenuItems { providers: Some(names) } if names == &[provider]));
+    (0..3).for_each(|_| world.window.threads_changed());
+    eventually(|| refreshed("debugger") > 0).await;
+    tokio::time::sleep(DEBUGGER_DELAY).await;
+    assert_eq!(refreshed("debugger"), 1);
+    world.window.text_copied(String::new());
+    world.window.text_copied("let a = 1;".into());
+    eventually(|| refreshed("clipboard") > 0).await;
+    assert_eq!(refreshed("clipboard"), 1);
 }
 
 #[tokio::test]

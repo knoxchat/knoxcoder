@@ -121,6 +121,8 @@ impl Workbench {
             if veto.await == Ok(false) {
                 let Ok(drain) = workbench.update(cx, |workbench, cx| workbench.drain_extension_locks(cx)) else { return };
                 drain.await;
+                let Ok(ended) = workbench.update(cx, |workbench, _| workbench.end_knox_views()) else { return };
+                ended.await;
                 let _ = workbench.update_in(cx, |workbench, window, cx| {
                     workbench.will_save_state();
                     let window_count = cx.windows().into_iter().filter(|handle| handle.downcast::<Workbench>().is_some()).count();

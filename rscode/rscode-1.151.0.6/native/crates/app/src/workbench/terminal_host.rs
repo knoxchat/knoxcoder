@@ -470,6 +470,7 @@ impl Workbench {
                     let reported = self.terminal_view.host.reported.entry(id).or_default();
                     reported.executing = None;
                     let output = std::mem::take(&mut reported.output);
+                    self.knox_command_finished(id, &command, &output);
                     let args = vec![json!(id), json!(command.command_line), json!(command.confidence), json!(command.is_trusted), json!(command.exit_code)];
                     self.host.send("ExtHostTerminalShellIntegration", "$shellExecutionEnd", args);
                     if self.terminal_view.host.command_events {

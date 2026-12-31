@@ -3,6 +3,7 @@
 //! job, which answers through a channel.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, anyhow};
@@ -12,7 +13,7 @@ use futures::StreamExt;
 use futures::channel::{mpsc, oneshot};
 use gpui::{Context, PromptLevel, Window};
 use knox_host::Editor;
-use knox_host::editor::{ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, Input, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent};
+use knox_host::editor::{Breakpoint, ChatState, DebugSession, Diagnostic, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent};
 use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType};
 use search::ripgrep::Cancellation;
 use serde_json::{Value, json};
@@ -21,6 +22,7 @@ use storage::Storage;
 use super::KNOX_SCHEME;
 use super::checkpoints::{ReadMarks, ShownProgress, WindowEvents};
 use super::output::{self, Channels};
+use super::services::Reports;
 use crate::anything_quick_access::file_search_results;
 use crate::commands::Outcome;
 use crate::debug::BreakpointData;
@@ -36,6 +38,8 @@ use crate::workbench::explorer_actions::confirm;
 use crate::workbench::host_requests::uri_parts;
 use crate::workbench::quick_access::workspace_symbols;
 use crate::workbench::auto_save::SaveReason;
+use crate::workbench::bulk_text_edits::CHANGED_MEANWHILE;
+use crate::workbench::rename;
 
 /// `knoxVirtualDocumentScheme`: read-only texts without a file.
 pub(in crate::workbench) const VIRTUAL_SCHEME: &str = "knoxchat";
@@ -66,6 +70,8 @@ pub(super) struct WorkbenchEditor {
     active_file: Arc<ActiveFile>,
     setting_listeners: SettingListeners,
     events: Arc<WindowEvents>,
+    reports: Arc<Reports>,
+    trusted: Arc<AtomicBool>,
     files: files::watcher::FileChangesSubscription,
     texts: crate::native_providers::TextProviders,
     channels: Channels,
@@ -132,7 +138,7 @@ pub(super) fn text_of(document: &TextDocument) -> String {
     document.lines.join(document.eol)
 }
 
-fn problem(marker: &Marker) -> Problem {
+pub(super) fn problem(marker: &Marker) -> Problem {
     let position = |line: usize, column: usize| Position { line: line.saturating_sub(1) as u32, character: column.saturating_sub(1) as u32 };
     let severity = match marker.severity {
         8 => ProblemSeverity::Error,
@@ -171,7 +177,7 @@ impl WorkbenchEditor {
         // On the watcher's thread.
         let files = workbench.file_changes.subscribe(move |changes| tell.tell(&WindowEvent::Files(changes.iter().map(changed_file).collect())));
         let (texts, channels) = (workbench.host.native_texts.clone(), Channels::new(&user_data));
-        (Self { jobs, settings, user_data, application, active_file: workbench.knox.active_file.clone(), setting_listeners: listeners, events, files, texts, channels }, receiver)
+        (Self { jobs, settings, user_data, application, active_file: workbench.knox.active_file.clone(), setting_listeners: listeners, events, reports: workbench.knox.reports.clone(), trusted: workbench.workspace_trust.trust_flag(), files, texts, channels }, receiver)
     }
 
     pub fn jobs(&self) -> mpsc::UnboundedSender<Job> {
@@ -673,7 +679,11 @@ impl Editor for WorkbenchEditor {
     }
 
     async fn chat_state(&self) -> Result<ChatState> {
-        self.run(|workbench, window, cx| ChatState { has_focus: workbench.knox.chat_focus.contains_focused(window, cx), has_messages: false }).await
+        self.run(|workbench, window, cx| {
+            let has_messages = workbench.knox.views.get(None).is_some_and(|chat| chat.store.read(|state| !state.chat.history.is_empty()));
+            ChatState { has_focus: workbench.knox.chat_focus.contains_focused(window, cx), has_messages }
+        })
+        .await
     }
 
     async fn show_log(&self) -> Result<()> {
@@ -729,6 +739,52 @@ impl Editor for WorkbenchEditor {
             markers.iter().map(|marker| problem(marker)).collect()
         })
         .await
+    }
+
+    async fn diagnostics(&self, uri: &str) -> Result<Vec<Diagnostic>> {
+        let uri = crate::debug::uri_string(&components(uri)?);
+        self.run(move |workbench, _, _| workbench.knox_diagnostics(&uri)).await
+    }
+
+    fn on_did_change_problems(&self, callback: Arc<dyn Fn(Vec<String>) + Send + Sync>) {
+        self.reports.problems.lock().unwrap().push(callback);
+    }
+
+    fn on_did_run_command(&self, callback: Arc<dyn Fn(FinishedCommand) + Send + Sync>) {
+        self.reports.commands.lock().unwrap().push(callback);
+    }
+
+    fn is_trusted(&self) -> bool {
+        self.trusted.load(Ordering::Relaxed)
+    }
+
+    async fn close_comparison(&self, modified: &str) -> Result<()> {
+        let modified = modified.to_owned();
+        self.run(move |workbench, window, cx| workbench.close_comparison(&modified, window, cx)).await?.map_err(|error| anyhow!(error))
+    }
+
+    async fn apply_workspace_edit(&self, edit: Value) -> Result<bool> {
+        let (sender, applied) = oneshot::channel();
+        let files: Vec<Value> = edit["edits"].as_array().into_iter().flatten().map(|edit| edit["resource"].clone()).filter(|resource| !resource.is_null()).collect();
+        self.run(move |_, window, cx| {
+            cx.spawn_in(window, async move |workbench, cx| {
+                let _ = sender.send(rename::apply_workspace_edit(&workbench, cx, &edit, None).await);
+            })
+            .detach();
+        })
+        .await?;
+        match applied.await.map_err(|_| anyhow!("Canceled"))? {
+            Err(error) if error.ends_with(CHANGED_MEANWHILE) => return Ok(false),
+            applied => applied.map_err(|error| anyhow!(error))?,
+        }
+        for file in files.iter().enumerate().filter(|(index, file)| !files[..*index].contains(file)).map(|(_, file)| file.clone()) {
+            let changed = file.clone();
+            let saved = self.run(move |workbench, _, cx| workbench.try_save_document(&file, cx)).await?.map_err(|error| message(&error))?;
+            if !saved.await.map_err(|_| anyhow!("Canceled"))? {
+                return Err(anyhow!("{} was changed but not saved", crate::debug::uri_string(&changed)));
+            }
+        }
+        Ok(true)
     }
 
     async fn language_command(&self, command: &str, uri: &str, position: Option<Position>) -> Result<Value> {
@@ -815,6 +871,14 @@ impl Editor for WorkbenchEditor {
         .await
     }
 
+    async fn breakpoints(&self) -> Result<Vec<Breakpoint>> {
+        self.run(|workbench, _, _| workbench.knox_breakpoints()).await
+    }
+
+    async fn add_breakpoints(&self, breakpoints: Vec<Breakpoint>) -> Result<()> {
+        self.run(move |workbench, _, cx| workbench.add_knox_breakpoints(breakpoints, cx)).await?.map_err(|error| anyhow!(error))
+    }
+
     async fn remove_breakpoints(&self, path: &Path, line: u32) -> Result<()> {
         let uri = crate::debug::uri_string(&Uri::file_or_given(&path.to_string_lossy()).to_json());
         self.run(move |workbench, _, cx| {
@@ -873,6 +937,9 @@ impl Workbench {
     /// `onDidChangeActiveTextEditor`.
     pub(in crate::workbench) fn knox_editors_changed(&mut self) {
         self.drop_closed_diffs();
+        if self.knox_pages_changed() {
+            self.knox.do_later(|workbench, window, cx| workbench.sync_knox_views(window, cx));
+        }
         let Some(uri) = self.knox_active_file().map(uri_text) else { return };
         let active_file = &self.knox.active_file;
         let active = Some((self.editors.id, uri.clone()));
@@ -897,6 +964,7 @@ impl Workbench {
             let launch = ShellLaunchConfig { ext_host_terminal_id: None, nonce: exthost::main_thread_storage::generate_uuid(), ..launch };
             self.add_terminal(launch, None, window, cx)
         });
+        self.knox.reports.own_terminals.lock().unwrap().insert(id);
         self.show_extension_terminal(id, false, window, cx);
         if let Some(instance) = self.terminal_view.instance_mut(id) {
             instance.send_text(command, true);

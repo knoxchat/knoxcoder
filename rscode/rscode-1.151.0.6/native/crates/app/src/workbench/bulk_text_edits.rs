@@ -15,6 +15,9 @@ use crate::editor::edit_stack::{ModelResource, MultiModelEditStackElement, Singl
 use crate::editor::{EditReason, Position, SharedModel, TextDocument, expand_snippet, uri_string};
 use crate::local_history;
 
+/// The end of the error when a document moved past the version of an edit.
+pub(super) const CHANGED_MEANWHILE: &str = "has changed in the meantime";
+
 impl Workbench {
     /// `BulkTextEdits.apply`: each resource's edits are one model change, made through the active editor when it shows
     /// the model; nothing applies when a model moved past the version the host edited. The undo joins `undo_group`
@@ -62,7 +65,7 @@ impl Workbench {
         for (scheme, path, group) in &resources {
             let version_id = self.editors.model(scheme, path).expect("resolved above").text_model().version_id;
             if group.iter().any(|edit| edit["versionId"].as_u64().is_some_and(|expected| expected != u64::from(version_id))) {
-                return Err(serialized_error(&format!("{} has changed in the meantime", uri_string(scheme, path))));
+                return Err(serialized_error(&format!("{} {CHANGED_MEANWHILE}", uri_string(scheme, path))));
             }
         }
         // `ModelEditTask.addEdit`: (start, end, text, insertAsSnippet, keepWhitespace, has metadata), and the EOL.

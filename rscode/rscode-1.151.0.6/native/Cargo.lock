@@ -316,6 +316,7 @@ dependencies = [
  "icu_segmenter",
  "image",
  "knox_config",
+ "knox_gui",
  "knox_host",
  "knox_types",
  "knox_util",

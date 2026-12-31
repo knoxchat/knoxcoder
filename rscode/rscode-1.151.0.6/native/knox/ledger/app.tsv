@@ -5,8 +5,8 @@ extensions/knox/src/host/activation/InlineTipManager.ts	390		knox_host::tips, ap
 extensions/knox/src/host/activation/KnoxExtensionImpl.ts	61			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
 extensions/knox/src/host/activation/activate.ts	129		knox_host::output, app workbench::knox (start_knox_services)	partial	the tips, links and the notice about a second Knox are ported; Agent mode and the alias knox.toggleAgentModeCommand follow with the agent; the API object it returns is of api.ts; the quick fixes are of the lenses; no native modules to install
 extensions/knox/src/host/activation/api.ts	84			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
-extensions/knox/src/host/activation/copyBuffer.test.ts	48	3	knox_host::ide::tests, app workbench::knox::tests	partial	the cases of clipboardCache/add follow with it
-extensions/knox/src/host/activation/copyBuffer.ts	55		knox_host::ide, app workbench::knox	partial	the copied text and its time are kept; clipboardCache/add follows with the messenger of the window
+extensions/knox/src/host/activation/copyBuffer.test.ts	48	3	knox_host::{ide::tests, connect::tests}, app workbench::knox::tests	ported	
+extensions/knox/src/host/activation/copyBuffer.ts	55		knox_host::{ide, connect}, app workbench::knox	ported	
 extensions/knox/src/host/activation/electronRebuild.test.ts	80	4		dropped	about the native modules of Electron
 extensions/knox/src/host/activation/inlineTip.test.ts	153	4	knox_host::tips::tests	ported	the rest of 500 ms is tested in the window
 extensions/knox/src/host/activation/inlineTip.ts	124		knox_host::tips	ported	
@@ -40,8 +40,8 @@ extensions/knox/src/host/checkpoints/registerCommands.ts	918		knox_host::command
 extensions/knox/src/host/checkpoints/shareCommands.ts	202		knox_host::commands::checkpoint_files	ported	
 extensions/knox/src/host/commands.ts	1067		knox_host::commands::{edit, chat, product}	partial	the commands of the chat, of edits, of accounts and of the files. Left: the logs, the agents and the checkpoints, whose parts are not ported (NOT_PORTED in knox/tests.rs of the app). Selecting files for the chat also adds files, not only folders
 extensions/knox/src/host/debug/debug.ts	80		knox_host::debug	ported	
-extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::debug::tests	partial	the threads are the workbench's to track; the two cases of the submenu refresh follow with it
-extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::debug	partial	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter; refreshing the debugger submenu of the chat follows with the messenger of the window
+extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::{debug::tests, connect::tests}	ported	the threads are the workbench's to track
+extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::{debug, connect}, app workbench::debug_service	ported	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter
 extensions/knox/src/host/diff/applyToFile.test.ts	304	8	knox_host::commands::tests, knox_host::agent::tests	ported	the ids are types
 extensions/knox/src/host/diff/applyToFile.ts	289		knox_host::commands::edit	ported	the template of an apply is only used when there is new code. After the preview the text of the file is read again
 extensions/knox/src/host/diff/applyToFileHost.ts	158		knox_host::commands::edit, knox_host::agent::shadow	ported	applying to an empty file and overwriting save the file
@@ -277,7 +277,7 @@ src/vs/workbench/contrib/knox/browser/gui/widget/tools/subagent.ts	56			todo
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/terminal.ts	311			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/theme.ts	39			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/tree.ts	175			todo	
-src/vs/workbench/contrib/knox/browser/knox.contributions.ts	108			todo	
+src/vs/workbench/contrib/knox/browser/knox.contributions.ts	108		app workbench::knox	ported	
 src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.test.ts	103	3	app workbench::knox::tests, workbench::view_containers	ported	
 src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.ts	123		app workbench::knox, workbench::panel	ported	the chat is pinned to the secondary side bar, and views cannot be moved there
 src/vs/workbench/contrib/knox/browser/knoxChatViewPane.ts	93		app workbench::knox	partial	the view is there; knox_gui draws it
@@ -285,10 +285,10 @@ src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.css	20		app workbench:
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.test.ts	97	4	app workbench::knox::tests::inline_diffs	ported	
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.ts	157		app workbench::knox::inline_diff	ported	
 src/vs/workbench/contrib/knox/browser/knoxGuiA11y.test.ts	306	3		todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203			todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203		app workbench::knox	partial	to do: finding in the chat
 src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99	knox_view::controller::tests	ported	dropped: heartbeat, response envelopes, markup, theme, statistics, setInactive, host getters, and Escape in the DOM
 src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242		knox_view::controller	ported	the methods of Memory, Checkpoints and the Department follow with their controllers
-src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25			todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25		app workbench::knox::gui, workbench::input_box_view	ported	the commands for texts go to the view of Knox that has the focus
 src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297		app workbench::knox	partial	the pages open as editor tabs; knox_gui draws them
 src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8	knox_view::controller::tests, knox_util::messenger	partial	5 cases are about envelopes and streams of a webview, which are gone; the broadcasts of KnoxService are tested from the views, those of the window belong to its ViewHost
 src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.ts	179		knox_util::messenger, knox_view::host	ported	requests are calls; no ids, envelopes or heartbeat
@@ -297,8 +297,8 @@ src/vs/workbench/contrib/knox/browser/knoxGuiOrgModel.test.ts	144	9	knox_view::o
 src/vs/workbench/contrib/knox/browser/knoxGuiParity.test.ts	449	5	knox_view::tests	ported	both languages have every key; dropped: the wording of single texts, and three cases about CSP and CSS files
 src/vs/workbench/contrib/knox/browser/knoxGuiStore.ts	141		knox_view::store, state	ported	
 src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112	knox_view::controller::tests::{memory,panels,recipes,checkpoints}, panels::*::tests, memory::*::tests, recipe_card::tests, checkpoints::*::tests	partial	the logic of the Memory, recipe, panel and checkpoint cases (K-01 to K-17, KN-375, restore preview, merge conflict, NP-19); all markup and the cases of the Department are left
-src/vs/workbench/contrib/knox/browser/knoxNativeInventory.test.ts	109	4		todo	
-src/vs/workbench/contrib/knox/browser/knoxService.ts	124			todo	
+src/vs/workbench/contrib/knox/browser/knoxNativeInventory.test.ts	109	4		dropped	looks for imports of a folder that left the tree long ago
+src/vs/workbench/contrib/knox/browser/knoxService.ts	124		knox_host::{window, connect, checkpoints::pages}, knox_util::messenger	ported	no delegate to wait for: the views and the agent are in one process
 src/vs/workbench/contrib/knox/browser/knoxStatusBar.ts	88		app workbench::knox	ported	
 src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.test.ts	109	7	app workbench::knox::tests, workbench::title_bar_actions::tests	ported	
 src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.ts	247		app workbench::knox	ported	
@@ -336,12 +336,12 @@ src/vs/workbench/contrib/knox/browser/media/knoxGuiOrg.css	859			todo
 src/vs/workbench/contrib/knox/browser/media/knoxGuiPages.css	1432			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiPanels.css	1617			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiThinking.css	918			todo	
-src/vs/workbench/contrib/knox/common/knoxAgentContract.test.ts	93	8		todo	
-src/vs/workbench/contrib/knox/common/knoxAgentHostContract.test.ts	1410	36		todo	
+src/vs/workbench/contrib/knox/common/knoxAgentContract.test.ts	93	8		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_agent and knox_view
+src/vs/workbench/contrib/knox/common/knoxAgentHostContract.test.ts	1410	36		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_host, knox_view, knox_config and app workbench::knox; the ids of settings, commands and keys are frozen by knox_config::settings::tests
 src/vs/workbench/contrib/knox/common/knoxCheckpointContract.test.ts	151	13		dropped	all 13 cases search TypeScript sources for names
-src/vs/workbench/contrib/knox/common/knoxContextContract.test.ts	127	8		todo	
-src/vs/workbench/contrib/knox/common/knoxCoreHandlersContract.test.ts	146	9		todo	
-src/vs/workbench/contrib/knox/common/knoxEditorHostContract.test.ts	423	17		todo	
+src/vs/workbench/contrib/knox/common/knoxContextContract.test.ts	127	8		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_brain, knox_config and knox_core
+src/vs/workbench/contrib/knox/common/knoxCoreHandlersContract.test.ts	146	9		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_core and knox_host
+src/vs/workbench/contrib/knox/common/knoxEditorHostContract.test.ts	423	17		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_host and app workbench::knox
 src/vs/workbench/contrib/knox/common/knoxGuiAgentMode.ts	71		knox_view::state::chat, controller::sessions	ported	only Agent and Edit exist; Chat of 1.x reads as Agent, so nothing follows the model any more; the context key is left out
 src/vs/workbench/contrib/knox/common/knoxGuiAgentRequest.test.ts	203	18	knox_view::agent_request::tests	ported	cases of helpers that nothing used are dropped
 src/vs/workbench/contrib/knox/common/knoxGuiAgentRequest.ts	686		knox_view::agent_request	ported	dropped, unused: KNOX_TOOL_CALL_MAX_RETRIES, ToolRetryDelay, IsRetryableToolError, IsCancelledToolError, ToolPreferredModel
@@ -415,10 +415,10 @@ src/vs/workbench/contrib/knox/common/knoxGuiTools/terminal.ts	136		knox_view::to
 src/vs/workbench/contrib/knox/common/knoxGuiTools/theme.ts	221		knox_view::tools::ansi	ported	dropped, unused: contrastRatio, luminanceIsLight, treeThemeColors
 src/vs/workbench/contrib/knox/common/knoxGuiTools/tree.ts	300		knox_view::tools::tree	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiTranscript.ts	1551		knox_view::transcript, activity, stream_text, links, find, session_history	ported	dropped, unused: activityKindCodicon, countTurnToolSteps, resubmitHistory, looksLikeFilePath, fencesForToolbar; helpers that make HTML
-src/vs/workbench/contrib/knox/common/knoxIdeContract.test.ts	240	14		todo	
-src/vs/workbench/contrib/knox/common/knoxLlmContract.test.ts	123	10		todo	
+src/vs/workbench/contrib/knox/common/knoxIdeContract.test.ts	240	14		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_host::ide; the compiler checks that each method is there
+src/vs/workbench/contrib/knox/common/knoxLlmContract.test.ts	123	10		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_llm
 src/vs/workbench/contrib/knox/common/knoxMemoryContract.test.ts	214	9		dropped	all 9 cases search the TypeScript sources; the two limits of KN-311 are in knox_view::memory, the behaviour belongs to the tests of knox_brain
-src/vs/workbench/contrib/knox/common/knoxMessengerContract.test.ts	95	3		todo	
+src/vs/workbench/contrib/knox/common/knoxMessengerContract.test.ts	95	3		dropped	there are no envelopes and no tables of names: the requests are types (knox_types::protocol)
 src/vs/workbench/contrib/knox/common/knoxOrgContract.test.ts	91	8	knox_view::state::tests	ported	the route; the columns, the actions and the messages are types now, and the other cases search TypeScript sources for names
-src/vs/workbench/contrib/knox/common/knoxService.ts	50			todo	
-src/vs/workbench/contrib/knox/common/knoxToolsContract.test.ts	84	4		todo	
+src/vs/workbench/contrib/knox/common/knoxService.ts	50		knox_host::window	ported	see browser/knoxService.ts
+src/vs/workbench/contrib/knox/common/knoxToolsContract.test.ts	84	4		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_tools

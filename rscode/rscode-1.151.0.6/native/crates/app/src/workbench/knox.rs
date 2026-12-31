@@ -9,14 +9,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use async_trait::async_trait;
 use futures::channel::{mpsc, oneshot};
-use gpui::{AnyElement, Context, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement, Rgba, Styled, Window, div, px};
-use knox_config::config::{Complete, KnoxConfig};
+use gpui::{AnyElement, Context, Div, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Rgba, Styled, Window, div};
 use knox_host::editor::{Sign, StatusItem};
 use knox_host::ide::COPY_BUFFER_KEY;
-use knox_host::{Shared, language};
-use knox_types::ConfigValidationError;
+use knox_host::{Features, PromptLogger, Shared, language};
 use knox_util::i18n::Language;
 use knox_util::links::{self, Link};
 use knox_view::Scope;
@@ -35,15 +32,17 @@ use crate::theme::ThemeKind;
 
 mod checkpoints;
 mod editor;
+mod gui;
 mod inline_diff;
 mod output;
+mod services;
 #[cfg(test)]
 mod tests;
 mod tips;
 mod views;
 
 pub(super) use editor::VIRTUAL_SCHEME;
-use views::Stores;
+use views::{Stores, Views};
 
 /// The scheme of a page's resource, `knox:/memory`.
 pub const KNOX_SCHEME: &str = "knox";
@@ -64,18 +63,27 @@ const FOCUS_INPUT: &str = "workbench.action.knox.focusInput";
 const IMPORT_SESSION: &str = "knox.session.importTranscript";
 /// The commands the Command Palette lists (`f1: true`): category and title. The rest are contributed by
 /// extensions/builtin/knox, the manifest of Knox's commands, settings, keybindings and menus.
-pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 11] = [
+pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 14] = [
     (TOGGLE_LANGUAGE, None, "Toggle Chat Language"),
     (TOGGLE_COLOR_THEME, None, "Toggle Light/Dark Theme"),
     (OPEN_CHAT, Some("Knox"), "Open Knox"),
     (TOGGLE_CHAT, Some("Knox"), "Toggle Knox"),
     (FOCUS_INPUT, Some("Knox"), "Focus Knox Input"),
+    ("workbench.action.knox.newSession", Some("Knox"), "New Session"),
+    ("workbench.action.knox.nativeNewSession", Some("Knox"), "New Chat Session"),
+    ("workbench.action.knox.applyCodeFromChat", Some("Knox"), "Apply Code From Chat"),
     ("workbench.action.knox.openMemory", Some("Knox"), "Open Memory"),
     ("workbench.action.knox.openCheckpointGraph", Some("Knox"), "Open Checkpoint Graph"),
     ("workbench.action.knox.openHistory", Some("Knox"), "Open History"),
     ("workbench.action.knox.openSettings", Some("Knox"), "Open Settings"),
     ("workbench.action.knox.openConfigPage", Some("Knox"), "Open Config"),
     ("workbench.action.knox.openDepartment", Some("Knox"), "Open Department"),
+];
+/// The workbench's names for commands of the chat.
+const CHAT_COMMANDS: [(&str, &str); 3] = [
+    ("workbench.action.knox.newSession", "knox.newSession"),
+    ("workbench.action.knox.nativeNewSession", "knox.newSession"),
+    ("workbench.action.knox.applyCodeFromChat", "knoxchat.applyCodeFromChat"),
 ];
 /// The commands that open a page, besides the title bar's.
 const PAGE_COMMANDS: [(&str, Page); 10] = [
@@ -187,14 +195,6 @@ impl Page {
     }
 }
 
-/// The config as the files have it. The agent's core takes its place, which knows tools, providers and commands.
-struct PlainConfig;
-
-#[async_trait]
-impl Complete for PlainConfig {
-    async fn complete(&self, _: &mut KnoxConfig, _: &mut Vec<ConfigValidationError>) {}
-}
-
 /// What Knox keeps in a window.
 pub struct Knox {
     pub(super) chat_focus: FocusHandle,
@@ -204,6 +204,9 @@ pub struct Knox {
     /// Who hears of another active text editor.
     active_file: Arc<editor::ActiveFile>,
     setting_listeners: editor::SettingListeners,
+    /// The views of the window for the core, which sends them its news.
+    views: Arc<Views>,
+    drawn: gui::Drawn,
     /// `None` until `start_knox`.
     window: Option<Arc<knox_host::Window>>,
     diffs: inline_diff::InlineDiffs,
@@ -211,6 +214,8 @@ pub struct Knox {
     jobs: Option<mpsc::UnboundedSender<editor::Job>>,
     /// Who hears of the folders, files and documents.
     events: Arc<checkpoints::WindowEvents>,
+    /// Who hears of the problems and of the commands in terminals.
+    reports: Arc<services::Reports>,
     /// The signs in the margin, by the kind of the marks they belong to.
     signs: HashMap<&'static str, Sign>,
     /// Its entry at the right of the status bar.
@@ -232,7 +237,7 @@ impl Drop for Knox {
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), setting_listeners: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
     }
 
     fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
@@ -295,9 +300,24 @@ impl Workbench {
         self.register_knox_host_commands();
         let titlebar = PAGES.iter().filter_map(|info| Some((info.command?, info.page)));
         for (command, page) in titlebar.chain(PAGE_COMMANDS) {
-            self.commands.register(command, move |workbench, _, window, cx| {
+            self.commands.register(command, move |workbench, args, window, cx| {
                 workbench.open_knox_page(page, window, cx);
+                let (ticket, checkpoint) = (args.first().and_then(Value::as_str), args.first().and_then(|args| args["checkpointId"].as_str()));
+                if let Some(view) = workbench.knox.views.get(Some(page.route())) {
+                    match (page, ticket, checkpoint) {
+                        (Page::Department, Some(ticket), _) => view.open_org_artifact(ticket),
+                        (Page::CheckpointGraph, _, Some(checkpoint)) => view.select_checkpoint(checkpoint),
+                        _ => {}
+                    }
+                }
                 Outcome::done()
+            });
+        }
+        // The chat hears of these even when it is hidden, so it is shown first.
+        for (command, own) in CHAT_COMMANDS {
+            self.commands.register(command, move |workbench, _, window, cx| {
+                workbench.open_knox_chat(window, cx);
+                workbench.execute_command(own, Vec::new(), window, cx)
             });
         }
         for command in [OPEN_CHAT, FOCUS_INPUT] {
@@ -379,7 +399,8 @@ impl Workbench {
     /// `IKnoxService.openChat`: shows the chat and puts the focus in it.
     fn open_knox_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_panel_view(KNOX_CONTAINER, cx);
-        window.focus(&self.knox.chat_focus, cx);
+        self.sync_knox_views(window, cx);
+        self.focus_knox_view(None, window, cx);
     }
 
     /// knoxStatusBar.ts `KnoxStatusBarContribution`: the entry that shows and hides the chat.
@@ -412,6 +433,7 @@ impl Workbench {
         self.knox_stores().listen(Arc::new(move |_, key| {
             let apply: editor::Job = Box::new(|workbench, _, cx| {
                 workbench.apply_knox_language();
+                workbench.knox_look_changed();
                 cx.notify();
             });
             if key == LANGUAGE_KEY { jobs.unbounded_send(apply).is_ok() } else { !jobs.is_closed() }
@@ -423,13 +445,23 @@ impl Workbench {
         self.tip_setting_changed(cx);
         let editor: Arc<dyn knox_host::Editor> = Arc::new(editor);
         let shared = Shared::of_storage(user_data.join("User/globalStorage").join(editor::EXTENSION_ID), &editor);
-        self.knox.window = Some(knox_host::Window::new(shared, editor, Arc::new(PlainConfig), Arc::new(|_| {})));
+        let prompts = editor.clone();
+        let prompts: PromptLogger = Arc::new(move |entry| prompts.append_output(knox_host::PROMPT_CHANNEL, entry.to_owned()));
+        let features = Features { ripgrep: search::ripgrep::rg_path(&self.app_root), ..Features::default() };
+        self.knox.window = Some(knox_host::Window::open(shared, editor, self.knox.views.clone(), features, Some(prompts)));
+        for setting in ["editor.fontFamily", "editor.fontSize", "editor.fontWeight", "workbench.reduceMotion"] {
+            let jobs = self.knox.jobs.clone();
+            let apply: Arc<dyn Fn() + Send + Sync> = Arc::new(move || drop(jobs.as_ref().map(|jobs| jobs.unbounded_send(Box::new(|workbench, _, _| workbench.knox_look_changed())))));
+            self.knox.setting_listeners.lock().unwrap().push((setting, apply));
+        }
+        self.knox.do_later(|workbench, window, cx| workbench.sync_knox_views(window, cx));
         self.pin_knox(cx);
     }
 
     /// Reads the user's profiles, which tests do not.
     pub fn load_knox_config(&self) {
         let Some(window) = self.knox.window.clone() else { return };
+        window.fetch_models();
         knox_host::runtime().spawn(async move {
             let loaded = window.config.reload_profiles().await;
             loaded.inspect_err(|error| knox_util::log::Logger("Knox").error(format!("The config did not load: {error:#}")))
@@ -472,6 +504,7 @@ impl Workbench {
     }
 
     pub(super) fn knox_problems_changed(&mut self, resources: &[String], cx: &mut Context<Self>) {
+        self.tell_of_problems(resources);
         let is_shown = |editor: &OpenEditor| resources.contains(&editor.document().uri_string());
         if !self.knox.problem_lenses.is_empty() && self.editors.active().is_some_and(is_shown) {
             for handle in self.knox.problem_lenses.clone() {
@@ -508,6 +541,9 @@ impl Workbench {
         let text = cx.read_from_clipboard().and_then(|item| item.text()).unwrap_or_default();
         let state = json!({ "text": text, "copiedAt": knox_util::clock::now_iso() });
         self.workspace_storage.lock().unwrap().set(COPY_BUFFER_KEY, state.to_string());
+        if let Some(knox) = &self.knox.window {
+            knox.text_copied(text);
+        }
     }
 
     /// knoxAuxiliaryBar.ts `KnoxAuxiliaryBarContribution`: every start opens the chat in the secondary side bar, which
@@ -527,8 +563,11 @@ impl Workbench {
         knox_util::i18n::set_language(Language::from_code(self.knox_language()).unwrap_or_default());
     }
 
-    pub(super) fn knox_context(&self, context: &mut KeyContext) {
+    pub(super) fn knox_context(&self, window: &Window, context: &mut KeyContext) {
         context.insert("knoxGuiLanguage".into(), json!(self.knox_language()));
+        if knox_gui::field::has_focus(window) {
+            context.insert("inputFocus".into(), json!(true));
+        }
     }
 
     /// `openEditor(new Knox…EditorInput(), { pinned: true })`: the page's tab in the active group, or the one there.
@@ -543,7 +582,8 @@ impl Workbench {
             }
         }
         self.editors_changed(cx);
-        window.focus(&self.knox.page_focus, cx);
+        self.sync_knox_views(window, cx);
+        self.focus_knox_view(Some(page), window, cx);
         cx.notify();
     }
 
@@ -564,13 +604,19 @@ impl Workbench {
             .min_h_0()
             .flex()
             .flex_col()
-            .p(px(24.))
             .text_color(self.color("foreground"))
-            .child(div().text_size(px(20.)).child(format!("Knox {}", page.name())))
+            .children(self.knox.drawn.get(Some(page)).cloned())
+    }
+
+    /// The view has the focus, or its place while it is not there yet.
+    fn focus_knox_view(&self, page: Option<Page>, window: &mut Window, cx: &mut Context<Self>) {
+        let place = if page.is_some() { &self.knox.page_focus } else { &self.knox.chat_focus };
+        let focus = self.knox.drawn.get(page).map_or_else(|| place.clone(), |view| view.focus_handle(cx));
+        window.focus(&focus, cx);
     }
 
     fn knox_chat_body(&self) -> AnyElement {
-        div().debug_selector(|| "knox-chat".into()).track_focus(&self.knox.chat_focus).flex_1().min_h_0().flex().flex_col().text_color(self.color("sideBar.foreground")).into_any_element()
+        div().debug_selector(|| "knox-chat".into()).track_focus(&self.knox.chat_focus).flex_1().min_h_0().flex().flex_col().text_color(self.color("sideBar.foreground")).children(self.knox.drawn.get(None).cloned()).into_any_element()
     }
 
     /// titlebarPart.ts `createLeftActionToolBar`: Toggle Primary Side Bar, then the chat language while the secondary

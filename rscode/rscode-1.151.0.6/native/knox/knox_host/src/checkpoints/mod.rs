@@ -185,6 +185,7 @@ impl Window {
                 self.follow_blame(&uri).await;
             }
             News::Window(WindowEvent::Edited(uri)) => self.inline_diff_later(uri),
+            News::Window(WindowEvent::Debugger) => {}
             News::ActiveFile(uri) => {
                 self.follow_blame(&uri).await;
                 self.refresh_inline_diff(&uri).await;

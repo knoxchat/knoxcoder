@@ -84,6 +84,11 @@ impl KnoxView {
         &self.controller
     }
 
+    /// The shell colours code in its theme, so it comes anew with one, before [`Self::set_look`].
+    pub fn set_shell(&mut self, shell: Rc<dyn Shell>) {
+        self.shell = shell;
+    }
+
     /// The theme, a font or the language changed. The app calls it, because all of them are its own.
     pub fn set_look(&mut self, look: Look, cx: &mut Context<Self>) {
         self.look = Rc::new(look);

@@ -155,6 +155,8 @@ pub enum WindowEvent {
     Saved(String),
     /// The text of a document changed; its URI. Only after [`Editor::follow_edits`].
     Edited(String),
+    /// A thread that is debugged stopped or went on, or its session ended.
+    Debugger,
 }
 
 /// A round sign in the margin with a `+`, a `-` or the like, which 2.x drew as an SVG of 12 by 12 (`gutterIconPath`).

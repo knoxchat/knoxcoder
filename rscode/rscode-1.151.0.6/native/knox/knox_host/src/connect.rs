@@ -14,7 +14,7 @@ use knox_llm::Jev;
 use knox_llm::model::PromptLogger;
 use knox_types::Ide;
 use knox_types::protocol::Request;
-use knox_types::protocol::core::{FilesChanged, FilesCreated, FilesDeleted};
+use knox_types::protocol::core::{ClipboardCacheAdd, FilesChanged, FilesCreated, FilesDeleted};
 use knox_types::protocol::events::{UiEvent, UiSink};
 use knox_types::protocol::host::{OpenGitChange, SetGuiLanguage, ShowStagedDiff};
 use knox_types::protocol::org::OrgUpdate;
@@ -44,6 +44,7 @@ const CONFIG_INTERVAL: Duration = Duration::from_secs(1);
 /// Settings and files often change in numbers.
 const SETTINGS_DELAY: Duration = Duration::from_millis(50);
 const GIT_DELAY: Duration = Duration::from_millis(300);
+const DEBUGGER_DELAY: Duration = Duration::from_millis(300);
 
 /// The settings that [`Ide::ide_settings`] reads.
 const SETTINGS: &[&str] = &[
@@ -125,6 +126,7 @@ pub(crate) struct Connection {
     runtime: Handle,
     settings: Later,
     git: Later,
+    debugger: Later,
     staged: Staged,
 }
 
@@ -162,8 +164,8 @@ impl Window {
         let window = Self::with_config(shared, editor, ui, |ide, messenger| {
             let (ide, messenger, runtime) = (ide.clone(), messenger.clone(), runtime.clone());
             let core = Core::new(Parts { ide, messenger, models, jev, grammars, host, runtime: runtime.clone(), features });
-            let (settings, git, staged) = Default::default();
-            (core.config.clone(), Some(Connection { core, runtime, settings, git, staged }))
+            let (settings, git, debugger, staged) = Default::default();
+            (core.config.clone(), Some(Connection { core, runtime, settings, git, debugger, staged }))
         });
         window.serve_editor();
         window.follow_editor();
@@ -268,6 +270,7 @@ impl Window {
                 WindowEvent::Saved(uri) => window.document_saved(uri),
                 // Only the marks of the checkpoints follow the text.
                 WindowEvent::Edited(_) => {}
+                WindowEvent::Debugger => window.threads_changed(),
             }
         }));
     }
@@ -297,6 +300,22 @@ impl Window {
 
     fn folders_changed(&self) {
         self.messenger.send(UiEvent::RefreshSubmenuItems { providers: Some(vec!["file".into(), "repo-map".into()]) });
+    }
+
+    /// The threads that `@debugger` lists are others now. Stepping through code stops and continues them all the time.
+    fn threads_changed(&self) {
+        let Some(connection) = self.connection.as_ref() else { return };
+        let messenger = self.messenger.clone();
+        connection.debugger.start(&connection.runtime, DEBUGGER_DELAY, async move {
+            messenger.send(UiEvent::RefreshSubmenuItems { providers: Some(vec!["debugger".into()]) });
+        });
+    }
+
+    /// The user copied this text in an editor, which `@clipboard` offers.
+    pub fn text_copied(&self, text: String) {
+        if !text.is_empty() {
+            self.tell_core(ClipboardCacheAdd { content: text });
+        }
     }
 
     fn tell_core<R: Request>(&self, request: R) {

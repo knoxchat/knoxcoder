@@ -38,12 +38,13 @@ gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit", "wayland", "x11"] }
 gpui_sum_tree.workspace = true
 knox_config = { path = "../../knox/knox_config" }
+knox_gui = { path = "../../knox/knox_gui" }
 knox_host = { path = "../../knox/knox_host" }
 knox_types = { path = "../../knox/knox_types" }
 knox_util = { path = "../../knox/knox_util" }
 knox_view = { path = "../../knox/knox_view" }
 log = "0.4"
-tokio = { version = "1", features = ["rt-multi-thread"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 serde.workspace = true
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
@@ -143,6 +144,7 @@ zed_extensions = { path = "../zed_extensions", features = ["test-support"] }
 exthost = { path = "../exthost", features = ["test-support"] }
 gpui = { workspace = true, features = ["test-support"] }
 gpui_platform = { workspace = true, features = ["font-kit", "test-support"] }
+knox_gui = { path = "../../knox/knox_gui", features = ["test-support"] }
 rusqlite = { version = "0.44", features = ["backup"] }
 
 [features]

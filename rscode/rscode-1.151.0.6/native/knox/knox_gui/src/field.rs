@@ -16,7 +16,7 @@ use gpui::prelude::FluentBuilder;
 use gpui::{
     AccessibleAction, App, Bounds, ClipboardItem, Context, CursorStyle, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Global,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Rgba, Role, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, Task, UTF16Selection, WeakEntity, Window, div, point, px,
+    StatefulInteractiveElement, Styled, Subscription, Task, UTF16Selection, WeakEntity, WeakFocusHandle, Window, div, point, px,
 };
 use knox_util::clock;
 use knox_view::input::doc::Inline;
@@ -117,6 +117,15 @@ struct LastFocused(Option<WeakEntity<TextField>>);
 
 impl Global for LastFocused {}
 
+thread_local! {
+    static LAST_FOCUS: RefCell<Option<WeakFocusHandle>> = const { RefCell::new(None) };
+}
+
+/// Whether a field has the focus in this window, for who has no `App` at hand.
+pub fn has_focus(window: &Window) -> bool {
+    LAST_FOCUS.with_borrow(|last| last.as_ref().and_then(WeakFocusHandle::upgrade).is_some_and(|focus| focus.is_focused(window)))
+}
+
 /// The field that has the focus in this window.
 pub fn focused(window: &Window, cx: &App) -> Option<Entity<TextField>> {
     let field = cx.try_global::<LastFocused>()?.0.as_ref()?.upgrade()?;
@@ -130,6 +139,7 @@ impl TextField {
             field.show_caret(cx);
             let own = cx.weak_entity();
             cx.set_global(LastFocused(Some(own)));
+            LAST_FOCUS.set(Some(field.focus.downgrade()));
             cx.emit(FieldEvent::Focused);
         });
         let blurred = cx.on_blur(&focus, window, |field, _, cx| {
@@ -313,8 +323,22 @@ impl TextField {
 
     pub fn cut(&mut self, cx: &mut Context<Self>) {
         if self.copy(cx) {
-            self.edit(cx, |buffer, now| _ = buffer.replace(None, "", now));
+            self.step(cx, "");
         }
+    }
+
+    /// Replaces the selection. Unlike what is typed, it is always undone alone.
+    fn step(&mut self, cx: &mut Context<Self>, text: &str) {
+        self.edit(cx, |buffer, now| {
+            buffer.end_step();
+            buffer.replace(None, text, now);
+            buffer.end_step();
+        });
+    }
+
+    fn insert_step(&mut self, text: &str, cx: &mut Context<Self>) {
+        let text = self.fitting(text);
+        self.step(cx, &text);
     }
 
     pub fn paste(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -334,18 +358,23 @@ impl TextField {
                 if !on_paste(&item, window, cx)
                     && let Some(text) = item.text()
                 {
-                    field.update(cx, |field, cx| field.insert(&text, cx));
+                    field.update(cx, |field, cx| field.insert_step(&text, cx));
                 }
             });
         } else if let Some(text) = item.text() {
-            self.insert(&text, cx);
+            self.insert_step(&text, cx);
         }
+    }
+
+    /// The text with the line breaks that this field can hold.
+    fn fitting(&self, text: &str) -> String {
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
+        if self.options.is_multiline { text } else { text.replace('\n', " ") }
     }
 
     /// Types the text. One line has no line breaks.
     pub fn insert(&mut self, text: &str, cx: &mut Context<Self>) {
-        let text = text.replace("\r\n", "\n").replace('\r', "\n");
-        let text = if self.options.is_multiline { text } else { text.replace('\n', " ") };
+        let text = self.fitting(text);
         self.edit(cx, |buffer, now| _ = buffer.replace(None, &text, now));
     }
 

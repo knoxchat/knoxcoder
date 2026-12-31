@@ -1,11 +1,23 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox's views need from their window.
+//! What Knox's views need from their window (`knox_view::ViewHost`), and where the window finds them.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex, Weak};
 
-use knox_view::Scope;
+use anyhow::{Context as _, Result};
+use async_trait::async_trait;
+use futures::channel::mpsc;
+use gpui::ClipboardItem;
+use knox_types::protocol::core::StreamChat;
+use knox_types::protocol::events::{UiEvent, UiSink};
+use knox_types::{CancellationToken, ChatStream, Ide};
+use knox_view::controller::Controller;
+use knox_view::state::Route;
+use knox_view::{Scope, ViewHost};
+use serde_json::Value;
 use storage::Storage;
+
+use super::editor::Job;
 
 type Listener = Arc<dyn Fn(Scope, &str) -> bool + Send + Sync>;
 
@@ -31,6 +43,10 @@ impl Stores {
             Scope::Profile => &self.profile,
             Scope::Workspace => &self.workspace,
         }
+    }
+
+    pub fn get(&self, scope: Scope, key: &str) -> Option<String> {
+        self.of(scope).lock().unwrap().get(key).map(str::to_owned)
     }
 
     /// Writes the value, `None` to remove it. Every window with the same storage hears of a change, this one too.
@@ -79,44 +95,81 @@ impl Stores {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// The open views of a window: the chat, and a page for each editor tab.
+#[derive(Default)]
+pub(super) struct Views(Mutex<Vec<(Option<Route>, Arc<Controller>)>>);
 
-    fn get(stores: &Stores, scope: Scope, key: &str) -> Option<String> {
-        stores.of(scope).lock().unwrap().get(key).map(str::to_owned)
+impl Views {
+    /// The chat for `None`, else the view of a page.
+    pub fn get(&self, route: Option<Route>) -> Option<Arc<Controller>> {
+        self.0.lock().unwrap().iter().find(|(open, _)| *open == route).map(|(_, view)| view.clone())
     }
 
-    #[test]
-    fn windows_of_a_profile_hear_of_its_values_and_a_folder_keeps_its_own() {
-        let dir = std::env::temp_dir().join(format!("knox-stores-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let open = |name: &str| Arc::new(Mutex::new(Storage::open(&dir.join(name))));
-        let window = |folder: &str| Stores { profile: open("profile.vscdb"), workspace: open(folder) };
-        let (first, second) = (window("a.vscdb"), window("b.vscdb"));
-        let heard = Arc::new(Mutex::new(Vec::new()));
-        for (name, stores) in [("first", &first), ("second", &second)] {
-            let heard = heard.clone();
-            stores.listen(Arc::new(move |_, key| {
-                heard.lock().unwrap().push((name, key.to_owned()));
-                key != "last"
-            }));
-        }
-        let news = || std::mem::take(&mut *heard.lock().unwrap());
+    pub fn add(&self, route: Option<Route>, view: Arc<Controller>) {
+        self.0.lock().unwrap().push((route, view));
+    }
 
-        first.set(Scope::Profile, "language", Some("zh"));
-        assert_eq!(get(&second, Scope::Profile, "language").as_deref(), Some("zh"));
-        assert_eq!(news(), [("first", "language".into()), ("second", "language".into())]);
-        first.set(Scope::Profile, "language", Some("zh"));
-        assert_eq!(news(), [], "it did not change");
-        first.set(Scope::Workspace, "tabs", Some("[]"));
-        assert_eq!((get(&second, Scope::Workspace, "tabs"), news()), (None, vec![("first", "tabs".into())]));
-        second.set(Scope::Profile, "language", None);
-        assert_eq!((get(&first, Scope::Profile, "language"), news().len()), (None, 2));
+    pub fn remove(&self, view: &Arc<Controller>) {
+        self.0.lock().unwrap().retain(|(_, open)| !Arc::ptr_eq(open, view));
+    }
 
-        first.set(Scope::Profile, "last", Some("1"));
-        first.set(Scope::Profile, "language", Some("en"));
-        assert_eq!(news().len(), 2, "they heard the last thing they wanted");
-        let _ = std::fs::remove_dir_all(&dir);
+    /// All of them, which are no longer open after this.
+    pub fn take(&self) -> Vec<Arc<Controller>> {
+        std::mem::take(&mut *self.0.lock().unwrap()).into_iter().map(|(_, view)| view).collect()
+    }
+}
+
+impl UiSink for Views {
+    fn send(&self, event: UiEvent) {
+        let views = self.0.lock().unwrap().clone();
+        views.iter().for_each(|(_, view)| view.handle_event(event.clone()));
+    }
+}
+
+pub(super) struct WindowHost {
+    pub window: Arc<knox_host::Window>,
+    pub stores: Stores,
+    pub views: Arc<Views>,
+    pub jobs: mpsc::UnboundedSender<Job>,
+}
+
+#[async_trait]
+impl ViewHost for WindowHost {
+    fn stored(&self, scope: Scope, key: &str) -> Option<String> {
+        self.stores.get(scope, key)
+    }
+
+    fn store(&self, scope: Scope, key: &str, value: Option<&str>) {
+        self.stores.set(scope, key, value);
+    }
+
+    fn on_did_store(&self, listener: Listener) {
+        self.stores.listen(listener);
+    }
+
+    fn locale(&self) -> String {
+        crate::nls::language().to_owned()
+    }
+
+    async fn execute_command(&self, id: &str, args: Vec<Value>) -> Result<Value> {
+        self.window.editor.run_command(id, args).await
+    }
+
+    fn copy_text(&self, text: &str) {
+        let text = text.to_owned();
+        // A window that is closed has no views to copy from.
+        let _ = self.jobs.unbounded_send(Box::new(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(text))));
+    }
+
+    fn ide(&self) -> Arc<dyn Ide> {
+        self.window.ide.clone()
+    }
+
+    fn chat_session(&self) -> Option<String> {
+        self.views.get(None).map(|chat| chat.store.read(|state| state.chat.session_id.clone()))
+    }
+
+    async fn stream_chat(&self, request: StreamChat, cancel: CancellationToken) -> Result<ChatStream> {
+        self.window.core().context("The window has no agent")?.stream_chat(request, cancel).await
     }
 }

@@ -307,6 +307,11 @@ impl<T: Clone + PartialEq> Buffer<T> {
         inserted
     }
 
+    /// The next change can be undone without this one, however soon it comes.
+    pub fn end_step(&mut self) {
+        self.changed_at = None;
+    }
+
     pub fn undo(&mut self) -> bool {
         self.marked = None;
         let Some(before) = self.undo.pop() else { return false };

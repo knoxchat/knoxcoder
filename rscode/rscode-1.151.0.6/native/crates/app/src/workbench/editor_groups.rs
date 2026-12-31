@@ -251,6 +251,11 @@ impl Workbench {
                 Outcome::done()
             });
         }
+        self.commands.register("workbench.action.focusActiveEditorGroup", |workbench, _, window, cx| {
+            workbench.leave_panel_group();
+            workbench.focus_group(workbench.editors.id, window, cx);
+            Outcome::done()
+        });
         for (id, next) in [("workbench.action.focusNextGroup", true), ("workbench.action.focusPreviousGroup", false)] {
             self.commands.register(id, move |workbench, _, window, cx| {
                 workbench.leave_panel_group();

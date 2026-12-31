@@ -70,6 +70,7 @@ fn open_folder<'a>(name: &str, folder: Option<&str>, cx: &'a mut gpui::TestAppCo
         workbench.serve_knox(jobs, window, cx);
         editor
     });
+    cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
     (Fixture { dir, workbench, editor: Arc::new(editor) }, cx)
 }
@@ -232,6 +233,8 @@ fn a_copy_in_an_editor_is_kept_for_the_clipboard_context(cx: &mut gpui::TestAppC
     assert_eq!(serde_json::from_str::<Value>(&state).unwrap()["text"], "copied");
 }
 
+mod services;
+mod views;
 mod window;
 
 mod inline_diffs {
@@ -470,7 +473,7 @@ mod inline_diffs {
         let mut open = file("diff-lenses", "a\nb\nc", cx);
         let id = open.stream(None, "=a -b +B =c");
         open.finish(id);
-        open.cx.simulate_resize(gpui::size(px(900.), px(600.)));
+        open.cx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(600.)));
         open.cx.run_until_parked();
         assert!(open.cx.debug_bounds("code-lens .SystemUIFont").is_some(), "drawn without a provider in the file");
         open.run("knoxchat.acceptDiff", Vec::new());

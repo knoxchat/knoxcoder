@@ -60,6 +60,13 @@ pub struct EnablementInput<'a> {
     pub virtual_workspace_support: VirtualWorkspaceSupport,
 }
 
+impl EnablementInput<'_> {
+    /// Knox itself is a part of the editor. The extension only holds its commands, settings and menus, so without it Knox would run without them.
+    fn is_knox(&self) -> bool {
+        self.identifier.id.eq_ignore_ascii_case("vscode.knox")
+    }
+}
+
 /// `ExtensionVirtualWorkspaceSupportType`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum VirtualWorkspaceSupport {
@@ -119,6 +126,9 @@ impl Enablement<'_> {
 
     fn compute(&self, extensions: &[EnablementInput], index: usize, visiting: &mut Vec<usize>) -> EnablementState {
         let extension = &extensions[index];
+        if extension.is_knox() {
+            return EnablementState::EnabledGlobally;
+        }
         let user_state = self.user_state(&extension.identifier);
         let enabled = user_state.is_enabled();
         if enabled && !extension.is_valid {
@@ -155,6 +165,9 @@ impl Enablement<'_> {
     pub fn cannot_change(&self, extensions: &[EnablementInput], index: usize) -> Option<String> {
         let extension = &extensions[index];
         let name = extension.manifest["displayName"].as_str().unwrap_or(&extension.identifier.id).to_owned();
+        if extension.is_knox() {
+            return Some(knox_host::TEXTS.t("ext.partOfKnoxCoder"));
+        }
         if extension.manifest["contributes"]["localizations"].as_array().is_some_and(|localizations| !localizations.is_empty()) {
             return Some(crate::nls::localize_args("vs/workbench/services/extensionManagement/browser/extensionEnablementService#cannot disable language pack extension", "Cannot change enablement of {0} extension because it contributes language packs.", &[&name]));
         }

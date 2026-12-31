@@ -240,6 +240,11 @@ impl Workbench {
         self.knox.events.tell(&WindowEvent::Folders);
     }
 
+    /// `registerDebugTracker`: a thread stopped or went on, or its session ended.
+    pub(in crate::workbench) fn knox_threads_changed(&self) {
+        self.knox.events.tell(&WindowEvent::Debugger);
+    }
+
     /// `onDidChangeTextDocument`, only while somebody follows it.
     pub(super) fn tell_of_edit(&self, event: &ContentChanged) {
         if self.knox.events.edits.load(Ordering::Relaxed)

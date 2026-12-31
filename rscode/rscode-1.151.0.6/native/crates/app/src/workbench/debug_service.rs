@@ -576,8 +576,12 @@ impl Workbench {
                 Some(session) if !session.initialized => session.initialized_event_pending = true,
                 _ => self.session_initialized(session_id.to_owned(), window, cx),
             },
-            "stopped" => self.session_stopped(session_id.to_owned(), body.clone(), window, cx),
+            "stopped" => {
+                self.session_stopped(session_id.to_owned(), body.clone(), window, cx);
+                self.knox_threads_changed();
+            }
             "continued" => {
+                self.knox_threads_changed();
                 let thread = if body["allThreadsContinued"] == false { body["threadId"].as_i64() } else { None };
                 self.threads_continued(session_id, thread, cx);
             }
@@ -1438,6 +1442,7 @@ impl Workbench {
         }
         let shown_repl = self.shown_repl_session();
         let mut session = self.debug.sessions.remove(index);
+        self.knox_threads_changed();
         self.debug_memory_session_changed(session_id, None);
         if self.debug.sessions.is_empty() {
             self.debug.multi_session_view = false;

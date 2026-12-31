@@ -708,7 +708,7 @@ impl Workbench {
 
     /// The text commands of the focused input element by their editor ids (`MultiCommand`s fall back to the native input).
     pub(super) fn input_text_command(&mut self, command: &str, window: &mut Window, cx: &mut Context<Self>) -> Option<Outcome> {
-        let id = self.focused_input(window)?;
+        let Some(id) = self.focused_input(window) else { return self.knox_text_command(command, window, cx) };
         let selected = self.input_box(id)?.selected_text();
         let password = id == InputId::QuickInput && self.quick_inputs.current().is_some_and(|input| input.password);
         match command {

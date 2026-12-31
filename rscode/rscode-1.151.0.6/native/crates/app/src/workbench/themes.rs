@@ -573,6 +573,7 @@ impl Workbench {
             editor.model.borrow_mut().document.tokens.theme_changed();
         }
         self.restyle_webviews();
+        self.knox_look_changed();
     }
 
     /// `restoreColorTheme`: applies the theme the settings name for the host scheme, without writing it back.

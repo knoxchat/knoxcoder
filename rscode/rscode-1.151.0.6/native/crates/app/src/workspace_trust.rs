@@ -6,6 +6,7 @@
 mod tests;
 
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use config::workspace::{Workspace, is_virtual_resource};
@@ -40,7 +41,8 @@ pub struct WorkspaceTrust {
     empty_window: bool,
     /// The user data folder, whose `Workspaces` hold the untitled workspaces (`untitledWorkspacesHome`).
     user_data: PathBuf,
-    trusted: bool,
+    /// Shared with Knox's threads.
+    trusted: Arc<AtomicBool>,
     /// WorkspaceTrustRequestService's pending `requestWorkspaceTrust` promise, shared by every caller.
     pub requests: Vec<oneshot::Sender<Result<Value, Value>>>,
     /// The startup prompt is open: the banner waits for its answer, as `updateWorkbenchIndicators` does.
@@ -62,7 +64,7 @@ pub struct Startup<'a> {
 /// A window whose trust is never asked for, until main hands the workbench the real one.
 impl Default for WorkspaceTrust {
     fn default() -> WorkspaceTrust {
-        WorkspaceTrust { enabled: false, shared: Arc::new(Mutex::new(Storage::in_memory())), entries: Vec::new(), workspace_uris: Vec::new(), single_folder: false, empty_window: true, user_data: PathBuf::new(), trusted: true, requests: Vec::new(), startup_prompt_open: false }
+        WorkspaceTrust { enabled: false, shared: Arc::new(Mutex::new(Storage::in_memory())), entries: Vec::new(), workspace_uris: Vec::new(), single_folder: false, empty_window: true, user_data: PathBuf::new(), trusted: Arc::new(AtomicBool::new(true)), requests: Vec::new(), startup_prompt_open: false }
     }
 }
 
@@ -72,18 +74,23 @@ impl WorkspaceTrust {
         let user_data = startup.user_data.to_path_buf();
         let (workspace_uris, single_folder) = workspace_uris(startup.workspace, &user_data);
         let empty_window = startup.workspace.is_none();
-        let mut trust = WorkspaceTrust { enabled: startup.enabled, shared, entries, workspace_uris, single_folder, empty_window, user_data, trusted: false, requests: Vec::new(), startup_prompt_open: false };
-        trust.trusted = trust.calculate(startup.workspace_storage, startup.empty_window_trusted);
+        let trust = WorkspaceTrust { enabled: startup.enabled, shared, entries, workspace_uris, single_folder, empty_window, user_data, trusted: Arc::default(), requests: Vec::new(), startup_prompt_open: false };
+        let trusted = trust.calculate(startup.workspace_storage, startup.empty_window_trusted);
+        trust.trusted.store(trusted, Ordering::Relaxed);
         // workspaceTrust.ts `initializeWorkspaceTrust`: written only when `=== undefined`, so a stored `null` stays.
         if trust.enabled && trust.is_empty() && memento(startup.workspace_storage).get("isEmptyWorkspaceTrusted").is_none() {
-            let trusted = trust.trusted;
             write_memento(startup.workspace_storage, "isEmptyWorkspaceTrusted", trusted);
         }
         trust
     }
 
     pub fn is_trusted(&self) -> bool {
-        self.trusted
+        self.trusted.load(Ordering::Relaxed)
+    }
+
+    /// [`Self::is_trusted`] for other threads, as it changes.
+    pub fn trust_flag(&self) -> Arc<AtomicBool> {
+        self.trusted.clone()
     }
 
     /// `isEmptyWorkspace`: the empty window. A workspace whose configuration has the `tmp` scheme
@@ -213,10 +220,10 @@ impl WorkspaceTrust {
             return false;
         }
         let trusted = trusted.unwrap_or_else(|| self.calculate(workspace_storage, empty_window_trusted));
-        if trusted == self.trusted {
+        if trusted == self.is_trusted() {
             return false;
         }
-        self.trusted = trusted;
+        self.trusted.store(trusted, Ordering::Relaxed);
         if !trusted {
             write_memento(workspace_storage, "acceptsOutOfWorkspaceFiles", false);
         }
