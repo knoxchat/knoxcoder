@@ -32,6 +32,11 @@ struct Path {
 
 /// The hunks from `old` to `new`, in order; they cover both.
 pub fn diff<T: Eq + Hash>(old: &[T], new: &[T]) -> Vec<Hunk> {
+    diff_within(old, new, usize::MAX).unwrap_or_default()
+}
+
+/// [`diff`], but `None` when it takes more than `max_edits` removed and added items (`maxEditLength`): the time grows with them.
+pub fn diff_within<T: Eq + Hash>(old: &[T], new: &[T], max_edits: usize) -> Option<Vec<Hunk>> {
     let prefix = old.iter().zip(new).take_while(|(old, new)| old == new).count();
     let mut hunks = Vec::new();
     let mut add = |same: bool, old: Range<usize>, new: Range<usize>| match hunks.last_mut() {
@@ -41,18 +46,19 @@ pub fn diff<T: Eq + Hash>(old: &[T], new: &[T]) -> Vec<Hunk> {
     };
     add(true, 0..prefix, 0..prefix);
     let (mut next_old, mut next_new) = (prefix, prefix);
-    for (at_old, at_new) in matches(old, new, prefix) {
+    for (at_old, at_new) in matches(old, new, prefix, max_edits)? {
         add(false, next_old..at_old, next_new..at_new);
         add(true, at_old..at_old + 1, at_new..at_new + 1);
         (next_old, next_new) = (at_old + 1, at_new + 1);
     }
     add(false, next_old..old.len(), next_new..new.len());
-    hunks
+    Some(hunks)
 }
 
 /// The indexes of the items after `prefix` that both sides keep. Items that only one side has cannot be among them, so
 /// they are left out before the search, whose time grows with the number of differences.
-fn matches<T: Eq + Hash>(old: &[T], new: &[T], prefix: usize) -> Vec<(usize, usize)> {
+fn matches<T: Eq + Hash>(old: &[T], new: &[T], prefix: usize, max_edits: usize) -> Option<Vec<(usize, usize)>> {
+    let all = old.len() + new.len() - 2 * prefix;
     let mut ids = HashMap::new();
     for item in &old[prefix..] {
         let next = ids.len();
@@ -64,21 +70,22 @@ fn matches<T: Eq + Hash>(old: &[T], new: &[T], prefix: usize) -> Vec<(usize, usi
         items.filter(|(_, item)| in_new.contains(item)).filter_map(|(index, item)| Some((*ids.get(item)?, index))).collect()
     };
     let (old, new) = (shared(old), shared(new));
+    let max_edits = max_edits.checked_sub(all - old.len() - new.len())?;
     let mut pairs = Vec::new();
     let mut runs: Vec<Run> = Vec::new();
-    let mut run = longest(&old, &new, &mut runs);
+    let mut run = longest(&old, &new, max_edits, &mut runs)?;
     while let Some(index) = run {
         let Run { old: at_old, new: at_new, count, previous } = runs[index];
         pairs.extend((0..count).rev().map(|offset| (old[at_old + offset].1, new[at_new + offset].1)));
         run = previous;
     }
     pairs.reverse();
-    pairs
+    Some(pairs)
 }
 
 /// The last run of the path the package picks. `best` holds the path that got furthest on each diagonal
-/// (old position - new position).
-fn longest(old: &[(usize, usize)], new: &[(usize, usize)], runs: &mut Vec<Run>) -> Option<usize> {
+/// (old position - new position). `None`: the path is longer than `max_edits`.
+fn longest(old: &[(usize, usize)], new: &[(usize, usize)], max_edits: usize, runs: &mut Vec<Run>) -> Option<Option<usize>> {
     let (old_len, new_len) = (old.len() as isize, new.len() as isize);
     // Follows equal items from the end of a path on `diagonal`; answers the new position.
     let mut follow = |path: &mut Path, diagonal: isize| {
@@ -95,7 +102,7 @@ fn longest(old: &[(usize, usize)], new: &[(usize, usize)], runs: &mut Vec<Run>) 
     let mut path = Path { old: 0, last: None };
     let reached = follow(&mut path, 0);
     if path.old >= old_len && reached >= new_len {
-        return path.last;
+        return Some(path.last);
     }
     // A path at an edge of the graph ends the search beyond its diagonal.
     let mut lowest = if reached >= new_len { 1 } else { isize::MIN };
@@ -103,7 +110,7 @@ fn longest(old: &[(usize, usize)], new: &[(usize, usize)], runs: &mut Vec<Run>) 
     let slot = |diagonal: isize| (diagonal + new_len + 1) as usize;
     let mut best: Vec<Option<Path>> = vec![None; slot(old_len + 1) + 1];
     best[slot(0)] = Some(path);
-    for length in 1..=old_len + new_len {
+    for length in 1..=(old_len + new_len).min(isize::try_from(max_edits).unwrap_or(isize::MAX)) {
         let mut diagonal = lowest.max(-length);
         while diagonal <= highest.min(length) {
             let removed = best[slot(diagonal - 1)].take().filter(|path| path.old < old_len);
@@ -120,7 +127,7 @@ fn longest(old: &[(usize, usize)], new: &[(usize, usize)], runs: &mut Vec<Run>) 
             });
             if let Some((path, reached)) = next {
                 match (path.old >= old_len, reached >= new_len) {
-                    (true, true) => return path.last,
+                    (true, true) => return Some(path.last),
                     (true, false) => highest = highest.min(diagonal - 1),
                     (false, true) => lowest = lowest.max(diagonal + 1),
                     (false, false) => {}
@@ -163,6 +170,17 @@ pub fn diff_lines(old: &[&str], new: &[&str]) -> Vec<DiffLine> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gives_up_on_too_many_edits() {
+        let (old, new) = (["a", "x", "b", "c"], ["a", "b", "c", "y", "z"]);
+        let all = diff(&old, &new);
+        assert_eq!(diff_within(&old, &new, 3), Some(all));
+        assert_eq!(diff_within(&old, &new, 2), None);
+        assert_eq!(diff_within(&["a", "b"], &["b", "a"], 2).map(|hunks| hunks.len()), Some(3));
+        assert_eq!(diff_within(&["a", "b"], &["b", "a"], 1), None);
+        assert_eq!(diff_within(&["a"], &["a"], 0).map(|hunks| hunks.len()), Some(1));
+    }
 
     /// Each line: old items, new items and the script the package made of them (`=`, `-` and `+` with a count).
     const SCRIPTS: &str = include_str!("../fixtures/line_diff.txt");

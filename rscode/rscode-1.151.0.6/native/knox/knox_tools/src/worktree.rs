@@ -61,6 +61,8 @@ pub struct EnterOptions {
     pub branch: Option<String>,
     /// The repository (ORG-141); `None`: that of the first workspace folder.
     pub root: Option<PathBuf>,
+    /// The `post-checkout` hook of the user does not run.
+    pub without_hooks: bool,
 }
 
 /// `suggestWorktreePath`: the same folder for the same repository and session.
@@ -160,10 +162,12 @@ impl Worktree {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let unfinished = Unfinished(Some(worktree.clone()));
-        let added = git(&repository, &["worktree", "add", "-B", &branch, &worktree.worktree_path, "HEAD"]).await;
+        let mut unfinished = Unfinished(Some(worktree.clone()));
+        let hooks: &[&str] = if options.without_hooks { &["-c", "core.hooksPath=/dev/null"] } else { &[] };
+        let added = git(&repository, &[hooks, &["worktree", "add", "-B", &branch, &worktree.worktree_path, "HEAD"]].concat()).await;
         drop(adding);
         if !added.ok {
+            unfinished.discard().await;
             bail!(if added.stderr.is_empty() { t("worktreeCreateFailed") } else { added.stderr });
         }
         if !sparse_paths.is_empty() {
@@ -171,6 +175,7 @@ impl Worktree {
             let folders: Vec<&str> = sparse_paths.iter().map(String::as_str).collect();
             let set = git(&path, &[&["sparse-checkout", "set"], &*folders].concat()).await;
             if !set.ok {
+                unfinished.discard().await;
                 bail!(if set.stderr.is_empty() { "sparse-checkout failed".into() } else { set.stderr });
             }
             worktree.sparse_paths = Some(sparse_paths);
@@ -378,17 +383,21 @@ impl Unfinished {
     fn finish(mut self) {
         self.0 = None;
     }
+
+    /// Waits for it, so that the next one can have the same folder.
+    async fn discard(&mut self) {
+        if let Some(worktree) = self.0.take()
+            && let Err(error) = worktree.discard().await
+        {
+            LOG.warn(format_args!("cannot discard {}: {error}", worktree.worktree_path));
+        }
+    }
 }
 
 impl Drop for Unfinished {
     fn drop(&mut self) {
-        let Some(worktree) = self.0.take() else { return };
-        let Ok(runtime) = Handle::try_current() else { return };
-        runtime.spawn(async move {
-            if let Err(error) = worktree.discard().await {
-                LOG.warn(format_args!("cannot discard {}: {error}", worktree.worktree_path));
-            }
-        });
+        let (Some(worktree), Ok(runtime)) = (self.0.take(), Handle::try_current()) else { return };
+        runtime.spawn(async move { Self(Some(worktree)).discard().await });
     }
 }
 

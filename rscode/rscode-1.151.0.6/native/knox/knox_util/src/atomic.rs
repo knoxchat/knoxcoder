@@ -58,6 +58,26 @@ pub fn write_new(path: &Path, data: impl AsRef<[u8]>, mode: Option<u32>) -> io::
     written.and(removed)
 }
 
+/// Removes the temporary siblings that writes of `path` left when their process died. Nobody may be writing it now.
+pub fn remove_abandoned(path: &Path) -> io::Result<()> {
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name().and_then(|name| name.to_str())) else { return Ok(()) };
+    let entries = match fs::read_dir(folder) {
+        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => return Ok(()),
+        entries => entries?,
+    };
+    for entry in entries {
+        let entry = entry?;
+        let sibling = entry.file_name();
+        let middle = sibling.to_str().and_then(|sibling| sibling.strip_prefix(name)?.strip_prefix('.')?.strip_suffix(".tmp")?.split_once('.'));
+        let is_temporary =
+            |(process, id): (&str, &str)| process.parse::<u32>().is_ok() && id.len() == 36 && id.bytes().all(|byte| byte.is_ascii_hexdigit() || byte == b'-');
+        if middle.is_some_and(is_temporary) {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
 /// Renames over a file that may be open. On Windows that fails while another thread, process or virus scanner holds either file,
 /// usually for a few milliseconds, so it is tried again for about a second.
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
@@ -91,6 +111,20 @@ mod tests {
         assert_eq!(write_new(&file, "second", None).unwrap_err().kind(), io::ErrorKind::AlreadyExists);
         assert_eq!(fs::read_to_string(&file).unwrap(), "first");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn only_temporary_files_of_the_path_are_removed() {
+        let dir = crate::testing::TempDir::new("atomic");
+        let file = dir.path().join("a.ts");
+        let abandoned = temporary(&file);
+        for path in [&abandoned, &temporary(&dir.path().join("b.ts")), &dir.path().join("a.ts.1.notes.tmp")] {
+            fs::write(path, "half").unwrap();
+        }
+        remove_abandoned(&file).unwrap();
+        remove_abandoned(&dir.path().join("none/a.ts")).unwrap();
+        assert!(!abandoned.exists());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
     }
 
     #[test]

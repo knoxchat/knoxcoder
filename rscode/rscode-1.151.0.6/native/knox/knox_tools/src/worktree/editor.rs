@@ -78,6 +78,9 @@ impl IdeLayer for Moved {
     async fn read_range_in_file(&self, uri: &str, range: Range) -> Result<String> {
         self.editor.read_range_in_file(&self.map(uri), range).await
     }
+    async fn open_document_text(&self, uri: &str) -> Result<Option<String>> {
+        self.editor.open_document_text(&self.map(uri)).await
+    }
     async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
         self.editor.write_file(&self.worktree.to_write(uri)?, contents).await
     }

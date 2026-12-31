@@ -2,7 +2,7 @@
 //! What the Department can throw away without losing evidence (`gc.ts`, ORG-123): the checkouts of finished tickets, rounds and patches
 //! that nothing needs, and free pages of the store. The current head of every change request stays, and so does every event.
 
-use crate::department::Office;
+use crate::department::Department;
 use crate::rounds::{LANDED_ROUNDS_KEPT, trim};
 use crate::store::OrgStore;
 use crate::types::*;
@@ -12,12 +12,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-
-/// The checkouts of the tickets, as the garbage collection needs them.
-pub trait Checkouts {
-    /// Removes those of tickets that are done or cancelled, and gives the ids of the tickets.
-    fn collect(&self, office: &Office) -> Result<Vec<String>>;
-}
+use tokio::task::spawn_blocking;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Collected {
@@ -57,10 +52,9 @@ fn collect_patches(store: &OrgStore) -> Result<Vec<String>> {
     Ok(patches)
 }
 
-pub fn collect(office: &Office, checkouts: &dyn Checkouts) -> Result<Collected> {
-    let store = &office.store;
-    let bytes_before = store_bytes(store);
-    // Before the checkouts, so that contents which only old rounds named go with them (ORG-193).
+/// Drops the rounds that nothing needs, and gives the size of the store before.
+fn collect_rounds(store: &OrgStore) -> Result<u64> {
+    let bytes = store_bytes(store);
     let landed: HashSet<String> = store.in_states::<ChangeRequest>(&["landed"])?.into_iter().map(|change| change.ticket_id).collect();
     for ticket in store.in_states::<Ticket>(&["landed", "accepted", "done", "cancelled"])? {
         let keep = match ticket.state {
@@ -70,36 +64,41 @@ pub fn collect(office: &Office, checkouts: &dyn Checkouts) -> Result<Collected> 
         };
         trim(&store.dir().join("trees"), &ticket.id, keep)?;
     }
-    let worktrees = checkouts.collect(office)?;
-    let patches = collect_patches(store)?;
-    let (_, free_pages) = store.compact()?;
-    Ok(Collected { worktrees, patches, bytes_before, bytes_after: store_bytes(store), free_pages })
+    Ok(bytes)
+}
+
+pub async fn collect(department: &Department) -> Result<Collected> {
+    let store = department.store.clone();
+    // Before the checkouts, so that contents which only old rounds named go with them (ORG-193).
+    let bytes_before = spawn_blocking(move || collect_rounds(&store)).await??;
+    let mut worktrees = Vec::new();
+    for site in department.sites() {
+        worktrees.extend(site.ports.trees.collect(&site.store).await?);
+    }
+    let store = department.store.clone();
+    let rest = move || {
+        let patches = collect_patches(&store)?;
+        let (_, free_pages) = store.compact()?;
+        Ok(Collected { worktrees, patches, bytes_before, bytes_after: store_bytes(&store), free_pages })
+    };
+    spawn_blocking(rest).await?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::changes::patch_path;
-    use crate::chart::OrgPreset;
     use crate::store::By;
-    use crate::testing::{TestStore, office, put_reviewed, strings};
+    use crate::testing::{TestDepartment, put_reviewed, strings};
+    use crate::trees::TicketTrees;
 
-    struct NoCheckouts;
-
-    impl Checkouts for NoCheckouts {
-        fn collect(&self, office: &Office) -> Result<Vec<String>> {
-            // The rounds were trimmed before.
-            assert!(!office.store.dir().join("trees/lanes/KX-2.json").exists());
-            Ok(strings(&["KX-2"]))
-        }
-    }
-
-    #[test]
-    fn only_what_nothing_needs_goes() {
-        let store = TestStore::new();
-        let office = office(&store, OrgPreset::Standard);
-        let change = put_reviewed(&office, 1, TicketState::Done, &["src/a.ts"]);
-        put_reviewed(&office, 2, TicketState::Cancelled, &["src/a.ts"]);
+    #[tokio::test]
+    async fn only_what_nothing_needs_goes() {
+        let department = TestDepartment::new();
+        let store = department.store.clone();
+        let change = put_reviewed(&department, 1, TicketState::Done, &["src/a.ts"]);
+        put_reviewed(&department, 2, TicketState::Cancelled, &["src/a.ts"]);
+        department.trees.open(&department.ticket("KX-2").unwrap()).await.unwrap();
         let (head, old) = (patch_path(&store, "CR-1", &change.head_diff_hash), patch_path(&store, "CR-1", &"0".repeat(64)));
         fs::create_dir_all(head.parent().unwrap()).unwrap();
         fs::create_dir_all(store.dir().join("trees/lanes")).unwrap();
@@ -110,7 +109,8 @@ mod tests {
         store.put(&ChangeRequest { patch_path: path, state: ChangeRequestState::Landed, ..change }, By::new("release")).unwrap();
         let lane = r#"{"version":1,"ticketId":"KX-2","last":1,"rounds":[]}"#;
         fs::write(store.dir().join("trees/lanes/KX-2.json"), lane).unwrap();
-        let collected = collect(&office, &NoCheckouts).unwrap();
+        let collected = collect(&department).await.unwrap();
+        assert!(!store.dir().join("trees/lanes/KX-2.json").exists());
         assert_eq!((collected.worktrees, collected.patches), (strings(&["KX-2"]), strings(&["CR-1-000000000000.patch"])));
         assert!(head.exists() && head.with_file_name("notes.patch").exists() && !old.exists());
         assert_eq!(collected.free_pages, 0);

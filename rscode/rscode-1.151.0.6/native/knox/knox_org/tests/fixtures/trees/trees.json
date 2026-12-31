@@ -1,0 +1,3355 @@
+{
+ "tree": {
+  "before": {
+   "7": {
+    "text": "a name that is a number\n"
+   },
+   "10": {
+    "text": "ten"
+   },
+   ".gitignore": {
+    "text": "*.log\n!keep.log\n/out/\nBuild\n"
+   },
+   "src/a.ts": {
+    "text": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\n"
+   },
+   "src/crlf.txt": {
+    "text": "one\r\ntwo\r\nthree"
+   },
+   "src/gone.ts": {
+    "text": "export const gone = 1;\n"
+   },
+   "src/empty": {
+    "text": ""
+   },
+   "src/run.sh": {
+    "text": "#!/bin/sh\necho hi\n",
+    "exec": true
+   },
+   "src/plain.sh": {
+    "text": "echo hi\n"
+   },
+   "src/logo.png": {
+    "base64": "AAECA/8="
+   },
+   "src/latin.txt": {
+    "base64": "Y2Fm6Qo="
+   },
+   "sp ace/日本 b.md": {
+    "text": "﻿träume\n"
+   },
+   "-dash": {
+    "text": "x\n"
+   },
+   "UP.txt": {
+    "text": "up\n"
+   },
+   "😀.txt": {
+    "text": "emoji\n"
+   },
+   "￮.txt": {
+    "text": "after the emoji in UTF-16 order\n"
+   },
+   "lib/ok": {
+    "link": "../src/a.ts"
+   },
+   "lib/up": {
+    "link": "../../secret"
+   },
+   "lib/abs": {
+    "link": "/etc/passwd"
+   },
+   "x.log": {
+    "text": "no"
+   },
+   "keep.log": {
+    "text": "yes"
+   },
+   "out/o.js": {
+    "text": "no"
+   },
+   "deep/out/o.js": {
+    "text": "yes"
+   },
+   "build/b.js": {
+    "text": "case"
+   },
+   "node_modules/m/index.js": {
+    "text": "no"
+   },
+   ".knox/x": {
+    "text": "no"
+   }
+  },
+  "hash": "60fa9f358ff96788a7feb99b8b38896169aea4ac190f6e095e590ef91c805a01",
+  "manifest": "{\"version\":1,\"files\":{\"7\":{\"sha\":\"633b2170502a1e1c7d6f047cf471552902a444fb6bd0f365fc62d17d215be0b0\",\"kind\":\"file\",\"size\":24},\"10\":{\"sha\":\"e4432baa90819aaef51d2a7f8e148bf7e679610f3173752fabb4dcb2d0f418d3\",\"kind\":\"file\",\"size\":3},\"-dash\":{\"sha\":\"73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac\",\"kind\":\"file\",\"size\":2},\".gitignore\":{\"sha\":\"25041c60f87eedae7c43e9519ae466a186a473ac6c18545cc1e69283c785dc45\",\"kind\":\"file\",\"size\":28},\"UP.txt\":{\"sha\":\"6dcab36746762397d531bb3d0e00c31b7aea21ab3371c1149e3ca1ba20417b61\",\"kind\":\"file\",\"size\":3},\"build/b.js\":{\"sha\":\"bbfcd4160a1e8674dac62292ae48be4785262ad7078f9ec11b74a254ce70fa06\",\"kind\":\"file\",\"size\":4},\"deep/out/o.js\":{\"sha\":\"8a798890fe93817163b10b5f7bd2ca4d25d84c52739a645a889c173eee7d9d3d\",\"kind\":\"file\",\"size\":3},\"keep.log\":{\"sha\":\"8a798890fe93817163b10b5f7bd2ca4d25d84c52739a645a889c173eee7d9d3d\",\"kind\":\"file\",\"size\":3},\"lib/ok\":{\"sha\":\"057332cd7a89842f55bb436d08458dbc9449f4662329f1998edd78e332efbcd5\",\"kind\":\"link\",\"size\":11},\"sp ace/日本 b.md\":{\"sha\":\"6cf6f120b4962af99cbce02dea6cb196f7ba1fd6e95dff3eefe0467411fa0a6b\",\"kind\":\"file\",\"size\":11},\"src/a.ts\":{\"sha\":\"6cada91b2ae9296f3aa2472a3e544e10425ed1b32f20eebb7940787274b6b838\",\"kind\":\"file\",\"size\":310},\"src/crlf.txt\":{\"sha\":\"5536758151607bb81ce8d6f49189b2e84763da9ea84965ab7327e704dae415eb\",\"kind\":\"file\",\"size\":15},\"src/empty\":{\"sha\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"kind\":\"file\",\"size\":0},\"src/gone.ts\":{\"sha\":\"e6de875fb3dae96f3d04d8829a1c72e317cdfec47bbdaa05bedeaa87d735cf4f\",\"kind\":\"file\",\"size\":23},\"src/latin.txt\":{\"sha\":\"9e4efed0ff1dbcf37240f82e1aad6c763eb9331434d2b394a6441abbbe3634eb\",\"kind\":\"file\",\"size\":5},\"src/logo.png\":{\"sha\":\"ff5d8507b6a72bee2debce2c0054798deaccdc5d8a1b945b6280ce8aa9cba52e\",\"kind\":\"file\",\"size\":5},\"src/plain.sh\":{\"sha\":\"ab08508fdf5ca4da5c4995987bc41c56c048aaa5eeb046417ae4049b7d40286e\",\"kind\":\"file\",\"size\":8},\"src/run.sh\":{\"sha\":\"299001868fb8c02fd431c336c6d058f5558c5dff5b5af5e6fe04b870a6a9cbba\",\"kind\":\"file\",\"size\":18,\"exec\":true},\"😀.txt\":{\"sha\":\"5312b0b582d805303c95d7e2b1bc6fad70e04b3dde5413aae758b68767b06ada\",\"kind\":\"file\",\"size\":6},\"￮.txt\":{\"sha\":\"02133759ecc796efdea3ee332c8f6174d1c6509ea204737aa1916e3a6b9a7390\",\"kind\":\"file\",\"size\":32}}}",
+  "edit": {
+   "7": {
+    "text": ""
+   },
+   "10": null,
+   "src/a.ts": {
+    "text": "line 0\nline 1\nchanged 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nnew\nnewer\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nendline 39\n"
+   },
+   "src/crlf.txt": {
+    "text": "one\r\n2\r\nthree\n"
+   },
+   "src/gone.ts": null,
+   "src/empty": {
+    "text": "not any more"
+   },
+   "src/run.sh": {
+    "text": "#!/bin/sh\necho hi\n"
+   },
+   "src/plain.sh": {
+    "text": "echo ho\n",
+    "exec": true
+   },
+   "src/logo.png": {
+    "base64": "AAECBP8="
+   },
+   "src/latin.txt": null,
+   "new/file.ts": {
+    "text": "a\nb\n"
+   },
+   "new/empty": {
+    "text": ""
+   },
+   "new/one": {
+    "text": "one line"
+   },
+   "new/bin": {
+    "base64": "AAE="
+   },
+   "new/run": {
+    "text": "x\n",
+    "exec": true
+   },
+   "sp ace/日本 b.md": {
+    "text": "träume\n"
+   },
+   "ignored.log": {
+    "text": "no"
+   }
+  },
+  "changes": [
+   {
+    "path": "10",
+    "before": {
+     "sha": "e4432baa90819aaef51d2a7f8e148bf7e679610f3173752fabb4dcb2d0f418d3",
+     "kind": "file",
+     "size": 3
+    }
+   },
+   {
+    "path": "7",
+    "before": {
+     "sha": "633b2170502a1e1c7d6f047cf471552902a444fb6bd0f365fc62d17d215be0b0",
+     "kind": "file",
+     "size": 24
+    },
+    "after": {
+     "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "kind": "file",
+     "size": 0
+    }
+   },
+   {
+    "path": "new/bin",
+    "after": {
+     "sha": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2",
+     "kind": "file",
+     "size": 2
+    }
+   },
+   {
+    "path": "new/empty",
+    "after": {
+     "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "kind": "file",
+     "size": 0
+    }
+   },
+   {
+    "path": "new/file.ts",
+    "after": {
+     "sha": "911169ddaaf146aff539f58c26c489af3b892dff0fe283c1c264c65ae5aa59a2",
+     "kind": "file",
+     "size": 4
+    }
+   },
+   {
+    "path": "new/one",
+    "after": {
+     "sha": "6ddd8602957a761a8582bd6db6366f1cad4ece9326ef0dccb21528e531321b99",
+     "kind": "file",
+     "size": 8
+    }
+   },
+   {
+    "path": "new/run",
+    "after": {
+     "sha": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac",
+     "kind": "file",
+     "size": 2,
+     "exec": true
+    }
+   },
+   {
+    "path": "sp ace/日本 b.md",
+    "before": {
+     "sha": "6cf6f120b4962af99cbce02dea6cb196f7ba1fd6e95dff3eefe0467411fa0a6b",
+     "kind": "file",
+     "size": 11
+    },
+    "after": {
+     "sha": "b01bebd71e4f17913e4083bb0d6b684e50bbe20016ebb7c407662f2a0789a432",
+     "kind": "file",
+     "size": 8
+    }
+   },
+   {
+    "path": "src/a.ts",
+    "before": {
+     "sha": "6cada91b2ae9296f3aa2472a3e544e10425ed1b32f20eebb7940787274b6b838",
+     "kind": "file",
+     "size": 310
+    },
+    "after": {
+     "sha": "630162e2ac30c34e4f88c5711764765abb749648e513501e42c10fef9385f74c",
+     "kind": "file",
+     "size": 311
+    }
+   },
+   {
+    "path": "src/crlf.txt",
+    "before": {
+     "sha": "5536758151607bb81ce8d6f49189b2e84763da9ea84965ab7327e704dae415eb",
+     "kind": "file",
+     "size": 15
+    },
+    "after": {
+     "sha": "ebdc532c8fa24cbfe038e525b3c0593117a8d8062bd9c572ecc6e36136e75a6e",
+     "kind": "file",
+     "size": 14
+    }
+   },
+   {
+    "path": "src/empty",
+    "before": {
+     "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "kind": "file",
+     "size": 0
+    },
+    "after": {
+     "sha": "c9821f37bfd8c2901d84a4915b241eb5449c23b63a4a1721ed2652b232770c17",
+     "kind": "file",
+     "size": 12
+    }
+   },
+   {
+    "path": "src/gone.ts",
+    "before": {
+     "sha": "e6de875fb3dae96f3d04d8829a1c72e317cdfec47bbdaa05bedeaa87d735cf4f",
+     "kind": "file",
+     "size": 23
+    }
+   },
+   {
+    "path": "src/latin.txt",
+    "before": {
+     "sha": "9e4efed0ff1dbcf37240f82e1aad6c763eb9331434d2b394a6441abbbe3634eb",
+     "kind": "file",
+     "size": 5
+    }
+   },
+   {
+    "path": "src/logo.png",
+    "before": {
+     "sha": "ff5d8507b6a72bee2debce2c0054798deaccdc5d8a1b945b6280ce8aa9cba52e",
+     "kind": "file",
+     "size": 5
+    },
+    "after": {
+     "sha": "9b8abf254147bd6b17a31865a7f6c8ffc0be7598c4a1839c0b12e3420ba58e1f",
+     "kind": "file",
+     "size": 5
+    }
+   },
+   {
+    "path": "src/plain.sh",
+    "before": {
+     "sha": "ab08508fdf5ca4da5c4995987bc41c56c048aaa5eeb046417ae4049b7d40286e",
+     "kind": "file",
+     "size": 8
+    },
+    "after": {
+     "sha": "db37caf64fb5772ca6bd2bdc6b3ca38d71283c99fcd88deb1c155714a043d2c9",
+     "kind": "file",
+     "size": 8,
+     "exec": true
+    }
+   },
+   {
+    "path": "src/run.sh",
+    "before": {
+     "sha": "299001868fb8c02fd431c336c6d058f5558c5dff5b5af5e6fe04b870a6a9cbba",
+     "kind": "file",
+     "size": 18,
+     "exec": true
+    },
+    "after": {
+     "sha": "299001868fb8c02fd431c336c6d058f5558c5dff5b5af5e6fe04b870a6a9cbba",
+     "kind": "file",
+     "size": 18
+    }
+   }
+  ],
+  "patch": "diff --git a/10 b/10\ndeleted file mode 100644\n--- a/10\n+++ /dev/null\n@@ -1 +1,0 @@\n-ten\n\\ No newline at end of file\ndiff --git a/7 b/7\n--- a/7\n+++ b/7\n@@ -1 +1,0 @@\n-a name that is a number\ndiff --git a/new/bin b/new/bin\nnew file mode 100644\nBinary files /dev/null and b/new/bin differ\nsha256 - -> b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2\ndiff --git a/new/empty b/new/empty\nnew file mode 100644\ndiff --git a/new/file.ts b/new/file.ts\nnew file mode 100644\n--- /dev/null\n+++ b/new/file.ts\n@@ -1,0 +1,2 @@\n+a\n+b\ndiff --git a/new/one b/new/one\nnew file mode 100644\n--- /dev/null\n+++ b/new/one\n@@ -1,0 +1 @@\n+one line\n\\ No newline at end of file\ndiff --git a/new/run b/new/run\nnew file mode 100755\n--- /dev/null\n+++ b/new/run\n@@ -1,0 +1 @@\n+x\ndiff --git a/sp ace/日本 b.md b/sp ace/日本 b.md\n--- a/sp ace/日本 b.md\n+++ b/sp ace/日本 b.md\n@@ -1 +1 @@\n-﻿träume\n+träume\ndiff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,13 +1,12 @@\n line 0\n line 1\n-line 2\n+changed 2\n line 3\n line 4\n line 5\n line 6\n line 7\n line 8\n-line 9\n line 10\n line 11\n line 12\n@@ -19,6 +18,8 @@\n line 18\n line 19\n line 20\n+new\n+newer\n line 21\n line 22\n line 23\n@@ -36,5 +37,4 @@\n line 35\n line 36\n line 37\n-line 38\n-line 39\n+endline 39\ndiff --git a/src/crlf.txt b/src/crlf.txt\n--- a/src/crlf.txt\n+++ b/src/crlf.txt\n@@ -1,3 +1,3 @@\n one\r\n-two\r\n-three\n\\ No newline at end of file\n+2\r\n+three\ndiff --git a/src/empty b/src/empty\n--- a/src/empty\n+++ b/src/empty\n@@ -1,0 +1 @@\n+not any more\n\\ No newline at end of file\ndiff --git a/src/gone.ts b/src/gone.ts\ndeleted file mode 100644\n--- a/src/gone.ts\n+++ /dev/null\n@@ -1 +1,0 @@\n-export const gone = 1;\ndiff --git a/src/latin.txt b/src/latin.txt\ndeleted file mode 100644\nBinary files a/src/latin.txt and /dev/null differ\nsha256 9e4efed0ff1dbcf37240f82e1aad6c763eb9331434d2b394a6441abbbe3634eb -> -\ndiff --git a/src/logo.png b/src/logo.png\nBinary files a/src/logo.png and b/src/logo.png differ\nsha256 ff5d8507b6a72bee2debce2c0054798deaccdc5d8a1b945b6280ce8aa9cba52e -> 9b8abf254147bd6b17a31865a7f6c8ffc0be7598c4a1839c0b12e3420ba58e1f\ndiff --git a/src/plain.sh b/src/plain.sh\nold mode 100644\nnew mode 100755\n--- a/src/plain.sh\n+++ b/src/plain.sh\n@@ -1 +1 @@\n-echo hi\n+echo ho\ndiff --git a/src/run.sh b/src/run.sh\nold mode 100755\nnew mode 100644\n"
+ },
+ "texts": [
+  {
+   "before": "  c\nd()\na\na\n\n\n\nb\n\na\nb\n}\na\n\nd()\r\n",
+   "after": "d()\nd()\n  c\nd()\n}\n\na\na\n\n\n\nb\na\n}\nb\nb\n\na\nb\n}\na\n\nd()\n\nd()\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,15 +1,25 @@\n+d()\n+d()\n   c\n d()\n+}\n+\n a\n a\n \n \n \n b\n+a\n+}\n+b\n+b\n \n a\n b\n }\n a\n \n-d()\r\n+d()\n+\n+d()\n"
+  },
+  {
+   "before": "}\n\n\n",
+   "after": "}\n\n\na\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,5 @@\n }\n \n \n+a\n+b\r\n"
+  },
+  {
+   "before": "\n\n",
+   "after": "\n}\n\n\n}\n\n}\n}\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,10 @@\n \n+}\n \n+\n+}\n+\n+}\n+}\n+\n+}\n"
+  },
+  {
+   "before": "}\n\n}",
+   "after": "}\n\nnew\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@\n }\n \n-}\n\\ No newline at end of file\n+new\n"
+  },
+  {
+   "before": "}\n}\n}\na\n}\na\n\n\na\n\n",
+   "after": "\na\n\n\na\n}\n\n\n}\n}\na\nnew\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,10 +1,12 @@\n-}\n-}\n-}\n+\n a\n-}\n-a\n \n \n a\n+}\n \n+\n+}\n+}\n+a\n+new\n"
+  },
+  {
+   "before": "b\n}\n\na\n\n\na\nb\n}\r\n",
+   "after": "a\nb\nb\na\nd()\n}\n\na\n  c\n\na\nb\na\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,9 +1,13 @@\n+a\n b\n+b\n+a\n+d()\n }\n \n a\n+  c\n \n-\n a\n b\n-}\r\n+a\r\n"
+  },
+  {
+   "before": "}\na\n}\na\na\n\na\n}\na\n}\n\n}\na\na\na\n}\n}\na\na\na\na\n}\na\n}\na\n}\n\n\n\n\n\n\n\n}\n\n}\n}\n}\n}\n}\n\na\n}\n\na\n\na\n\n}\n}\na\n\na",
+   "after": "}\na\n}\na\na\n\na\n}\na\n}\n\na\na\n}\n}\na\na\na\na\n}\na\n}\na\n}\n\n\n\n\n}\n\n}\n}\n}\n}\n}\n\na\n}\n\na\n\na\n\n}\n}\na\n\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -9,10 +9,8 @@\n a\n }\n \n-}\n a\n a\n-a\n }\n }\n a\n@@ -28,9 +26,6 @@\n \n \n \n-\n-\n-\n }\n \n }\n@@ -50,4 +45,4 @@\n }\n a\n \n-a\n\\ No newline at end of file\n+a\n"
+  },
+  {
+   "before": "b\nb\nb\nb\n",
+   "after": "b\nb\n\n}\nb\nb\n\na",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,8 @@\n b\n b\n+\n+}\n b\n b\n+\n+a\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "\nb",
+   "after": "a\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1 @@\n-\n-b\n\\ No newline at end of file\n+a\n"
+  },
+  {
+   "before": "b\n  c\nb\n\n}\na\na\n}\na\n\na\n  c\n\nb\n}\na\nb\n}\n  c\n  c\nb\na\na\n  c\na",
+   "after": "b\n  c\nb\n\n}\na\n}\n  c\na\n}\na\n\n}\nb\na\nnew\na\nb\n}\n  c\n  c\nb\na\na\n  c\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -4,16 +4,17 @@\n \n }\n a\n+}\n+  c\n a\n }\n a\n \n-a\n-  c\n-\n-b\n }\n+b\n a\n+new\n+a\n b\n }\n   c\n@@ -22,4 +23,4 @@\n a\n a\n   c\n-a\n\\ No newline at end of file\n+a\n"
+  },
+  {
+   "before": "\n\n}\n}\n}\n",
+   "after": "new\n}\n}\n\n}\n\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,7 @@\n-\n-\n+new\n }\n }\n+\n }\n+\n+\n"
+  },
+  {
+   "before": "}\n\n}",
+   "after": "}\n\nnew\nb\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,4 @@\n }\n \n-}\n\\ No newline at end of file\n+new\n+b\n"
+  },
+  {
+   "before": "  c\n\n  c\na\n\na\nb\n}\n}\n}\nb\na\na\n\na\n\n\nd()\n  c\n}\n  c\nd()\n\n}\n  c\n  c\nb\n  c\nd()\na\nd()\n\nd()\n  c\na\nd()\na\nd()\n}\n  c\n}\nb\n  c\n}\nb\n\na\nd()\n\nd()\na\n\n}\nb\nd()",
+   "after": "  c\n\n  c\n\na\nb\n}\n}\n}\nb\na\na\n\na\n\n\nd()\n  c\n}\n  c\nd()\n\n  c\nb\n  c\nd()\na\nd()\n\nd()\n  c\na\nd()\na\nd()\n}\n  c\n}\nb\n  c\n}\nb\n\na\nd()\n  c\nd()\na\n\n}\nb\nd()\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,6 @@\n   c\n \n   c\n-a\n \n a\n b\n@@ -21,9 +20,7 @@\n   c\n d()\n \n-}\n   c\n-  c\n b\n   c\n d()\n@@ -46,10 +43,10 @@\n \n a\n d()\n-\n+  c\n d()\n a\n \n }\n b\n-d()\n\\ No newline at end of file\n+d()\r\n"
+  },
+  {
+   "before": "",
+   "after": "a\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1,2 @@\n+a\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "a\n\n\n\na\r\n",
+   "after": "}\n  c\na\n\n\n\n\n  c\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,9 @@\n+}\n+  c\n a\n \n \n \n-a\r\n+\n+  c\n+\n"
+  },
+  {
+   "before": "\n}\n}\n\na\n}\n\na\n}\n}\na\na\na\na\n}\n\n\na\n}\na\n\na\n}\n\na\n}\na\na\n\n}\n\n}\na\na\n\na\n\na\n}\n",
+   "after": "}\n\na\na\n\na\n\na\na\n}\n\n}\n\na\na\na\na\n}\na\n\n}\na\n\na\n}\na\n\n\n}\na\na\na\na\n}\n}\n}\n\n}\na\n}\n}\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,39 +1,42 @@\n-\n }\n-}\n \n a\n-}\n+a\n \n a\n+\n+a\n+a\n }\n+\n }\n+\n a\n a\n a\n a\n }\n-\n-\n a\n+\n }\n a\n \n a\n }\n-\n a\n-}\n-a\n-a\n \n-}\n \n }\n a\n a\n-\n a\n+a\n+}\n+}\n+}\n \n+}\n a\n }\n+}\n+\n"
+  },
+  {
+   "before": "d()\n\nb\na\nb\n}\n  c\na\n  c\nd()\n",
+   "after": "a\n  c\nd()\nb\n}\n}\na\n  c\nd()",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,10 +1,9 @@\n+a\n+  c\n d()\n-\n b\n-a\n-b\n }\n-  c\n+}\n a\n   c\n-d()\n+d()\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "  c\n  c\n  c\nb\nb\n\nb\na\n  c\na\n}\na\na\r\n",
+   "after": "  c\n  c\nnew\nb\n\n  c\nb\nb\na\n  c\na\n}\na\na\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,10 +1,11 @@\n   c\n   c\n-  c\n+new\n b\n-b\n \n+  c\n b\n+b\n a\n   c\n a\n"
+  },
+  {
+   "before": "b\nb\na\n\n\n\na\nb\nb\nb\n}\n}\n}\n\nb\n\n}\na\nb\na\n}\nb\na\nb\na\n}\n\n}\n\n}\n}\na\nb\r\n",
+   "after": "a\n\n\n\na\nb\nb\nb\n}\n\nb\n}\n}\n\nb\n}\na\nb\na\nb\n\n}\n\n}\n}\na\nb\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,3 @@\n-b\n-b\n a\n \n \n@@ -9,25 +7,21 @@\n b\n b\n }\n+\n+b\n }\n }\n \n b\n-\n }\n a\n b\n a\n-}\n b\n-a\n-b\n-a\n-}\n \n }\n \n }\n }\n a\n-b\r\n+b\n"
+  },
+  {
+   "before": "a\n}\nb\n",
+   "after": "a\nb\na\nb\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,4 @@\n a\n-}\n b\n+a\n+b\n"
+  },
+  {
+   "before": "a\na\r\n",
+   "after": "a\n\n}\na\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,4 @@\n a\n+\n+}\n a\r\n"
+  },
+  {
+   "before": "\n}\n\n}\n}\n}\n}\n}\n\n}\n}\n\n\n}\n}\n\n\n}\n\n\n\n}\n\n}\n\n\n}\n}\n\n\n\n\n}\n}\n\n\n\n\n}\n\n\n\n\n}\n}\n}\n}\n\n}\n\n\n}\n}\n}\n\n\n}\n\n",
+   "after": "\n\n}\n}\n}\n\n\n}\n\n}\n}\n}\n}\n\n\n\n\n}\n\n\n\n\n}\n}\n\n\n\n\n}\n}\n\n\n}\n\n}\n\n\n\n}\n\n\n}\n}\n\n\n}\n}\n\n}\n}\n}\n}\n}\n\n}\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,29 +1,25 @@\n \n-}\n \n }\n }\n }\n+\n+\n }\n-}\n \n }\n }\n-\n-\n }\n }\n \n \n-}\n \n \n-\n }\n \n-}\n \n \n+\n }\n }\n \n@@ -34,25 +30,27 @@\n }\n \n \n+}\n \n-\n }\n \n \n \n+}\n \n+\n }\n }\n+\n+\n }\n }\n \n }\n-\n-\n }\n }\n }\n+}\n \n-\n }\n \n"
+  },
+  {
+   "before": "\nd()\nd()\nd()\n\nb\nb\n  c",
+   "after": "  c\nb\nb\n\nd()\nd()\nd()\n\n  c",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,8 +1,9 @@\n+  c\n+b\n+b\n \n d()\n d()\n d()\n \n-b\n-b\n   c\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "",
+   "after": "  c\n  c\nb\na\na\nb\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1,7 @@\n+  c\n+  c\n+b\n+a\n+a\n+b\n+\n"
+  },
+  {
+   "before": "}\n\n\n}\n\n\n\n}\n}\n}\n\n}\n\n",
+   "after": "}\n}\n\n\nnew\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,13 +1,7 @@\n }\n-\n-\n }\n \n \n+new\n \n }\n-}\n-}\n-\n-}\n-\n"
+  },
+  {
+   "before": "b\n\n",
+   "after": "b\n  c\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,2 @@\n b\n-\n+  c\r\n"
+  },
+  {
+   "before": "\na\n\n}\n\na\na\na\n\n}\n\r\n",
+   "after": "\na\na\na\na\n\na\na\n\n}\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,12 @@\n \n a\n-\n-}\n-\n a\n a\n a\n \n+a\n+a\n+\n }\n-\r\n+\n+}\n"
+  },
+  {
+   "before": "\n\nb\n\n}\na\nb\nb\nb\n\n}\na\na\nb\n}\na\nb\nb\n  c\n  c\n  c\n  c\na\n\n\na\n\n\n}\na\n}\n}\n\n}\na\n  c\n\nb\nb\nb\na\na\nb\n\nb\na\n\n  c\n}\na\nb\n}\nb\n\n",
+   "after": "\n\nb\n\n}\na\nb\nb\nb\n\n}\na\na\nb\n}\na\nb\nb\n  c\n  c\n  c\n  c\na\n\n\na\n\n\n}\na\n}\n}\n  c\n}\na\n  c\n\nb\nb\nb\na\na\nb\n\nb\na\n\n  c\n}\na\nb\n}\nb\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -30,7 +30,7 @@\n a\n }\n }\n-\n+  c\n }\n a\n   c\n@@ -51,4 +51,3 @@\n b\n }\n b\n-\n"
+  },
+  {
+   "before": "d()\n",
+   "after": "d()\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1 @@\n-d()\n+d()\r\n"
+  },
+  {
+   "before": "b\n}\n}\n\n}\n  c\n}\n",
+   "after": "b\n}\nb\n}\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,6 @@\n b\n }\n+b\n }\n-\n }\n-  c\n }\n"
+  },
+  {
+   "before": "  c\nd()\n\n\n}\n\nb\nb\na\n\n}\nb\nd()\na\nd()\n}\n}\nb\nb\n  c\nd()\n}\na\n  c\nd()\n\n",
+   "after": "\nd()\n  c\na\n}\nd()\n  c\nb\nb\n}\n}\n}\n\nd()\na\nd()\na\n\nb\n}\n\na\nb\nb\n\n\n\n}\n\n\n\n  c\nd()\n  c",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,26 +1,34 @@\n-  c\n-d()\n \n-\n+d()\n+  c\n+a\n }\n-\n+d()\n+  c\n b\n b\n-a\n-\n }\n-b\n+}\n+}\n+\n d()\n a\n d()\n+a\n+\n+b\n }\n-}\n+\n+a\n b\n b\n-  c\n-d()\n+\n+\n+\n }\n-a\n+\n+\n+\n   c\n d()\n-\n+  c\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "d()\na\nd()\n}\n}\na\n\n\n}\n\nd()\n",
+   "after": "d()\n}\n  c\na\nd()\n\nd()\n}\n\n\na\n  c\nd()\n}\n}\n\nd()",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,17 @@\n d()\n+}\n+  c\n a\n d()\n+\n+d()\n }\n-}\n-a\n \n \n+a\n+  c\n+d()\n }\n+}\n \n-d()\n+d()\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\n}",
+   "after": "}\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,2 @@\n }\n-}\n\\ No newline at end of file\n+\n"
+  },
+  {
+   "before": "}\na\n}\n  c\nd()\na\nb\n\nd()\nd()\na\nd()\n  c\na\nb\na\na\nb\na\na\nb\n}\n  c\nb\n\nd()\n}\na\n  c\n\nb\n}\nb\nb\na\na\n}\n}\n  c\n}\nd()\nd()\nb\na\na\n}\na\nb\n  c\nd()\nb\n",
+   "after": "}\na\n}\n  c\nd()\na\nb\n\nd()\nd()\na\nd()\n  c\na\nb\na\na\nb\n\nb\na\na\nb\n  c\na\n}\n  c\nb\n\nd()\n}\na\n}\nb\n  c\n\nb\n}\nb\nb\na\na\n}\n}\n}\nd()\nd()\nb\na\na\n}\na\nb\n  c\nd()\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -16,9 +16,13 @@\n a\n a\n b\n+\n+b\n a\n a\n b\n+  c\n+a\n }\n   c\n b\n@@ -26,6 +30,8 @@\n d()\n }\n a\n+}\n+b\n   c\n \n b\n@@ -36,7 +42,6 @@\n a\n }\n }\n-  c\n }\n d()\n d()\n@@ -48,4 +53,4 @@\n b\n   c\n d()\n-b\n+b\r\n"
+  },
+  {
+   "before": "a\n\n\na\r\n",
+   "after": "\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1 @@\n-a\n \n-\n-a\r\n"
+  },
+  {
+   "before": "\n\n",
+   "after": "  c\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1 @@\n-\n-\n+  c\n"
+  },
+  {
+   "before": "  c\na\n",
+   "after": "  c\nb\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,3 @@\n   c\n-a\n+b\n+\n"
+  },
+  {
+   "before": "a\n}\na\na\n}\n}\n\n}\r\n",
+   "after": "a\na\na\na\nnew\n}\n\n}\n}\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,8 +1,10 @@\n a\n-}\n a\n a\n+a\n+new\n }\n-}\n \n-}\r\n+}\n+}\n+\r\n"
+  },
+  {
+   "before": "}\n}\n}\n\n}\n}\n\n\n}\n",
+   "after": "\n}\n\n\nnew\n}\n}\n}\n\n\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,9 +1,12 @@\n+\n }\n-}\n-}\n \n+\n+new\n }\n }\n+}\n \n \n }\n+}\n"
+  },
+  {
+   "before": "\nd()\n  c\na\n  c\n}\n\nd()\na\n  c\n\n",
+   "after": "b\n  c\n\nd()\n  c\n\n}\na\n\n\nnew",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,11 @@\n+b\n+  c\n \n d()\n   c\n-a\n-  c\n-}\n \n-d()\n+}\n a\n-  c\n \n+\n+new\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "b\na\nd()\n\r\n",
+   "after": "a\na\nb\n  c\na\nb\nd()\na\nd()\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,10 @@\n+a\n+a\n b\n+  c\n a\n+b\n d()\n+a\n+d()\n \r\n"
+  },
+  {
+   "before": "\n\n}\n}",
+   "after": "\n\n}\n}\n}\n\n\n\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,9 @@\n \n \n }\n-}\n\\ No newline at end of file\n+}\n+}\n+\n+\n+\n+\r\n"
+  },
+  {
+   "before": "a\na\n  c\nb\n}\n\n}\nb\nb\n\n  c\na\n  c\n\n\nb\n}\n}\n  c\nb\n  c\n\n\n}\n  c\n\n\n}\nb\nb\nb\na\n  c\na\nb\na\n  c\n}\n\n}\n  c\nb\n}\n}\n\n}\n\n  c\n",
+   "after": "a\na\n  c\nb\n}\n\n}\nb\nb\n\n  c\na\n  c\n\n\nb\n  c\na\na\n  c\n\n\n}\n  c\n\n\n}\nb\nb\nb\na\nb\na\n  c\n}\n\n}\n  c\nb\n}\n}\n\n}\n\n  c\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -14,10 +14,9 @@\n \n \n b\n-}\n-}\n   c\n-b\n+a\n+a\n   c\n \n \n@@ -30,8 +29,6 @@\n b\n b\n a\n-  c\n-a\n b\n a\n   c\n@@ -46,3 +43,4 @@\n }\n \n   c\n+\r\n"
+  },
+  {
+   "before": "\na\na\n}\n}\na\n}\n}\n",
+   "after": "}\n\n}\n}\n}\na\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,8 +1,8 @@\n+}\n \n-a\n-a\n }\n }\n+}\n a\n }\n }\n"
+  },
+  {
+   "before": "}\na\n}\na\n\na\n}",
+   "after": "}\na\n\na\n}\na\n}\n\na\n}\n}\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,11 @@\n }\n a\n+\n+a\n }\n a\n+}\n \n a\n-}\n\\ No newline at end of file\n+}\n+}\r\n"
+  },
+  {
+   "before": "\n\n}\n\n\n\n}\n\n\n}\n}\n\n}\n}\n}\n\n\n\n}\n\n}\n}\n\n\n\n}\n}\n}\n}\n\n\n\n}\n\n}\n}\n}\n\n}\n\n}\n}\n}\n\n\n}\n}\n}\n}\n}\n}\n\n\n\n",
+   "after": "\n\n\n}\n}\n}\n}\n}\n}\n}\n}\n}\n\n}\n\n}\n}\n}\n\n}\n\n}\n\n\n\n}\n}\n}\n}\n\n\n\n}\n}\n\n}\n\n\n\n}\nnew\n}\n\n\n}\n}\n}\n\n\n}\n\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,25 +1,25 @@\n \n \n-}\n \n-\n-\n }\n-\n-\n }\n }\n-\n }\n }\n }\n+}\n+}\n+}\n \n+}\n \n+}\n+}\n+}\n \n }\n \n }\n-}\n \n \n \n@@ -31,24 +31,22 @@\n \n \n }\n-\n }\n-}\n-}\n \n }\n \n+\n+\n }\n+new\n }\n-}\n \n \n }\n }\n }\n-}\n-}\n-}\n \n \n+}\n \n+\n"
+  },
+  {
+   "before": "a",
+   "after": "a\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+a\n"
+  },
+  {
+   "before": "}\n\na\n}\na\na\na\r\n",
+   "after": "a\na\na\na\na\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,6 @@\n-}\n-\n a\n-}\n a\n a\n-a\r\n+a\n+a\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\nb\nb\nb\nb\nb\nd()\n\n\nd()\n\nb\nd()\nb\n}\n}\n\n}\n}\n  c\n\nd()\nd()\n  c\n  c\nb\n  c\na\na\nb\na\nd()\na\n\n}\nb\na\n  c\na\n  c\nd()\nb\n\n  c\n\n\n}\na\n\na\n  c\nd()\nb\nd()\n}\r\n",
+   "after": "}\nb\nb\nb\nb\nb\nd()\n\n\nd()\n\nb\nd()\nb\n}\n}\n\n}\n}\n  c\n\nd()\nd()\n  c\n  c\nb\n  c\n  c\na\nb\na\nd()\na\n\n}\nb\na\n  c\na\n  c\nd()\nb\n\n  c\n\n\n}\na\n\na\n  c\nd()\nb\nd()\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -25,8 +25,8 @@\n   c\n b\n   c\n+  c\n a\n-a\n b\n a\n d()\n@@ -52,4 +52,4 @@\n d()\n b\n d()\n-}\r\n+}\n"
+  },
+  {
+   "before": "a\n  c\n  c\n  c\nb\n  c\n  c\n\n}\n",
+   "after": "a\n  c\n  c\n  c\n\n  c\n  c\n\nb\n  c\n  c\n\n}\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -2,8 +2,13 @@\n   c\n   c\n   c\n+\n+  c\n+  c\n+\n b\n   c\n   c\n \n }\n+b\r\n"
+  },
+  {
+   "before": "\n  c\n\nd()\n  c\n\n",
+   "after": "\n\n}\nd()\n\n  c\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,6 @@\n \n-  c\n \n+}\n d()\n-  c\n \n+  c\n"
+  },
+  {
+   "before": "\n\n}\n\n\n\n}\n}\n}\n\n}\n\n\n}\n}\n}\n\n\n\n\n}\n}\n}\n\n}\n\n\n\n}\n",
+   "after": "\n\n}\n\n\n\n}\n}\n}\n\n}\n\n\n}\n}\n}\n\n\n\n\n}\n}\n}\n\n}\n\n\n\n}\n",
+   "patch": "diff --git a/f b/f\n"
+  },
+  {
+   "before": "  c\na\n\nb\n}\n}\n",
+   "after": "}\na\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,3 @@\n-  c\n-a\n-\n-b\n }\n-}\n+a\n+a\n"
+  },
+  {
+   "before": "a\n",
+   "after": "  c\nb\n  c\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1,3 @@\n-a\n+  c\n+b\n+  c\n"
+  },
+  {
+   "before": "}\n\na\na\n}\na\n}\na\n\n\n}\na\n\n\n}\n}\na\r\n",
+   "after": "}\n\n\n\n\n\na\nnew\n\na\n}\na\n}\na\n\n\n}\na\n\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,12 @@\n }\n \n+\n+\n+\n+\n a\n+new\n+\n a\n }\n a\n@@ -11,7 +17,4 @@\n }\n a\n \n-\n-}\n-}\n-a\r\n+a\n"
+  },
+  {
+   "before": "b\n}\n  c\n  c\na\n  c",
+   "after": "  c\na\n  c\n  c\n}\na\n}\nb",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,8 @@\n-b\n-}\n   c\n+a\n   c\n+  c\n+}\n a\n-  c\n\\ No newline at end of file\n+}\n+b\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\n\na\n}\n}\n\n}\n\n}\n\n\na\n",
+   "after": "a\n\na\na\na\n\n}\n\n}\n\n}\na\na\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,12 +1,14 @@\n-}\n+a\n \n a\n-}\n-}\n+a\n+a\n \n }\n \n }\n \n-\n+}\n a\n+a\n+}\n"
+  },
+  {
+   "before": "}\n}\n\n\n\n}\n}\n\n}\n}\n}\n}\n}\n}\n}\n}\n}\n}\n}\n\n\n\n}\n\n\n}\n\n}\n}\n\n\n}\n}\n}",
+   "after": "}\n}\n\n}\n\n\n\n}\n}\n\n}\n}\n}\n}\n}\n}\n}\n}\n}\n}\n}\n\n\n\n}\n}\n}\n\n\n}\n\n\n\n}\n}\n\n\n}\n}\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,8 +1,10 @@\n }\n }\n \n+}\n \n \n+\n }\n }\n \n@@ -21,10 +23,14 @@\n \n \n }\n+}\n+}\n \n \n }\n \n+\n+\n }\n }\n \n"
+  },
+  {
+   "before": "  c\n\n}\na\n  c\n}\n}\r\n",
+   "after": "  c\n\n}\na\nb\n}\n  c\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -2,6 +2,6 @@\n \n }\n a\n-  c\n+b\n }\n-}\r\n+  c\r\n"
+  },
+  {
+   "before": "\n}\n\n}\n}\n\n\n\n}\n}\n",
+   "after": "\n}\n\n}\n}\n}\nnew\n}\n}\n}\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -3,8 +3,9 @@\n \n }\n }\n-\n-\n-\n }\n+new\n }\n+}\n+}\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "d()\nb\nb\nd()\n  c\nd()\na\nb\na\nb\na\n}\nd()\na\n}\n\nb\n",
+   "after": "d()\nb\nb\nd()\n  c\nd()\na\nb\na\nb\na\n}\nd()\n  c\n  c\na\n\n  c\n}\nb",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -11,7 +11,10 @@\n a\n }\n d()\n+  c\n+  c\n a\n-}\n \n-b\n+  c\n+}\n+b\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "d()\n}\nd()\n  c\na\n}\nd()\n",
+   "after": "  c\nd()\nd()\n}\na\n}\n}\n  c\nd()\n}\nd()\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,11 @@\n+  c\n d()\n-}\n d()\n-  c\n+}\n a\n }\n+}\n+  c\n d()\n+}\n+d()\n"
+  },
+  {
+   "before": "}\na\n\n}\na\n",
+   "after": "}\nnew\na\n}\na\n}\n\na\n}\nnew\na\na\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,13 @@\n }\n+new\n a\n+}\n+a\n+}\n \n+a\n }\n+new\n a\n+a\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\n\na\nb\n}\n\na\n\n\nb\nb\n\na\na\n\n}\na\n\na\n\n}\nb\n}\n}\na\n}\n\n\nb\nb\n}\n\na\n}\na\na\n\na\n\na\n\n\na\n\n\n}\n}\nb\na\n}\n",
+   "after": "}\n\na\nb\n}\n\na\n\n\nb\nb\n\na\na\n\n}\na\n\nnew\n\n}\nb\n}\n}\na\n}\n\n\na\na\n}\n\na\n}\na\n\na\n\na\n\n\na\n\n\n}\n}\nb\na\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -16,7 +16,7 @@\n }\n a\n \n-a\n+new\n \n }\n b\n@@ -26,14 +26,13 @@\n }\n \n \n-b\n-b\n+a\n+a\n }\n \n a\n }\n a\n-a\n \n a\n \n"
+  },
+  {
+   "before": "\n}\n\n",
+   "after": "\n}\n\nb\n\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,6 @@\n \n }\n \n+b\n+\n+b\r\n"
+  },
+  {
+   "before": "}\n\n\n}\n\n\n\r\n",
+   "after": "}\n\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,3 @@\n }\n \n \n-}\n-\n-\n-\r\n"
+  },
+  {
+   "before": "b\nb\na\n  c",
+   "after": "b\nb\n  c\nb",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,4 @@\n b\n b\n-a\n-  c\n\\ No newline at end of file\n+  c\n+b\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\n}\n}\n\n\n\n\n\n\n}\n\r\n",
+   "after": "\n\n}\n\n\n\n\n}\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,10 @@\n-}\n-}\n-}\n \n \n+}\n \n \n \n \n }\n-\r\n+}\n+}\n"
+  },
+  {
+   "before": "",
+   "after": "new\na\nb\n  c\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1,5 @@\n+new\n+a\n+b\n+  c\n+\n"
+  },
+  {
+   "before": "}\n\n\n\n\n}\n}\n",
+   "after": "}\n}\n}\n\n\n\n}\n\n}\n}\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,10 @@\n }\n+}\n+}\n \n \n \n+}\n \n }\n-}\n+}\r\n"
+  },
+  {
+   "before": "}\n\n\n\n\n\n",
+   "after": "\n\n\n\n\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,6 @@\n-}\n \n \n \n \n \n+\n"
+  },
+  {
+   "before": "a\n",
+   "after": "a\n\na\n}\n}\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1,5 @@\n a\n+\n+a\n+}\n+}\r\n"
+  },
+  {
+   "before": "b\n}\nb\n\na\n\n\n}\n\nb\nb\na\na\n\nb\n}\n\n}\n}\nb\n}\nb\n}\nb\nb\n}\nb\nb\n\n",
+   "after": "b\n}\nb\n\na\n\n\n}\n\nb\nb\na\na\n\nb\n}\n\n}\n}\nb\n}\nb\n}\nb\nnew\n}\nb\nb\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -22,7 +22,7 @@\n b\n }\n b\n-b\n+new\n }\n b\n b\n"
+  },
+  {
+   "before": "",
+   "after": "  c\na\na\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1,4 @@\n+  c\n+a\n+a\n+\n"
+  },
+  {
+   "before": "a\nb\n}\n  c",
+   "after": "new\nb\n}\n  c\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,4 @@\n-a\n+new\n b\n }\n-  c\n\\ No newline at end of file\n+  c\n"
+  },
+  {
+   "before": "  c\n}\nb\n  c\nb\nb\n}\n\na\n\n}\n  c\nb\n}\r\n",
+   "after": "  c\n}\nb\n  c\nb\nb\n}\n\n  c\n  c\na\n\n}\n  c\nb\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -6,9 +6,11 @@\n b\n }\n \n+  c\n+  c\n a\n \n }\n   c\n b\n-}\r\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "b\nb\n}\na\na\nb\nb\n}\n}\nb\n",
+   "after": "b\nb\n}\nb\n}\n}\nb\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,10 +1,7 @@\n b\n b\n }\n-a\n-a\n b\n-b\n }\n }\n b\n"
+  },
+  {
+   "before": "}\n\n}\n\n}\n",
+   "after": "}\n}\n}\n\n}\n}\n\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,9 @@\n }\n+}\n+}\n \n }\n+}\n \n+\n }\n"
+  },
+  {
+   "before": "  c\n}\nb\n\na\na\na\n}\na\n\n\n\n\na\n}\na\n  c\na\n\n\n  c\n\n}\n}\n\nb\nb\n\n}\nb\na\n\n}\n}\n  c\n}\nb\n}\n\n}\na\na\nb\n  c\n}\na\nb\na\na\na\nb\na\na\n}\na\n}\n}\n",
+   "after": "  c\n}\nb\n\na\na\na\n\n\n\na\n}\na\n\n\n  c\n\n}\n}\n\nb\nb\n\n\n}\n}\n  c\n}\nb\n}\n\n}\na\na\nb\n  c\n}\na\nb\na\na\nb\na\na\n}\na\n}\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -5,17 +5,12 @@\n a\n a\n a\n-}\n-a\n \n \n \n-\n a\n }\n a\n-  c\n-a\n \n \n   c\n@@ -26,9 +21,6 @@\n b\n b\n \n-}\n-b\n-a\n \n }\n }\n@@ -47,11 +39,10 @@\n b\n a\n a\n-a\n b\n a\n a\n }\n a\n }\n-}\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\n}\n\n\n\n\n}\n\n",
+   "after": "}\n}\n\n\n\n}\n\nnew\n}\n}\n\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -3,6 +3,11 @@\n \n \n \n+}\n \n+new\n }\n+}\n \n+\n+}\n"
+  },
+  {
+   "before": "b\nb\n}\n\nb\nb\na\n}\n\n",
+   "after": "\n\n}\na\nb\n\n}\nb\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,9 +1,8 @@\n-b\n-b\n-}\n \n-b\n-b\n-a\n+\n }\n+a\n+b\n \n+}\n+b\n"
+  },
+  {
+   "before": "a\na\na\na\n}\na\n\n}\n}\n\n}\na\n}\n}\n}\n\n}\n}\n}\n}\na\n}\n\n}\n}\n\na\na\n\na\n\n}\n",
+   "after": "a\na\na\na\n}\na\n\n}\n}\na\n}\n}\n}\n}\n\n}\n}\n}\n}\na\n}\n\n}\n}\n\na\na\n}\na\n\n}\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -7,12 +7,11 @@\n \n }\n }\n-\n-}\n a\n }\n }\n }\n+}\n \n }\n }\n@@ -26,7 +25,7 @@\n \n a\n a\n-\n+}\n a\n \n-}\n+}\r\n"
+  },
+  {
+   "before": "  c\nb\n  c\na\n  c\nb\n  c\nd()\n\n\n  c\nd()\nb\n",
+   "after": "  c\nb\n}\na\n  c\nb\n  c\nd()\n\n\n  c\nd()\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,6 @@\n   c\n b\n-  c\n+}\n a\n   c\n b\n@@ -10,4 +10,4 @@\n \n   c\n d()\n-b\n+b\r\n"
+  },
+  {
+   "before": "}\na\na\n",
+   "after": "a\na\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,4 @@\n-}\n a\n a\n+\n+}\n"
+  },
+  {
+   "before": "\nb\n\na\nb\na\n}\nb\n  c\nb\n}\n  c\n}\n}\n\na\nd()\n\nb\na\n\nd()\nd()\nd()\n  c\n\n\n  c\n}\nd()\n  c\n  c\nd()\n\n  c\n  c\n  c\nd()\n}\na\n}\na\nb\n  c\n  c\n  c\n\nd()\n  c\nd()\n}\nb\na\n}\nb\nd()\n\nd()\na\n",
+   "after": "a\nd()\n\nd()\nb\n}\na\nb\n}\nd()\n  c\nd()\n\n  c\n  c\n  c\nb\na\n}\na\n}\nd()\n  c\n  c\n  c\n\nd()\n  c\n  c\nd()\n}\n  c\n\n\n  c\nd()\nd()\nd()\n\na\nb\n\nd()\na\n\n  c\n}\nb\n  c\nb\n}\na\nb\na\n\nb\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,59 +1,57 @@\n+a\n+d()\n \n+d()\n b\n-\n+}\n a\n b\n-a\n }\n-b\n+d()\n   c\n-b\n-}\n-  c\n-}\n-}\n-\n-a\n d()\n \n+  c\n+  c\n+  c\n b\n a\n-\n+}\n+a\n+}\n d()\n-d()\n-d()\n   c\n-\n-\n   c\n-}\n+  c\n+\n d()\n   c\n   c\n d()\n+}\n+  c\n \n+\n   c\n-  c\n-  c\n d()\n-}\n+d()\n+d()\n+\n a\n-}\n-a\n b\n-  c\n-  c\n-  c\n \n d()\n+a\n+\n   c\n-d()\n }\n b\n-a\n+  c\n+b\n }\n+a\n b\n-d()\n-\n-d()\n a\n+\n+b\n+\n"
+  },
+  {
+   "before": "\n\na\n\n}\n",
+   "after": "a\n\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,3 @@\n-\n-\n a\n \n }\n"
+  },
+  {
+   "before": "",
+   "after": "}\n}\n\n}\n\n\n}\n}\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1,10 @@\n+}\n+}\n+\n+}\n+\n+\n+}\n+}\n+}\n+}\n"
+  },
+  {
+   "before": "  c\n\n}\na\n\na\n}\nb\na\n}\n}\n  c\n  c\n  c\na\nb\n  c\na\n\n  c\na\na\n}\n}\nb\n  c\n}\n",
+   "after": "  c\n\n}\na\n\na\n}\nb\na\n}\na\na\n}\n}\na\nb\n  c\na\n\n  c\na\na\n}\n}\nb\n  c\n}\na\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -8,10 +8,10 @@\n b\n a\n }\n+a\n+a\n }\n-  c\n-  c\n-  c\n+}\n a\n b\n   c\n@@ -25,3 +25,5 @@\n b\n   c\n }\n+a\n+\n"
+  },
+  {
+   "before": "a\n\n\n\n}\n\na\n",
+   "after": "a\nb\n\n\n}\n\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,7 +1,7 @@\n a\n+b\n \n \n-\n }\n \n a\n"
+  },
+  {
+   "before": "\na\na\na\n}\n\n}\n\n}\na\na\r\n",
+   "after": "\n\na\na\n}\n\n}\na\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,9 @@\n \n+\n a\n a\n-a\n }\n \n }\n-\n-}\n a\n-a\r\n+a\n"
+  },
+  {
+   "before": "\n}\n}\nb\n\n\n}\n}\nb\nb\n}\n}\n\na\na\na\n\n}\n}\n}\nb\nb\nb\na\n}\na\nb\n\n}\n\nb\n}\n\n}\n\nb\na\nb\na\nb\nb\n\n}\n",
+   "after": "\n}\n}\nb\n\n\n}\n}\nb\n\nnew\n}\n\na\na\na\n\n}\n}\n}\nb\nb\nb\na\n}\na\nb\n\n}\nb\n}\n\nb\n}\n\n}\n\nb\na\nb\na\nb\n\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -7,9 +7,9 @@\n }\n }\n b\n-b\n+\n+new\n }\n-}\n \n a\n a\n@@ -27,6 +27,8 @@\n b\n \n }\n+b\n+}\n \n b\n }\n@@ -38,6 +40,5 @@\n b\n a\n b\n-b\n \n-}\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "\n}\n}\n}\n}\n\n\n}\n\r\n",
+   "after": "\n}\n}\n}\n}\n\n\n}\n}\n}\nnew\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -6,4 +6,6 @@\n \n \n }\n-\r\n+}\n+}\n+new\r\n"
+  },
+  {
+   "before": "}\n}\nb\n\na\nb\n\nb\nb\n",
+   "after": "\na\nb\n\nb\nb\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,9 +1,7 @@\n-}\n-}\n-b\n \n a\n b\n \n b\n b\n+}\n"
+  },
+  {
+   "before": "}\n}\n\n\n\n\n}\n}\n\n\n\n\n}\n\n\n\n\n}\n}\n}\n}\n\n",
+   "after": "}\n}\n\n\n\n\n}\n}\n\n\n\n}\n\n\n\n\n}\n}\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -9,7 +9,6 @@\n \n \n \n-\n }\n \n \n@@ -19,4 +18,3 @@\n }\n }\n }\n-\n"
+  },
+  {
+   "before": "",
+   "after": "new\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1 @@\n+new\n"
+  },
+  {
+   "before": "a\n",
+   "after": "a\n",
+   "patch": "diff --git a/f b/f\n"
+  },
+  {
+   "before": "}\n\n}\n\n}\n\na\nb\nb\n}\na\na\n}\n\n}\n}\n\n}\nb\nb\nb",
+   "after": "b\nb\nb\n}\nb\nb\nb\n\nnew\n}\n}\n\n}\na\na\n}\nb\n\na\n\n}\n\n}\n\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,21 +1,25 @@\n+b\n+b\n+b\n }\n+b\n+b\n+b\n \n+new\n }\n-\n }\n \n-a\n-b\n-b\n }\n a\n a\n }\n+b\n \n+a\n+\n }\n-}\n \n }\n-b\n-b\n-b\n\\ No newline at end of file\n+\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "b\nb\n\nb\n",
+   "after": "b\nb\nb\n}\n\nb\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,7 @@\n b\n b\n+b\n+}\n \n b\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "a\nb\n\nb\n  c\n}\r\n",
+   "after": "a\n  c\nb\n\nb\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1,6 @@\n a\n+  c\n b\n \n b\n-  c\n-}\r\n+a\n"
+  },
+  {
+   "before": "}\na\n  c\nd()\n  c\nd()\n}\na\n}\nd()\na\nb\nd()\n\na\n}\na\nd()\n\na\n}\n}\n}\n\n\n\n\n}\n}\n\n\n}\n  c\n  c\na\na\nb\nb\n  c\nd()\na\nd()\n\n\n\n\nd()\n  c\n}\nb\nb\n  c\n}\nd()\nd()\n  c\nd()\n\r\n",
+   "after": "}\n\n}\na\n  c\nd()\n  c\nd()\n}\n}\nd()\na\nb\nd()\n\na\n}\na\n}\n}\n}\n\n\n\n\n}\n}\n\n\n}\n  c\n  c\na\na\n\n\nb\nb\n  c\nd()\na\nd()\n\n\n\n\nd()\n  c\n}\nb\nb\n}\nd()\nd()\n  c\nd()\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,12 @@\n }\n+\n+}\n a\n   c\n d()\n   c\n d()\n }\n-a\n }\n d()\n a\n@@ -15,9 +16,6 @@\n a\n }\n a\n-d()\n-\n-a\n }\n }\n }\n@@ -34,6 +32,8 @@\n   c\n a\n a\n+\n+\n b\n b\n   c\n@@ -49,10 +49,9 @@\n }\n b\n b\n-  c\n }\n d()\n d()\n   c\n d()\n-\r\n+\n"
+  },
+  {
+   "before": "b\n  c\n}\n",
+   "after": "\na\nb\n  c\n}\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,5 @@\n+\n+a\n b\n   c\n-}\n+}\r\n"
+  },
+  {
+   "before": "  c\nb\n}\nd()",
+   "after": "  c\nb\n}\nd()\nd()\nd()\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,4 +1,6 @@\n   c\n b\n }\n-d()\n\\ No newline at end of file\n+d()\n+d()\n+d()\r\n"
+  },
+  {
+   "before": "\na\n}\na\nb\nb\na\nb\n  c\na\n}\n\n  c\nb\n}\n}\n}\nb\nb\na\nb\n  c\nb\nb\n\n  c\nb\nb\n\nb\nb\nb\na\na\n",
+   "after": "a\na\nb\na\nb\n\nb\nb\n  c\n\nb\nb\n  c\nb\na\nb\nb\n}\n}\nnew\nb\n  c\n\n}\na\nb\nb\na\n}\na\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,34 +1,31 @@\n-\n a\n-}\n a\n b\n-b\n a\n b\n-  c\n-a\n-}\n \n-  c\n b\n-}\n-}\n-}\n b\n+  c\n+\n b\n-a\n b\n   c\n b\n+a\n b\n-\n-  c\n b\n+}\n+}\n+new\n b\n+  c\n \n+}\n+a\n b\n b\n-b\n a\n+}\n a\n+\n"
+  },
+  {
+   "before": "\n\n}\n\n\n\n\n}\n\n\n\r\n",
+   "after": "\n\n}\n\n}\n\n\nnew\n\n}\n\n\n\n\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -2,10 +2,14 @@\n \n }\n \n+}\n \n \n+new\n \n }\n \n \n+\n+\n \r\n"
+  },
+  {
+   "before": "\n\n}\n\n}\n}\r\n",
+   "after": "\n\n}\n\n\n\n}\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -2,5 +2,7 @@\n \n }\n \n+\n+\n }\n-}\r\n+}\n"
+  },
+  {
+   "before": "b\na\n\n\n\na\nb\nb\nb\n}\n}\n",
+   "after": "new\n}\n}\n\na\nb\nb\nb\na\n\n\n}\na\nnew\na\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,11 +1,16 @@\n-b\n-a\n+new\n+}\n+}\n \n-\n-\n a\n b\n b\n b\n+a\n+\n+\n }\n-}\n+a\n+new\n+a\n+b\r\n"
+  },
+  {
+   "before": "}\n\n}\n}\n\n\n\n}\n",
+   "after": "}\n\n\n}\n\n\n\n}\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,8 +1,9 @@\n }\n \n+\n }\n-}\n \n \n \n }\n+\r\n"
+  },
+  {
+   "before": "  c\nb\n",
+   "after": "\n  c\nnew\na\n\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,6 @@\n+\n   c\n-b\n+new\n+a\n+\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "}\n}\n}\n}\n}\n",
+   "after": "}\n}\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,3 @@\n }\n }\n-}\n-}\n-}\n+\n"
+  },
+  {
+   "before": "\na\na\n}\n}\na\n\n\na\nb\r\n",
+   "after": "\na\na\n}\n}\na\n\nnew\na\nb\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -5,6 +5,6 @@\n }\n a\n \n-\n+new\n a\n b\r\n"
+  },
+  {
+   "before": "a\n  c\n}\nd()\n}\n",
+   "after": "a\n  c\nd()\n}\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,5 +1,5 @@\n a\n   c\n-}\n d()\n }\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "a\n}\na\n\na\n\nb\n  c\na\n}\n}\n}\nb\r\n",
+   "after": "a\n\na\n  c\n\n\nb\n  c\n}\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,13 +1,9 @@\n a\n-}\n-a\n \n a\n+  c\n \n+\n b\n   c\n-a\n }\n-}\n-}\n-b\r\n"
+  },
+  {
+   "before": "}\n}\na\n",
+   "after": "}\na\na\na\n\r\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,3 +1,5 @@\n }\n-}\n a\n+a\n+a\n+\r\n"
+  },
+  {
+   "before": "",
+   "after": "}\n}\nd()\nd()",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,0 +1,4 @@\n+}\n+}\n+d()\n+d()\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "\n}\n\n}\n\n}\n\n\n}\n\n}\n\n}\n\n}\n\n\n}\n\n}\n}\n\n}\n}\n\n}\n}\n\n\n}\n\n}\n\n\n}\n}\n}\n\n\r\n",
+   "after": "\n}\n\n}\n\n}\n\n\n}\n\n}\n\n}\n\n}\n\n\n}\n\n}\n}\n\n}\n}\n\n}\n\n\n}\n\n\n}\n\n}\n\n}\n\n\n}\n}\n}\n\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -24,6 +24,8 @@\n }\n \n }\n+\n+\n }\n \n \n@@ -31,9 +33,11 @@\n \n }\n \n+}\n \n+\n }\n }\n }\n \n-\r\n+\n"
+  },
+  {
+   "before": "a\n}\na\nb\nb\nb\n",
+   "after": "\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,6 +1 @@\n-a\n-}\n-a\n-b\n-b\n-b\n+\n"
+  },
+  {
+   "before": "}\n\n}\n\n\n\n\n",
+   "after": "}\n\n}\n\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -3,5 +3,3 @@\n }\n \n \n-\n-\n"
+  },
+  {
+   "before": "\n\r\n",
+   "after": "b\nb\na\n\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,4 @@\n+b\n+b\n+a\n \n-\r\n"
+  },
+  {
+   "before": "b\nb\n\na\nb\n  c\n\n  c\n}\n}\n",
+   "after": "b\nb\n\na\nb\na\nb\n}\n}\n  c\n\n\n}",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -3,8 +3,11 @@\n \n a\n b\n-  c\n-\n-  c\n+a\n+b\n }\n }\n+  c\n+\n+\n+}\n\\ No newline at end of file\n"
+  },
+  {
+   "before": "\n\nb\n}\n}\na\nb\nb\nb",
+   "after": "b\nnew\na\n\nb\n}\n}\n\n\n\na\n",
+   "patch": "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,9 +1,11 @@\n+b\n+new\n+a\n \n-\n b\n }\n }\n+\n+\n+\n a\n-b\n-b\n-b\n\\ No newline at end of file\n"
+  }
+ ],
+ "big": [
+  {
+   "before": [
+    "a",
+    1499
+   ],
+   "after": [
+    "b",
+    1499
+   ],
+   "end": "x\n",
+   "sha": "6b9251491f8b824aeb19b87eb6d89158d7efee65b976d6c962d459a2c5b73190"
+  },
+  {
+   "before": [
+    "a",
+    1500
+   ],
+   "after": [
+    "b",
+    1500
+   ],
+   "end": "x\n",
+   "sha": "0f5e8ec5f8b82c2d8474cec8fcaac683b0303ffffb78a14fc6f00db32a74c567"
+  },
+  {
+   "before": [
+    "a",
+    1500
+   ],
+   "after": [
+    "b",
+    1500
+   ],
+   "end": "",
+   "sha": "dfe2df4ae1f7751cb474095e4249909ee271696854607fe3eef8d387e10e31c8"
+  },
+  {
+   "before": [
+    "a",
+    4000
+   ],
+   "after": [
+    "b",
+    4000
+   ],
+   "end": "end",
+   "sha": "e989c0a70b11110168657e5b6b1e651592e91acb36284d29d29d57bc92b594ed"
+  }
+ ],
+ "ignore": [
+  {
+   "files": {
+    "y.log": "y.log",
+    "sp ace": "sp ace",
+    "x.js": "x.js",
+    "b/#odd": "b/#odd",
+    "b/keep.log": "b/keep.log",
+    "a/b/keep.log": "a/b/keep.log",
+    "a/a/#odd": "a/a/#odd",
+    "b/sp ace": "b/sp ace",
+    "a/y.log": "a/y.log",
+    "keep.log": "keep.log",
+    "b/a/a/#odd": "b/a/a/#odd",
+    "b/gen/b/x.js": "b/gen/b/x.js",
+    "b/gen/sp ace": "b/gen/sp ace",
+    "a/keep.log": "a/keep.log",
+    "gen/b/a/y.log": "gen/b/a/y.log",
+    "b/b/a/keep.log": "b/b/a/keep.log",
+    ".gitignore": "a/**\n# comment\nsp\\ ace\ngo.txt"
+   },
+   "paths": [
+    ".gitignore",
+    "b/#odd",
+    "b/a/a/#odd",
+    "b/b/a/keep.log",
+    "b/gen/b/x.js",
+    "b/keep.log",
+    "gen/b/a/y.log",
+    "keep.log",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "f1e84317d376498e20ddb34c3d99659d56e7d4e7d0b71d56ad18568923468ae4"
+  },
+  {
+   "files": {
+    "y.log": "y.log",
+    "a/#odd": "a/#odd",
+    "a/x.js": "a/x.js",
+    "b/#odd": "b/#odd",
+    "b/keep.log": "b/keep.log",
+    "a/b/a/sp ace": "a/b/a/sp ace",
+    "gen/sp ace": "gen/sp ace",
+    "a/b/x.ts": "a/b/x.ts",
+    "gen/b/x.ts": "gen/b/x.ts",
+    "b/y.log": "b/y.log",
+    "gen/keep.log": "gen/keep.log",
+    "b/gen/sp ace": "b/gen/sp ace",
+    "b/a/x.ts": "b/a/x.ts",
+    "b/a/a/keep.log": "b/a/a/keep.log",
+    "b/a/gen/x.js": "b/a/gen/x.js",
+    "gen/gen/gen/sp ace": "gen/gen/gen/sp ace",
+    "x.ts": "x.ts",
+    "gen/a/b/sp ace": "gen/a/b/sp ace",
+    ".git/info/exclude": "!a/b\ngo.txt\n/gen/\n!*.ts"
+   },
+   "paths": [
+    "a/#odd",
+    "a/b/a/sp ace",
+    "a/b/x.ts",
+    "a/x.js",
+    "b/#odd",
+    "b/a/gen/x.js",
+    "b/a/x.ts",
+    "b/gen/sp ace",
+    "x.ts"
+   ],
+   "hash": "b9f42b4d13fbcac9504d60e91b54a54fe8be65a3a16a983dc00e7f78db11538d"
+  },
+  {
+   "files": {
+    "a/y.log": "a/y.log",
+    "y.log": "y.log",
+    "gen/a/b/x.js": "gen/a/b/x.js",
+    "x.ts": "x.ts",
+    "b/gen/x.js": "b/gen/x.js",
+    "b/sp ace": "b/sp ace",
+    "a/keep.log": "a/keep.log",
+    "#odd": "#odd",
+    "gen/#odd": "gen/#odd",
+    "x.js": "x.js",
+    "a/b/sp ace": "a/b/sp ace",
+    "b/y.log": "b/y.log",
+    "a/b/a/keep.log": "a/b/a/keep.log",
+    "b/gen/x.ts": "b/gen/x.ts",
+    "gen/b/y.log": "gen/b/y.log",
+    "gen/b/x.js": "gen/b/x.js",
+    "gen/keep.log": "gen/keep.log",
+    "a/a/.gitignore": "x.?s\n**/b/*.js\n!*/\n!gen/\n"
+   },
+   "paths": [
+    "#odd",
+    "a/a/.gitignore",
+    "a/b/sp ace",
+    "b/gen/x.js",
+    "b/gen/x.ts",
+    "b/sp ace",
+    "gen/#odd",
+    "gen/a/b/x.js",
+    "gen/b/x.js",
+    "x.js",
+    "x.ts"
+   ],
+   "hash": "33f604147004dc2df2ff5da04bb3ac1b6305082d036d344e79ed11ef1b2ddf62"
+  },
+  {
+   "files": {
+    "b/sp ace": "b/sp ace",
+    "gen/a/b/keep.log": "gen/a/b/keep.log",
+    "a/#odd": "a/#odd",
+    "gen/b/b/sp ace": "gen/b/b/sp ace",
+    "x.js": "x.js",
+    "b/a/sp ace": "b/a/sp ace",
+    "keep.log": "keep.log",
+    "a/b/sp ace": "a/b/sp ace",
+    "b/gen/b/y.log": "b/gen/b/y.log",
+    "b/x.ts": "b/x.ts",
+    "sp ace": "sp ace",
+    "#odd": "#odd",
+    "a/b/x.js": "a/b/x.js",
+    "a/b/y.log": "a/b/y.log",
+    "gen/b/keep.log": "gen/b/keep.log",
+    "gen/keep.log": "gen/keep.log",
+    "b/a/a/#odd": "b/a/a/#odd",
+    "a/gen/x.js": "a/gen/x.js",
+    "b/keep.log": "b/keep.log",
+    "a/a/.gitignore": "\\#odd\n"
+   },
+   "paths": [
+    "#odd",
+    "a/#odd",
+    "a/a/.gitignore",
+    "a/b/sp ace",
+    "a/b/x.js",
+    "a/gen/x.js",
+    "b/a/a/#odd",
+    "b/a/sp ace",
+    "b/sp ace",
+    "b/x.ts",
+    "gen/b/b/sp ace",
+    "sp ace",
+    "x.js"
+   ],
+   "hash": "03e50a5fac56cd559d625a48b5f249ebd5e1d4dd82789e3ff08d6e1e01732441"
+  },
+  {
+   "files": {
+    "b/b/#odd": "b/b/#odd",
+    "a/b/a/y.log": "a/b/a/y.log",
+    "a/b/gen/sp ace": "a/b/gen/sp ace",
+    "x.js": "x.js",
+    "b/keep.log": "b/keep.log",
+    "a/keep.log": "a/keep.log",
+    "gen/x.js": "gen/x.js",
+    "keep.log": "keep.log",
+    "gen/a/#odd": "gen/a/#odd",
+    "b/b/a/y.log": "b/b/a/y.log",
+    "a/gen/y.log": "a/gen/y.log",
+    "b/gen/x.ts": "b/gen/x.ts",
+    "sp ace": "sp ace",
+    "a/a/#odd": "a/a/#odd",
+    "y.log": "y.log",
+    "b/a/y.log": "b/a/y.log",
+    "gen/b/a/x.js": "gen/b/a/x.js",
+    ".gitignore": "gen/*\n!*/\n!*/\nsp\\ ace\n",
+    "a/b/.gitignore": "b/\n**/b/*.js\n!a/b\n!b/\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/#odd",
+    "a/b/.gitignore",
+    "a/b/a/y.log",
+    "a/gen/y.log",
+    "a/keep.log",
+    "b/a/y.log",
+    "b/b/#odd",
+    "b/b/a/y.log",
+    "b/gen/x.ts",
+    "b/keep.log",
+    "gen/a/#odd",
+    "gen/b/a/x.js",
+    "keep.log",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "1bf4a807bc9d7dcbde42f34c0228d48377495b5653ac702c64b50b1695d98829"
+  },
+  {
+   "files": {
+    "keep.log": "keep.log",
+    "a/x.js": "a/x.js",
+    "b/a/gen/x.js": "b/a/gen/x.js",
+    "b/a/sp ace": "b/a/sp ace",
+    "a/gen/a/sp ace": "a/gen/a/sp ace",
+    "a/gen/gen/x.js": "a/gen/gen/x.js",
+    "b/keep.log": "b/keep.log",
+    "b/a/gen/sp ace": "b/a/gen/sp ace",
+    "a/sp ace": "a/sp ace",
+    "b/sp ace": "b/sp ace",
+    "a/a/gen/x.ts": "a/a/gen/x.ts",
+    "gen/b/gen/#odd": "gen/b/gen/#odd",
+    "b/#odd": "b/#odd",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "sp ace": "sp ace",
+    "gen/x.ts": "gen/x.ts",
+    "b/b/a/sp ace": "b/b/a/sp ace",
+    "gen/y.log": "gen/y.log",
+    ".gitignore": "b/\n",
+    "a/b/.gitignore": "GEN\n",
+    "b/gen/.gitignore": "!*.ts\n\na/**\n!keep.log\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/gen/x.ts",
+    "a/gen/a/sp ace",
+    "a/gen/gen/x.js",
+    "a/sp ace",
+    "a/x.js",
+    "gen/gen/sp ace",
+    "gen/x.ts",
+    "gen/y.log",
+    "keep.log",
+    "sp ace"
+   ],
+   "hash": "ed13b016e1a4a9838686a419f58a4f9371fbb1871b803246564ef26439a52422"
+  },
+  {
+   "files": {
+    "gen/b/a/keep.log": "gen/b/a/keep.log",
+    "b/x.js": "b/x.js",
+    "sp ace": "sp ace",
+    "x.ts": "x.ts",
+    "b/b/a/sp ace": "b/b/a/sp ace",
+    "gen/b/a/y.log": "gen/b/a/y.log",
+    "a/gen/keep.log": "a/gen/keep.log",
+    "gen/y.log": "gen/y.log",
+    "b/sp ace": "b/sp ace",
+    "gen/b/b/sp ace": "gen/b/b/sp ace",
+    "b/gen/x.js": "b/gen/x.js",
+    "a/x.ts": "a/x.ts",
+    "keep.log": "keep.log",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "b/b/a/keep.log": "b/b/a/keep.log",
+    "gen/keep.log": "gen/keep.log",
+    "a/gen/y.log": "a/gen/y.log",
+    ".gitignore": "!gen/\n!keep.log\n# comment\n# comment\n",
+    "a/.gitignore": "*.log\ngo.txt\n!a/b\na/**/x.ts",
+    "b/.gitignore": "!a/b\ngen/*\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/.gitignore",
+    "a/x.ts",
+    "b/.gitignore",
+    "b/b/a/keep.log",
+    "b/b/a/sp ace",
+    "b/sp ace",
+    "b/x.js",
+    "gen/b/a/keep.log",
+    "gen/b/a/y.log",
+    "gen/b/b/sp ace",
+    "gen/gen/sp ace",
+    "gen/keep.log",
+    "gen/y.log",
+    "keep.log",
+    "sp ace",
+    "x.ts"
+   ],
+   "hash": "10907180e3fd5163985c85cdb96e3ebcbebee13a77f84890087e7ac64f3b0343"
+  },
+  {
+   "files": {
+    "gen/a/a/x.ts": "gen/a/a/x.ts",
+    "a/b/gen/x.js": "a/b/gen/x.js",
+    "a/b/b/keep.log": "a/b/b/keep.log",
+    "b/gen/b/x.js": "b/gen/b/x.js",
+    "sp ace": "sp ace",
+    "#odd": "#odd",
+    "keep.log": "keep.log",
+    "a/b/a/keep.log": "a/b/a/keep.log",
+    "gen/gen/a/y.log": "gen/gen/a/y.log",
+    "gen/keep.log": "gen/keep.log",
+    "a/keep.log": "a/keep.log",
+    "gen/gen/gen/#odd": "gen/gen/gen/#odd",
+    "a/gen/x.js": "a/gen/x.js",
+    "b/gen/#odd": "b/gen/#odd",
+    "a/a/sp ace": "a/a/sp ace",
+    "b/gen/keep.log": "b/gen/keep.log",
+    "a/#odd": "a/#odd",
+    "b/b/x.js": "b/b/x.js",
+    ".gitignore": "!*/\n**/b/*.js\n",
+    "a/.gitignore": "a/**\nx.?s\nx.?s\n",
+    ".git/info/exclude": "/a/b\n!gen/x.ts\nGEN\nGEN\n"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/#odd",
+    "a/.gitignore",
+    "a/keep.log",
+    "b/gen/#odd",
+    "b/gen/keep.log",
+    "gen/a/a/x.ts",
+    "gen/gen/a/y.log",
+    "gen/gen/gen/#odd",
+    "gen/keep.log",
+    "keep.log",
+    "sp ace"
+   ],
+   "hash": "cf1da042bcff6dd8a355e81d67b6413df918204faf607283fe0220422363ae4a"
+  },
+  {
+   "files": {
+    "#odd": "#odd",
+    "a/b/x.js": "a/b/x.js",
+    "a/b/b/x.ts": "a/b/b/x.ts",
+    "b/b/a/#odd": "b/b/a/#odd",
+    "a/y.log": "a/y.log",
+    "b/gen/y.log": "b/gen/y.log",
+    "y.log": "y.log",
+    "gen/b/a/keep.log": "gen/b/a/keep.log",
+    "a/b/sp ace": "a/b/sp ace",
+    "a/a/x.ts": "a/a/x.ts",
+    "a/b/a/x.js": "a/b/a/x.js",
+    "gen/b/gen/sp ace": "gen/b/gen/sp ace",
+    "gen/y.log": "gen/y.log",
+    "a/keep.log": "a/keep.log",
+    "keep.log": "keep.log",
+    "a/b/x.ts": "a/b/x.ts",
+    "b/b/sp ace": "b/b/sp ace",
+    "a/b/#odd": "a/b/#odd",
+    "gen/a/gen/sp ace": "gen/a/gen/sp ace",
+    ".gitignore": "*.log"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/a/x.ts",
+    "a/b/#odd",
+    "a/b/a/x.js",
+    "a/b/b/x.ts",
+    "a/b/sp ace",
+    "a/b/x.js",
+    "a/b/x.ts",
+    "b/b/a/#odd",
+    "b/b/sp ace",
+    "gen/a/gen/sp ace",
+    "gen/b/gen/sp ace"
+   ],
+   "hash": "eda6fccfc9c4986009c59aa09d65397a7f2d6ff512234ff8467bb65dc532be24"
+  },
+  {
+   "files": {
+    "b/gen/keep.log": "b/gen/keep.log",
+    "a/y.log": "a/y.log",
+    "y.log": "y.log",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "b/a/a/y.log": "b/a/a/y.log",
+    "b/gen/y.log": "b/gen/y.log",
+    "gen/gen/gen/keep.log": "gen/gen/gen/keep.log",
+    "a/a/y.log": "a/a/y.log",
+    "b/keep.log": "b/keep.log",
+    "keep.log": "keep.log",
+    "#odd": "#odd",
+    "a/x.ts": "a/x.ts",
+    "a/gen/b/y.log": "a/gen/b/y.log",
+    "gen/a/a/keep.log": "gen/a/a/keep.log",
+    "b/a/y.log": "b/a/y.log",
+    "gen/a/a/#odd": "gen/a/a/#odd",
+    "x.js": "x.js",
+    "b/a/b/sp ace": "b/a/b/sp ace",
+    "b/y.log": "b/y.log",
+    ".gitignore": "sp ace  \n**/b/*.js\n!a/b\n",
+    "a/a/.gitignore": "**/b/*.js\n# comment"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/a/.gitignore",
+    "a/a/y.log",
+    "a/gen/b/y.log",
+    "a/x.ts",
+    "a/y.log",
+    "b/a/a/y.log",
+    "b/a/y.log",
+    "b/gen/keep.log",
+    "b/gen/y.log",
+    "b/keep.log",
+    "b/y.log",
+    "gen/a/a/#odd",
+    "gen/a/a/keep.log",
+    "gen/gen/gen/keep.log",
+    "keep.log",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "7d01ec62226fcc14fcae30cd74dc362d2372044d24804af77e7793fcc7e0f0f0"
+  },
+  {
+   "files": {
+    "b/gen/#odd": "b/gen/#odd",
+    "#odd": "#odd",
+    "gen/b/sp ace": "gen/b/sp ace",
+    "sp ace": "sp ace",
+    "y.log": "y.log",
+    "x.js": "x.js",
+    "gen/gen/x.js": "gen/gen/x.js",
+    "b/gen/b/x.ts": "b/gen/b/x.ts",
+    "gen/sp ace": "gen/sp ace",
+    "gen/x.js": "gen/x.js",
+    "b/b/a/#odd": "b/b/a/#odd",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "b/#odd": "b/#odd",
+    "b/sp ace": "b/sp ace",
+    "a/x.ts": "a/x.ts",
+    "b/gen/x.js": "b/gen/x.js",
+    "a/a/gen/x.js": "a/a/gen/x.js",
+    "gen/y.log": "gen/y.log",
+    "gen/gen/a/sp ace": "gen/gen/a/sp ace",
+    "gen/gen/b/keep.log": "gen/gen/b/keep.log",
+    ".gitignore": "a/**/x.ts\n**/b/*.js\ngen\n",
+    "a/a/.gitignore": "!gen/",
+    ".git/info/exclude": "x.?s"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/a/.gitignore",
+    "b/#odd",
+    "b/b/a/#odd",
+    "b/sp ace",
+    "sp ace",
+    "y.log"
+   ],
+   "hash": "97b57d9d923da886a4a3f0571fe80e5a7b247cf450cb417f949580ad28dd530a"
+  },
+  {
+   "files": {
+    "gen/keep.log": "gen/keep.log",
+    "a/b/gen/#odd": "a/b/gen/#odd",
+    "gen/a/b/sp ace": "gen/a/b/sp ace",
+    "gen/b/sp ace": "gen/b/sp ace",
+    "gen/b/b/x.ts": "gen/b/b/x.ts",
+    "a/b/a/x.js": "a/b/a/x.js",
+    "b/x.js": "b/x.js",
+    "y.log": "y.log",
+    "b/y.log": "b/y.log",
+    "sp ace": "sp ace",
+    "x.js": "x.js",
+    "gen/y.log": "gen/y.log",
+    "b/x.ts": "b/x.ts",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "gen/a/y.log": "gen/a/y.log",
+    "a/x.ts": "a/x.ts",
+    "b/#odd": "b/#odd",
+    "a/a/a/x.js": "a/a/a/x.js",
+    "a/sp ace": "a/sp ace",
+    "a/b/.gitignore": "GEN\ngen",
+    "b/.gitignore": "a/**\n"
+   },
+   "paths": [
+    "a/a/a/x.js",
+    "a/b/.gitignore",
+    "a/b/a/x.js",
+    "a/gen/sp ace",
+    "a/sp ace",
+    "a/x.ts",
+    "b/#odd",
+    "b/.gitignore",
+    "b/x.js",
+    "b/x.ts",
+    "gen/a/b/sp ace",
+    "gen/b/b/x.ts",
+    "gen/b/sp ace",
+    "sp ace",
+    "x.js"
+   ],
+   "hash": "fe539f4803ed36ac1762237b3fc12d383cebe23f80eed58b1660369de3c7871f"
+  },
+  {
+   "files": {
+    "sp ace": "sp ace",
+    "b/sp ace": "b/sp ace",
+    "a/a/a/y.log": "a/a/a/y.log",
+    "gen/gen/gen/keep.log": "gen/gen/gen/keep.log",
+    "gen/x.ts": "gen/x.ts",
+    "a/b/sp ace": "a/b/sp ace",
+    "gen/gen/b/#odd": "gen/gen/b/#odd",
+    "b/#odd": "b/#odd",
+    "gen/y.log": "gen/y.log",
+    "a/x.ts": "a/x.ts",
+    "a/b/b/x.ts": "a/b/b/x.ts",
+    "b/b/keep.log": "b/b/keep.log",
+    "a/gen/x.ts": "a/gen/x.ts",
+    "b/y.log": "b/y.log",
+    "gen/keep.log": "gen/keep.log",
+    "b/a/keep.log": "b/a/keep.log",
+    "b/keep.log": "b/keep.log",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    ".gitignore": "sp\\ ace\n\\#odd",
+    "a/a/.gitignore": "[ab]\na/**\n",
+    "gen/.gitignore": "/a/b\nx.?s\n*.log\n/a/b"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/.gitignore",
+    "a/b/b/x.ts",
+    "a/gen/x.ts",
+    "a/x.ts",
+    "b/a/keep.log",
+    "b/b/keep.log",
+    "b/keep.log",
+    "b/y.log",
+    "gen/.gitignore"
+   ],
+   "hash": "a84ff96473aa4493cdd2d509ec8c1936e0bdc87666fabe6ba58c99fd8a5f4f86"
+  },
+  {
+   "files": {
+    "x.ts": "x.ts",
+    "gen/x.js": "gen/x.js",
+    "gen/a/a/keep.log": "gen/a/a/keep.log",
+    "x.js": "x.js",
+    "b/gen/#odd": "b/gen/#odd",
+    "a/b/gen/x.js": "a/b/gen/x.js",
+    "keep.log": "keep.log",
+    "b/gen/b/y.log": "b/gen/b/y.log",
+    "a/x.js": "a/x.js",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "a/y.log": "a/y.log",
+    "gen/y.log": "gen/y.log",
+    "gen/a/gen/x.js": "gen/a/gen/x.js",
+    "a/#odd": "a/#odd",
+    "y.log": "y.log",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "b/y.log": "b/y.log",
+    "b/#odd": "b/#odd",
+    "a/gen/a/keep.log": "a/gen/a/keep.log",
+    "a/.gitignore": "b/\n!*/\n"
+   },
+   "paths": [
+    "a/#odd",
+    "a/.gitignore",
+    "a/b/gen/x.js",
+    "a/gen/sp ace",
+    "a/x.js",
+    "b/#odd",
+    "b/gen/#odd",
+    "gen/a/gen/x.js",
+    "gen/gen/sp ace",
+    "gen/x.js",
+    "x.js",
+    "x.ts"
+   ],
+   "hash": "f3ab96def57b00b1db72675058c619fbdcf978049fe1ce70fe4d671b2572c7da"
+  },
+  {
+   "files": {
+    "gen/a/x.js": "gen/a/x.js",
+    "b/x.js": "b/x.js",
+    "gen/keep.log": "gen/keep.log",
+    "y.log": "y.log",
+    "gen/gen/a/#odd": "gen/gen/a/#odd",
+    "b/sp ace": "b/sp ace",
+    "gen/b/a/x.ts": "gen/b/a/x.ts",
+    "a/x.js": "a/x.js",
+    "b/b/b/keep.log": "b/b/b/keep.log",
+    "#odd": "#odd",
+    "gen/b/x.ts": "gen/b/x.ts",
+    "keep.log": "keep.log",
+    "a/b/sp ace": "a/b/sp ace",
+    "b/b/a/x.js": "b/b/a/x.js",
+    "b/keep.log": "b/keep.log",
+    "sp ace": "sp ace",
+    "b/a/#odd": "b/a/#odd",
+    "b/gen/x.js": "b/gen/x.js",
+    ".gitignore": "# comment",
+    "a/a/.gitignore": "\n**/b/*.js\n",
+    "a/.gitignore": "b/\n!*/\nsp ace  \n"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/.gitignore",
+    "a/a/.gitignore",
+    "a/x.js",
+    "b/a/#odd",
+    "b/b/a/x.js",
+    "b/b/b/keep.log",
+    "b/gen/x.js",
+    "b/keep.log",
+    "b/sp ace",
+    "b/x.js",
+    "gen/a/x.js",
+    "gen/b/a/x.ts",
+    "gen/b/x.ts",
+    "gen/gen/a/#odd",
+    "gen/keep.log",
+    "keep.log",
+    "sp ace",
+    "y.log"
+   ],
+   "hash": "b8b88bf1da3a652e72a90d84708d5592475844235c5e63d60f69aef96d7cc71f"
+  },
+  {
+   "files": {
+    "b/gen/keep.log": "b/gen/keep.log",
+    "gen/gen/y.log": "gen/gen/y.log",
+    "b/b/b/x.ts": "b/b/b/x.ts",
+    "a/gen/#odd": "a/gen/#odd",
+    "a/a/gen/x.ts": "a/a/gen/x.ts",
+    "sp ace": "sp ace",
+    "b/a/a/#odd": "b/a/a/#odd",
+    "b/gen/b/x.ts": "b/gen/b/x.ts",
+    "b/b/a/x.js": "b/b/a/x.js",
+    "b/y.log": "b/y.log",
+    "x.ts": "x.ts",
+    "b/gen/#odd": "b/gen/#odd",
+    "b/b/b/#odd": "b/b/b/#odd",
+    "a/x.js": "a/x.js",
+    "b/a/y.log": "b/a/y.log",
+    "a/sp ace": "a/sp ace",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "x.js": "x.js",
+    "gen/b/#odd": "gen/b/#odd",
+    "b/b/#odd": "b/b/#odd",
+    ".gitignore": "a/**\n*.log\nb/\n"
+   },
+   "paths": [
+    ".gitignore",
+    "gen/gen/sp ace",
+    "sp ace",
+    "x.js",
+    "x.ts"
+   ],
+   "hash": "739874354afbc6012a00bb89aa18adbc8bba14f53d5119c382f290756e683f4c"
+  },
+  {
+   "files": {
+    "x.ts": "x.ts",
+    "gen/gen/b/keep.log": "gen/gen/b/keep.log",
+    "gen/a/b/y.log": "gen/a/b/y.log",
+    "a/a/b/keep.log": "a/a/b/keep.log",
+    "a/x.ts": "a/x.ts",
+    "gen/a/sp ace": "gen/a/sp ace",
+    "a/x.js": "a/x.js",
+    "b/sp ace": "b/sp ace",
+    "a/gen/gen/y.log": "a/gen/gen/y.log",
+    "a/sp ace": "a/sp ace",
+    "gen/gen/gen/keep.log": "gen/gen/gen/keep.log",
+    "gen/x.ts": "gen/x.ts",
+    "b/b/a/x.ts": "b/b/a/x.ts",
+    "b/a/gen/x.js": "b/a/gen/x.js",
+    "b/x.js": "b/x.js",
+    "b/gen/gen/y.log": "b/gen/gen/y.log",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "sp ace": "sp ace",
+    "gen/sp ace": "gen/sp ace",
+    "a/keep.log": "a/keep.log",
+    ".gitignore": "/a/b",
+    "a/b/.gitignore": "sp ace  ",
+    "b/gen/.gitignore": "\n*.log\n!keep.log\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/b/keep.log",
+    "a/gen/gen/y.log",
+    "a/keep.log",
+    "a/sp ace",
+    "a/x.js",
+    "a/x.ts",
+    "b/a/gen/x.js",
+    "b/b/a/x.ts",
+    "b/gen/.gitignore",
+    "b/sp ace",
+    "b/x.js",
+    "gen/a/b/y.log",
+    "gen/a/sp ace",
+    "gen/gen/b/keep.log",
+    "gen/gen/gen/keep.log",
+    "gen/gen/sp ace",
+    "gen/sp ace",
+    "gen/x.ts",
+    "sp ace",
+    "x.ts"
+   ],
+   "hash": "37d171ecaf4578d036291d33d2d9fb16a8eab4de4fd418979eace46a30edecc5"
+  },
+  {
+   "files": {
+    "x.js": "x.js",
+    "gen/b/a/#odd": "gen/b/a/#odd",
+    "a/gen/b/x.ts": "a/gen/b/x.ts",
+    "gen/b/keep.log": "gen/b/keep.log",
+    "sp ace": "sp ace",
+    "a/y.log": "a/y.log",
+    "a/gen/gen/x.js": "a/gen/gen/x.js",
+    "b/b/sp ace": "b/b/sp ace",
+    "gen/a/b/#odd": "gen/a/b/#odd",
+    "a/a/a/sp ace": "a/a/a/sp ace",
+    "a/a/x.ts": "a/a/x.ts",
+    "b/b/x.ts": "b/b/x.ts",
+    "a/x.ts": "a/x.ts",
+    "a/b/gen/#odd": "a/b/gen/#odd",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "b/x.ts": "b/x.ts",
+    "x.ts": "x.ts",
+    "b/gen/sp ace": "b/gen/sp ace",
+    "b/gen/a/x.ts": "b/gen/a/x.ts",
+    ".gitignore": "!keep.log\nx.?s",
+    "a/a/.gitignore": "/gen/\n**/x.js\ngen/*\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/.gitignore",
+    "a/a/a/sp ace",
+    "a/b/gen/#odd",
+    "a/gen/sp ace",
+    "a/y.log",
+    "b/b/sp ace",
+    "b/gen/sp ace",
+    "gen/a/b/#odd",
+    "gen/b/a/#odd",
+    "gen/b/keep.log",
+    "sp ace"
+   ],
+   "hash": "8d7da1a180308f8cb59b3368b9c1556c4e4b52c142c9d123b95e68206285126b"
+  },
+  {
+   "files": {
+    "x.js": "x.js",
+    "b/gen/gen/y.log": "b/gen/gen/y.log",
+    "gen/a/a/#odd": "gen/a/a/#odd",
+    "b/x.ts": "b/x.ts",
+    "a/gen/gen/keep.log": "a/gen/gen/keep.log",
+    "x.ts": "x.ts",
+    "a/gen/gen/#odd": "a/gen/gen/#odd",
+    "b/gen/gen/x.ts": "b/gen/gen/x.ts",
+    "a/a/x.js": "a/a/x.js",
+    "sp ace": "sp ace",
+    "#odd": "#odd",
+    "a/b/a/x.ts": "a/b/a/x.ts",
+    "a/a/b/x.js": "a/a/b/x.js",
+    "b/sp ace": "b/sp ace",
+    "a/x.ts": "a/x.ts",
+    "a/a/gen/y.log": "a/a/gen/y.log",
+    "gen/a/#odd": "gen/a/#odd",
+    "gen/b/y.log": "gen/b/y.log",
+    "a/b/sp ace": "a/b/sp ace",
+    ".gitignore": "**/x.js",
+    "gen/.gitignore": "!keep.log\n!b/\n\n",
+    ".git/info/exclude": "*"
+   },
+   "paths": [],
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "files": {
+    "#odd": "#odd",
+    "y.log": "y.log",
+    "b/a/a/y.log": "b/a/a/y.log",
+    "gen/a/gen/x.ts": "gen/a/gen/x.ts",
+    "a/a/gen/#odd": "a/a/gen/#odd",
+    "x.js": "x.js",
+    "gen/a/y.log": "gen/a/y.log",
+    "a/gen/a/keep.log": "a/gen/a/keep.log",
+    "b/b/b/#odd": "b/b/b/#odd",
+    "a/x.js": "a/x.js",
+    "gen/b/#odd": "gen/b/#odd",
+    "a/gen/a/sp ace": "a/gen/a/sp ace",
+    "gen/gen/keep.log": "gen/gen/keep.log",
+    "a/a/x.ts": "a/a/x.ts",
+    "a/a/a/#odd": "a/a/a/#odd",
+    "gen/b/b/x.ts": "gen/b/b/x.ts",
+    "gen/x.js": "gen/x.js",
+    "b/keep.log": "b/keep.log"
+   },
+   "paths": [
+    "#odd",
+    "a/a/a/#odd",
+    "a/a/gen/#odd",
+    "a/a/x.ts",
+    "a/gen/a/sp ace",
+    "a/x.js",
+    "b/b/b/#odd",
+    "gen/a/gen/x.ts",
+    "gen/b/#odd",
+    "gen/b/b/x.ts",
+    "gen/x.js",
+    "x.js"
+   ],
+   "hash": "05b6397ca8b034f87f8b51c35383e273e54e5ad6ca203a1274bcddac9e15c24b"
+  },
+  {
+   "files": {
+    "a/b/y.log": "a/b/y.log",
+    "y.log": "y.log",
+    "gen/a/gen/sp ace": "gen/a/gen/sp ace",
+    "gen/x.ts": "gen/x.ts",
+    "b/a/#odd": "b/a/#odd",
+    "b/b/b/sp ace": "b/b/b/sp ace",
+    "gen/b/x.ts": "gen/b/x.ts",
+    "keep.log": "keep.log",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "a/y.log": "a/y.log",
+    "#odd": "#odd",
+    "b/b/a/y.log": "b/b/a/y.log",
+    "a/a/a/keep.log": "a/a/a/keep.log",
+    "a/a/y.log": "a/a/y.log",
+    "a/x.ts": "a/x.ts",
+    "x.ts": "x.ts",
+    "a/keep.log": "a/keep.log",
+    ".gitignore": "a/**\n!keep.log\n\\#odd",
+    "gen/.gitignore": "\nb/\ngen/*\n",
+    "b/gen/.gitignore": "# comment\n!*.ts\n!*/\nsp\\ ace\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/keep.log",
+    "b/b/a/y.log",
+    "b/b/b/sp ace",
+    "b/gen/.gitignore",
+    "gen/.gitignore",
+    "gen/a/gen/sp ace",
+    "gen/x.ts",
+    "keep.log",
+    "x.ts",
+    "y.log"
+   ],
+   "hash": "8da59ef00920b77ed20fa4c956864f09f180c9ed5d3b14d547e9e8363ffb31c9"
+  },
+  {
+   "files": {
+    "b/gen/gen/keep.log": "b/gen/gen/keep.log",
+    "#odd": "#odd",
+    "a/x.js": "a/x.js",
+    "a/keep.log": "a/keep.log",
+    "b/a/#odd": "b/a/#odd",
+    "b/sp ace": "b/sp ace",
+    "gen/b/a/keep.log": "gen/b/a/keep.log",
+    "a/b/gen/x.js": "a/b/gen/x.js",
+    "x.js": "x.js",
+    "gen/gen/x.ts": "gen/gen/x.ts",
+    "a/b/x.js": "a/b/x.js",
+    "a/gen/a/keep.log": "a/gen/a/keep.log",
+    "gen/x.ts": "gen/x.ts",
+    "gen/y.log": "gen/y.log",
+    "a/b/b/x.js": "a/b/b/x.js",
+    "b/a/x.ts": "b/a/x.ts",
+    "b/#odd": "b/#odd",
+    "gen/sp ace": "gen/sp ace",
+    ".gitignore": "!gen/\nGEN\n# comment",
+    ".git/info/exclude": "*.log\n\n!b/"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/b/b/x.js",
+    "a/b/gen/x.js",
+    "a/b/x.js",
+    "a/x.js",
+    "b/#odd",
+    "b/a/#odd",
+    "b/a/x.ts",
+    "b/sp ace",
+    "gen/gen/x.ts",
+    "gen/sp ace",
+    "gen/x.ts",
+    "x.js"
+   ],
+   "hash": "b2cee9e0b49c16dce88086cf937ad4ace8c15a2d5ca6f03b66ec8d38e3b54e61"
+  },
+  {
+   "files": {
+    "gen/#odd": "gen/#odd",
+    "b/gen/y.log": "b/gen/y.log",
+    "b/a/a/keep.log": "b/a/a/keep.log",
+    "b/gen/gen/x.ts": "b/gen/gen/x.ts",
+    "a/x.js": "a/x.js",
+    "x.ts": "x.ts",
+    "gen/gen/y.log": "gen/gen/y.log",
+    "gen/gen/b/sp ace": "gen/gen/b/sp ace",
+    "gen/y.log": "gen/y.log",
+    "b/gen/a/sp ace": "b/gen/a/sp ace",
+    "b/a/x.js": "b/a/x.js",
+    "b/a/sp ace": "b/a/sp ace",
+    "a/a/#odd": "a/a/#odd",
+    "#odd": "#odd",
+    "a/b/gen/y.log": "a/b/gen/y.log",
+    "gen/b/x.js": "gen/b/x.js",
+    "y.log": "y.log",
+    "sp ace": "sp ace",
+    "x.js": "x.js",
+    "a/y.log": "a/y.log",
+    "a/keep.log": "a/keep.log",
+    ".gitignore": "**/b/*.js\n\ngen",
+    ".git/info/exclude": "b/"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/a/#odd",
+    "a/keep.log",
+    "a/x.js",
+    "a/y.log",
+    "sp ace",
+    "x.js",
+    "x.ts",
+    "y.log"
+   ],
+   "hash": "5e43ab787c6db8d7704d3e281698a28ea0a231c61483fc84795335eceee0ab35"
+  },
+  {
+   "files": {
+    "gen/keep.log": "gen/keep.log",
+    "gen/b/sp ace": "gen/b/sp ace",
+    "keep.log": "keep.log",
+    "b/a/a/y.log": "b/a/a/y.log",
+    "a/x.ts": "a/x.ts",
+    "#odd": "#odd",
+    "b/keep.log": "b/keep.log",
+    "b/gen/b/y.log": "b/gen/b/y.log",
+    "b/b/x.ts": "b/b/x.ts",
+    "a/gen/gen/y.log": "a/gen/gen/y.log",
+    "b/b/gen/x.ts": "b/b/gen/x.ts",
+    "b/sp ace": "b/sp ace",
+    "a/b/sp ace": "a/b/sp ace",
+    "b/b/gen/y.log": "b/b/gen/y.log",
+    "a/y.log": "a/y.log",
+    "gen/#odd": "gen/#odd",
+    "gen/a/a/x.ts": "gen/a/a/x.ts",
+    "b/x.ts": "b/x.ts",
+    ".gitignore": "# comment",
+    "a/b/.gitignore": "b/\ngen\n",
+    ".git/info/exclude": "[ab]\na/**/x.ts\n"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "gen/#odd",
+    "gen/keep.log",
+    "keep.log"
+   ],
+   "hash": "4a2396aac33d2e43d102c02a6c850bd0ad9e9c9e358cde06ec63fb89715a0228"
+  },
+  {
+   "files": {
+    "gen/sp ace": "gen/sp ace",
+    "gen/x.ts": "gen/x.ts",
+    "gen/a/keep.log": "gen/a/keep.log",
+    "gen/gen/x.ts": "gen/gen/x.ts",
+    "b/gen/x.ts": "b/gen/x.ts",
+    "b/a/a/x.ts": "b/a/a/x.ts",
+    "a/b/gen/x.js": "a/b/gen/x.js",
+    "a/b/b/sp ace": "a/b/b/sp ace",
+    "keep.log": "keep.log",
+    "gen/x.js": "gen/x.js",
+    "b/b/b/keep.log": "b/b/b/keep.log",
+    "#odd": "#odd",
+    "b/a/#odd": "b/a/#odd",
+    "gen/a/b/x.js": "gen/a/b/x.js",
+    "sp ace": "sp ace",
+    "b/gen/a/y.log": "b/gen/a/y.log",
+    "b/y.log": "b/y.log",
+    "gen/a/x.ts": "gen/a/x.ts",
+    "a/y.log": "a/y.log",
+    "a/a/a/#odd": "a/a/a/#odd",
+    ".gitignore": "**/b/*.js\nGEN\n**/b/*.js\n",
+    ".git/info/exclude": "!b/\n"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/a/a/#odd",
+    "a/b/b/sp ace",
+    "a/b/gen/x.js",
+    "a/y.log",
+    "b/a/#odd",
+    "b/a/a/x.ts",
+    "b/b/b/keep.log",
+    "b/gen/a/y.log",
+    "b/gen/x.ts",
+    "b/y.log",
+    "gen/a/keep.log",
+    "gen/a/x.ts",
+    "gen/gen/x.ts",
+    "gen/sp ace",
+    "gen/x.js",
+    "gen/x.ts",
+    "keep.log",
+    "sp ace"
+   ],
+   "hash": "6ce29a289ca25a7e814f2d639b05e7ef527f7511f3f1430ca42a59927bfe5c89"
+  },
+  {
+   "files": {
+    "sp ace": "sp ace",
+    "b/y.log": "b/y.log",
+    "gen/y.log": "gen/y.log",
+    "b/gen/b/keep.log": "b/gen/b/keep.log",
+    "gen/a/sp ace": "gen/a/sp ace",
+    "gen/b/y.log": "gen/b/y.log",
+    "gen/gen/#odd": "gen/gen/#odd",
+    "gen/x.js": "gen/x.js",
+    "b/keep.log": "b/keep.log",
+    "y.log": "y.log",
+    "a/gen/b/y.log": "a/gen/b/y.log",
+    "a/keep.log": "a/keep.log",
+    "b/x.ts": "b/x.ts",
+    "b/gen/gen/x.ts": "b/gen/gen/x.ts",
+    "b/x.js": "b/x.js",
+    "a/b/gen/sp ace": "a/b/gen/sp ace",
+    "x.js": "x.js",
+    "gen/b/keep.log": "gen/b/keep.log",
+    "a/a/sp ace": "a/a/sp ace",
+    "a/b/b/y.log": "a/b/b/y.log",
+    "gen/keep.log": "gen/keep.log",
+    ".git/info/exclude": "*.log\n**/b/*.js\nsp ace  "
+   },
+   "paths": [
+    "b/gen/gen/x.ts",
+    "b/x.ts",
+    "gen/gen/#odd",
+    "gen/x.js",
+    "x.js"
+   ],
+   "hash": "c0c26168ecf8cc38354568ba92b7a1c57f9eef72d5b10fe3dba67ae7eab1b8c1"
+  },
+  {
+   "files": {
+    "y.log": "y.log",
+    "b/a/x.js": "b/a/x.js",
+    "gen/a/x.ts": "gen/a/x.ts",
+    "a/sp ace": "a/sp ace",
+    "b/gen/gen/y.log": "b/gen/gen/y.log",
+    "gen/a/y.log": "gen/a/y.log",
+    "b/keep.log": "b/keep.log",
+    "keep.log": "keep.log",
+    "a/gen/y.log": "a/gen/y.log",
+    "b/gen/a/sp ace": "b/gen/a/sp ace",
+    "gen/gen/x.js": "gen/gen/x.js",
+    "a/a/b/sp ace": "a/a/b/sp ace",
+    "sp ace": "sp ace",
+    "gen/b/gen/y.log": "gen/b/gen/y.log",
+    "a/a/a/x.ts": "a/a/a/x.ts",
+    "b/gen/gen/x.js": "b/gen/gen/x.js",
+    "a/y.log": "a/y.log",
+    "gen/a/x.js": "gen/a/x.js",
+    "gen/a/b/x.js": "gen/a/b/x.js",
+    ".gitignore": "!gen/\n",
+    "a/a/.gitignore": "go.txt\nGEN"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/.gitignore",
+    "a/a/a/x.ts",
+    "a/a/b/sp ace",
+    "a/gen/y.log",
+    "a/sp ace",
+    "a/y.log",
+    "b/a/x.js",
+    "b/gen/a/sp ace",
+    "b/gen/gen/x.js",
+    "b/gen/gen/y.log",
+    "b/keep.log",
+    "gen/a/b/x.js",
+    "gen/a/x.js",
+    "gen/a/x.ts",
+    "gen/a/y.log",
+    "gen/b/gen/y.log",
+    "gen/gen/x.js",
+    "keep.log",
+    "sp ace",
+    "y.log"
+   ],
+   "hash": "3d94b6fa3da65cb93d1019eab5d2df9363af37005213e075bfc8576f06e18502"
+  },
+  {
+   "files": {
+    "keep.log": "keep.log",
+    "x.js": "x.js",
+    "a/a/#odd": "a/a/#odd",
+    "y.log": "y.log",
+    "b/b/#odd": "b/b/#odd",
+    "gen/a/b/x.js": "gen/a/b/x.js",
+    "a/gen/keep.log": "a/gen/keep.log",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "sp ace": "sp ace",
+    "b/a/gen/x.js": "b/a/gen/x.js",
+    "b/a/a/sp ace": "b/a/a/sp ace",
+    "a/keep.log": "a/keep.log",
+    "gen/b/keep.log": "gen/b/keep.log",
+    "a/#odd": "a/#odd",
+    "b/sp ace": "b/sp ace",
+    "b/gen/gen/y.log": "b/gen/gen/y.log",
+    "a/sp ace": "a/sp ace",
+    "b/a/a/keep.log": "b/a/a/keep.log",
+    "gen/sp ace": "gen/sp ace",
+    "a/a/b/sp ace": "a/a/b/sp ace",
+    ".gitignore": "gen\n!b/\nsp ace  \n/a/b\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/#odd",
+    "a/a/#odd",
+    "a/keep.log",
+    "b/a/a/keep.log",
+    "b/b/#odd",
+    "keep.log",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "dd7af2748b18e3b041191f627607f9b44d431e5cf499a22d4324fe8bd205ecf4"
+  },
+  {
+   "files": {
+    "gen/gen/y.log": "gen/gen/y.log",
+    "b/gen/x.ts": "b/gen/x.ts",
+    "x.ts": "x.ts",
+    "gen/x.ts": "gen/x.ts",
+    "b/sp ace": "b/sp ace",
+    "gen/y.log": "gen/y.log",
+    "b/gen/gen/x.ts": "b/gen/gen/x.ts",
+    "a/y.log": "a/y.log",
+    "sp ace": "sp ace",
+    "b/x.ts": "b/x.ts",
+    "x.js": "x.js",
+    "gen/gen/a/x.js": "gen/gen/a/x.js",
+    "gen/gen/gen/sp ace": "gen/gen/gen/sp ace",
+    "b/a/sp ace": "b/a/sp ace",
+    "a/a/a/x.js": "a/a/a/x.js",
+    "a/gen/keep.log": "a/gen/keep.log",
+    "a/b/b/y.log": "a/b/b/y.log",
+    "b/b/a/keep.log": "b/b/a/keep.log",
+    ".gitignore": "*\n# comment\nsp\\ ace\n!b/"
+   },
+   "paths": [],
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "files": {
+    "gen/sp ace": "gen/sp ace",
+    "b/b/x.js": "b/b/x.js",
+    "gen/gen/x.ts": "gen/gen/x.ts",
+    "b/sp ace": "b/sp ace",
+    "keep.log": "keep.log",
+    "x.ts": "x.ts",
+    "b/b/x.ts": "b/b/x.ts",
+    "b/b/a/keep.log": "b/b/a/keep.log",
+    "sp ace": "sp ace",
+    "b/keep.log": "b/keep.log",
+    "a/b/#odd": "a/b/#odd",
+    "gen/b/y.log": "gen/b/y.log",
+    "a/a/a/x.js": "a/a/a/x.js",
+    "b/a/b/x.js": "b/a/b/x.js",
+    "a/x.ts": "a/x.ts",
+    "b/a/a/x.ts": "b/a/a/x.ts",
+    "b/gen/b/x.js": "b/gen/b/x.js",
+    "a/b/a/keep.log": "a/b/a/keep.log",
+    "gen/gen/#odd": "gen/gen/#odd",
+    ".gitignore": "\\#odd\ngo.txt\n",
+    "gen/.gitignore": "\n[ab]\n**/x.js\n\\#odd",
+    "a/a/.gitignore": "\\#odd\n\\#odd\n*.log\n*.log\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/.gitignore",
+    "a/a/a/x.js",
+    "a/b/a/keep.log",
+    "a/x.ts",
+    "b/a/a/x.ts",
+    "b/a/b/x.js",
+    "b/b/a/keep.log",
+    "b/b/x.js",
+    "b/b/x.ts",
+    "b/gen/b/x.js",
+    "b/keep.log",
+    "b/sp ace",
+    "gen/.gitignore",
+    "gen/gen/x.ts",
+    "gen/sp ace",
+    "keep.log",
+    "sp ace",
+    "x.ts"
+   ],
+   "hash": "0217e30152848a7fe0dff2a3e4a0bb34884b212c9774a47c45b06cc221504d32"
+  },
+  {
+   "files": {
+    "gen/sp ace": "gen/sp ace",
+    "b/a/b/y.log": "b/a/b/y.log",
+    "gen/gen/#odd": "gen/gen/#odd",
+    "a/b/#odd": "a/b/#odd",
+    "b/b/x.ts": "b/b/x.ts",
+    "gen/#odd": "gen/#odd",
+    "y.log": "y.log",
+    "gen/a/#odd": "gen/a/#odd",
+    "#odd": "#odd",
+    "b/gen/a/y.log": "b/gen/a/y.log",
+    "gen/b/gen/sp ace": "gen/b/gen/sp ace",
+    "b/b/gen/y.log": "b/b/gen/y.log",
+    "x.js": "x.js",
+    "a/a/#odd": "a/a/#odd",
+    "gen/gen/b/sp ace": "gen/gen/b/sp ace",
+    "gen/gen/gen/y.log": "gen/gen/gen/y.log",
+    "b/#odd": "b/#odd",
+    "gen/b/x.js": "gen/b/x.js",
+    ".git/info/exclude": "*.log\n"
+   },
+   "paths": [
+    "#odd",
+    "a/a/#odd",
+    "a/b/#odd",
+    "b/#odd",
+    "b/b/x.ts",
+    "gen/#odd",
+    "gen/a/#odd",
+    "gen/b/gen/sp ace",
+    "gen/b/x.js",
+    "gen/gen/#odd",
+    "gen/gen/b/sp ace",
+    "gen/sp ace",
+    "x.js"
+   ],
+   "hash": "c91dc05b19c195500990f9b82142c1b1483c24f9f766d06b67457c2d934852a5"
+  },
+  {
+   "files": {
+    "keep.log": "keep.log",
+    "gen/a/b/x.ts": "gen/a/b/x.ts",
+    "b/a/x.ts": "b/a/x.ts",
+    "gen/a/gen/x.js": "gen/a/gen/x.js",
+    "a/gen/b/sp ace": "a/gen/b/sp ace",
+    "gen/#odd": "gen/#odd",
+    "a/x.ts": "a/x.ts",
+    "b/a/x.js": "b/a/x.js",
+    "x.ts": "x.ts",
+    "a/b/a/y.log": "a/b/a/y.log",
+    "a/a/x.ts": "a/a/x.ts",
+    "b/gen/#odd": "b/gen/#odd",
+    "gen/gen/a/keep.log": "gen/gen/a/keep.log",
+    "gen/b/sp ace": "gen/b/sp ace",
+    "sp ace": "sp ace",
+    "a/x.js": "a/x.js",
+    "x.js": "x.js",
+    "gen/a/x.ts": "gen/a/x.ts",
+    "a/gen/a/#odd": "a/gen/a/#odd",
+    "a/b/x.js": "a/b/x.js",
+    ".gitignore": "!gen/\nsp ace  \nsp\\ ace\n",
+    ".git/info/exclude": "!b/\n\ngen\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/x.ts",
+    "a/b/a/y.log",
+    "a/b/x.js",
+    "a/x.js",
+    "a/x.ts",
+    "b/a/x.js",
+    "b/a/x.ts",
+    "keep.log",
+    "x.js",
+    "x.ts"
+   ],
+   "hash": "fc1e427e26bd87ec071079e7172ca99310ba6ab43b714eb25976960a31c49756"
+  },
+  {
+   "files": {
+    "gen/b/b/y.log": "gen/b/b/y.log",
+    "gen/keep.log": "gen/keep.log",
+    "gen/b/gen/x.js": "gen/b/gen/x.js",
+    "gen/gen/b/sp ace": "gen/gen/b/sp ace",
+    "a/gen/y.log": "a/gen/y.log",
+    "a/a/a/y.log": "a/a/a/y.log",
+    "x.js": "x.js",
+    "gen/gen/a/keep.log": "gen/gen/a/keep.log",
+    "y.log": "y.log",
+    "a/#odd": "a/#odd",
+    "a/sp ace": "a/sp ace",
+    "gen/a/gen/keep.log": "gen/a/gen/keep.log",
+    "a/gen/gen/y.log": "a/gen/gen/y.log",
+    "#odd": "#odd",
+    "gen/b/x.ts": "gen/b/x.ts",
+    "gen/b/b/#odd": "gen/b/b/#odd",
+    "gen/gen/#odd": "gen/gen/#odd",
+    ".gitignore": "!*/\ngen"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/#odd",
+    "a/a/a/y.log",
+    "a/sp ace",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "b1cc5cf28a4f6f2b6614329899a091d02b34bc97cadac2471c2fed783dc12605"
+  },
+  {
+   "files": {
+    "b/keep.log": "b/keep.log",
+    "sp ace": "sp ace",
+    "a/b/y.log": "a/b/y.log",
+    "gen/gen/keep.log": "gen/gen/keep.log",
+    "gen/#odd": "gen/#odd",
+    "a/sp ace": "a/sp ace",
+    "gen/x.ts": "gen/x.ts",
+    "b/b/x.js": "b/b/x.js",
+    "b/a/a/x.js": "b/a/a/x.js",
+    "#odd": "#odd",
+    "a/#odd": "a/#odd",
+    "a/a/gen/x.ts": "a/a/gen/x.ts",
+    "a/gen/b/sp ace": "a/gen/b/sp ace",
+    "b/x.js": "b/x.js",
+    "keep.log": "keep.log",
+    "a/a/x.js": "a/a/x.js",
+    "gen/a/a/keep.log": "gen/a/a/keep.log",
+    "b/b/gen/x.ts": "b/b/gen/x.ts",
+    "gen/gen/y.log": "gen/gen/y.log",
+    "gen/a/sp ace": "gen/a/sp ace"
+   },
+   "paths": [
+    "#odd",
+    "a/#odd",
+    "a/a/gen/x.ts",
+    "a/a/x.js",
+    "a/gen/b/sp ace",
+    "a/sp ace",
+    "b/a/a/x.js",
+    "b/b/gen/x.ts",
+    "b/b/x.js",
+    "b/x.js",
+    "gen/#odd",
+    "gen/a/sp ace",
+    "gen/x.ts",
+    "sp ace"
+   ],
+   "hash": "37b6036d08e5d992cdb3a9523294895bffba9bdc832b800d6dd58b48a1c15093"
+  },
+  {
+   "files": {
+    "#odd": "#odd",
+    "gen/a/x.js": "gen/a/x.js",
+    "gen/x.js": "gen/x.js",
+    "y.log": "y.log",
+    "a/y.log": "a/y.log",
+    "x.ts": "x.ts",
+    "x.js": "x.js",
+    "a/keep.log": "a/keep.log",
+    "gen/gen/keep.log": "gen/gen/keep.log",
+    "b/a/#odd": "b/a/#odd",
+    "gen/x.ts": "gen/x.ts",
+    "b/#odd": "b/#odd",
+    "keep.log": "keep.log",
+    "a/b/gen/x.js": "a/b/gen/x.js",
+    "a/x.ts": "a/x.ts",
+    "gen/keep.log": "gen/keep.log",
+    "a/a/b/x.js": "a/a/b/x.js",
+    ".gitignore": "**/b/*.js\n!a/b\n*.log",
+    "b/.gitignore": "sp ace  ",
+    ".git/info/exclude": "!a/b\nGEN\n"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/b/gen/x.js",
+    "a/x.ts",
+    "b/#odd",
+    "b/.gitignore",
+    "b/a/#odd",
+    "gen/a/x.js",
+    "gen/x.js",
+    "gen/x.ts",
+    "x.js",
+    "x.ts"
+   ],
+   "hash": "f0e2f14774a529219a5b034ad19630bd802e632755a6363541acab720589c0cd"
+  },
+  {
+   "files": {
+    "b/gen/gen/y.log": "b/gen/gen/y.log",
+    "b/#odd": "b/#odd",
+    "b/y.log": "b/y.log",
+    "gen/x.js": "gen/x.js",
+    "a/keep.log": "a/keep.log",
+    "a/b/a/x.ts": "a/b/a/x.ts",
+    "gen/keep.log": "gen/keep.log",
+    "a/gen/keep.log": "a/gen/keep.log",
+    "gen/a/keep.log": "gen/a/keep.log",
+    "a/y.log": "a/y.log",
+    "b/x.ts": "b/x.ts",
+    "gen/a/x.ts": "gen/a/x.ts",
+    "gen/sp ace": "gen/sp ace",
+    "b/gen/sp ace": "b/gen/sp ace",
+    "a/b/x.ts": "a/b/x.ts",
+    "a/gen/x.ts": "a/gen/x.ts",
+    "b/b/b/x.ts": "b/b/b/x.ts",
+    "a/a/a/y.log": "a/a/a/y.log",
+    "a/b/gen/keep.log": "a/b/gen/keep.log",
+    "x.ts": "x.ts",
+    "gen/y.log": "gen/y.log",
+    ".gitignore": "**/x.js\n!*.ts\na/**\n!gen/x.ts\n"
+   },
+   "paths": [
+    ".gitignore",
+    "b/#odd",
+    "b/b/b/x.ts",
+    "b/gen/gen/y.log",
+    "b/gen/sp ace",
+    "b/x.ts",
+    "b/y.log",
+    "gen/a/keep.log",
+    "gen/a/x.ts",
+    "gen/keep.log",
+    "gen/sp ace",
+    "gen/y.log",
+    "x.ts"
+   ],
+   "hash": "64ed0286b581e0db2e86accb447e7b4393d9c4069fec77545a0e9b6545bb1cbe"
+  },
+  {
+   "files": {
+    "a/gen/x.js": "a/gen/x.js",
+    "a/b/gen/x.js": "a/b/gen/x.js",
+    "sp ace": "sp ace",
+    "b/b/a/x.js": "b/b/a/x.js",
+    "b/#odd": "b/#odd",
+    "a/b/sp ace": "a/b/sp ace",
+    "b/y.log": "b/y.log",
+    "gen/x.js": "gen/x.js",
+    "gen/gen/a/x.js": "gen/gen/a/x.js",
+    "#odd": "#odd",
+    "x.js": "x.js",
+    "a/a/sp ace": "a/a/sp ace",
+    "b/x.js": "b/x.js",
+    "a/#odd": "a/#odd",
+    "b/b/b/x.ts": "b/b/b/x.ts",
+    "a/gen/keep.log": "a/gen/keep.log",
+    "gen/b/y.log": "gen/b/y.log",
+    "a/b/y.log": "a/b/y.log",
+    "a/x.js": "a/x.js",
+    "b/sp ace": "b/sp ace",
+    "a/a/.gitignore": "**/b/*.js\nsp ace  \n**/x.js\n!*/\n"
+   },
+   "paths": [
+    "#odd",
+    "a/#odd",
+    "a/a/.gitignore",
+    "a/b/gen/x.js",
+    "a/b/sp ace",
+    "a/gen/x.js",
+    "a/x.js",
+    "b/#odd",
+    "b/b/a/x.js",
+    "b/b/b/x.ts",
+    "b/sp ace",
+    "b/x.js",
+    "gen/gen/a/x.js",
+    "gen/x.js",
+    "sp ace",
+    "x.js"
+   ],
+   "hash": "b1736d80778337aae2882b1248f39fc191ccb3cb9fff5a7c796fdc4f068fd5e3"
+  },
+  {
+   "files": {
+    "a/x.ts": "a/x.ts",
+    "a/gen/gen/x.ts": "a/gen/gen/x.ts",
+    "b/#odd": "b/#odd",
+    "gen/b/b/sp ace": "gen/b/b/sp ace",
+    "x.js": "x.js",
+    "b/b/x.ts": "b/b/x.ts",
+    "sp ace": "sp ace",
+    "a/a/x.ts": "a/a/x.ts",
+    "b/a/a/y.log": "b/a/a/y.log",
+    "gen/x.ts": "gen/x.ts",
+    "x.ts": "x.ts",
+    "y.log": "y.log",
+    "b/a/#odd": "b/a/#odd",
+    "b/a/y.log": "b/a/y.log",
+    "a/b/sp ace": "a/b/sp ace",
+    "b/b/a/x.js": "b/b/a/x.js",
+    "gen/b/y.log": "gen/b/y.log",
+    "b/x.ts": "b/x.ts",
+    "keep.log": "keep.log",
+    ".gitignore": "sp ace  \n",
+    "a/.gitignore": "GEN\n*\n"
+   },
+   "paths": [
+    ".gitignore",
+    "b/#odd",
+    "b/a/#odd",
+    "b/a/a/y.log",
+    "b/a/y.log",
+    "b/b/a/x.js",
+    "b/b/x.ts",
+    "b/x.ts",
+    "gen/b/y.log",
+    "gen/x.ts",
+    "keep.log",
+    "x.js",
+    "x.ts",
+    "y.log"
+   ],
+   "hash": "59686b6e876bfe0d7456574f46525218f539f93d67cedc9c1b44332b31b06ffc"
+  },
+  {
+   "files": {
+    "b/gen/gen/#odd": "b/gen/gen/#odd",
+    "a/a/gen/sp ace": "a/a/gen/sp ace",
+    "y.log": "y.log",
+    "gen/keep.log": "gen/keep.log",
+    "#odd": "#odd",
+    "b/sp ace": "b/sp ace",
+    "a/gen/y.log": "a/gen/y.log",
+    "a/y.log": "a/y.log",
+    "x.ts": "x.ts",
+    "b/gen/#odd": "b/gen/#odd",
+    "b/gen/a/x.js": "b/gen/a/x.js",
+    "b/y.log": "b/y.log",
+    "b/b/#odd": "b/b/#odd",
+    "b/b/keep.log": "b/b/keep.log",
+    "gen/a/#odd": "gen/a/#odd",
+    "a/b/x.js": "a/b/x.js",
+    "b/b/gen/x.js": "b/b/gen/x.js",
+    "sp ace": "sp ace",
+    ".gitignore": "GEN",
+    "gen/.gitignore": "a/**\n!gen/x.ts"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/a/gen/sp ace",
+    "a/b/x.js",
+    "a/gen/y.log",
+    "a/y.log",
+    "b/b/#odd",
+    "b/b/gen/x.js",
+    "b/b/keep.log",
+    "b/gen/#odd",
+    "b/gen/a/x.js",
+    "b/gen/gen/#odd",
+    "b/sp ace",
+    "b/y.log",
+    "gen/.gitignore",
+    "gen/keep.log",
+    "sp ace",
+    "x.ts",
+    "y.log"
+   ],
+   "hash": "60edf84abe1e74b9eb766059f247721b63319c0c6e243c10e378c7b831a766f8"
+  },
+  {
+   "files": {
+    "gen/b/gen/sp ace": "gen/b/gen/sp ace",
+    "a/#odd": "a/#odd",
+    "a/a/gen/#odd": "a/a/gen/#odd",
+    "b/b/sp ace": "b/b/sp ace",
+    "gen/b/b/x.ts": "gen/b/b/x.ts",
+    "a/gen/b/x.js": "a/gen/b/x.js",
+    "a/x.ts": "a/x.ts",
+    "b/b/gen/keep.log": "b/b/gen/keep.log",
+    "a/sp ace": "a/sp ace",
+    "gen/keep.log": "gen/keep.log",
+    "gen/a/b/sp ace": "gen/a/b/sp ace",
+    "gen/gen/gen/y.log": "gen/gen/gen/y.log",
+    "b/y.log": "b/y.log",
+    "a/gen/a/y.log": "a/gen/a/y.log",
+    "a/a/keep.log": "a/a/keep.log",
+    "sp ace": "sp ace",
+    "a/keep.log": "a/keep.log",
+    "b/x.js": "b/x.js",
+    "gen/gen/b/x.ts": "gen/gen/b/x.ts",
+    "gen/x.js": "gen/x.js",
+    "keep.log": "keep.log",
+    ".gitignore": "*.log\n",
+    "a/a/.gitignore": "# comment\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/#odd",
+    "a/a/.gitignore",
+    "a/a/gen/#odd",
+    "a/gen/b/x.js",
+    "a/sp ace",
+    "a/x.ts",
+    "b/b/sp ace",
+    "b/x.js",
+    "gen/a/b/sp ace",
+    "gen/b/b/x.ts",
+    "gen/b/gen/sp ace",
+    "gen/gen/b/x.ts",
+    "gen/x.js",
+    "sp ace"
+   ],
+   "hash": "8914ee4e2466e9b332e3f37893a17e82d811edd0c74bc03e8b0fce34b777c78d"
+  },
+  {
+   "files": {
+    "b/a/gen/x.ts": "b/a/gen/x.ts",
+    "a/a/sp ace": "a/a/sp ace",
+    "sp ace": "sp ace",
+    "b/#odd": "b/#odd",
+    "#odd": "#odd",
+    "gen/gen/gen/y.log": "gen/gen/gen/y.log",
+    "b/gen/keep.log": "b/gen/keep.log",
+    "b/b/b/y.log": "b/b/b/y.log",
+    "a/a/b/x.ts": "a/a/b/x.ts",
+    "gen/gen/sp ace": "gen/gen/sp ace",
+    "gen/b/x.ts": "gen/b/x.ts",
+    "gen/keep.log": "gen/keep.log",
+    "b/gen/a/x.js": "b/gen/a/x.js",
+    "b/b/x.ts": "b/b/x.ts",
+    "gen/x.ts": "gen/x.ts",
+    "x.ts": "x.ts",
+    "keep.log": "keep.log",
+    "a/a/x.ts": "a/a/x.ts",
+    "gen/gen/b/sp ace": "gen/gen/b/sp ace",
+    ".gitignore": "sp ace  \n/gen/\n*",
+    "a/.gitignore": "sp ace  \n**/x.js\n[ab]\n\n"
+   },
+   "paths": [],
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "files": {
+    "gen/a/y.log": "gen/a/y.log",
+    "gen/a/keep.log": "gen/a/keep.log",
+    "gen/y.log": "gen/y.log",
+    "a/a/x.js": "a/a/x.js",
+    "b/x.ts": "b/x.ts",
+    "gen/gen/b/x.js": "gen/gen/b/x.js",
+    "b/a/b/x.ts": "b/a/b/x.ts",
+    "gen/b/a/#odd": "gen/b/a/#odd",
+    "keep.log": "keep.log",
+    "x.js": "x.js",
+    "sp ace": "sp ace",
+    "a/a/a/sp ace": "a/a/a/sp ace",
+    "a/a/a/x.js": "a/a/a/x.js",
+    "gen/keep.log": "gen/keep.log",
+    "a/gen/b/#odd": "a/gen/b/#odd",
+    "b/gen/#odd": "b/gen/#odd",
+    "b/gen/y.log": "b/gen/y.log",
+    "a/b/x.ts": "a/b/x.ts",
+    "b/a/#odd": "b/a/#odd",
+    ".gitignore": "!gen/\n!b/\n",
+    "a/a/.gitignore": "!b/\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/.gitignore",
+    "a/a/a/sp ace",
+    "a/a/a/x.js",
+    "a/a/x.js",
+    "a/b/x.ts",
+    "a/gen/b/#odd",
+    "b/a/#odd",
+    "b/a/b/x.ts",
+    "b/gen/#odd",
+    "b/gen/y.log",
+    "b/x.ts",
+    "gen/a/keep.log",
+    "gen/a/y.log",
+    "gen/b/a/#odd",
+    "gen/gen/b/x.js",
+    "gen/keep.log",
+    "gen/y.log",
+    "keep.log",
+    "sp ace",
+    "x.js"
+   ],
+   "hash": "32773e3676f1b4dfa1b13f20b5ca5d36e18f400c53c8161b758626f2ccb4ba17"
+  },
+  {
+   "files": {
+    "b/a/a/y.log": "b/a/a/y.log",
+    "b/a/b/keep.log": "b/a/b/keep.log",
+    "b/a/b/x.js": "b/a/b/x.js",
+    "x.js": "x.js",
+    "a/a/x.js": "a/a/x.js",
+    "gen/b/a/sp ace": "gen/b/a/sp ace",
+    "gen/a/gen/#odd": "gen/a/gen/#odd",
+    "a/#odd": "a/#odd",
+    "b/a/y.log": "b/a/y.log",
+    "y.log": "y.log",
+    "b/gen/a/x.ts": "b/gen/a/x.ts",
+    "b/a/x.ts": "b/a/x.ts",
+    "a/gen/x.ts": "a/gen/x.ts",
+    "gen/gen/gen/#odd": "gen/gen/gen/#odd",
+    "b/gen/b/sp ace": "b/gen/b/sp ace",
+    "gen/y.log": "gen/y.log",
+    "gen/x.ts": "gen/x.ts",
+    "b/a/#odd": "b/a/#odd",
+    "sp ace": "sp ace",
+    ".gitignore": "a/**",
+    "a/b/.gitignore": "# comment\nsp\\ ace\n"
+   },
+   "paths": [
+    ".gitignore",
+    "b/a/#odd",
+    "b/a/a/y.log",
+    "b/a/b/keep.log",
+    "b/a/b/x.js",
+    "b/a/x.ts",
+    "b/a/y.log",
+    "b/gen/a/x.ts",
+    "b/gen/b/sp ace",
+    "gen/a/gen/#odd",
+    "gen/b/a/sp ace",
+    "gen/gen/gen/#odd",
+    "gen/x.ts",
+    "gen/y.log",
+    "sp ace",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "7c76750e1c7bc00a112d6c6fd943c61086cdfee4b84c6c99a3be3a88c4da933c"
+  },
+  {
+   "files": {
+    "a/b/b/x.ts": "a/b/b/x.ts",
+    "a/a/x.ts": "a/a/x.ts",
+    "keep.log": "keep.log",
+    "b/a/x.ts": "b/a/x.ts",
+    "gen/x.js": "gen/x.js",
+    "y.log": "y.log",
+    "b/a/sp ace": "b/a/sp ace",
+    "gen/a/a/x.js": "gen/a/a/x.js",
+    "gen/a/#odd": "gen/a/#odd",
+    "a/b/b/sp ace": "a/b/b/sp ace",
+    "gen/b/x.js": "gen/b/x.js",
+    "gen/sp ace": "gen/sp ace",
+    "sp ace": "sp ace",
+    "#odd": "#odd",
+    "gen/keep.log": "gen/keep.log",
+    "gen/gen/gen/#odd": "gen/gen/gen/#odd",
+    "a/b/x.js": "a/b/x.js",
+    "b/a/gen/#odd": "b/a/gen/#odd",
+    "x.js": "x.js",
+    "b/gen/gen/keep.log": "b/gen/gen/keep.log",
+    "gen/.gitignore": "!gen/\n!b/\nsp\\ ace\nsp ace  "
+   },
+   "paths": [
+    "#odd",
+    "a/a/x.ts",
+    "a/b/b/sp ace",
+    "a/b/b/x.ts",
+    "a/b/x.js",
+    "b/a/gen/#odd",
+    "b/a/sp ace",
+    "b/a/x.ts",
+    "gen/.gitignore",
+    "gen/a/#odd",
+    "gen/a/a/x.js",
+    "gen/b/x.js",
+    "gen/gen/gen/#odd",
+    "gen/x.js",
+    "sp ace",
+    "x.js"
+   ],
+   "hash": "98fcbdbff0d9bc28b7d0306fc77053903eb006f9c64133938bebfbdf2bc7add8"
+  },
+  {
+   "files": {
+    "gen/b/a/sp ace": "gen/b/a/sp ace",
+    "b/x.js": "b/x.js",
+    "a/a/gen/x.js": "a/a/gen/x.js",
+    "y.log": "y.log",
+    "b/a/sp ace": "b/a/sp ace",
+    "gen/a/b/y.log": "gen/a/b/y.log",
+    "x.js": "x.js",
+    "b/gen/#odd": "b/gen/#odd",
+    "a/gen/b/x.ts": "a/gen/b/x.ts",
+    "gen/sp ace": "gen/sp ace",
+    "b/#odd": "b/#odd",
+    "a/b/x.ts": "a/b/x.ts",
+    "gen/x.js": "gen/x.js",
+    "a/x.ts": "a/x.ts",
+    "a/sp ace": "a/sp ace",
+    "gen/gen/#odd": "gen/gen/#odd",
+    "b/a/a/#odd": "b/a/a/#odd",
+    "b/a/b/keep.log": "b/a/b/keep.log",
+    ".gitignore": "\\#odd\ngen/*",
+    "b/gen/.gitignore": "gen/*\nsp\\ ace\ngo.txt\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/gen/x.js",
+    "a/b/x.ts",
+    "a/gen/b/x.ts",
+    "a/sp ace",
+    "a/x.ts",
+    "b/a/b/keep.log",
+    "b/a/sp ace",
+    "b/gen/.gitignore",
+    "b/x.js",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "4b377cad00cd1ce73a097e665db8ce6317b51da3270f6e0448c813627de07996"
+  },
+  {
+   "files": {
+    "keep.log": "keep.log",
+    "b/a/b/sp ace": "b/a/b/sp ace",
+    "gen/keep.log": "gen/keep.log",
+    "a/gen/a/#odd": "a/gen/a/#odd",
+    "gen/b/gen/x.ts": "gen/b/gen/x.ts",
+    "a/a/keep.log": "a/a/keep.log",
+    "b/a/a/keep.log": "b/a/a/keep.log",
+    "a/a/gen/x.js": "a/a/gen/x.js",
+    "gen/#odd": "gen/#odd",
+    "#odd": "#odd",
+    "b/y.log": "b/y.log",
+    "x.ts": "x.ts",
+    "a/#odd": "a/#odd",
+    "b/sp ace": "b/sp ace",
+    "b/b/sp ace": "b/b/sp ace",
+    "b/a/y.log": "b/a/y.log",
+    "x.js": "x.js",
+    "b/keep.log": "b/keep.log",
+    ".gitignore": "*\n!a/b\n",
+    "b/.gitignore": "!keep.log\n!keep.log\n*.log\nGEN",
+    "a/a/.gitignore": "**/b/*.js\n\\#odd\n"
+   },
+   "paths": [],
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "files": {
+    "a/gen/sp ace": "a/gen/sp ace",
+    "gen/sp ace": "gen/sp ace",
+    "b/gen/gen/sp ace": "b/gen/gen/sp ace",
+    "keep.log": "keep.log",
+    "x.ts": "x.ts",
+    "a/x.ts": "a/x.ts",
+    "a/a/keep.log": "a/a/keep.log",
+    "b/b/a/x.js": "b/b/a/x.js",
+    "b/#odd": "b/#odd",
+    "a/x.js": "a/x.js",
+    "gen/x.js": "gen/x.js",
+    "b/x.ts": "b/x.ts",
+    "gen/gen/gen/sp ace": "gen/gen/gen/sp ace",
+    "b/a/sp ace": "b/a/sp ace",
+    "b/x.js": "b/x.js",
+    "gen/keep.log": "gen/keep.log",
+    "b/b/sp ace": "b/b/sp ace",
+    "gen/x.ts": "gen/x.ts",
+    "b/gen/sp ace": "b/gen/sp ace",
+    ".gitignore": "/a/b"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/keep.log",
+    "a/gen/sp ace",
+    "a/x.js",
+    "a/x.ts",
+    "b/#odd",
+    "b/a/sp ace",
+    "b/b/a/x.js",
+    "b/b/sp ace",
+    "b/gen/gen/sp ace",
+    "b/gen/sp ace",
+    "b/x.js",
+    "b/x.ts",
+    "gen/gen/gen/sp ace",
+    "gen/keep.log",
+    "gen/sp ace",
+    "gen/x.js",
+    "gen/x.ts",
+    "keep.log",
+    "x.ts"
+   ],
+   "hash": "4ebffe0ff1586317824689e910a4002475f2955b7ccf8c65e68a5cf3e777cf72"
+  },
+  {
+   "files": {
+    "b/sp ace": "b/sp ace",
+    "gen/gen/a/sp ace": "gen/gen/a/sp ace",
+    "#odd": "#odd",
+    "gen/a/a/x.ts": "gen/a/a/x.ts",
+    "b/a/a/sp ace": "b/a/a/sp ace",
+    "a/gen/x.ts": "a/gen/x.ts",
+    "b/gen/y.log": "b/gen/y.log",
+    "a/gen/b/y.log": "a/gen/b/y.log",
+    "gen/a/gen/x.js": "gen/a/gen/x.js",
+    "sp ace": "sp ace",
+    "b/gen/a/y.log": "b/gen/a/y.log",
+    "gen/y.log": "gen/y.log",
+    "b/b/x.ts": "b/b/x.ts",
+    "a/y.log": "a/y.log",
+    "a/x.js": "a/x.js",
+    "gen/gen/b/y.log": "gen/gen/b/y.log",
+    "gen/#odd": "gen/#odd",
+    "x.js": "x.js",
+    "gen/b/sp ace": "gen/b/sp ace",
+    ".gitignore": "a/**\n!gen/x.ts\n!*/\ngen/*",
+    "gen/.gitignore": "/a/b\n[ab]\n[ab]\n!gen/"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "b/a/a/sp ace",
+    "b/b/x.ts",
+    "b/gen/a/y.log",
+    "b/gen/y.log",
+    "b/sp ace",
+    "sp ace",
+    "x.js"
+   ],
+   "hash": "76f3c848ac073ce9c724c99baf42f6d9daaeedef0f29f80db9a6ba8486b14c62"
+  },
+  {
+   "files": {
+    "gen/a/#odd": "gen/a/#odd",
+    "b/#odd": "b/#odd",
+    "gen/x.js": "gen/x.js",
+    "a/keep.log": "a/keep.log",
+    "y.log": "y.log",
+    "gen/a/b/y.log": "gen/a/b/y.log",
+    "a/gen/b/sp ace": "a/gen/b/sp ace",
+    "a/#odd": "a/#odd",
+    "b/a/b/x.ts": "b/a/b/x.ts",
+    "a/b/keep.log": "a/b/keep.log",
+    "keep.log": "keep.log",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "b/gen/b/y.log": "b/gen/b/y.log",
+    "gen/sp ace": "gen/sp ace",
+    "sp ace": "sp ace",
+    "x.js": "x.js",
+    "x.ts": "x.ts",
+    "b/b/y.log": "b/b/y.log",
+    "gen/gen/#odd": "gen/gen/#odd",
+    ".gitignore": "x.?s\n!gen/x.ts\n!gen/",
+    "a/b/.gitignore": "x.?s\n**/b/*.js\n",
+    "b/gen/.gitignore": "x.?s\n\\#odd\n!*/\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/#odd",
+    "a/b/.gitignore",
+    "a/b/keep.log",
+    "a/gen/b/sp ace",
+    "a/gen/sp ace",
+    "a/keep.log",
+    "b/#odd",
+    "b/b/y.log",
+    "b/gen/.gitignore",
+    "b/gen/b/y.log",
+    "gen/a/#odd",
+    "gen/a/b/y.log",
+    "gen/gen/#odd",
+    "gen/sp ace",
+    "keep.log",
+    "sp ace",
+    "y.log"
+   ],
+   "hash": "86e937bafdd7ee0fa4947d35b6df5827c8d706d76a00b51e6c32c0204b994cfb"
+  },
+  {
+   "files": {
+    "a/gen/sp ace": "a/gen/sp ace",
+    "b/b/x.js": "b/b/x.js",
+    "gen/b/b/keep.log": "gen/b/b/keep.log",
+    "gen/a/x.js": "gen/a/x.js",
+    "gen/a/a/sp ace": "gen/a/a/sp ace",
+    "keep.log": "keep.log",
+    "gen/a/b/x.js": "gen/a/b/x.js",
+    "gen/gen/a/keep.log": "gen/gen/a/keep.log",
+    "a/b/gen/#odd": "a/b/gen/#odd",
+    "a/y.log": "a/y.log",
+    "gen/gen/#odd": "gen/gen/#odd",
+    "b/gen/gen/#odd": "b/gen/gen/#odd",
+    "b/#odd": "b/#odd",
+    "gen/b/x.js": "gen/b/x.js",
+    "a/keep.log": "a/keep.log",
+    "a/b/x.ts": "a/b/x.ts",
+    "y.log": "y.log",
+    "gen/b/#odd": "gen/b/#odd",
+    "x.js": "x.js",
+    "b/b/y.log": "b/b/y.log",
+    ".gitignore": "/gen/\na/**/x.ts\nb/\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/gen/sp ace",
+    "a/keep.log",
+    "a/y.log",
+    "keep.log",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "bd2741171b4a68fd3336b9e386473a4b4c832ecd182956ed84d1f071b7f0943a"
+  },
+  {
+   "files": {
+    "keep.log": "keep.log",
+    "b/b/a/x.ts": "b/b/a/x.ts",
+    "gen/a/gen/x.js": "gen/a/gen/x.js",
+    "gen/b/b/keep.log": "gen/b/b/keep.log",
+    "a/x.ts": "a/x.ts",
+    "a/b/keep.log": "a/b/keep.log",
+    "gen/y.log": "gen/y.log",
+    "b/sp ace": "b/sp ace",
+    "a/gen/gen/#odd": "a/gen/gen/#odd",
+    "gen/keep.log": "gen/keep.log",
+    "a/gen/a/sp ace": "a/gen/a/sp ace",
+    "gen/sp ace": "gen/sp ace",
+    "gen/a/gen/x.ts": "gen/a/gen/x.ts",
+    "b/a/b/x.js": "b/a/b/x.js",
+    "gen/a/b/#odd": "gen/a/b/#odd",
+    "gen/a/keep.log": "gen/a/keep.log",
+    "sp ace": "sp ace",
+    "b/x.ts": "b/x.ts",
+    ".gitignore": "a/**",
+    "b/.gitignore": "*"
+   },
+   "paths": [
+    ".gitignore",
+    "gen/a/b/#odd",
+    "gen/a/gen/x.js",
+    "gen/a/gen/x.ts",
+    "gen/a/keep.log",
+    "gen/b/b/keep.log",
+    "gen/keep.log",
+    "gen/sp ace",
+    "gen/y.log",
+    "keep.log",
+    "sp ace"
+   ],
+   "hash": "8ebb8c7000ebf53c66b96a6b1cdea5f1786993300098b5f9a70e9111cd748022"
+  },
+  {
+   "files": {
+    "a/gen/keep.log": "a/gen/keep.log",
+    "x.ts": "x.ts",
+    "#odd": "#odd",
+    "a/b/b/y.log": "a/b/b/y.log",
+    "b/gen/a/sp ace": "b/gen/a/sp ace",
+    "gen/gen/keep.log": "gen/gen/keep.log",
+    "keep.log": "keep.log",
+    "b/y.log": "b/y.log",
+    "a/a/a/y.log": "a/a/a/y.log",
+    "gen/b/keep.log": "gen/b/keep.log",
+    "b/a/a/#odd": "b/a/a/#odd",
+    "a/gen/a/keep.log": "a/gen/a/keep.log",
+    "gen/gen/x.ts": "gen/gen/x.ts",
+    "b/a/sp ace": "b/a/sp ace",
+    "b/keep.log": "b/keep.log",
+    "a/b/a/#odd": "a/b/a/#odd",
+    "a/b/x.ts": "a/b/x.ts",
+    "a/sp ace": "a/sp ace",
+    ".gitignore": "x.?s\n*\n/gen/\n!gen/"
+   },
+   "paths": [],
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "files": {
+    "x.ts": "x.ts",
+    "keep.log": "keep.log",
+    "b/x.ts": "b/x.ts",
+    "b/gen/x.js": "b/gen/x.js",
+    "a/a/#odd": "a/a/#odd",
+    "gen/a/b/y.log": "gen/a/b/y.log",
+    "gen/gen/gen/y.log": "gen/gen/gen/y.log",
+    "a/keep.log": "a/keep.log",
+    "gen/b/b/keep.log": "gen/b/b/keep.log",
+    "b/a/gen/y.log": "b/a/gen/y.log",
+    "b/b/b/sp ace": "b/b/b/sp ace",
+    "gen/keep.log": "gen/keep.log",
+    "b/gen/y.log": "b/gen/y.log",
+    "sp ace": "sp ace",
+    "x.js": "x.js",
+    "b/b/gen/x.ts": "b/b/gen/x.ts",
+    "a/gen/gen/x.js": "a/gen/gen/x.js",
+    "gen/sp ace": "gen/sp ace",
+    "a/x.ts": "a/x.ts",
+    ".gitignore": "sp\\ ace\n[ab]\n!b/\n",
+    "a/b/.gitignore": "/gen/",
+    "a/.gitignore": "gen/*\n/a/b\n/a/b"
+   },
+   "paths": [
+    ".gitignore",
+    "b/b/gen/x.ts",
+    "b/gen/x.js",
+    "b/gen/y.log",
+    "b/x.ts",
+    "gen/b/b/keep.log",
+    "gen/gen/gen/y.log",
+    "gen/keep.log",
+    "keep.log",
+    "x.js",
+    "x.ts"
+   ],
+   "hash": "ae33d0e0fd8158d0da959bccbc86837c2620a7fe005dfaa3aa05ce832c389c26"
+  },
+  {
+   "files": {
+    "x.ts": "x.ts",
+    "b/gen/gen/#odd": "b/gen/gen/#odd",
+    "b/x.js": "b/x.js",
+    "y.log": "y.log",
+    "a/b/#odd": "a/b/#odd",
+    "x.js": "x.js",
+    "gen/b/b/y.log": "gen/b/b/y.log",
+    "b/a/a/x.ts": "b/a/a/x.ts",
+    "b/gen/gen/x.js": "b/gen/gen/x.js",
+    "#odd": "#odd",
+    "b/b/y.log": "b/b/y.log",
+    "gen/b/gen/sp ace": "gen/b/gen/sp ace",
+    "a/b/a/y.log": "a/b/a/y.log",
+    "a/y.log": "a/y.log",
+    "gen/a/y.log": "gen/a/y.log",
+    "b/a/x.ts": "b/a/x.ts",
+    "gen/a/keep.log": "gen/a/keep.log",
+    ".gitignore": "x.?s",
+    "a/b/.gitignore": "sp\\ ace\n!keep.log\n!gen/\n[ab]"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/b/#odd",
+    "a/b/.gitignore",
+    "a/y.log",
+    "b/b/y.log",
+    "b/gen/gen/#odd",
+    "gen/a/keep.log",
+    "gen/a/y.log",
+    "gen/b/b/y.log",
+    "gen/b/gen/sp ace",
+    "y.log"
+   ],
+   "hash": "7427facaf94aeeb193ee8f14d21497167f73b1729489707d8d9f9956a9160dd2"
+  },
+  {
+   "files": {
+    "a/keep.log": "a/keep.log",
+    "a/b/#odd": "a/b/#odd",
+    "x.ts": "x.ts",
+    "gen/b/keep.log": "gen/b/keep.log",
+    "b/a/a/#odd": "b/a/a/#odd",
+    "a/gen/sp ace": "a/gen/sp ace",
+    "gen/b/#odd": "gen/b/#odd",
+    "gen/b/b/keep.log": "gen/b/b/keep.log",
+    "a/a/x.ts": "a/a/x.ts",
+    "b/gen/keep.log": "b/gen/keep.log",
+    "a/#odd": "a/#odd",
+    "y.log": "y.log",
+    "a/a/keep.log": "a/a/keep.log",
+    "a/b/a/#odd": "a/b/a/#odd",
+    "b/gen/y.log": "b/gen/y.log",
+    "gen/gen/a/keep.log": "gen/gen/a/keep.log",
+    "b/b/y.log": "b/b/y.log",
+    "gen/keep.log": "gen/keep.log",
+    "sp ace": "sp ace",
+    "x.js": "x.js",
+    ".gitignore": "!a/b\n!gen/\n!keep.log"
+   },
+   "paths": [
+    ".gitignore",
+    "a/#odd",
+    "a/a/keep.log",
+    "a/a/x.ts",
+    "a/b/#odd",
+    "a/b/a/#odd",
+    "a/gen/sp ace",
+    "a/keep.log",
+    "b/a/a/#odd",
+    "b/b/y.log",
+    "b/gen/keep.log",
+    "b/gen/y.log",
+    "gen/b/#odd",
+    "gen/b/b/keep.log",
+    "gen/b/keep.log",
+    "gen/gen/a/keep.log",
+    "gen/keep.log",
+    "sp ace",
+    "x.js",
+    "x.ts",
+    "y.log"
+   ],
+   "hash": "9715f879ef2f920e727b2b2775fd6de3073453722d12ce32740495885215d211"
+  },
+  {
+   "files": {
+    "a/b/a/x.ts": "a/b/a/x.ts",
+    "a/b/#odd": "a/b/#odd",
+    "b/b/b/y.log": "b/b/b/y.log",
+    "y.log": "y.log",
+    "a/gen/b/sp ace": "a/gen/b/sp ace",
+    "x.js": "x.js",
+    "#odd": "#odd",
+    "a/#odd": "a/#odd",
+    "gen/keep.log": "gen/keep.log",
+    "a/gen/y.log": "a/gen/y.log",
+    "b/sp ace": "b/sp ace",
+    "b/a/a/keep.log": "b/a/a/keep.log",
+    "gen/gen/a/x.js": "gen/gen/a/x.js",
+    "gen/a/keep.log": "gen/a/keep.log",
+    "b/b/gen/x.js": "b/b/gen/x.js",
+    "b/a/#odd": "b/a/#odd",
+    "a/gen/a/keep.log": "a/gen/a/keep.log",
+    "b/keep.log": "b/keep.log",
+    "a/y.log": "a/y.log",
+    ".gitignore": "gen\na/**\n!keep.log\n",
+    "a/a/.gitignore": "gen\n!gen/\n"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "b/a/#odd",
+    "b/a/a/keep.log",
+    "b/b/b/y.log",
+    "b/keep.log",
+    "b/sp ace",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "986d09c914c39c1dbcee020781c623ef657f33031904a1e70816bf785bccac53"
+  },
+  {
+   "files": {
+    "b/a/b/keep.log": "b/a/b/keep.log",
+    "gen/keep.log": "gen/keep.log",
+    "b/b/#odd": "b/b/#odd",
+    "gen/gen/gen/#odd": "gen/gen/gen/#odd",
+    "y.log": "y.log",
+    "gen/y.log": "gen/y.log",
+    "b/a/b/x.ts": "b/a/b/x.ts",
+    "a/b/gen/keep.log": "a/b/gen/keep.log",
+    "sp ace": "sp ace",
+    "a/a/#odd": "a/a/#odd",
+    "b/gen/b/x.ts": "b/gen/b/x.ts",
+    "gen/x.js": "gen/x.js",
+    "a/a/b/x.ts": "a/a/b/x.ts",
+    "b/gen/y.log": "b/gen/y.log",
+    "b/b/keep.log": "b/b/keep.log",
+    "x.js": "x.js",
+    "gen/b/b/#odd": "gen/b/b/#odd",
+    "a/x.js": "a/x.js",
+    ".gitignore": "gen/*\n**/b/*.js",
+    "gen/.gitignore": "/gen/\nGEN\n"
+   },
+   "paths": [
+    ".gitignore",
+    "a/a/#odd",
+    "a/a/b/x.ts",
+    "a/b/gen/keep.log",
+    "a/x.js",
+    "b/a/b/keep.log",
+    "b/a/b/x.ts",
+    "b/b/#odd",
+    "b/b/keep.log",
+    "b/gen/b/x.ts",
+    "b/gen/y.log",
+    "sp ace",
+    "x.js",
+    "y.log"
+   ],
+   "hash": "e3c73110681c80fbdc421d14db2055d75db0fae256ceccf742085d315398115f"
+  },
+  {
+   "files": {
+    "gen/b/x.ts": "gen/b/x.ts",
+    "a/#odd": "a/#odd",
+    "keep.log": "keep.log",
+    "a/sp ace": "a/sp ace",
+    "gen/b/sp ace": "gen/b/sp ace",
+    "gen/b/gen/x.js": "gen/b/gen/x.js",
+    "gen/x.ts": "gen/x.ts",
+    "#odd": "#odd",
+    "gen/a/x.ts": "gen/a/x.ts",
+    "a/gen/a/y.log": "a/gen/a/y.log",
+    "a/b/b/keep.log": "a/b/b/keep.log",
+    "a/keep.log": "a/keep.log",
+    "x.ts": "x.ts",
+    "a/a/sp ace": "a/a/sp ace",
+    "a/b/a/y.log": "a/b/a/y.log",
+    "gen/#odd": "gen/#odd",
+    "b/x.js": "b/x.js",
+    "a/y.log": "a/y.log",
+    ".gitignore": "",
+    "gen/.gitignore": "[ab]"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/#odd",
+    "a/a/sp ace",
+    "a/b/a/y.log",
+    "a/b/b/keep.log",
+    "a/gen/a/y.log",
+    "a/keep.log",
+    "a/sp ace",
+    "a/y.log",
+    "b/x.js",
+    "gen/#odd",
+    "gen/.gitignore",
+    "gen/x.ts",
+    "keep.log",
+    "x.ts"
+   ],
+   "hash": "66af658e3a5464de8fb8b316cd9f041c52871d70f575ee16f3c19287476af734"
+  },
+  {
+   "files": {
+    "a/#odd": "a/#odd",
+    "b/a/gen/x.ts": "b/a/gen/x.ts",
+    "gen/b/gen/x.ts": "gen/b/gen/x.ts",
+    "keep.log": "keep.log",
+    "gen/gen/x.ts": "gen/gen/x.ts",
+    "a/sp ace": "a/sp ace",
+    "a/gen/keep.log": "a/gen/keep.log",
+    "b/gen/sp ace": "b/gen/sp ace",
+    "gen/b/sp ace": "gen/b/sp ace",
+    "a/a/b/keep.log": "a/a/b/keep.log",
+    "a/gen/b/#odd": "a/gen/b/#odd",
+    "a/b/b/sp ace": "a/b/b/sp ace",
+    "x.ts": "x.ts",
+    "gen/#odd": "gen/#odd",
+    "a/gen/a/keep.log": "a/gen/a/keep.log",
+    "#odd": "#odd",
+    "a/gen/y.log": "a/gen/y.log",
+    "b/b/b/x.js": "b/b/b/x.js",
+    "a/gen/b/y.log": "a/gen/b/y.log",
+    "a/x.js": "a/x.js",
+    ".gitignore": "*.log"
+   },
+   "paths": [
+    "#odd",
+    ".gitignore",
+    "a/#odd",
+    "a/b/b/sp ace",
+    "a/gen/b/#odd",
+    "a/sp ace",
+    "a/x.js",
+    "b/a/gen/x.ts",
+    "b/b/b/x.js",
+    "b/gen/sp ace",
+    "gen/#odd",
+    "gen/b/gen/x.ts",
+    "gen/b/sp ace",
+    "gen/gen/x.ts",
+    "x.ts"
+   ],
+   "hash": "50c3652bb1749c5a8761f452c56d94abefe2fd9c13e486b9962fa99d9d36f103"
+  },
+  {
+   "files": {
+    "gen/gen/#odd": "gen/gen/#odd",
+    "b/b/b/#odd": "b/b/b/#odd",
+    "a/y.log": "a/y.log",
+    "y.log": "y.log",
+    "b/b/sp ace": "b/b/sp ace",
+    "gen/y.log": "gen/y.log",
+    "a/x.js": "a/x.js",
+    "gen/b/gen/x.ts": "gen/b/gen/x.ts",
+    "b/gen/keep.log": "b/gen/keep.log",
+    "a/b/x.js": "a/b/x.js",
+    "b/a/#odd": "b/a/#odd",
+    "b/x.js": "b/x.js",
+    "gen/keep.log": "gen/keep.log",
+    "x.js": "x.js",
+    "gen/b/b/#odd": "gen/b/b/#odd",
+    "gen/x.ts": "gen/x.ts",
+    "b/x.ts": "b/x.ts",
+    "a/b/a/sp ace": "a/b/a/sp ace",
+    "a/#odd": "a/#odd",
+    "a/b/gen/x.ts": "a/b/gen/x.ts"
+   },
+   "paths": [
+    "a/#odd",
+    "a/b/a/sp ace",
+    "a/b/gen/x.ts",
+    "a/b/x.js",
+    "a/x.js",
+    "b/a/#odd",
+    "b/b/b/#odd",
+    "b/b/sp ace",
+    "b/x.js",
+    "b/x.ts",
+    "gen/b/b/#odd",
+    "gen/b/gen/x.ts",
+    "gen/gen/#odd",
+    "gen/x.ts",
+    "x.js"
+   ],
+   "hash": "f54f843bb99e6a7ef6559b988703e7f924b0f98225fe82d175224c1cf9bcfc4f"
+  }
+ ]
+}

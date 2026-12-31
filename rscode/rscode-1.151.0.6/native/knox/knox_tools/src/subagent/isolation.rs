@@ -27,16 +27,28 @@ use tokio::task::spawn_blocking;
 
 const LOG: Logger = Logger("Subagent");
 
+/// A patch that git can apply and that [`capture`] can read, whatever the user has set for `git diff`.
+const PLAIN_PATCH: [&str; 6] = ["--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short"];
+
 /// What `git` prints; the error is what it says.
 async fn git(dir: &Path, args: &[&str]) -> Result<String> {
     let Ran { stdout, stderr, ok } = worktree::git(dir, args).await;
     if ok { Ok(stdout) } else { Err(anyhow!(stderr)) }
 }
 
-async fn git_apply(dir: &Path, patch: &Path, option: Option<&str>) -> Result<String> {
-    let patch = patch.to_string_lossy();
-    let args: Vec<&str> = ["apply"].into_iter().chain(option).chain([&*patch]).collect();
-    git(dir, &args).await
+async fn git_apply(dir: &Path, patch: &Path, options: &[&str]) -> Result<String> {
+    git(dir, &[&["apply"], options, &[&*patch.to_string_lossy()]].concat()).await
+}
+
+/// Whether only some folders are checked out.
+async fn is_sparse(dir: &Path) -> bool {
+    git(dir, &["config", "--type=bool", "--get", "core.sparseCheckout"]).await.is_ok_and(|value| js::trim(&value) == "true")
+}
+
+/// Puts the files as they are now in the index of a worktree. In one with only some folders, git asks before it takes a file of another.
+pub async fn stage_all(dir: &Path) -> Result<()> {
+    let args: &[&str] = if is_sparse(dir).await { &["add", "--sparse", "-A"] } else { &["add", "-A"] };
+    git(dir, args).await.map(drop)
 }
 
 /// What git says first.
@@ -107,7 +119,7 @@ fn copy_staged(staged: &StagedEdits, worktree: &Worktree) -> std::io::Result<usi
 /// (`seedWorktreeWithLocalChanges`). An error says what could not be read or copied: the worktree is then not what the user sees (ORG-150).
 pub async fn seed(worktree: &Worktree, staged: Option<Arc<StagedEdits>>) -> Result<usize> {
     let workspace = worktree.workspace();
-    let tracked = git(&workspace, &["diff", "--no-ext-diff", "--binary", "HEAD"]).await;
+    let tracked = git(&workspace, &[&["diff"], &PLAIN_PATCH[..], &["--binary", "HEAD"]].concat()).await;
     let others = git(&workspace, &["ls-files", "--others", "--exclude-standard", "-z"]).await;
     let (tracked, others) = match (tracked, others) {
         (Ok(tracked), Ok(others)) => (tracked, others),
@@ -116,10 +128,13 @@ pub async fn seed(worktree: &Worktree, staged: Option<Arc<StagedEdits>>) -> Resu
     let untracked: Vec<String> = others.split('\0').filter(|file| !file.is_empty() && !file.contains("..")).map(str::to_string).collect();
     let mut count = untracked.len();
     let failed = |error: &dyn std::fmt::Display| anyhow!("could not seed worktree: {error}");
+    let is_sparse = is_sparse(worktree.path()).await;
     if !js::trim(&tracked).is_empty() {
         count += 1;
         let patch = spawn_blocking(move || new_patch_file("seed", &tracked)).await.map_err(|error| failed(&error))?.map_err(|error| failed(&error))?;
-        let applied = git_apply(worktree.path(), patch.path(), Some("--whitespace=nowarn")).await;
+        // Through the index, which also has the files of the folders that are not checked out.
+        let options = if is_sparse { &["--whitespace=nowarn", "--index"][..] } else { &["--whitespace=nowarn"] };
+        let applied = git_apply(worktree.path(), patch.path(), options).await;
         applied.map_err(|error| anyhow!("could not copy uncommitted edits into the worktree: {}", first_line(&error)))?;
     }
     let copied = spawn_blocking({
@@ -133,13 +148,17 @@ pub async fn seed(worktree: &Worktree, staged: Option<Arc<StagedEdits>>) -> Resu
     if count == 0 {
         return Ok(0);
     }
-    let identity = ["-c", "user.name=knox", "-c", "user.email=knox@localhost", "-c", "commit.gpgsign=false"];
+    let identity = ["-c", "core.hooksPath=/dev/null", "-c", "user.name=knox", "-c", "user.email=knox@localhost", "-c", "commit.gpgsign=false"];
     let commit = [&identity[..], &["commit", "-q", "--no-verify", "--allow-empty", "-m", "knox-seed"]].concat();
-    let committed = match git(worktree.path(), &["add", "-A"]).await {
-        Ok(_) => git(worktree.path(), &commit).await,
-        failed => failed,
+    let baseline = async {
+        stage_all(worktree.path()).await?;
+        git(worktree.path(), &commit).await?;
+        if is_sparse {
+            git(worktree.path(), &["sparse-checkout", "reapply"]).await?;
+        }
+        anyhow::Ok(())
     };
-    committed.map_err(|error| anyhow!("could not baseline uncommitted edits: {}", first_line(&error)))?;
+    baseline.await.map_err(|error| anyhow!("could not baseline uncommitted edits: {}", first_line(&error)))?;
     Ok(count)
 }
 
@@ -164,18 +183,17 @@ pub async fn capture(worktree: &Worktree, base: Option<&str>, exclude: &[String]
         paths.push(".");
         paths.extend(excluded.iter().map(String::as_str));
     }
-    let run = async |command: &'static str, args: &[&str]| {
-        git(worktree.path(), args).await.map_err(|error| anyhow!("could not capture the worktree change (git {command}): {}", first_line(&error)))
-    };
+    let failed = |command: &str, error: anyhow::Error| anyhow!("could not capture the worktree change (git {command}): {}", first_line(&error));
+    let run = async |args: &[&str]| git(worktree.path(), args).await.map_err(|error| failed("diff", error));
     // `git add` refuses an exclude that names an ignored path; the diffs do not.
-    run("add", &["add", "-A"]).await?;
-    let names = run("diff", &[&["diff", "--cached", "--no-renames", "--name-only", "-z", base], &*paths].concat()).await?;
+    stage_all(worktree.path()).await.map_err(|error| failed("add", error))?;
+    let names = run(&[&["diff", "--cached", "--no-renames", "--name-only", "-z", base], &*paths].concat()).await?;
     let files: Vec<String> = names.split('\0').filter(|file| !file.is_empty()).map(str::to_string).collect();
     if files.is_empty() {
         return Ok(Patch::default());
     }
-    let diff = ["-c", "core.quotePath=false", "diff", "--cached", "--no-ext-diff", "--no-renames", "--binary", base];
-    let text = run("diff", &[&diff[..], &*paths].concat()).await?;
+    let diff = [&["-c", "core.quotePath=false", "diff", "--cached"], &PLAIN_PATCH[..], &["--no-renames", "--binary", base]].concat();
+    let text = run(&[&diff[..], &*paths].concat()).await?;
     if js::trim(&text).is_empty() {
         bail!("could not capture the worktree change: empty diff for {} changed file(s)", files.len());
     }
@@ -273,8 +291,8 @@ async fn merge_text(ide: &dyn Ide, root: &Path, patch: &Path, files: &[String]) 
         }
     })
     .await??;
-    git_apply(scratch.path(), patch, Some("--check")).await.map_err(|error| conflict(&error))?;
-    git_apply(scratch.path(), patch, None).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
+    git_apply(scratch.path(), patch, &["--check"]).await.map_err(|error| conflict(&error))?;
+    git_apply(scratch.path(), patch, &[]).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
     for (file, step) in files.iter().zip(&mut steps) {
         step.after = match fs::read_to_string(scratch.path().join(file)) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -288,8 +306,8 @@ async fn merge_text(ide: &dyn Ide, root: &Path, patch: &Path, files: &[String]) 
 
 /// Applies a patch with git, straight to the files.
 async fn merge_on_disk(root: &Path, patch: &Path) -> Result<(), Refusal> {
-    git_apply(root, patch, Some("--check")).await.map_err(|error| conflict(&error))?;
-    git_apply(root, patch, None).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
+    git_apply(root, patch, &["--check"]).await.map_err(|error| conflict(&error))?;
+    git_apply(root, patch, &[]).await.map_err(|error| js::trim(&error.to_string()).to_string())?;
     Ok(())
 }
 

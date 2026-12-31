@@ -367,6 +367,10 @@ impl Ide for EditorIde {
         read_lines(&uri::to_path(uri), range).await
     }
 
+    async fn open_document_text(&self, uri: &str) -> Result<Option<String>> {
+        self.editor.document_text(uri).await
+    }
+
     /// An open document is written through its buffer: writing the file below it would race with the buffer and could
     /// ask the user what to do about unsaved changes.
     async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {

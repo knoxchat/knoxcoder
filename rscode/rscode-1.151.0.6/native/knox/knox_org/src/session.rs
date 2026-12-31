@@ -4,8 +4,8 @@
 //! A session gives a proposal ([`SeatOutput`]), which code checks and records (contract I-2). A session that fails or gives nothing
 //! usable is an error, and each caller says what happens then without it.
 
-use crate::changes::TicketTree;
 use crate::outputs::{OutputKind, SeatOutput};
+use crate::trees::TicketTree;
 use crate::types::{Handoff, Rfc, Ticket};
 use anyhow::Result;
 use async_trait::async_trait;

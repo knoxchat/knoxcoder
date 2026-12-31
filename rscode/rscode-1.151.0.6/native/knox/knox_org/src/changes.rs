@@ -1,10 +1,12 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Change requests and their patches (`stages/common.ts`): what the stages of a ticket share.
 
-use crate::department::{LOG, Office};
+use crate::department::{LOG, Office, Site};
 use crate::patch::diff_hash;
+use crate::rounds::NewRound;
 use crate::session::Section;
 use crate::store::{By, OrgStore};
+use crate::trees::TicketTree;
 use crate::types::*;
 use crate::workflow::current_change_request;
 use anyhow::Result;
@@ -24,16 +26,6 @@ pub struct CapturedChange {
     pub diff_hash: String,
 }
 
-/// A checkout that a ticket is worked on in (`TicketWorktree`); the running half adds its editor.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TicketTree {
-    pub branch: String,
-    pub path: PathBuf,
-    pub base_commit: String,
-    /// `None` is git.
-    pub source: Option<TreeSource>,
-}
-
 /// A new head of a ticket.
 #[derive(Clone, Debug)]
 pub struct NewHead<'a> {
@@ -48,6 +40,12 @@ pub struct NewHead<'a> {
     pub recipe_id: Option<String>,
     /// ORG-196.
     pub attempt: Option<i64>,
+}
+
+struct HeadPlace {
+    id: String,
+    existing: Option<ChangeRequest>,
+    attempt: Option<i64>,
 }
 
 /// `<org dir>/patches/CR-n-<hash>.patch`.
@@ -70,17 +68,22 @@ impl ChangeRequest {
 }
 
 impl Office {
-    /// Writes a new head into the change request of the ticket, or opens one. The oracles of an earlier head are dropped, so an old
-    /// green run never covers new code (I-5). `keep_round` keeps the files of the head for change request and attempt, and gives the
-    /// number of the round; without one, only the round is missing.
-    pub fn put_head(&self, head: NewHead, keep_round: impl FnOnce(&str, Option<i64>) -> Option<i64>) -> Result<ChangeRequest> {
-        let now = self.store.now();
+    /// Where a new head goes: the open change request of its author, or a new one.
+    fn place_of(&self, head: &NewHead) -> Result<HeadPlace> {
         let existing = current_change_request(&self.store, &head.ticket.id)?
             .filter(|existing| existing.state != ChangeRequestState::Landed && existing.author == head.author);
         let id = match &existing {
             Some(existing) => existing.id.clone(),
             None => self.store.next_id(RowKind::ChangeRequest)?,
         };
+        let attempt = head.attempt.or(existing.as_ref().and_then(|existing| existing.attempt)).filter(|attempt| *attempt != 0);
+        Ok(HeadPlace { id, existing, attempt })
+    }
+
+    /// The oracles of an earlier head are dropped, so an old green run never covers new code (I-5).
+    fn write_head(&self, place: HeadPlace, head: NewHead, round: Option<i64>) -> Result<ChangeRequest> {
+        let HeadPlace { id, existing, attempt } = place;
+        let now = self.store.now();
         let hash = &head.change.diff_hash;
         let same = existing.as_ref().filter(|existing| existing.head_diff_hash == *hash);
         let patch_path = patch_path(&self.store, &id, hash);
@@ -91,7 +94,6 @@ impl Office {
         let mut oracles = same.map(|same| same.oracles.clone()).unwrap_or_default();
         oracles.extend(head.oracle);
         oracles.drain(..oracles.len().saturating_sub(20));
-        let attempt = head.attempt.or(existing.as_ref().and_then(|existing| existing.attempt)).filter(|attempt| *attempt != 0);
         let change = ChangeRequest {
             schema_version: SCHEMA_VERSION,
             ticket_id: head.ticket.id.clone(),
@@ -106,7 +108,7 @@ impl Office {
             oracles,
             // A later head is the work of the engineer, not of the recipe.
             recipe_id: head.recipe_id.or(same.and_then(|same| same.recipe_id.clone())),
-            round: keep_round(&id, attempt),
+            round,
             attempt,
             state: ChangeRequestState::Open,
             created_at: existing.as_ref().map_or(now, |existing| existing.created_at),
@@ -153,6 +155,32 @@ impl Office {
     }
 }
 
+impl Site<'_> {
+    /// Writes a new head into the change request of the ticket, or opens one, and keeps its files as a round (`upsertChangeRequest`).
+    pub async fn put_head(&self, head: NewHead<'_>) -> Result<ChangeRequest> {
+        let place = self.place_of(&head)?;
+        let round = self.keep_round(&head, &place).await;
+        self.write_head(place, head, round)
+    }
+
+    /// ORG-193: a round that cannot be kept is only missing.
+    async fn keep_round(&self, head: &NewHead<'_>, place: &HeadPlace) -> Option<i64> {
+        let (rounds, ticket_id) = (self.rounds.as_ref()?, &head.ticket.id);
+        let versions = self.ports.trees.versions(head.tree, &head.change.files).await;
+        let versions = versions.inspect_err(|error| LOG.warn(format_args!("{ticket_id}: round not kept ({error:#})"))).ok()?;
+        let round = NewRound {
+            ticket_id: ticket_id.clone(),
+            change_id: place.id.clone(),
+            seat: head.actor.into(),
+            base: head.tree.base_commit.clone(),
+            oracle: head.oracle.clone(),
+            attempt: place.attempt,
+            at: self.store.now(),
+        };
+        rounds.save(round, head.change, versions).await.map(|round| round.n)
+    }
+}
+
 impl Review {
     /// The findings, for the next session of the author.
     pub fn section(&self) -> Section {
@@ -168,9 +196,11 @@ impl Review {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chart::OrgPreset;
-    use crate::ownership::OwnershipMap;
-    use crate::testing::{PM, TestStore, chart, ticket};
+    use crate::rounds::Rounds;
+    use crate::testing::{PM, TestDepartment, ticket};
+    use crate::trees::TicketTrees;
+    use crate::trees::store::TreeStore;
+    use std::sync::Arc;
 
     fn change(patch: &str) -> CapturedChange {
         let diffstat = IndexMap::from([("src/a.ts".into(), Diffstat { added: 1, removed: 0 })]);
@@ -178,13 +208,14 @@ mod tests {
     }
 
     /// Contract I-5: a verdict and an oracle are about one head.
-    #[test]
-    fn a_new_head_starts_without_the_oracles_of_the_old_one() {
-        let store = TestStore::new();
-        let office = Office::new(store.shared(), chart(OrgPreset::Standard), OwnershipMap::new(&[], &[]));
+    #[tokio::test]
+    async fn a_new_head_starts_without_the_oracles_of_the_old_one() {
+        let mut office = TestDepartment::new();
+        let store = office.store.clone();
+        office.department.rounds = Some(Rounds(Arc::new(TreeStore::new(store.dir().join("trees"), None))));
         let ticket = store.put(&ticket(1), PM).unwrap();
-        let tree = TicketTree { branch: "knox/KX-1".into(), path: "/tmp/knox-fixture/KX-1".into(), base_commit: "abcdef1".into(), source: None };
-        let put = |patch: &str, recipe: Option<&str>, attempt| {
+        let tree = office.trees.open(&ticket).await.unwrap();
+        let put = async |patch: &str, recipe: Option<&str>, attempt| {
             let head = NewHead {
                 ticket: &ticket,
                 author: "engineer-1",
@@ -195,19 +226,24 @@ mod tests {
                 recipe_id: recipe.map(str::to_string),
                 attempt,
             };
-            office.put_head(head, |id, _| Some(id.len() as i64)).unwrap()
+            office.site(None).unwrap().put_head(head).await.unwrap()
         };
-        let first = put("one", Some("r1"), Some(2));
-        assert_eq!((first.id.as_str(), first.oracles.len(), first.round, first.diffstat["src/b.ts"].added), ("CR-1", 1, Some(4), 0));
+        let first = put("one", Some("r1"), Some(2)).await;
+        assert_eq!((first.id.as_str(), first.oracles.len(), first.round, first.diffstat["src/b.ts"].added), ("CR-1", 1, Some(1), 0));
         assert_eq!(first.read_patch().as_deref(), Some("one"));
-        let again = put("one", None, None);
-        assert_eq!((again.oracles.len(), again.recipe_id.as_deref(), again.attempt), (2, Some("r1"), Some(2)));
-        let second = put("two", None, None);
+        let again = put("one", None, None).await;
+        assert_eq!((again.oracles.len(), again.recipe_id.as_deref(), again.attempt, again.round), (2, Some("r1"), Some(2), Some(1)));
+        let second = put("two", None, None).await;
         assert_eq!((second.id.as_str(), second.oracles.len(), &second.recipe_id, second.created_at), ("CR-1", 1, &None, first.created_at));
+        // A round that cannot be kept is only missing.
+        assert_eq!(second.round, Some(2));
+        office.trees.release("KX-1").await.unwrap();
+        assert_eq!(put("no checkout", None, None).await.round, None);
+        let second = put("two", None, None).await;
         fs::write(second.patch_path.as_ref().unwrap(), "other").unwrap();
         assert_eq!(second.read_patch(), None);
         office.set_change_state(&second, ChangeRequestState::Landed, "release").unwrap();
-        assert_eq!(put("three", None, None).id, "CR-2");
-        assert_eq!(store.history(RowKind::ChangeRequest, "CR-1").unwrap().len(), 4);
+        assert_eq!(put("three", None, None).await.id, "CR-2");
+        assert_eq!(store.history(RowKind::ChangeRequest, "CR-1").unwrap().len(), 6);
     }
 }

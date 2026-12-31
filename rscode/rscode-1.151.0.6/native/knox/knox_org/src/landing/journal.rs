@@ -10,7 +10,7 @@
 use super::{Landings, NewLandedFile, NewLanding, name_for};
 use crate::department::{Department, LOG, NewMemo, Office, Site};
 use crate::files;
-use crate::ports::FileContents;
+use crate::ports::{FileContents, Written, WrittenFile};
 use crate::store::OrgStore;
 use crate::types::*;
 use crate::work;
@@ -110,12 +110,13 @@ pub async fn recover_site(site: &Site<'_>) -> Result<Option<Recovery>> {
         first.after.clone_from(&file.after);
         first.binary = Some(first.binary == Some(true) || file.binary == Some(true));
     }
+    let paths: Vec<String> = wanted.keys().map(ToString::to_string).collect();
+    site.ports.lander.clean(&paths).await;
     let (mut done, mut undone, mut foreign) = (Vec::new(), Vec::new(), Vec::new());
     for (path, file) in &wanted {
-        let now = site.ports.lander.read(path).await?;
-        if file.binary == Some(true) {
-            foreign.push(format!("{path} (binary)"));
-        } else if now == file.after {
+        // The bytes of a file that is no text are compared by their hash.
+        let now = site.ports.lander.read_as(path, file.binary == Some(true)).await?;
+        if now == file.after {
             done.push(*path);
         } else if now == file.before {
             undone.push(*path);
@@ -147,10 +148,8 @@ pub async fn recover_site(site: &Site<'_>) -> Result<Option<Recovery>> {
         let written = if done.is_empty() { String::new() } else { format!("; written by the land: {}", done.join(", ")) };
         (Outcome::Left, format!("{foreign} changed since; workspace checkpoint {checkpoint} is the tree before the land{written}"))
     } else {
-        let before: FileContents = done.iter().map(|path| (path.to_string(), wanted[path].before.clone())).collect();
-        if !before.is_empty()
-            && let Err(why) = site.ports.lander.write(&before).await
-        {
+        let written: Vec<&JournalFile> = done.iter().map(|path| &wanted[path]).collect();
+        if let Err(why) = put_back(site, checkpoint, &written).await {
             // The journal stays, and the next run tries again.
             let reason = format!("could not undo the half-written land: {why}");
             return Ok(Some(Recovery { repo: site.repo.map(str::to_string), outcome: Outcome::Left, tickets, reason }));
@@ -166,6 +165,20 @@ pub async fn recover_site(site: &Site<'_>) -> Result<Option<Recovery>> {
     };
     LandingJournal::clear(&site.store, site.repo)?;
     Ok(Some(Recovery { repo: site.repo.map(str::to_string), outcome, tickets, reason }))
+}
+
+/// Writes these files as they were before the landing. The journal has their texts, and the checkpoint the bytes of the others.
+async fn put_back(site: &Site<'_>, checkpoint: &str, files: &[&JournalFile]) -> Written {
+    let lander = &site.ports.lander;
+    if files.iter().any(|file| file.binary == Some(true)) {
+        let written = |file: &&JournalFile| {
+            let JournalFile { path, before, after, binary } = (*file).clone();
+            WrittenFile { path, before, after, binary: binary == Some(true) }
+        };
+        return lander.restore(checkpoint, &files.iter().map(written).collect::<Vec<_>>()).await;
+    }
+    let before: FileContents = files.iter().map(|file| (file.path.clone(), file.before.clone())).collect();
+    if before.is_empty() { Ok(()) } else { lander.write(&before.into()).await }
 }
 
 /// Writes the rows that a landing writes after its files, but for those that are there.

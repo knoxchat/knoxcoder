@@ -1,0 +1,76 @@
+{
+ "workspace": {
+  "src/a.ts": "1\n2\n3\n",
+  "src/gone.ts": "gone\n",
+  "src/run.sh": "#!/bin/sh\n",
+  "docs/ü b.md": "text\n",
+  ".gitignore": "*.log\n"
+ },
+ "edits": [
+  {
+   "src/a.ts": "1\ntwo\n3\n",
+   "src/new.ts": "new\n"
+  },
+  {
+   "src/a.ts": "1\ntwo\nthree\n",
+   "src/gone.ts": null,
+   "src/new.sh": "#!/bin/sh\n",
+   "x.log": "no\n"
+  }
+ ],
+ "files": {
+  "landing-journal.json": "{\"version\":1,\"checkpointId\":\"cp-1\",\"at\":5,\"changes\":[{\"crId\":\"CR-1\",\"ticketId\":\"KX-1\",\"files\":[{\"path\":\"src/a.ts\",\"before\":\"1\\n\",\"after\":\"2\\n\"},{\"path\":\"src/new.ts\",\"after\":\"ü\\n\"},{\"path\":\"i.png\",\"before\":\"\\u0000sha256:aa\",\"binary\":true}]}],\"runs\":[{\"kind\":\"test\",\"passed\":true,\"command\":\"npm test\"}]}",
+  "revert-journal.json": "{\"version\":1,\"checkpointId\":\"cp-2\",\"at\":6,\"ticketId\":\"KX-1\",\"crId\":\"CR-1\",\"cause\":{\"kind\":\"linked\",\"ids\":[\"KX-1\",\"KX-2\"],\"culprit\":\"KX-2\",\"reason\":\"red\"},\"files\":[{\"path\":\"src/a.ts\",\"before\":\"2\\n\",\"after\":\"1\\n\"},{\"path\":\"src/new.ts\",\"before\":\"ü\\n\"}]}",
+  "trees/lanes/KX-1.json": "{\"version\":1,\"ticketId\":\"KX-1\",\"last\":2,\"rounds\":[{\"n\":1,\"at\":1800000000000,\"seat\":\"engineer-1\",\"crId\":\"CR-1\",\"base\":\"e56ddf2b0380a12e962066d9b6c271582ec6cf937cd45d204cd85fc28ebb9a77\",\"diffHash\":\"5e026a088133f5803e4b684c58a63b2be0a4203f3e81c851b3d937c99d2fb2d1\",\"files\":{\"src/a.ts\":{\"before\":{\"sha\":\"14c5e74c4b96ccef41cd94db73a9ec3348038ac094feca4fd897cecffa07cdae\",\"kind\":\"file\",\"size\":6},\"after\":{\"sha\":\"d3dda5cebc3fa4e564f1756ae4f9261ee07542a52254dc828fecfcb5f0e43e27\",\"kind\":\"file\",\"size\":8}},\"src/new.ts\":{\"after\":{\"sha\":\"7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c\",\"kind\":\"file\",\"size\":4}}},\"oracle\":{\"passed\":false,\"command\":\"npm test\"}},{\"n\":2,\"at\":1800000000001,\"seat\":\"engineer-1\",\"crId\":\"CR-1\",\"base\":\"e56ddf2b0380a12e962066d9b6c271582ec6cf937cd45d204cd85fc28ebb9a77\",\"diffHash\":\"bd72645a1ce4f750317cecc8254123890e69271d6a5f4249eb4b498428f5640b\",\"files\":{\"src/a.ts\":{\"before\":{\"sha\":\"14c5e74c4b96ccef41cd94db73a9ec3348038ac094feca4fd897cecffa07cdae\",\"kind\":\"file\",\"size\":6},\"after\":{\"sha\":\"f74b2050e790fe840ea4a7ea07f7e474327035c8c84a030f37cdae4ebb68d103\",\"kind\":\"file\",\"size\":12}},\"src/gone.ts\":{\"before\":{\"sha\":\"4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5\",\"kind\":\"file\",\"size\":5}},\"src/new.sh\":{\"after\":{\"sha\":\"a8076d3d28d21e02012b20eaf7dbf75409a6277134439025f282e368e3305abf\",\"kind\":\"file\",\"size\":10,\"exec\":true}},\"src/new.ts\":{\"after\":{\"sha\":\"7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c\",\"kind\":\"file\",\"size\":4}}},\"oracle\":{\"passed\":true,\"command\":\"npm test\"},\"attempt\":2}]}",
+  "trees/manifests/e56ddf2b0380a12e962066d9b6c271582ec6cf937cd45d204cd85fc28ebb9a77.json": "{\"version\":1,\"files\":{\".gitignore\":{\"sha\":\"318d9a16533732a69cda7bb7b174ee392fdd15be3d72a114cd8f2d51f3eab510\",\"kind\":\"file\",\"size\":6},\"docs/ü b.md\":{\"sha\":\"b9e68e1bea3e5b19ca6b2f98b73a54b73daafaa250484902e09982e07a12e733\",\"kind\":\"file\",\"size\":5},\"src/a.ts\":{\"sha\":\"14c5e74c4b96ccef41cd94db73a9ec3348038ac094feca4fd897cecffa07cdae\",\"kind\":\"file\",\"size\":6},\"src/gone.ts\":{\"sha\":\"4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5\",\"kind\":\"file\",\"size\":5},\"src/run.sh\":{\"sha\":\"a8076d3d28d21e02012b20eaf7dbf75409a6277134439025f282e368e3305abf\",\"kind\":\"file\",\"size\":10,\"exec\":true}}}",
+  "trees/objects/14/14c5e74c4b96ccef41cd94db73a9ec3348038ac094feca4fd897cecffa07cdae": "1\n2\n3\n",
+  "trees/objects/31/318d9a16533732a69cda7bb7b174ee392fdd15be3d72a114cd8f2d51f3eab510": "*.log\n",
+  "trees/objects/4b/4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5": "gone\n",
+  "trees/objects/7a/7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c": "new\n",
+  "trees/objects/a8/a8076d3d28d21e02012b20eaf7dbf75409a6277134439025f282e368e3305abf": "#!/bin/sh\n",
+  "trees/objects/b9/b9e68e1bea3e5b19ca6b2f98b73a54b73daafaa250484902e09982e07a12e733": "text\n",
+  "trees/objects/d3/d3dda5cebc3fa4e564f1756ae4f9261ee07542a52254dc828fecfcb5f0e43e27": "1\ntwo\n3\n",
+  "trees/objects/f7/f74b2050e790fe840ea4a7ea07f7e474327035c8c84a030f37cdae4ebb68d103": "1\ntwo\nthree\n",
+  "worktrees/kx-1/.gitignore": "*.log\n",
+  "worktrees/kx-1/docs/ü b.md": "text\n",
+  "worktrees/kx-1/src/a.ts": "1\ntwo\nthree\n",
+  "worktrees/kx-1/src/new.sh": "#!/bin/sh\n",
+  "worktrees/kx-1/src/new.ts": "new\n",
+  "worktrees/kx-1/src/run.sh": "#!/bin/sh\n",
+  "worktrees/kx-1/x.log": "no\n",
+  "worktrees/kx-1.json": "{\"source\":\"checkpoint\",\"base\":\"e56ddf2b0380a12e962066d9b6c271582ec6cf937cd45d204cd85fc28ebb9a77\",\"branch\":\"knox/kx-1-gro-er-greeting\",\"linked\":[]}"
+ },
+ "change": {
+  "patch": "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,3 @@\n 1\n-2\n-3\n+two\n+three\ndiff --git a/src/gone.ts b/src/gone.ts\ndeleted file mode 100644\n--- a/src/gone.ts\n+++ /dev/null\n@@ -1 +1,0 @@\n-gone\ndiff --git a/src/new.sh b/src/new.sh\nnew file mode 100755\n--- /dev/null\n+++ b/src/new.sh\n@@ -1,0 +1 @@\n+#!/bin/sh\ndiff --git a/src/new.ts b/src/new.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/new.ts\n@@ -1,0 +1 @@\n+new\n",
+  "files": [
+   "src/a.ts",
+   "src/gone.ts",
+   "src/new.sh",
+   "src/new.ts"
+  ],
+  "diffstat": {
+   "src/a.ts": {
+    "added": 2,
+    "removed": 2
+   },
+   "src/gone.ts": {
+    "added": 0,
+    "removed": 1
+   },
+   "src/new.sh": {
+    "added": 1,
+    "removed": 0
+   },
+   "src/new.ts": {
+    "added": 1,
+    "removed": 0
+   }
+  },
+  "diffHash": "bd72645a1ce4f750317cecc8254123890e69271d6a5f4249eb4b498428f5640b"
+ },
+ "diffs": [
+  "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,3 @@\n 1\n-2\n+two\n 3\ndiff --git a/src/new.ts b/src/new.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/new.ts\n@@ -1,0 +1 @@\n+new\n",
+  "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,3 @@\n 1\n two\n-3\n+three\ndiff --git a/src/gone.ts b/src/gone.ts\ndeleted file mode 100644\n--- a/src/gone.ts\n+++ /dev/null\n@@ -1 +1,0 @@\n-gone\ndiff --git a/src/new.sh b/src/new.sh\nnew file mode 100755\n--- /dev/null\n+++ b/src/new.sh\n@@ -1,0 +1 @@\n+#!/bin/sh\n",
+  "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,3 @@\n 1\n-two\n-three\n+2\n+3\ndiff --git a/src/gone.ts b/src/gone.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/gone.ts\n@@ -1,0 +1 @@\n+gone\ndiff --git a/src/new.sh b/src/new.sh\ndeleted file mode 100755\n--- a/src/new.sh\n+++ /dev/null\n@@ -1 +1,0 @@\n-#!/bin/sh\ndiff --git a/src/new.ts b/src/new.ts\ndeleted file mode 100644\n--- a/src/new.ts\n+++ /dev/null\n@@ -1 +1,0 @@\n-new\n"
+ ]
+}

@@ -1,19 +1,27 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What the tests of this crate share: a store in an empty `~/.knoxcoder` of the thread, and plain rows.
 
+mod memory;
+pub mod project;
+
+pub use memory::{MemoryTrees, UserTree};
+
+use crate::changes::NewHead;
 use crate::chart::{BuildOptions, OrgChart, OrgPreset};
 use crate::charter::CharterSet;
 use crate::department::{Department, Office, RepoPorts};
 use crate::memory::{ClosedMemory, MemoryHit, NewMemory, OrgMemory};
 use crate::outputs::SeatOutput;
 use crate::ownership::OwnershipMap;
-use crate::ports::*;
+use crate::queue::{Land, QueueOptions};
 use crate::scorecard::Move;
 use crate::session::{SeatRequest, SeatRunner, SeatSession};
 use crate::store::{By, MIGRATIONS, OrgStore};
+use crate::trees::TicketTree;
 use crate::types::*;
 use anyhow::{Context, Result, ensure};
 use async_trait::async_trait;
+use futures::future::join_all;
 use indexmap::IndexMap;
 use knox_util::crypto;
 use knox_util::testing::GlobalDir;
@@ -61,9 +69,18 @@ impl Deref for TestStore {
 }
 
 pub fn open(clock: &Arc<AtomicI64>) -> Arc<OrgStore> {
+    open_at(WORKSPACE, clock)
+}
+
+fn open_at(workspace: &str, clock: &Arc<AtomicI64>) -> Arc<OrgStore> {
     let clock = Arc::clone(clock);
     let now = Box::new(move || clock.fetch_add(1, Ordering::Relaxed) + 1);
-    Arc::new(OrgStore::open_with(WORKSPACE, now, MIGRATIONS).unwrap())
+    Arc::new(OrgStore::open_with(workspace, now, MIGRATIONS).unwrap())
+}
+
+/// The store of a workspace in the `~/.knoxcoder` that this thread has now.
+pub fn store_of(workspace: &std::path::Path) -> Arc<OrgStore> {
+    open_at(&workspace.to_string_lossy(), &Arc::new(AtomicI64::new(T)))
 }
 
 pub fn ticket(n: i64) -> Ticket {
@@ -246,80 +263,6 @@ pub fn strings(texts: &[&str]) -> Vec<String> {
     texts.iter().map(ToString::to_string).collect()
 }
 
-/// The user's tree, in memory.
-#[derive(Default)]
-pub struct UserTree {
-    pub files: Mutex<BTreeMap<String, String>>,
-    pub is_full: AtomicBool,
-}
-
-impl UserTree {
-    pub fn get(&self, path: &str) -> Option<String> {
-        self.files.lock().get(path).cloned()
-    }
-
-    pub fn set(&self, path: &str, text: Option<&str>) {
-        match text {
-            Some(text) => drop(self.files.lock().insert(path.into(), text.into())),
-            None => drop(self.files.lock().remove(path)),
-        }
-    }
-}
-
-#[async_trait]
-impl OrgLander for UserTree {
-    async fn checkpoint(&self, _description: &str, _paths: &[String], _tags: &[String]) -> std::result::Result<String, NotWritten> {
-        Ok("cp-1".into())
-    }
-
-    async fn apply(&self, _patch: &str, _files: &[String], _label: &str) -> Result<Written> {
-        anyhow::bail!("not in this tree")
-    }
-
-    async fn read(&self, path: &str) -> Result<Option<String>> {
-        Ok(self.get(path))
-    }
-
-    async fn write(&self, files: &FileContents) -> Written {
-        if self.is_full.load(Ordering::Relaxed) {
-            return Err(NotWritten("disk full".into()));
-        }
-        files.iter().for_each(|(path, text)| self.set(path, text.as_deref()));
-        Ok(())
-    }
-
-    async fn hash(&self, path: &str) -> Result<Option<String>> {
-        Ok(self.get(path).map(crypto::sha256_hex))
-    }
-
-    async fn write_bytes(&self, _files: &FileBytes) -> Written {
-        Err(NotWritten("not in this tree".into()))
-    }
-
-    async fn set_modes(&self, _modes: &FileModes) -> Written {
-        Ok(())
-    }
-
-    async fn queue_tree(&self, _label: &str) -> Result<Arc<dyn QueueTree>> {
-        anyhow::bail!("not in this tree")
-    }
-
-    async fn restore(&self, _checkpoint_id: &str, _files: &[WrittenFile]) -> Written {
-        Err(NotWritten("not in this tree".into()))
-    }
-
-    async fn target(&self) -> Result<VerifyTarget> {
-        anyhow::bail!("not in this tree")
-    }
-}
-
-#[async_trait]
-impl OrgVerifier for UserTree {
-    async fn verify(&self, _target: &VerifyTarget) -> Result<VerifyResult> {
-        anyhow::bail!("not in this tree")
-    }
-}
-
 /// A Brain that remembers what it was told.
 #[derive(Default)]
 pub struct Brain {
@@ -408,10 +351,26 @@ impl OrgMemory for Brain {
     }
 }
 
+/// One with a single repo and nothing else.
+pub fn department_of(office: Office, primary: RepoPorts) -> Department {
+    Department {
+        office,
+        primary,
+        repos: BTreeMap::new(),
+        memory: None,
+        recipes: None,
+        rounds: None,
+        hooks: None,
+        queue: QueueOptions::default(),
+        on_call: None,
+    }
+}
+
 /// A Department of the standard preset with one repo in memory.
 pub struct TestDepartment {
     pub department: Department,
     pub tree: Arc<UserTree>,
+    pub trees: Arc<MemoryTrees>,
     pub brain: Arc<Brain>,
     _store: TestStore,
 }
@@ -420,10 +379,35 @@ impl TestDepartment {
     pub fn new() -> Self {
         let store = TestStore::new();
         let (tree, brain) = (Arc::new(UserTree::default()), Arc::new(Brain::default()));
-        let ports = RepoPorts { lander: tree.clone(), verifier: tree.clone(), workspace_dir: None };
-        let department =
-            Department { office: office(&store, OrgPreset::Standard), primary: ports, repos: BTreeMap::new(), memory: Some(brain.clone()), recipes: None };
-        Self { department, tree, brain, _store: store }
+        let trees = Arc::new(MemoryTrees::new(&tree));
+        let ports = RepoPorts { lander: tree.clone(), verifier: tree.clone(), trees: trees.clone(), workspace_dir: None };
+        let department = Department { memory: Some(brain.clone()), ..department_of(office(&store, OrgPreset::Standard), ports) };
+        Self { department, tree, trees, brain, _store: store }
+    }
+
+    /// A queued ticket that writes these files.
+    pub async fn queued(&self, ticket: Ticket, files: &[(&str, &str)]) {
+        let id = ticket.id.clone();
+        queue_ticket(self, ticket, |_| files.iter().for_each(|(path, text)| self.trees.set(&id, path, Some(text)))).await;
+    }
+
+    pub async fn land_all(&self, tickets: &[i64]) -> Vec<Land> {
+        let site = self.site(None).unwrap();
+        let ids: Vec<String> = tickets.iter().map(|n| format!("KX-{n}")).collect();
+        join_all(ids.iter().map(|id| site.land(id))).await.into_iter().map(Result::unwrap).collect()
+    }
+
+    pub async fn land_one(&self) -> Land {
+        self.land_all(&[1]).await.remove(0)
+    }
+
+    /// Another repo, with its trees.
+    pub fn add_repo(&mut self, id: &str) -> (Arc<UserTree>, Arc<MemoryTrees>) {
+        let tree = Arc::new(UserTree::default());
+        let trees = Arc::new(MemoryTrees::new(&tree));
+        let ports = RepoPorts { lander: tree.clone(), verifier: tree.clone(), trees: trees.clone(), workspace_dir: None };
+        self.department.repos.insert(id.into(), ports);
+        (tree, trees)
     }
 }
 
@@ -437,6 +421,36 @@ impl Deref for TestDepartment {
 
 pub fn office(store: &TestStore, preset: OrgPreset) -> Office {
     office_with(store, chart(preset))
+}
+
+/// Puts a ticket in `queued`, whose checkout has what `edit` did, approved and tested.
+pub async fn queue_ticket(department: &Department, ticket: Ticket, edit: impl FnOnce(&TicketTree)) -> ChangeRequest {
+    let ticket = Ticket { state: TicketState::Queued, assignee: Some("engineer-1".into()), ..ticket };
+    let site = department.site(ticket.repo.as_deref()).unwrap();
+    site.store.put(&ticket, PM).unwrap();
+    let trees = &site.ports.trees;
+    let tree = trees.open(&ticket).await.unwrap();
+    edit(&tree);
+    let change = trees.capture(&tree).await.unwrap();
+    let head = NewHead {
+        ticket: &ticket,
+        author: "engineer-1",
+        tree: &tree,
+        change: &change,
+        oracle: Some(green()),
+        actor: "engineer-1",
+        recipe_id: None,
+        attempt: None,
+    };
+    let change = site.put_head(head).await.unwrap();
+    let n = ticket.id[3..].parse().unwrap();
+    let hash = &change.head_diff_hash;
+    site.store.put(&Review { diff_hash: hash.clone(), ..approval(n, &change.id, "tech-lead") }, By::new("tech-lead")).unwrap();
+    if ticket.risk == RiskLevel::L3 {
+        site.store.put(&Review { diff_hash: hash.clone(), ..approval(n + 100, &change.id, "security") }, By::new("security")).unwrap();
+    }
+    site.store.put(&TestReport { diff_hash: Some(hash.clone()), ..test_report(n, &ticket.id, &change.id) }, By::new("qa")).unwrap();
+    change
 }
 
 /// The hash of the head of [`change`] `n`.
@@ -516,5 +530,5 @@ pub fn put_reviewed(office: &Office, n: i64, state: TicketState, files: &[&str])
 }
 
 pub fn block_on<T>(work: impl Future<Output = T>) -> T {
-    futures::executor::block_on(work)
+    tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(work)
 }

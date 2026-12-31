@@ -15,6 +15,8 @@ gethostname = "1"
 indexmap = { version = "2", features = ["serde"] }
 knox_brain = { path = "../knox_brain" }
 knox_config = { path = "../knox_config" }
+knox_shell = { path = "../knox_shell" }
+knox_tools = { path = "../knox_tools" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 parking_lot = "0.12"
@@ -23,4 +25,12 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 serde.workspace = true
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 serde_with = { version = "3", default-features = false, features = ["macros"] }
+sha2 = "0.11"
+tempfile = "3"
 tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+base64 = "0.23"
+knox_checkpoints = { path = "../knox_checkpoints" }
+knox_tools = { path = "../knox_tools", features = ["testing"] }

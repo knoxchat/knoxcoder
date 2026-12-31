@@ -236,6 +236,21 @@ fn nothing_is_touched_when_the_user_edited_a_file() {
     assert_eq!((memos.len(), memos[0].to.is_seat(CEO_SEAT_ID), memos[0].subject.as_str()), (1, true, "Interrupted land: KX-1"));
 }
 
+/// 2.x wrote the text of a file that is no text, where bytes had been lost.
+#[test]
+fn a_binary_file_of_2x_is_never_taken_for_its_text() {
+    let test = landing(TicketState::Landing, &[]);
+    let store = &test.office.store;
+    let mut journal = LandingJournal::read(store, None).unwrap();
+    journal.changes[0].files =
+        vec![JournalFile { path: "i.png".into(), before: Some("\u{fffd}PNG".into()), after: Some("\u{fffd}GIF".into()), binary: Some(true) }];
+    journal.write(store, None).unwrap();
+    test.tree.set("i.png", Some("\u{fffd}GIF"));
+    let (outcome, reason) = recovered(&test).remove(0);
+    assert_eq!((outcome, reason.starts_with("i.png changed since; ")), (Outcome::Left, true), "{reason}");
+    assert_eq!(test.tree.get("i.png").as_deref(), Some("\u{fffd}GIF"));
+}
+
 #[test]
 fn a_ticket_that_lands_without_a_journal_goes_back() {
     let test = landing(TicketState::Landing, &[]);

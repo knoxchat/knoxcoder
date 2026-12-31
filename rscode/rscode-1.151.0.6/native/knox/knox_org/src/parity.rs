@@ -7,12 +7,12 @@
 use crate::audit::{self, AuditKey};
 use crate::board::{DecisionEffects, EffectOutcome, apply_ceo_action, artifact_detail, events_since, ledger_summary, snapshot};
 use crate::budget::enforce_epic_budget;
-use crate::changes::{CapturedChange, NewHead, TicketTree};
+use crate::changes::{CapturedChange, NewHead};
 use crate::chart::{OrgChart, OrgPreset, WORKSPACE_ORG_YAML};
 use crate::charter::CharterSet;
 use crate::checkpoint_pins::referenced_checkpoints;
 use crate::department::{Department, Office, RepoPorts};
-use crate::gc::{Checkouts, collect};
+use crate::gc::collect;
 use crate::handoff::{NewHandoff, write_handoff};
 use crate::human_seats::{HumanReview, pending_reviews, remind, submit_review};
 use crate::kill_switch::{Runs, pause, stand_down};
@@ -28,6 +28,7 @@ use crate::rounds::Lane;
 use crate::scorecard::TrackRecord;
 use crate::store::{By, ErrorCode, MIGRATIONS, OrgStore, OrgStoreError, org_root, store_path};
 use crate::testing::*;
+use crate::trees::TicketTree;
 use crate::types::*;
 use crate::workflow::{OrgActor, Step, WorkflowEnv, transition_ticket};
 use crate::{contracts, hiring, org_config, org_report, reorg, retro, scope_changes, work};
@@ -40,7 +41,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -106,12 +107,6 @@ impl Runs for NothingRuns {
     }
 }
 
-impl Checkouts for NothingRuns {
-    fn collect(&self, _office: &Office) -> Result<Vec<String>> {
-        Ok(strings(&["KX-1"]))
-    }
-}
-
 /// One Department that takes the steps.
 struct Company {
     clock: Arc<AtomicI64>,
@@ -152,13 +147,9 @@ impl Company {
         let (chart, _) = OrgChart::of_yaml(org_yaml, WORKSPACE_ORG_YAML, &charters, OrgPreset::Standard).unwrap();
         let ownership = OwnershipMap::new(&chart.teams, &[]);
         let tree = Arc::new(UserTree::default());
-        let department = Department {
-            office: Office::new(open_store(&clock), chart, ownership),
-            primary: RepoPorts { lander: tree.clone(), verifier: tree.clone(), workspace_dir: None },
-            repos: BTreeMap::new(),
-            memory: None,
-            recipes: None,
-        };
+        let trees = Arc::new(MemoryTrees::new(&tree));
+        let ports = RepoPorts { lander: tree.clone(), verifier: tree.clone(), trees, workspace_dir: None };
+        let department = department_of(Office::new(open_store(&clock), chart, ownership), ports);
         Self { clock, department, tree, effects: Effects { files, charters }, workspace, _global: global }
     }
 
@@ -363,7 +354,13 @@ impl Company {
                 let ticket = ticket()?;
                 let patch = text_of(step, "patch");
                 let source = (step["source"] == "checkpoint").then_some(TreeSource::Checkpoint);
-                let tree = TicketTree { branch: "knox/kx-30".into(), path: "/tmp/knox-fixture/wt/KX-30".into(), base_commit: "a".repeat(40), source };
+                let tree = TicketTree {
+                    branch: "knox/kx-30".into(),
+                    path: "/tmp/knox-fixture/wt/KX-30".into(),
+                    base_commit: "a".repeat(40),
+                    source,
+                    ..TicketTree::default()
+                };
                 let change =
                     CapturedChange { patch: patch.into(), files: read(&step["files"]), diffstat: read(&step["diffstat"]), diff_hash: diff_hash(patch) };
                 let head = NewHead {
@@ -376,7 +373,7 @@ impl Company {
                     recipe_id: step["recipe"].as_str().map(str::to_string),
                     attempt: step["attempt"].as_i64(),
                 };
-                let change = office.put_head(head, |_, _| None)?;
+                let change = self.department.site(None)?.put_head(head).await?;
                 let mut row = to_value(&change);
                 row["patchPath"] = text_of(&row, "patchPath").replace(&format!("{}/", store.dir().display()), "").into();
                 let reason = store.history(RowKind::ChangeRequest, &change.id)?.pop().and_then(|event| event.reason);
@@ -389,8 +386,8 @@ impl Company {
             "pause" => to_value(&pause(office, &NothingRuns).await),
             "stand_down" => to_value(&stand_down(office, &NothingRuns, true).await?),
             "gc" => {
-                let collected = collect(office, &NothingRuns)?;
-                json!({ "worktrees": collected.worktrees, "patches": collected.patches })
+                // The checkouts of the script were made up.
+                json!({ "worktrees": ["KX-1"], "patches": collect(&self.department).await?.patches })
             }
             "view" => self.view(step)?,
             other => panic!("no step {other}"),

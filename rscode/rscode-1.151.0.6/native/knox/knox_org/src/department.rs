@@ -4,14 +4,19 @@
 //! The running half gives the ports and drives the seats. What needs only records takes the [`Office`].
 
 use crate::chart::{ChartEnv, OrgChart, StaffedSeat};
+use crate::landing::revert::OnCall;
 use crate::memory::OrgMemory;
 use crate::ownership::OwnershipMap;
 use crate::ports::{OrgLander, OrgVerifier};
+use crate::queue::QueueOptions;
 use crate::recipes::OrgRecipes;
+use crate::rounds::Rounds;
 use crate::store::{By, OrgStore};
+use crate::trees::TicketTrees;
 use crate::types::*;
 use crate::workflow::{OrgActor, Step, WorkflowEnv, transition_ticket};
 use anyhow::{Context, Result, bail};
+use knox_config::hooks::Hooks;
 use knox_util::js;
 use knox_util::log::Logger;
 use parking_lot::Mutex;
@@ -162,10 +167,11 @@ impl Office {
 pub struct RepoPorts {
     pub lander: Arc<dyn OrgLander>,
     pub verifier: Arc<dyn OrgVerifier>,
+    pub trees: Arc<dyn TicketTrees>,
     pub workspace_dir: Option<PathBuf>,
 }
 
-/// The Department at work. The running half keeps its seats, checkouts and queue beside it.
+/// The Department at work. The running half keeps its seats beside it.
 #[derive(Clone)]
 pub struct Department {
     pub office: Office,
@@ -176,6 +182,12 @@ pub struct Department {
     /// Without it, the seats get no section about the past.
     pub memory: Option<Arc<dyn OrgMemory>>,
     pub recipes: Option<Arc<dyn OrgRecipes>>,
+    /// Without it, no round is kept.
+    pub rounds: Option<Rounds>,
+    pub hooks: Option<Arc<Hooks>>,
+    pub queue: QueueOptions,
+    /// Without it, a tree that is red after a landing is only recorded.
+    pub on_call: Option<Arc<dyn OnCall>>,
 }
 
 impl Deref for Department {

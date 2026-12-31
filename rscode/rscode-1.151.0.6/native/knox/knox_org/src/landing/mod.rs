@@ -5,8 +5,12 @@
 //! A record is `<org dir>/landings/<seq>-CR-n.json`, or `landings-<repo>` for another repo (ORG-141). It has the text of every file
 //! before and after; of a binary or very large file only the hashes, and such a landing cannot be undone from its record.
 
+pub mod editor;
 pub mod journal;
+pub mod linked;
+pub mod recovery;
 pub mod revert;
+pub mod undo_epic;
 
 use crate::department::LOG;
 use crate::files;

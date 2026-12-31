@@ -8,5 +8,8 @@
   "org.notMap": "{{file}} is not a map. Fix it in the editor first.",
   "org.notEditable": "not an editable org.yaml setting",
   "org.tooManyChanges": "too many changes at once",
-  "org.noSuchRole": "No such role."
+  "org.noSuchRole": "No such role.",
+  "org.noVerifyCommand": "The Department cannot verify this workspace, so nothing could land. Set `knoxchat.verifyCommand`. If it needs an install step, set `worktree.setup` in .knoxcoder/org/org.yaml.\n{{output}}",
+  "org.verifyDidNotRun": "The Department cannot verify this workspace, so nothing could land. `{{command}}` did not run in a fresh checkout. If it needs an install step, set `worktree.setup` in .knoxcoder/org/org.yaml.\n{{output}}",
+  "org.redBefore": "`{{command}}` already fails in a fresh checkout of this workspace, before any change. If it passes in your own tree, the checkout is missing something: set `worktree.setup` or `worktree.link` in .knoxcoder/org/org.yaml, or `knoxchat.verifyCommand`.\n{{output}}"
 }

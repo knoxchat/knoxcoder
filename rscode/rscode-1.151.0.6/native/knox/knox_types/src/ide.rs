@@ -297,6 +297,10 @@ pub trait Ide: Send + Sync {
     async fn file_exists(&self, uri: &str) -> Result<bool>;
     async fn read_file(&self, uri: &str) -> Result<String>;
     async fn read_range_in_file(&self, uri: &str, range: Range) -> Result<String>;
+    /// The whole text of a document that is open, with what is not saved; `None` when it is not open.
+    async fn open_document_text(&self, _uri: &str) -> Result<Option<String>> {
+        Ok(None)
+    }
     async fn write_file(&self, uri: &str, contents: &str) -> Result<()>;
     async fn save_file(&self, uri: &str) -> Result<()>;
     async fn list_dir(&self, dir: &str) -> Result<Vec<(String, FileType)>>;

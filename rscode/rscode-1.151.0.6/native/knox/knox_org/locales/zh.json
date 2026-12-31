@@ -8,5 +8,8 @@
   "org.notMap": "{{file}} 不是映射。请先在编辑器中修复。",
   "org.notEditable": "不是可编辑的 org.yaml 设置",
   "org.tooManyChanges": "一次更改过多",
-  "org.noSuchRole": "没有这个角色。"
+  "org.noSuchRole": "没有这个角色。",
+  "org.noVerifyCommand": "部门无法验证此工作区，因此任何更改都无法落地。请设置 `knoxchat.verifyCommand`。如果需要安装步骤，请在 .knoxcoder/org/org.yaml 中设置 `worktree.setup`。\n{{output}}",
+  "org.verifyDidNotRun": "部门无法验证此工作区，因此任何更改都无法落地。`{{command}}` 没有在全新检出中运行。如果需要安装步骤，请在 .knoxcoder/org/org.yaml 中设置 `worktree.setup`。\n{{output}}",
+  "org.redBefore": "在做出任何更改之前，`{{command}}` 在此工作区的全新检出中就已失败。如果它在你自己的文件夹中能通过，说明检出缺少某些内容：请在 .knoxcoder/org/org.yaml 中设置 `worktree.setup` 或 `worktree.link`，或设置 `knoxchat.verifyCommand`。\n{{output}}"
 }

@@ -53,6 +53,7 @@ ide_layer! {
         async fn file_exists(&self, uri: &str) -> Result<bool>;
         async fn read_file(&self, uri: &str) -> Result<String>;
         async fn read_range_in_file(&self, uri: &str, range: Range) -> Result<String>;
+        async fn open_document_text(&self, uri: &str) -> Result<Option<String>>;
         async fn write_file(&self, uri: &str, contents: &str) -> Result<()>;
         async fn save_file(&self, uri: &str) -> Result<()>;
         async fn remove_file(&self, path: &str) -> Result<()>;

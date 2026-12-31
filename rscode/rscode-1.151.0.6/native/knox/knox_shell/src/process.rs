@@ -44,6 +44,7 @@ pub fn shell_command(command: &str) -> Command {
         // One raw string: quoting it as an argument would escape the quotes of the command, which cmd does not undo.
         shell.raw_arg(format!("/d /s /c \"{command}\"")).creation_flags(CREATE_NO_WINDOW);
     }
+    shell.envs(knox_util::git::ceilings().map(|dirs| ("GIT_CEILING_DIRECTORIES", dirs)));
     shell
 }
 

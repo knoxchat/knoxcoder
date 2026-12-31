@@ -28,11 +28,11 @@ struct Rule {
 struct Sets(Vec<(RegexSet, Vec<usize>)>);
 
 impl Sets {
-    fn new(rules: &[Rule], name_only: bool) -> Result<Self, regex::Error> {
+    fn new(rules: &[Rule], name_only: bool, case_insensitive: bool) -> Result<Self, regex::Error> {
         let indices: Vec<usize> = (0..rules.len()).filter(|index| rules[*index].name_only == name_only).collect();
         let sets = indices.chunks(SET_SIZE).map(|indices| {
             let sources = indices.iter().map(|index| &rules[*index].source);
-            let set = RegexSetBuilder::new(sources).case_insensitive(true).size_limit(1 << 28).dfa_size_limit(1 << 24).build()?;
+            let set = RegexSetBuilder::new(sources).case_insensitive(case_insensitive).size_limit(1 << 28).dfa_size_limit(1 << 24).build()?;
             Ok((set, indices.to_vec()))
         });
         sets.collect::<Result<_, _>>().map(Self)
@@ -47,18 +47,32 @@ impl Sets {
 impl Gitignore {
     /// The rules of all `texts`, in this order; each is a file or a list of lines.
     pub fn new<'a>(texts: impl IntoIterator<Item = &'a str>) -> Result<Self, regex::Error> {
+        Self::of(texts, true)
+    }
+
+    /// The same for names that differ by their case (`ignorecase: false`).
+    pub fn case_sensitive<'a>(texts: impl IntoIterator<Item = &'a str>) -> Result<Self, regex::Error> {
+        Self::of(texts, false)
+    }
+
+    fn of<'a>(texts: impl IntoIterator<Item = &'a str>, case_insensitive: bool) -> Result<Self, regex::Error> {
         let mut rules = Vec::new();
         for text in texts {
             let text = text.strip_prefix('\u{feff}').unwrap_or(text);
             rules.extend(text.split('\n').map(|line| line.strip_suffix('\r').unwrap_or(line)).filter_map(Rule::parse));
         }
-        Ok(Self { names: Sets::new(&rules, true)?, paths: Sets::new(&rules, false)?, rules })
+        Ok(Self { names: Sets::new(&rules, true, case_insensitive)?, paths: Sets::new(&rules, false, case_insensitive)?, rules })
     }
 
     /// Whether the rules exclude `path` itself, not looking at the folders above it. A folder ends with a slash.
     pub fn excludes(&self, path: &str) -> bool {
+        self.verdict(path) == Some(true)
+    }
+
+    /// What the last rule that matches `path` itself says: `true` excludes it, `false` includes it again. `None`: no rule is about it.
+    pub fn verdict(&self, path: &str) -> Option<bool> {
         let name = path.trim_end_matches('/').rfind('/').map_or(path, |at| &path[at + 1..]);
-        self.names.last(name).max(self.paths.last(path)).is_some_and(|rule| !self.rules[rule].negative)
+        self.names.last(name).max(self.paths.last(path)).map(|rule| !self.rules[rule].negative)
     }
 
     /// Whether `path` or a folder above it is excluded: nothing in an excluded folder can be included again.
@@ -262,4 +276,26 @@ fn posix(name: &str) -> Option<&'static str> {
         "xdigit" => "0-9A-Fa-f",
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_rule_about_a_path_decides_and_the_case_can_count() {
+        let rules = "*.log\n!keep.log\n/Build/\n";
+        let (any, exact) = (Gitignore::new([rules]).unwrap(), Gitignore::case_sensitive([rules]).unwrap());
+        for (path, of_any, of_exact) in [
+            ("a/b.log", Some(true), Some(true)),
+            ("a/keep.log", Some(false), Some(false)),
+            ("a/b.LOG", Some(true), None),
+            ("build/", Some(true), None),
+            ("Build/", Some(true), Some(true)),
+            ("a.txt", None, None),
+        ] {
+            assert_eq!((any.verdict(path), exact.verdict(path)), (of_any, of_exact), "{path}");
+            assert_eq!(exact.excludes(path), of_exact == Some(true), "{path}");
+        }
+    }
 }

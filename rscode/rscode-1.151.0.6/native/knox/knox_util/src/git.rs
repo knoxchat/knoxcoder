@@ -7,9 +7,12 @@ use crate::{js, uri};
 use anyhow::{Result, bail};
 use indexmap::IndexMap;
 use knox_types::GitChangedFile;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::env;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Mutex, PoisonError};
 use tokio::process::Command;
 
 /// The tree without files: what a repository without commits is compared with.
@@ -17,10 +20,28 @@ const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 const LOG: Logger = Logger("git");
 
+static CEILINGS: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+/// From now on, a `git` that this process starts below `dir` finds no repository that `dir` itself is in (`setGitCeiling`, ORG-190).
+pub fn add_ceiling(dir: &Path) {
+    CEILINGS.lock().unwrap_or_else(PoisonError::into_inner).insert(dir.into());
+}
+
+/// `GIT_CEILING_DIRECTORIES` for a new process; `None` leaves the variable alone.
+pub fn ceilings() -> Option<OsString> {
+    let known = CEILINGS.lock().unwrap_or_else(PoisonError::into_inner);
+    if known.is_empty() {
+        return None;
+    }
+    let given = env::var_os("GIT_CEILING_DIRECTORIES").unwrap_or_default();
+    env::join_paths(env::split_paths(&given).filter(|dir| !dir.as_os_str().is_empty()).chain(known.iter().cloned())).ok()
+}
+
 /// `git` in `dir`: no input, no prompt for a password and no window.
 pub fn command(dir: &Path) -> Command {
     let mut command = Command::new("git");
     command.current_dir(dir).env("GIT_TERMINAL_PROMPT", "0").stdin(Stdio::null());
+    command.envs(ceilings().map(|dirs| ("GIT_CEILING_DIRECTORIES", dirs)));
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     command

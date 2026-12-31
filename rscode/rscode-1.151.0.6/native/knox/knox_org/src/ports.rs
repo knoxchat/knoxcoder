@@ -7,12 +7,12 @@
 //! - [`OrgLander`] is the tree of the user: checkpoint, write, undo.
 
 use crate::types::SoulOracle;
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use async_trait::async_trait;
 use indexmap::IndexMap;
 use knox_config::policy::{self, PolicyInput};
 use knox_config::tool_names::RUN_TERMINAL_COMMAND;
-use knox_util::js;
+use knox_util::{crypto, js};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -39,6 +39,14 @@ pub trait CommandRunner: Send + Sync {
     fn is_stopped(&self) -> bool {
         false
     }
+}
+
+/// Why the policy of the tools refuses a command of the settings in this folder (contract I-4).
+pub(crate) fn refused_by_policy(command: &str, root: &Path) -> Option<String> {
+    let root = root.to_string_lossy().into_owned();
+    let args = json!({"command": command, "cwd": root});
+    let decision = policy::evaluate(&PolicyInput { tool_name: RUN_TERMINAL_COMMAND, args: Some(&args), workspace_dirs: &[root], ..PolicyInput::default() });
+    decision.is_denied().then_some(decision.reason)
 }
 
 /// Why a command never ran, by its exit code: not executable, not found, or killed from outside.
@@ -147,11 +155,8 @@ impl OrgVerifier for CommandVerifier {
             let output = "No verify command configured or detected; the tree is not verified.".into();
             return Ok(VerifyResult { output, ..VerifyResult::default() });
         };
-        let root = target.root.to_string_lossy().into_owned();
-        let args = json!({"command": command, "cwd": root});
-        let decision = policy::evaluate(&PolicyInput { tool_name: RUN_TERMINAL_COMMAND, args: Some(&args), workspace_dirs: &[root], ..PolicyInput::default() });
-        if decision.is_denied() {
-            let output = format!("Verify command refused by policy: {}", decision.reason);
+        if let Some(reason) = refused_by_policy(&command, &target.root) {
+            let output = format!("Verify command refused by policy: {reason}");
             return Ok(VerifyResult { oracle: None, output, command: Some(command) });
         }
         let stopped = || if self.runner.is_stopped() { Err(anyhow::anyhow!("the department run was stopped")) } else { Ok(()) };
@@ -175,12 +180,51 @@ impl OrgVerifier for CommandVerifier {
 
 // Trees
 
-/// The texts of whole files by their path in the workspace; `None` deletes one.
+/// The texts of whole files by their path in the workspace; `None` deletes one. For a file that is no text there is a [`binary_token`].
 pub type FileContents = IndexMap<String, Option<String>>;
 /// The same as bytes, for what text cannot carry.
 pub type FileBytes = IndexMap<String, Option<Vec<u8>>>;
 /// Whether files are executable.
 pub type FileModes = IndexMap<String, bool>;
+
+const BINARY: &str = "\0sha256:";
+
+/// What stands for a file that is no text where the pipeline compares and records texts: its exact bytes, as a hash (ORG-189).
+pub fn binary_token(sha: &str) -> String {
+    format!("{BINARY}{sha}")
+}
+
+pub fn is_binary_token(text: &str) -> bool {
+    text.starts_with(BINARY)
+}
+
+/// What a change puts on a tree.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Writes {
+    pub texts: FileContents,
+    /// Files that are no text.
+    pub bytes: FileBytes,
+    pub modes: FileModes,
+}
+
+impl From<FileContents> for Writes {
+    fn from(texts: FileContents) -> Self {
+        Self { texts, ..Self::default() }
+    }
+}
+
+impl Writes {
+    /// Every file with its new bytes, those that go first: on some disks `Readme` and `README` are one file. An error for a file that
+    /// only its hash is known of.
+    pub fn files(&self) -> Result<Vec<(&str, Option<&[u8]>)>> {
+        let known = self.texts.iter().find(|(_, text)| text.as_deref().is_some_and(is_binary_token));
+        ensure!(known.is_none(), "the bytes of {} are not known", known.map_or("", |(path, _)| path));
+        let texts = self.texts.iter().map(|(path, text)| (path.as_str(), text.as_deref().map(str::as_bytes)));
+        let mut files: Vec<_> = texts.chain(self.bytes.iter().map(|(path, bytes)| (path.as_str(), bytes.as_deref()))).collect();
+        files.sort_by_key(|(_, bytes)| bytes.is_some());
+        Ok(files)
+    }
+}
 
 /// A change that was not written, and why. People read the message.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -200,24 +244,20 @@ pub type Written = std::result::Result<(), NotWritten>;
 /// reaches the files of the user (ORG-061).
 #[async_trait]
 pub trait QueueTree: Send + Sync {
-    fn target(&self) -> &VerifyTarget;
-    async fn write(&self, files: &FileContents, modes: &FileModes) -> Result<()>;
-    /// Whether [`Self::write_bytes`] works: trees of checkpoints take bytes, and trees of git take the patch (ORG-189).
-    fn takes_bytes(&self) -> bool {
-        false
-    }
-    async fn write_bytes(&self, files: &FileBytes) -> Result<()>;
-    /// Applies a patch, all files or none.
-    async fn apply(&self, patch: &str, files: &[String]) -> Result<Written>;
+    /// Asked for after the last write: its note may be about that.
+    fn target(&self) -> VerifyTarget;
+    async fn write(&self, writes: &Writes) -> Result<()>;
+    /// Removes it. One that is dropped without it is removed later.
     async fn dispose(&self);
 }
 
-/// One file of a write, before and after; `None` is absent. The content of a binary file is not here.
+/// One file of a write, before and after; `None` is absent.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WrittenFile {
     pub path: String,
     pub before: Option<String>,
     pub after: Option<String>,
+    /// Its texts are a [`binary_token`].
     pub binary: bool,
 }
 
@@ -234,22 +274,27 @@ impl WrittenFile {
 pub trait OrgLander: Send + Sync {
     /// The id of a checkpoint that can undo a write to every one of `paths`. Without one nothing may be written.
     async fn checkpoint(&self, description: &str, paths: &[String], tags: &[String]) -> std::result::Result<String, NotWritten>;
-    /// Applies a patch, all files or none.
-    async fn apply(&self, patch: &str, files: &[String], label: &str) -> Result<Written>;
-    /// The text of a file; `None` when it does not exist.
+    /// The text of a file, with what the user has not saved yet; for one that is no text its [`binary_token`], and `None` when it does
+    /// not exist.
     async fn read(&self, path: &str) -> Result<Option<String>>;
     /// Writes whole files. The caller has a checkpoint and restores it when this fails.
-    async fn write(&self, files: &FileContents) -> Written;
-    /// The SHA-256 of a file; `None` when it does not exist (ORG-189).
-    async fn hash(&self, path: &str) -> Result<Option<String>>;
-    async fn write_bytes(&self, files: &FileBytes) -> Written;
-    async fn set_modes(&self, modes: &FileModes) -> Written;
+    async fn write(&self, writes: &Writes) -> Written;
     /// A new tree with what the user's tree has now.
     async fn queue_tree(&self, label: &str) -> Result<Arc<dyn QueueTree>>;
     /// Undoes a write that failed half way: only `files`, and only where the tree has what this write put there. The rest stays and
     /// is in the message.
     async fn restore(&self, checkpoint_id: &str, files: &[WrittenFile]) -> Written;
-    async fn target(&self) -> Result<VerifyTarget>;
+    /// Removes what a write that a crash cut short has left beside these files.
+    async fn clean(&self, _paths: &[String]) {}
+    fn target(&self) -> VerifyTarget;
+}
+
+impl dyn OrgLander {
+    /// A file as the versions of a change name it: with `is_binary`, a text is a [`binary_token`], too.
+    pub async fn read_as(&self, path: &str, is_binary: bool) -> Result<Option<String>> {
+        let is_other = |text: &String| is_binary && !is_binary_token(text);
+        Ok(self.read(path).await?.map(|text| if is_other(&text) { binary_token(&crypto::sha256_hex(&text)) } else { text }))
+    }
 }
 
 #[cfg(test)]
