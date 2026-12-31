@@ -56,6 +56,8 @@ data! {
 
     pub struct BrainDashboard { pub stats: Value, pub health: Value, pub graph_stats: Value, pub sessions: Vec<Value>, pub health_score: Value, pub consolidation: Value }
     pub struct EntityList { pub entities: Vec<Value>, pub total: u32 }
+    /// `backup`: the file with what was there.
+    pub struct WipedBrain { pub backup: Option<String> }
     pub struct ExportedBrain { pub data: String, pub file_path: Option<String>, pub encrypted: Option<bool> }
 
     pub struct PipelineResult { pub phases: Vec<Value>, pub context: Option<String>, pub items: Option<Vec<InjectedMemory>>, pub extracted: Option<Value> }
@@ -211,6 +213,7 @@ requests! {
     "brain/optimize" => BrainOptimize -> String;
     "brain/heal" => BrainHeal { action: Option<String> } -> Vec<Value>;
     "brain/export" => BrainExport { password: Option<String> } -> ExportedBrain;
+    "brain/wipe" => BrainWipe -> WipedBrain;
     "brain/import" => BrainImport { file_path: Option<String>, data: Option<String>, password: Option<String> } -> ResultText;
     "brain/deleteMemory" => BrainDeleteMemory { id: i64 } -> Success;
     "brain/archiveMemory" => BrainArchiveMemory { id: i64 } -> Success;
@@ -317,4 +320,17 @@ pub struct StreamChat {
     pub messages: Vec<ChatMessage>,
     pub completion_options: CompletionOptions,
     pub title: String,
+    /// `legacySlashCommandData`: this command answers in place of the model.
+    pub slash_command: Option<SlashCommandCall>,
+}
+
+/// A slash command that code runs, with the message it was typed in.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlashCommandCall {
+    pub command: SlashCommandDescription,
+    /// The whole message, slash included.
+    pub input: String,
+    pub context_items: Vec<ContextItem>,
+    pub history_index: usize,
+    pub selected_code: Vec<RangeInFile>,
 }

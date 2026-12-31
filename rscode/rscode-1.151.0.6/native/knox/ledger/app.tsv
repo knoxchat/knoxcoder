@@ -145,44 +145,44 @@ extensions/knox/src/host/webviewProtocol.ts	216			todo
 extensions/knox/src/host/webviewWatchdog.driver.vitest.ts	162	4		todo	
 extensions/knox/src/host/webviewWatchdog.test.ts	121	9		todo	
 extensions/knox/src/host/webviewWatchdog.ts	159			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/checkpoints.ts	914			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/composer.ts	540			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/config.ts	400			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/helpers.ts	151			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/inbound.ts	467			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/memory.ts	904			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/models.ts	419			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/org.ts	189			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/orgSettings.ts	168			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/panels.ts	414			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/persistence.ts	355			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/recipe.ts	325			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/sessions.ts	699			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/sharedTurn.ts	358			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/stream.ts	908			todo	
-src/vs/workbench/contrib/knox/browser/gui/controller/tools.ts	347			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en.ts	27			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/chat.ts	366			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/common.ts	1386			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/errors.ts	44			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/history.ts	36			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/models.ts	109			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/org.ts	361			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/settings.ts	63			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/stats.ts	16			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/en/tools.ts	69			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/knoxGuiI18nParity.test.ts	54	3		todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh.ts	27			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/chat.ts	366			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/common.ts	1386			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/errors.ts	44			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/history.ts	36			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/models.ts	109			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/org.ts	361			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/settings.ts	63			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/stats.ts	16			todo	
-src/vs/workbench/contrib/knox/browser/gui/i18n/zh/tools.ts	69			todo	
-src/vs/workbench/contrib/knox/browser/gui/knoxGuiI18n.ts	60			todo	
+src/vs/workbench/contrib/knox/browser/gui/controller/checkpoints.ts	914		knox_view::controller::checkpoints	partial	the checkpoint of a reply, Restore from the chat and the note about it for the model; the panel and the graph follow with their pages (entry points load_checkpoints and chat_session_changed)
+src/vs/workbench/contrib/knox/browser/gui/controller/composer.ts	540		knox_view::controller::composer, controller::find	ported	a second identical file search after a failed one is not suppressed; the window changes focus, attachments and drafts itself with Store::update
+src/vs/workbench/contrib/knox/browser/gui/controller/config.ts	400		knox_view::controller::config	ported	preferences of a profile load for the first known profile too; not ported: other shapes of the payload, 1.x keys, and rules read from YAML (the host sends them unrolled)
+src/vs/workbench/contrib/knox/browser/gui/controller/helpers.ts	151		knox_view::controller::checkpoints::restore_notice	ported	the readers of unknown JSON are gone: messages have types
+src/vs/workbench/contrib/knox/browser/gui/controller/inbound.ts	467		knox_view::controller::events	ported	FocusSession for the open session does not load it again, which would end its turn; what comes from an autonomous loop after Stop is ignored; the host reads the store in place of isKnoxInputFocused, getWebviewHistoryLength and the like; setTheme, setColors, setInactive and agentStreamingUpdate are gone
+src/vs/workbench/contrib/knox/browser/gui/controller/memory.ts	904		knox_view::controller::stream::build_memory, controller::config::load_memory_mode	partial	the memories of a turn and the mode; the Memory page follows (entry point controller::memory::refresh_memory)
+src/vs/workbench/contrib/knox/browser/gui/controller/models.ts	419		knox_view::controller::models	ported	each provider has its own catalog
+src/vs/workbench/contrib/knox/browser/gui/controller/org.ts	189		knox_view::controller::org	partial	the board for the inbox badge, Department mode and the way of a message to the Department; the page follows
+src/vs/workbench/contrib/knox/browser/gui/controller/orgSettings.ts	168		knox_view::controller::org::load_org_settings	partial	only the entry point, which loads the board
+src/vs/workbench/contrib/knox/browser/gui/controller/panels.ts	414		knox_view::controller::panels, controller::tools (plan)	partial	the lines of the diffs in the git panel are left out: the host counts them
+src/vs/workbench/contrib/knox/browser/gui/controller/persistence.ts	355		knox_view::controller::persistence, persist	ported	
+src/vs/workbench/contrib/knox/browser/gui/controller/recipe.ts	325		knox_view::controller::recipes	partial	the card of a turn; preview, replay and promotion from the Recipes tab and changing the settings follow with it
+src/vs/workbench/contrib/knox/browser/gui/controller/sessions.ts	699		knox_view::controller::sessions	ported	leaving a chat stops its turn, and a deleted chat is not saved again by it; of two sessions that load, the one asked for last is shown; closing the tab of a chat with messages does not bring the tab back; an export without a workspace goes to the temp folder of the system
+src/vs/workbench/contrib/knox/browser/gui/controller/sharedTurn.ts	358		knox_view::controller::shared_turn	ported	each turn has its own token, so the end of an old one cannot clear a new one; text before the calls was shown twice, in its own reply and in the one with the calls; a retry also drops the reply that was split off; an answer before the end of the turn starts the next one
+src/vs/workbench/contrib/knox/browser/gui/controller/stream.ts	908		knox_view::controller::stream	ported	a message sent while a turn runs is queued from the composer too (K-042); Stop during a turn that was only hinted at a recipe does not record "not this"
+src/vs/workbench/contrib/knox/browser/gui/controller/tools.ts	347		knox_view::controller::tools	ported	a call that waits twice in a loaded session is asked once
+src/vs/workbench/contrib/knox/browser/gui/i18n/en.ts	27		knox_view::TEXTS	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/chat.ts	366		knox_view/locales/en/chat.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/common.ts	1386		knox_view/locales/en/common.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/errors.ts	44		knox_view/locales/en/errors.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/history.ts	36		knox_view/locales/en/history.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/models.ts	109		knox_view/locales/en/models.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/org.ts	361		knox_view/locales/en/org.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/settings.ts	63		knox_view/locales/en/settings.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/stats.ts	16		knox_view/locales/en/stats.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/en/tools.ts	69		knox_view/locales/en/tools.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/knoxGuiI18nParity.test.ts	54	3	knox_view::tests	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh.ts	27		knox_view::TEXTS	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/chat.ts	366		knox_view/locales/zh/chat.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/common.ts	1386		knox_view/locales/zh/common.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/errors.ts	44		knox_view/locales/zh/errors.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/history.ts	36		knox_view/locales/zh/history.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/models.ts	109		knox_view/locales/zh/models.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/org.ts	361		knox_view/locales/zh/org.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/settings.ts	63		knox_view/locales/zh/settings.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/stats.ts	16		knox_view/locales/zh/stats.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/i18n/zh/tools.ts	69		knox_view/locales/zh/tools.json	ported	
+src/vs/workbench/contrib/knox/browser/gui/knoxGuiI18n.ts	60		knox_view::TEXTS, knox_util::i18n	ported	
 src/vs/workbench/contrib/knox/browser/gui/knoxGuiIcons.ts	348			todo	
 src/vs/workbench/contrib/knox/browser/gui/knoxGuiWidget.ts	561			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/a11y.ts	38			todo	
@@ -286,16 +286,16 @@ src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.test.ts	97	4		todo
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.ts	157			todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiA11y.test.ts	306	3		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203			todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99		todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242			todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99	knox_view::controller::tests	partial	left to the pages: Department, the Recipes tab, the checkpoint panel. Dropped: heartbeat, response envelopes, markup, theme, statistics, setInactive, host getters, and Escape in the DOM
+src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242		knox_view::controller	ported	the methods of Memory, Checkpoints and the Department follow with their controllers
 src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25			todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297		app workbench::knox	partial	the pages open as editor tabs; knox_gui draws them
-src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8		todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.ts	179			todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8	knox_view::controller::tests, knox_util::messenger	partial	5 cases are about envelopes and streams of a webview, which are gone; the broadcasts of KnoxService are tested from the views, those of the window belong to its ViewHost
+src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.ts	179		knox_util::messenger, knox_view::host	ported	requests are calls; no ids, envelopes or heartbeat
 src/vs/workbench/contrib/knox/browser/knoxGuiOrg.test.ts	619	25		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiOrgModel.test.ts	144	9		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiParity.test.ts	449	5		todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiStore.ts	141			todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiStore.ts	141		knox_view::store, state	ported	
 src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112		todo	
 src/vs/workbench/contrib/knox/browser/knoxNativeInventory.test.ts	109	4		todo	
 src/vs/workbench/contrib/knox/browser/knoxService.ts	124			todo	
@@ -342,13 +342,13 @@ src/vs/workbench/contrib/knox/common/knoxCheckpointContract.test.ts	151	13		todo
 src/vs/workbench/contrib/knox/common/knoxContextContract.test.ts	127	8		todo	
 src/vs/workbench/contrib/knox/common/knoxCoreHandlersContract.test.ts	146	9		todo	
 src/vs/workbench/contrib/knox/common/knoxEditorHostContract.test.ts	423	17		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiAgentMode.ts	71			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiAgentRequest.test.ts	203	18		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiAgentRequest.ts	686			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiCapabilities.ts	579			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiChat.ts	822			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiAgentMode.ts	71		knox_view::state::chat, controller::sessions	ported	only Agent and Edit exist; Chat of 1.x reads as Agent, so nothing follows the model any more; the context key is left out
+src/vs/workbench/contrib/knox/common/knoxGuiAgentRequest.test.ts	203	18	knox_view::agent_request::tests	ported	cases of helpers that nothing used are dropped
+src/vs/workbench/contrib/knox/common/knoxGuiAgentRequest.ts	686		knox_view::agent_request	ported	dropped, unused: KNOX_TOOL_CALL_MAX_RETRIES, ToolRetryDelay, IsRetryableToolError, IsCancelledToolError, ToolPreferredModel
+src/vs/workbench/contrib/knox/common/knoxGuiCapabilities.ts	579		knox_view::models::capabilities, models::catalog, models::names	ported	dropped, unused: ResetModelCatalogForTests, ModelSupportsTools, UniqueModelTitle, ModelRoleMinCh
+src/vs/workbench/contrib/knox/common/knoxGuiChat.ts	822		knox_view::transcript, find, json, input::slash, tools::names, controller::stream	ported	dropped: the comparisons that spared DOM work, the window over the last 25 messages with its scroll helpers (GPUI draws only visible rows), and unused extractSlashUserInput and extractCodeFences
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints.ts	20			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/analysis.ts	207			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/analysis.ts	207		knox_view::controller::checkpoints::restore_notice	partial	only the note about a restored checkpoint
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/config.ts	171			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/dashboard.ts	234			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/details.ts	162			todo	
@@ -358,63 +358,63 @@ src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/lanes.ts	263			todo
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/list.ts	238			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/parse.ts	14			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiCheckpoints/types.ts	77			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiChrome.ts	399			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiCodeDiff.ts	272			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiContextMeter.test.ts	48	4		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiContextMeter.ts	68			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiEdit.ts	174			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput.ts	48			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/commands.ts	97			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/doc.ts	253			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/floating.ts	48			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/history.ts	90			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/images.ts	94			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/keys.ts	144			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/mentions.ts	506			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/mutate.ts	267			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/slash.ts	155			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/submit.ts	69			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiInput/undo.ts	46			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiChrome.ts	399		knox_view::chrome, state	ported	dropped, unused or about CSS: MODE_TABS, EmptyTranscriptShowsPlaceholder, ToolbarShowsAlwaysOnLabels, ComposerShowsJobsButton, PermissionModeIsTopTab, ShowsLargeSessionBanner, ShowsScrollButtons, AnchorPopoverBox, ShowsChatToolButtons, the sizes in px
+src/vs/workbench/contrib/knox/common/knoxGuiCodeDiff.ts	272		knox_view::code_diff	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiContextMeter.test.ts	48	4	knox_view::context_meter::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiContextMeter.ts	68		knox_view::context_meter	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiEdit.ts	174		knox_view::edit	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput.ts	48		knox_view::input	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/commands.ts	97		knox_view::input::commands	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/doc.ts	253		knox_view::input::doc	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/floating.ts	48		knox_view::input::floating	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/history.ts	90		knox_view::input::history	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/images.ts	94		knox_view::input::images	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/keys.ts	144		knox_view::input::keys	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/mentions.ts	506		knox_view::input::mentions	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/mutate.ts	267		knox_view::input::mutate	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/slash.ts	155		knox_view::input::slash	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/submit.ts	69		knox_view::input::submit	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiInput/undo.ts	46		knox_view::input::undo	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiMemory.ts	1771			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiOrg.ts	626			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiOrgSettings.ts	312			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiOverlays.ts	1393			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiPanels.ts	1258			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiParity.test.ts	2613	52		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiParityItems.test.ts	626	36		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiPersist.test.ts	236	15		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiPersist.ts	344			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiOverlays.ts	1393		knox_view::models::add, models::names, session_list, settings, tools::permission, state::tools	ported	the Safe preset keeps read-only tools allowed; dropped: rule cards and rules from YAML, exploreBlocksButton, package dimensions, provider logos as URIs, and unused MODEL_OVERLAY_ROLES, MODEL_ROLE_LABEL_KEY, MODEL_ROLE_USED_FOR_KEY, addModelPackagesByProvider, OpenRouterKeyLogsUrl, filterKnoxChatModels, promptSlashName, modelUsesChatFallback
+src/vs/workbench/contrib/knox/common/knoxGuiPanels.ts	1258		knox_view::task_plan, links::open_path, controller::events	partial	the text of a plan, paths of the model, compaction and the autonomous loop; the panels themselves follow
+src/vs/workbench/contrib/knox/common/knoxGuiParity.test.ts	2613	52	knox_view::*::tests, controller::tests	partial	the cases of Memory, checkpoints and the panels follow with them; dropped: message catalogs, TextMate and CSS colors, input-only store changes, the window of the transcript, rule cards
+src/vs/workbench/contrib/knox/common/knoxGuiParityItems.test.ts	626	36	knox_view::*::tests	partial	the suites K (checkpoints) and M (Memory) follow with their pages; C-18 is about HTML
+src/vs/workbench/contrib/knox/common/knoxGuiPersist.test.ts	236	15	knox_view::persist::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiPersist.ts	344		knox_view::persist, session_history	ported	images of the user are not saved, as before; dropped, unused: NormalizeWorkspace
 src/vs/workbench/contrib/knox/common/knoxGuiProtocol.ts	383			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiQueue.test.ts	54	4		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiQueue.ts	97			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiRecipe.test.ts	222	13		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiRecipe.ts	225			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiRedact.test.ts	45	3		todo	
+src/vs/workbench/contrib/knox/common/knoxGuiQueue.test.ts	54	4	knox_view::queue::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiQueue.ts	97		knox_view::queue	ported	dropped, unused: PromoteQueued
+src/vs/workbench/contrib/knox/common/knoxGuiRecipe.test.ts	222	13	knox_view::state::recipes::tests	partial	the cases of the card of a turn
+src/vs/workbench/contrib/knox/common/knoxGuiRecipe.ts	225		knox_view::state::recipes	partial	the card of a turn; the Recipes tab follows
+src/vs/workbench/contrib/knox/common/knoxGuiRedact.test.ts	45	3	knox_util::redact::tests, knox_view::session_list::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiRedact.ts	50			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiSessions.test.ts	79	7		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiSessions.ts	82			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiState.ts	1784			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiSubagentMerge.test.ts	29	2		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiSubagentMerge.ts	61			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiSessions.test.ts	79	7	knox_view::sessions::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiSessions.ts	82		knox_view::sessions	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiState.ts	1784		knox_view::state	ported	one struct per area; Memory, checkpoints and the Department get theirs with their pages; dropped: the comparisons that spared DOM work, ResolveSessionMode, ShowsYoloNotice
+src/vs/workbench/contrib/knox/common/knoxGuiSubagentMerge.test.ts	29	2	knox_view::tools::subagents::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiSubagentMerge.ts	61		knox_view::tools::subagents	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiTheme.test.ts	98	2		todo	
 src/vs/workbench/contrib/knox/common/knoxGuiTheme.ts	369			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiToolCollapse.test.ts	47	4		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiToolCollapse.ts	52			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiToolCollapse.test.ts	47	4	knox_view::tools::collapse::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiToolCollapse.ts	52		knox_view::tools::collapse	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiToolFilePath.ts	189			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiToolSearch.test.ts	31	2		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiToolSearch.ts	37			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools.ts	21			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/args.ts	245			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/askUser.ts	231			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/language.ts	51			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/names.ts	252			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/output.ts	119			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/search.ts	152			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/status.ts	141			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/terminal.ts	136			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/theme.ts	221			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTools/tree.ts	300			todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTranscript.ts	1551			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiToolSearch.test.ts	31	2	knox_view::tools::tool_search::tests	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiToolSearch.ts	37		knox_view::tools::tool_search	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools.ts	21		knox_view::tools	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/args.ts	245		knox_view::tools::args	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/askUser.ts	231		knox_view::tools::ask_user	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/language.ts	51		knox_view::language	ported	dropped, unused: calculateFence, collapseFileToolCodePreview
+src/vs/workbench/contrib/knox/common/knoxGuiTools/names.ts	252		knox_view::tools::names	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/output.ts	119		knox_view::tools::output	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/search.ts	152		knox_view::tools::search	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/status.ts	141		knox_view::tools::status	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/terminal.ts	136		knox_view::tools::terminal	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTools/theme.ts	221		knox_view::tools::ansi	ported	dropped, unused: contrastRatio, luminanceIsLight, treeThemeColors
+src/vs/workbench/contrib/knox/common/knoxGuiTools/tree.ts	300		knox_view::tools::tree	ported	
+src/vs/workbench/contrib/knox/common/knoxGuiTranscript.ts	1551		knox_view::transcript, activity, stream_text, links, find, session_history	ported	dropped, unused: activityKindCodicon, countTurnToolSteps, resubmitHistory, looksLikeFilePath, fencesForToolbar; helpers that make HTML
 src/vs/workbench/contrib/knox/common/knoxIdeContract.test.ts	240	14		todo	
 src/vs/workbench/contrib/knox/common/knoxLlmContract.test.ts	123	10		todo	
 src/vs/workbench/contrib/knox/common/knoxMemoryContract.test.ts	214	9		todo	
