@@ -92,7 +92,7 @@ jobs:
         with:
           save-rust-cache: 'false'
       - name: Grammars
-        run: bun knoxcoder/extensions/knox/scripts/treeSitterGrammars.mts
+        run: bun port/tools/package/knox-grammars.ts
       - name: Packaging tools
         run: >-
           sudo apt-get install -y --no-install-recommends squashfs-tools zsync zstd patchelf glib-networking libglib2.0-bin
@@ -154,7 +154,7 @@ jobs:
           macos-reference: 'true'
           save-rust-cache: 'false'
       - name: Grammars
-        run: bun knoxcoder/extensions/knox/scripts/treeSitterGrammars.mts
+        run: bun port/tools/package/knox-grammars.ts
       - name: Build
         working-directory: native
         run: |
@@ -213,7 +213,7 @@ jobs:
         with:
           save-rust-cache: 'false'
       - name: Grammars
-        run: bun knoxcoder/extensions/knox/scripts/treeSitterGrammars.mts
+        run: bun port/tools/package/knox-grammars.ts
       - name: Build
         working-directory: native
         run: cargo build --release -p app --locked

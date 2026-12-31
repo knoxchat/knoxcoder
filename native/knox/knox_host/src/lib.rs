@@ -54,15 +54,11 @@ pub fn runtime() -> &'static Runtime {
     &RUNTIME
 }
 
-static RESOURCES: OnceLock<PathBuf> = OnceLock::new();
+static GRAMMARS: OnceLock<PathBuf> = OnceLock::new();
 
-/// The folder with what comes with Knox beside the program: the grammars. The app says it once, when it starts.
-pub fn set_resources(folder: PathBuf) {
-    drop(RESOURCES.set(folder));
-}
-
-fn resources() -> PathBuf {
-    RESOURCES.get().cloned().unwrap_or_default()
+/// The folder of the tree-sitter grammars. The app says it once, when it starts.
+pub fn set_grammars(folder: PathBuf) {
+    drop(GRAMMARS.set(folder));
 }
 
 /// Sends Knox's requests through the proxy of the editor. `resolve` answers for a URL as a PAC script does.

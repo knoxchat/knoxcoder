@@ -1,0 +1,7 @@
+# `bun port/tools/package/knox-grammars.ts` downloads the others.
+*
+!.gitignore
+!tree-sitter-elisp.*
+!tree-sitter-elm.*
+!tree-sitter-ql.*
+!tree-sitter-systemrdl.*

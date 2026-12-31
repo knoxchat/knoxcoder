@@ -239,7 +239,10 @@ fn main() -> anyhow::Result<()> {
     workbench::command_line::USER_DATA.set(user_data.clone()).expect("set once");
     zed_extensions::set_cache_directory(user_data.join("CachedData/zed-extensions"));
     treesitter::set_module_cache_directory(user_data.join("CachedData/tree-sitter"));
-    knox_host::set_resources(app_root.join("knox"));
+    knox_host::set_grammars(match packaged {
+        true => app_root.join("knox/tree-sitter"),
+        false => concat!(env!("CARGO_MANIFEST_DIR"), "/../../knox/grammars").into(),
+    });
     log_panics_to(exthost::session::window_logs_path(&user_data).parent().expect("a session folder").join("main.log"));
     if args.iter().any(|arg| arg == "--version" || arg == "-v") {
         println!("{}", cli::version_message());

@@ -10,5 +10,5 @@ extensions/knox/src/core/vitest.org-live.config.ts	14			dropped	started eval/org
 extensions/knox/src/core/vitest.recipe-live.config.ts	14			dropped	knox-eval recipes
 extensions/knox/src/extension.ts	9			todo	
 extensions/knox/src/pkg/package.json	12			dropped	names for imports of the bundle
-extensions/knox/src/pkg/thirdPartyNotices.test.ts	24	1		dropped	compared a list written by hand with package.json. crateNotices of port/tools/package/app-files.ts writes the licenses of every linked crate into ThirdPartyNotices.txt when the editor is packaged. Missing: a test of it, and the licenses of the tree-sitter grammars that copyKnoxResources adds
+extensions/knox/src/pkg/thirdPartyNotices.test.ts	24	1		dropped	compared a list written by hand with package.json. crateNotices of port/tools/package/app-files.ts writes the licenses of every linked crate into ThirdPartyNotices.txt when the editor is packaged, and grammarLicenses of port/tools/package/knox-grammars.ts those of the grammars; feed.test.ts and knox-grammars.test.ts
 extensions/knox/src/pkg/vitest.config.ts	13			dropped	cargo test

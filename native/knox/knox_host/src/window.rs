@@ -67,7 +67,7 @@ impl Shared {
         let keys = SessionKeys::default();
         let state = Arc::new(GlobalState(editor));
         let accounts = Accounts::new(&keys, secrets.clone(), state, KnoxChat::from_env(false), OpenRouter::default());
-        let grammars = Arc::new(Grammars::new(crate::resources().join("tree-sitter")));
+        let grammars = Arc::new(Grammars::new(crate::GRAMMARS.get().cloned().unwrap_or_default()));
         Self { storage, secrets, models: Models::new(keys), accounts: Arc::new(accounts), grammars }
     }
 }

@@ -6,7 +6,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, read
 import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
-import { identity, knoxcoderSrc } from './identity.ts';
+import { identity } from './identity.ts';
+import { grammarFiles, grammarLicenses, grammarPackages, knoxGrammars } from './knox-grammars.ts';
 import { fetchedBuiltins, inertPackages, ownBuiltins, packageDirs, shippedBuiltins, shipsFetchedFile, treeSitterLanguages } from './shipped-files.ts';
 import { bundleClient, copyTsrs } from '../tsrs/package.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
@@ -169,7 +170,10 @@ export async function copyAppFiles(app: string, extensionsDir: string, platform:
 	}
 	notices += packageNotice('@vscode/tree-sitter-wasm', treeSitterWasm);
 	// Every crate the app links, Knox's dependencies and tree-sitter's C runtime, wasmtime and zstd among them.
-	notices += await crateNotices('app');
+	notices += crateNotices('app', JSON.parse(await Bun.$`cargo metadata --format-version 1 --locked`.cwd(join(root, 'native')).text()));
+	for (const { title, url, license } of grammarLicenses()) {
+		notices += notice(title, url, license);
+	}
 	// The files crate embeds iconv-lite's cp950 table (files/src/cp950.json).
 	const cp950License = readFileSync(join(root, 'native/crates/files/src/cp950.LICENSE'), 'utf8');
 	notices += notice('iconv-lite 0.7.2 (cp950 table)', 'https://github.com/pillarjs/iconv-lite', cp950License);
@@ -196,17 +200,16 @@ export function copyLicenses(app: string) {
 	}
 }
 
-const GRAMMARS = 'extensions/knox/.cache/tree-sitter-wasms';
-
 // What Knox reads at runtime, as <app root>/knox: the tree-sitter grammars, without which it would work, but worse.
-export function copyKnoxResources(app: string, grammars = join(knoxcoderSrc, GRAMMARS)) {
-	const names = existsSync(grammars) ? readdirSync(grammars).filter(name => name.endsWith('.wasm')) : [];
-	if (!names.length) {
-		throw new Error(`No grammars in ${grammars}. "bun knoxcoder/extensions/knox/scripts/treeSitterGrammars.mts" gets them.`);
+export function copyKnoxResources(app: string, grammars = knoxGrammars, packages = grammarPackages) {
+	const files = grammarFiles(grammars, packages);
+	const missing = files.filter(file => !existsSync(file));
+	if (missing.length) {
+		throw new Error(`${missing.join(', ')} missing. "bun port/tools/package/knox-grammars.ts" gets the grammars.`);
 	}
 	mkdirSync(join(app, 'knox/tree-sitter'), { recursive: true });
-	for (const name of names) {
-		cpSync(join(grammars, name), join(app, 'knox/tree-sitter', name));
+	for (const file of files.filter(file => file.endsWith('.wasm'))) {
+		cpSync(file, join(app, 'knox/tree-sitter', basename(file)));
 	}
 }
 
@@ -228,11 +231,13 @@ function packageNotice(name: string, path: string) {
 	return notice(`${name} ${manifest.version}`, manifest.homepage ?? manifest.repository?.url ?? '', readFileSync(join(path, 'LICENSE'), 'utf8'));
 }
 
+interface CargoMetadata {
+	packages: { id: string; name: string; version: string; license: string; repository: string | null; source: string | null; manifest_path: string }[];
+	resolve: { nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[] };
+}
+
 // The license files at the root of each registry crate `crate` links (its normal dependencies, transitively).
-async function crateNotices(crate: string) {
-	type Package = { id: string; name: string; version: string; license: string; repository: string | null; source: string | null; manifest_path: string };
-	type Node = { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] };
-	const metadata: { packages: Package[]; resolve: { nodes: Node[] } } = JSON.parse(await Bun.$`cargo metadata --format-version 1 --locked`.cwd(join(root, 'native')).text());
+export function crateNotices(crate: string, metadata: CargoMetadata) {
 	const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
 	const deps = new Map(metadata.resolve.nodes.map(node => [node.id, node.deps]));
 	const linked = new Set<string>();

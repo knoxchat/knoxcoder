@@ -21,7 +21,7 @@ extensions/knox/src/host/activation/marketplaceConflict.ts	28		knox_host::output
 extensions/knox/src/host/activation/packaging.test.ts	454	18		dropped	about the gulp build, the npm folders and the native modules of 2.x
 extensions/knox/src/host/activation/remoteNativeAddons.test.ts	146	6		dropped	as installRemoteNativeAddons.ts
 extensions/knox/src/host/activation/remoteNativeAddons.ts	162			dropped	as installRemoteNativeAddons.ts
-extensions/knox/src/host/activation/treeSitterGrammars.vitest.ts	204	11		dropped	about building grammars as WASM; in Rust they are crates
+extensions/knox/src/host/activation/treeSitterGrammars.vitest.ts	204	11	port/tools/package/knox-grammars.ts	ported	the packages of 2.x with a hash each, and their licenses are kept; the four that npm has no WASM file of are in native/knox/grammars, and nothing builds them again
 extensions/knox/src/host/ambient-modules.d.ts	4			dropped	types of TypeScript
 extensions/knox/src/host/checkpoints/BlameDecorator.ts	212		knox_host::checkpoints::blame, app workbench::knox::checkpoints	ported	computed on the threads of Knox when a file becomes active or is saved; no "not initialized" for a blame that nobody asked for
 extensions/knox/src/host/checkpoints/CheckpointCommands.ts	368		knox_host::commands::{checkpoints, checkpoint_config, checkpoint_files}	ported	the largest file size marks whatever is set; the scan metrics show "-" before the first scan

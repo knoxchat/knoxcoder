@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { copyKnoxResources, copyLicenses, displayVersion, writeFeedEntries } from './app-files.ts';
+import { copyKnoxResources, copyLicenses, crateNotices, displayVersion, writeFeedEntries } from './app-files.ts';
 import { knoxcoderSrc } from './identity.ts';
 
 const product = { version: '1.151.0', knoxcoderVersion: '3.0.0', release: 6, quality: 'stable', commit: 'abc', date: '2026-12-31T10:00:00.000Z', updateUrl: 'https://github.com/knoxchat/knoxcoder/releases' };
@@ -73,9 +73,35 @@ test("a package holds KnoxCoder's license and RSCode's license and notice", () =
 }));
 
 test("a package holds Knox's grammars", () => inTemp(async dir => {
-	expect(() => copyKnoxResources(join(dir, 'app'), join(dir, 'missing'))).toThrow('treeSitterGrammars.mts');
+	const packages = [{ name: 'tree-sitter-rust', version: '1.0.0', languages: ['rust'] }];
+	const copy = () => copyKnoxResources(join(dir, 'app'), join(dir, 'grammars'), packages);
 	await Bun.write(join(dir, 'grammars/tree-sitter-rust.wasm'), 'wasm');
-	await Bun.write(join(dir, 'grammars/notes.txt'), 'notes');
-	copyKnoxResources(join(dir, 'app'), join(dir, 'grammars'));
+	expect(copy).toThrow('tree-sitter-rust.LICENSE missing. "bun port/tools/package/knox-grammars.ts"');
+	await Bun.write(join(dir, 'grammars/tree-sitter-rust.LICENSE'), 'MIT');
+	copy();
 	expect(readdirSync(join(dir, 'app/knox/tree-sitter'))).toEqual(['tree-sitter-rust.wasm']);
+}));
+
+test('the notices name every crate that is linked, and each license once', () => inTemp(async dir => {
+	const registry = 'registry+https://example.com';
+	const crate = (name: string, source: string | null = registry) => ({ id: name, name, version: '1.0.0', license: 'MIT', repository: `https://example.com/${name}`, source, manifest_path: join(dir, name, 'Cargo.toml') });
+	const dep = (pkg: string, kind: string | null = null) => ({ pkg, dep_kinds: [{ kind }] });
+	for (const name of ['one', 'two', 'bare', 'builder']) {
+		await Bun.write(join(dir, name, 'Cargo.toml'), '');
+	}
+	await Bun.write(join(dir, 'one/LICENSE-MIT'), 'the shared text');
+	await Bun.write(join(dir, 'two/COPYING'), 'the shared text');
+	const notices = crateNotices('app', {
+		packages: [crate('app', null), crate('ours', null), crate('one'), crate('two'), crate('bare'), crate('builder')],
+		resolve: { nodes: [
+			{ id: 'app', deps: [dep('ours'), dep('one'), dep('builder', 'build')] },
+			{ id: 'ours', deps: [dep('two'), dep('bare')] },
+			{ id: 'one', deps: [dep('two')] },
+			...['two', 'bare', 'builder'].map(id => ({ id, deps: [] })),
+		] },
+	});
+	expect(notices.split('the shared text')).toHaveLength(2);
+	expect(notices).toContain('one 1.0.0 (MIT) https://example.com/one\ntwo 1.0.0 (MIT) https://example.com/two');
+	expect(notices).toContain('bare 1.0.0 (MIT)');
+	expect(notices).not.toMatch(/builder|ours|app /);
 }));

@@ -34,15 +34,15 @@ pub async fn hook_log() -> tokio::sync::MutexGuard<'static, ()> {
     guard
 }
 
-/// The grammars that 2.x downloads for its build (`node scripts/treeSitterGrammars.mts` in `extensions/knox`). They are not in
-/// the repository, so a test without them ends early.
+/// Most of the grammars are not in the repository: `bun port/tools/package/knox-grammars.ts` downloads them. A test without them
+/// ends early.
 pub fn grammars() -> Option<Arc<Grammars>> {
     static GRAMMARS: LazyLock<Option<Arc<Grammars>>> = LazyLock::new(|| {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../knoxcoder/extensions/knox/.cache/tree-sitter-wasms");
-        folder.is_dir().then(|| Arc::new(Grammars::new(folder)))
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../grammars");
+        folder.join("tree-sitter-rust.wasm").exists().then(|| Arc::new(Grammars::new(folder)))
     });
     if GRAMMARS.is_none() {
-        eprintln!("Skipped: knoxcoder/extensions/knox/.cache/tree-sitter-wasms is missing");
+        eprintln!("Skipped: the grammars are missing");
     }
     GRAMMARS.clone()
 }
