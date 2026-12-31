@@ -3,20 +3,20 @@ extensions/knox/src/core/cli/background.test.ts	166	7	knox_core::background::tes
 extensions/knox/src/core/cli/background.ts	335		knox_core::background	ported	hooks and the agent policy count for these agents too; work is committed also after a failure; a merge that the user has open is not aborted; records of a dead process are settled
 extensions/knox/src/core/cli/backgroundRun.test.ts	79	1	knox_core::background::tests	ported	
 extensions/knox/src/core/cli/backgroundRun.ts	167		knox_core::background::work	ported	
-extensions/knox/src/core/cli/credentials.test.ts	82	5		todo	
-extensions/knox/src/core/cli/credentials.ts	72			todo	
+extensions/knox/src/core/cli/credentials.test.ts	82	5		dropped	see credentials.ts
+extensions/knox/src/core/cli/credentials.ts	72			dropped	only the live evaluations asked it for a session; knox_eval takes the key of the model from its environment. Nothing but tests called saveSession and clearSession
 extensions/knox/src/core/eval/autonomousTools.test.ts	111	1	knox_agent::autonomous::tests	ported	the edit is that of the real tool, the command is scripted as in 2.x
-extensions/knox/src/core/eval/compactionQuality.test.ts	241	3		todo	
-extensions/knox/src/core/eval/goldenTasks.test.ts	401	9		todo	
-extensions/knox/src/core/eval/harness.ts	771			todo	
-extensions/knox/src/core/eval/honestyGate.test.ts	191	10		todo	
-extensions/knox/src/core/eval/hostSoak.test.ts	226	1		todo	
-extensions/knox/src/core/eval/live.eval.ts	151			todo	
-extensions/knox/src/core/eval/liveLlm.ts	150			todo	
-extensions/knox/src/core/eval/liveReport.test.ts	83	4		todo	
-extensions/knox/src/core/eval/liveReport.ts	168			todo	
-extensions/knox/src/core/eval/liveTasks.test.ts	69	1		todo	
-extensions/knox/src/core/eval/liveTasks.ts	353			todo	
+extensions/knox/src/core/eval/compactionQuality.test.ts	241	3	knox_eval::tests::tasks::compaction	ported	the agent itself shortens the chat; 2.x gave the short chat to the harness by hand. The summary of a model is the one that the loop asks for between two steps
+extensions/knox/src/core/eval/goldenTasks.test.ts	401	9	knox_eval::tests::tasks::golden	ported	commands are answered by the test, the rest is the whole agent. Differs: a write that has begun when the turn is stopped is finished and told as written, 2.x said cancelled about a file that it may have written
+extensions/knox/src/core/eval/harness.ts	771		knox_eval::harness, knox_eval::commands, knox_core::testing	ported	runs a message through knox_core with real tools, checkpoints and config instead of a loop of its own, so the K-010 comparison of the loop with the chat turn has nothing to compare any more; cargo stays offline
+extensions/knox/src/core/eval/honestyGate.test.ts	191	10	knox_eval::tests::tasks::honesty	ported	the tools that models and prompts name exist, and no task of a test reaches a real model. Dropped: SmartToolRouter, AgentService and ReasoningEngine, which have no counterpart, their mentions in docs, and the pull request template of 2.x
+extensions/knox/src/core/eval/hostSoak.test.ts	226	1	knox_eval::tests::budgets	ported	with real checkpoints and saved sessions. 200 turns in a test run, KNOX_HOST_SOAK_TURNS=1000 for the 1000 of 2.x: 27 MB more after them in a debug build, the limit is 30
+extensions/knox/src/core/eval/live.eval.ts	151		knox_eval::main, knox_eval::live	ported	knox-eval live: full tools against deferred tools, where 2.x compared the chat turn with the loop. Never run by a test, and not run yet with a real model
+extensions/knox/src/core/eval/liveLlm.ts	150		knox_eval::live	ported	a provider, model and key from KNOX_EVAL_* instead of the session of the signed-in user
+extensions/knox/src/core/eval/liveReport.test.ts	83	4	knox_eval::report::tests, knox_eval::tests::tasks::live	ported	
+extensions/knox/src/core/eval/liveReport.ts	168		knox_eval::report	ported	the two paths are the two sets of tools, see live.eval.ts
+extensions/knox/src/core/eval/liveTasks.test.ts	69	1	knox_eval::tests::tasks::live	ported	for every task: a model that solves it passes, a model that does nothing does not
+extensions/knox/src/core/eval/liveTasks.ts	353		knox_eval::live	ported	
 extensions/knox/src/core/eval/org/bench.test.ts	131	2	knox_org::eval::the_bench	ported	the runs of 2.x are recorded, and must be the same
 extensions/knox/src/core/eval/org/bench.ts	439		knox_org::testing::replay, eval, bench	ported	
 extensions/knox/src/core/eval/org/benchEpics.ts	423		knox_org::eval, tests/fixtures/epics	ported	
@@ -43,29 +43,29 @@ extensions/knox/src/core/eval/org/roadmap.test.ts	211	5	knox_org::eval::{a_roadm
 extensions/knox/src/core/eval/org/soak.test.ts	212	1	knox_org::dispatcher::tests::two_hundred_tickets	ported	half of the decisions take less than 5 ms, not 95 % of them, which fails on a busy machine
 extensions/knox/src/core/eval/org/spec.test.ts	139	4	knox_org::rituals::spec::tests	ported	
 extensions/knox/src/core/eval/org/treeBench.test.ts	76	1	knox_org::trees::store::bench	ported	run by hand, as in 2.x
-extensions/knox/src/core/eval/recipeGolden.test.ts	381	14		todo	
-extensions/knox/src/core/eval/recipeLive.eval.ts	134			todo	
-extensions/knox/src/core/eval/rustEvalMetrics.test.ts	60	2		todo	
-extensions/knox/src/core/eval/rustEvalMetrics.ts	84			todo	
-extensions/knox/src/core/eval/rustTasks.test.ts	864	18		todo	
-extensions/knox/src/core/eval/scoreTraceJob.test.ts	98	3		todo	
-extensions/knox/src/core/eval/scoreTraceJob.ts	173			todo	
-extensions/knox/src/core/eval/startupBudget.test.ts	101	3		todo	
-extensions/knox/src/core/eval/systemsTasks.test.ts	993	27		todo	
-extensions/knox/src/core/test/fixtures.ts	21			todo	
-extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sess-a.json	20			todo	
-extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sess-b.json	20			todo	
-extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sessions.json	18			todo	
-extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sess-a.json	20			todo	
-extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sess-b.json	20			todo	
-extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sessions.json	18			todo	
-extensions/knox/src/core/test/hermeticGlobalDir.ts	21			todo	
-extensions/knox/src/core/test/hermeticGlobalSetup.ts	32			todo	
-extensions/knox/src/core/test/tempRepo.ts	39			todo	
-extensions/knox/src/core/test/testDir.ts	52			todo	
+extensions/knox/src/core/eval/recipeGolden.test.ts	381	14	knox_eval::tests::tasks::recipes	ported	the cases with slots are one table; the replay in the chat is tested in knox_host::connect::tests::memory
+extensions/knox/src/core/eval/recipeLive.eval.ts	134		knox_eval::main, knox_eval::live	ported	knox-eval recipes. Never run by a test, and not run yet with a real model
+extensions/knox/src/core/eval/rustEvalMetrics.test.ts	60	2	knox_eval::rust_metrics::tests	ported	
+extensions/knox/src/core/eval/rustEvalMetrics.ts	84		knox_eval::rust_metrics	ported	
+extensions/knox/src/core/eval/rustTasks.test.ts	864	18	knox_eval::tests::tasks::rust	ported	cargo runs, offline, where 2.x answered for it; miri and the check of a crate with a dependency are still answered. The kinds of files and the cargo commands (evalFileMatchesType, isCargoEvalCommand) were helpers of the 2.x harness. An answer that says fixed while cargo is red ends as doom loop after the third, not at maxSteps
+extensions/knox/src/core/eval/scoreTraceJob.test.ts	98	3	knox_eval::score::tests	ported	
+extensions/knox/src/core/eval/scoreTraceJob.ts	173		knox_eval::score	ported	knox-eval score <file>
+extensions/knox/src/core/eval/startupBudget.test.ts	101	3	knox_eval::tests::budgets	ported	opens a Window and loads its config in new processes with an empty home and without network: 18 ms in a debug build alone on the machine, limit 500 ms as for loading the bundle. The size of the bundle and its imports have no counterpart
+extensions/knox/src/core/eval/systemsTasks.test.ts	993	27	knox_eval::tests::tasks::systems	ported	tasks whose program is missing say so and are skipped; qemu is answered by the test
+extensions/knox/src/core/test/fixtures.ts	21			dropped	the tests of each crate have their own fixtures
+extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sess-a.json	20		knox_eval::tests::tasks::migration	ported	knox_eval/fixtures/home-2.0.0, the same bytes as in 2.0.0-beta
+extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sess-b.json	20		knox_eval::tests::tasks::migration	ported	knox_eval/fixtures/home-2.0.0, the same bytes as in 2.0.0-beta
+extensions/knox/src/core/test/fixtures/migration/v1.138.2/sessions/sessions.json	18		knox_eval::tests::tasks::migration	ported	knox_eval/fixtures/home-2.0.0, the same bytes as in 2.0.0-beta
+extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sess-a.json	20		knox_eval::tests::tasks::migration	ported	knox_eval/fixtures/home-2.0.0
+extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sess-b.json	20		knox_eval::tests::tasks::migration	ported	knox_eval/fixtures/home-2.0.0
+extensions/knox/src/core/test/fixtures/migration/v2.0.0-beta/sessions/sessions.json	18		knox_eval::tests::tasks::migration	ported	knox_eval/fixtures/home-2.0.0
+extensions/knox/src/core/test/hermeticGlobalDir.ts	21			dropped	knox_util::testing::GlobalDir
+extensions/knox/src/core/test/hermeticGlobalSetup.ts	32			dropped	knox_util::testing::GlobalDir
+extensions/knox/src/core/test/tempRepo.ts	39			dropped	knox_tools::testing::{Workshop, git_in}
+extensions/knox/src/core/test/testDir.ts	52			dropped	knox_util::testing::TempDir
 extensions/knox/src/host/stubs/SecretStorage.ts	115		knox_host::secrets, exthost::electron_secrets	ported	secrets are in the store of the editor under the names of 2.x; a lost key is an error, secret files are 0600, an empty secret deletes; the first start copies what Electron encrypted
-extensions/knox/src/host/test/runner/mochaRunner.ts	51			todo	
-extensions/knox/src/host/test/runner/remainingSmokeRunner.ts	26			todo	
-extensions/knox/src/host/test/runner/runRemainingSmokeOnKnoxCoder.ts	151			todo	
-extensions/knox/src/host/test/runner/runTestOnVSCodeHost.ts	129			todo	
-extensions/knox/src/host/test/vitest/vscodeStub.ts	34			todo	
+extensions/knox/src/host/test/runner/mochaRunner.ts	51			dropped	started the tests in the Electron build
+extensions/knox/src/host/test/runner/remainingSmokeRunner.ts	26			dropped	started desktopRemainingSmoke.test.ts, see app.tsv
+extensions/knox/src/host/test/runner/runRemainingSmokeOnKnoxCoder.ts	151			dropped	started desktopRemainingSmoke.test.ts, see app.tsv
+extensions/knox/src/host/test/runner/runTestOnVSCodeHost.ts	129			dropped	started the tests in VS Code
+extensions/knox/src/host/test/vitest/vscodeStub.ts	34			dropped	knox_host::testing::FakeEditor

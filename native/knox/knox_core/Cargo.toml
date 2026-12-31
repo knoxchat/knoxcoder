@@ -7,6 +7,10 @@ license = "GPL-3.0-only"
 [lints]
 workspace = true
 
+[features]
+# `testing`: a core over a folder on disk with a model on 127.0.0.1, for other crates.
+test-support = ["knox_llm/testing", "knox_shell/testing", "knox_tools/testing"]
+
 [dependencies]
 anyhow.workspace = true
 async-trait = "0.1"
@@ -29,5 +33,6 @@ tokio-util = { version = "0.7", features = ["rt"] }
 
 [dev-dependencies]
 knox_llm = { path = "../knox_llm", features = ["testing"] }
+knox_shell = { path = "../knox_shell", features = ["testing"] }
 knox_tools = { path = "../knox_tools", features = ["testing"] }
 tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "test-util"] }

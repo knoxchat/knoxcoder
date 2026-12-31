@@ -29,8 +29,8 @@ mod recipes;
 pub mod secrets;
 pub mod sign_in;
 mod terminal;
-#[cfg(test)]
-mod testing;
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing;
 pub mod tips;
 pub mod window;
 
@@ -100,10 +100,53 @@ pub static TEXTS: LazyLock<Dictionary> = LazyLock::new(|| Dictionary::new(locale
 
 #[cfg(test)]
 mod tests {
+    use knox_util::i18n::Dictionary;
+    use regex::Regex;
+    use std::path::{Path, PathBuf};
+
     #[test]
     fn every_text_has_both_languages() {
         assert_eq!(super::TEXTS.untranslated(), Vec::<&str>::new());
         assert_eq!(super::TEXTS.t("ide.showLog"), "Show Log");
+        // The names of the commands and settings.
+        let names = Dictionary::new(
+            &[include_str!("../../../../extensions/builtin/knox/package.nls.json")],
+            &[include_str!("../../../../extensions/builtin/knox/package.nls.zh-cn.json")],
+        );
+        assert_eq!(names.untranslated(), Vec::<&str>::new());
+    }
+
+    /// Every `.rs` file below a folder that is not a test, with its text.
+    fn sources(folder: &Path, found: &mut Vec<(PathBuf, String)>) {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                sources(&path, found);
+            } else if path.extension().is_some_and(|extension| extension == "rs") && !path.to_string_lossy().contains("test") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                found.push((path, text.split("#[cfg(test)]\nmod tests {").next().unwrap().into()));
+            }
+        }
+    }
+
+    #[test]
+    fn what_the_user_is_told_is_translated() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let told = Regex::new(r#"\b(?:notify\(\s*(?:ToastType|Level)::\w+,|show_error\()\s*&?(?:format!\(|String::from\()?\s*"([A-Za-z][^"]*)""#).unwrap();
+        let keys = Regex::new(r#"\b(?:TEXTS\.t(?:_with)?|inform)\(\s*"([^"]+)""#).unwrap();
+        let (mut raw, mut unknown) = (Vec::new(), Vec::new());
+        let is_known = |key: &str| [&super::TEXTS, &knox_checkpoints::TEXTS].iter().any(|texts| texts.key(key).is_some());
+        for folder in ["src", "../knox_checkpoints/src"] {
+            let mut files = Vec::new();
+            sources(&here.join(folder), &mut files);
+            assert!(files.len() > 10, "{folder}");
+            for (file, source) in &files {
+                raw.extend(told.captures_iter(source).map(|found| format!("{}: {}", file.display(), &found[1])));
+                unknown.extend(keys.captures_iter(source).filter(|found| !is_known(&found[1])).map(|found| format!("{}: {}", file.display(), &found[1])));
+            }
+        }
+        assert_eq!(raw, Vec::<String>::new(), "these need a key in the locales");
+        assert_eq!(unknown, Vec::<String>::new(), "the user would see these keys");
     }
 
     #[test]

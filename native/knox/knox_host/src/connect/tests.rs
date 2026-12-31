@@ -166,6 +166,35 @@ impl World {
     }
 }
 
+/// The agent reads, edits and asks git what changed, and the user takes the edit back.
+#[tokio::test]
+async fn an_edit_of_the_agent_is_in_the_diff_until_it_is_undone() {
+    let replies = vec![
+        calls("c1", "builtin_read_file", json!({ "filepath": "app.js" })),
+        calls("c2", "builtin_edit_file", json!({ "filepath": "app.js", "old_string": "before-agent-edit", "new_string": "after-agent-edit" })),
+        calls("c3", "builtin_git_diff", json!({})),
+        says("Edited."),
+    ];
+    let world = World::new(replies).await;
+    let file = world.dir.path().join("app.js");
+    fs::write(&file, "before-agent-edit\n").unwrap();
+    let git = |args: &[&str]| assert!(std::process::Command::new("git").arg("-C").arg(world.dir.path()).args(args).status().unwrap().success(), "{args:?}");
+    git(&["init", "-q", "-b", "main"]);
+    git(&["add", "-A"]);
+    git(&["-c", "user.name=knox", "-c", "user.email=knox@example.com", "-c", "commit.gpgsign=false", "commit", "-qm", "Start"]);
+
+    world.window.open_checkpoints().await;
+    let chat = world.chat().await;
+    chat.send_text("edit the file");
+    eventually(|| chat.store.read(|state| !state.chat.is_streaming && state.chat.history.iter().any(|item| item.content == "Edited."))).await;
+    assert_eq!(fs::read_to_string(&file).unwrap(), "after-agent-edit\n");
+    let told = world.server.last().json()["messages"].as_array().unwrap().last().unwrap()["content"].to_string();
+    assert!(told.contains("-before-agent-edit") && told.contains("+after-agent-edit"), "{told}");
+
+    assert_eq!(world.window.run("knox.undoLastOperation", Vec::new()).await, json!(true));
+    assert_eq!(fs::read_to_string(&file).unwrap(), "before-agent-edit\n");
+}
+
 /// The state of a call, and whether the loop asked the user for it.
 fn tool(chat: &ChatState, id: &str) -> Option<(ToolStatus, bool)> {
     let call = chat.history.iter().flat_map(|item| &item.tool_calls).find(|call| call.id == id)?;

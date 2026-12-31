@@ -185,7 +185,7 @@ async fn stop_ends_a_request_without_an_answer() {
 
 #[tokio::test]
 async fn the_other_model_takes_over_when_the_first_keeps_failing() {
-    let setup = Setup { host: TestHost { fallback: Some(" spare ".into()) }, ..Default::default() };
+    let setup = Setup { host: TestHost { fallback: Some(" spare ".into()), ..Default::default() }, ..Default::default() };
     let world = World::new(setup, &["fake", "spare"], |model, _, _| if model == "spare" { says("from the spare") } else { Reply::status(503, "{}") }).await;
     let outcome = world.ask(turn("go")).await;
     assert_eq!((&*outcome.stopped_reason, &*outcome.summary), ("completed", "from the spare"));

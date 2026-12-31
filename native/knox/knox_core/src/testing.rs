@@ -7,6 +7,7 @@ use crate::org::Department;
 use crate::{Core, Parts, answer_for_missing_parts};
 use anyhow::{Result, bail};
 use async_trait::async_trait;
+use futures::future::BoxFuture;
 use knox_agent::ast::Grammars;
 use knox_llm::oauth::session::SessionKeys;
 use knox_llm::testing::{Received, Reply, Server};
@@ -18,7 +19,7 @@ use knox_types::ide::ToastType;
 use knox_types::protocol::Request;
 use knox_types::protocol::events::{ChatTurnEvent, UiEvent};
 use knox_types::protocol::turn::{CancelChatTurn, ChatTurnOutcome, RunChatTurn};
-use knox_types::{ChatHistoryItem, ChatMessage, Ide, IdeSettings, PermissionMode, Problem, ProblemSeverity, WorkspaceCheckpoints};
+use knox_types::{ChatHistoryItem, ChatMessage, FileType, Ide, IdeSettings, PermissionMode, Problem, ProblemSeverity, Range, WorkspaceCheckpoints};
 use knox_util::fs_ide::FileSystemIde;
 use knox_util::messenger::Messenger;
 use knox_util::testing::{GlobalDir, TempDir};
@@ -36,6 +37,15 @@ use tokio::task::JoinHandle;
 /// What the next reads of files fail with.
 type Failures = Arc<Mutex<VecDeque<String>>>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Access {
+    Read,
+    Write,
+}
+
+/// Is asked before a file or a folder, named by its URI, is read or changed. An error keeps it from happening.
+pub type Guard = Arc<dyn Fn(Access, String) -> BoxFuture<'static, Result<()>> + Send + Sync>;
+
 /// What the editor of the user is asked while the core runs.
 #[derive(Default)]
 pub struct Desk {
@@ -44,13 +54,24 @@ pub struct Desk {
     pub toasts: Mutex<Vec<String>>,
     /// The button that the user presses on each question that has it.
     pub pressed: Mutex<Option<String>>,
+    pub guard: Mutex<Option<Guard>>,
 }
 
 struct TestIde {
     files: Arc<dyn Ide>,
     desk: Arc<Desk>,
-    checkpoints: Arc<TestCheckpoints>,
+    checkpoints: Arc<dyn WorkspaceCheckpoints>,
     failures: Failures,
+}
+
+impl TestIde {
+    async fn check(&self, access: Access, uri: &str) -> Result<()> {
+        let guard = self.desk.guard.lock().unwrap().clone();
+        match guard {
+            Some(guard) => guard(access, uri.into()).await,
+            None => Ok(()),
+        }
+    }
 }
 
 #[async_trait]
@@ -62,10 +83,31 @@ impl IdeLayer for TestIde {
     async fn read_file(&self, uri: &str) -> Result<String> {
         // Not for what the core reads by itself.
         let failure = if uri.ends_with(".ts") { self.failures.lock().unwrap().pop_front() } else { None };
-        match failure {
-            Some(failure) => bail!(failure),
-            None => self.files.read_file(uri).await,
+        if let Some(failure) = failure {
+            bail!(failure);
         }
+        self.check(Access::Read, uri).await?;
+        self.files.read_file(uri).await
+    }
+
+    async fn read_range_in_file(&self, uri: &str, range: Range) -> Result<String> {
+        self.check(Access::Read, uri).await?;
+        self.files.read_range_in_file(uri, range).await
+    }
+
+    async fn list_dir(&self, dir: &str) -> Result<Vec<(String, FileType)>> {
+        self.check(Access::Read, dir).await?;
+        self.files.list_dir(dir).await
+    }
+
+    async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
+        self.check(Access::Write, uri).await?;
+        self.files.write_file(uri, contents).await
+    }
+
+    async fn remove_file(&self, path: &str) -> Result<()> {
+        self.check(Access::Write, path).await?;
+        self.files.remove_file(path).await
     }
 
     /// A line that begins with `error` or `warning` is one.
@@ -96,14 +138,16 @@ impl IdeLayer for TestIde {
     }
 }
 
+/// The user trusts the workspace, unless it is `untrusted`.
 #[derive(Default)]
 pub struct TestHost {
     pub fallback: Option<String>,
+    pub untrusted: bool,
 }
 
 impl Host for TestHost {
     fn is_trusted(&self) -> bool {
-        true
+        !self.untrusted
     }
 
     fn fallback_model(&self) -> Option<String> {
@@ -145,6 +189,12 @@ pub struct Setup {
     pub features: Features,
     /// The Memory Brain with these switches; else there is only what `features` has.
     pub memory: Option<Switches>,
+    /// The checkpoints of the agent; else [`World::checkpoints`] notes what it asks for.
+    pub checkpoints: Option<Arc<dyn WorkspaceCheckpoints>>,
+    /// The empty home of the core; else [`World`] makes one. What takes a path of it before the core is there needs it first.
+    pub home: Option<GlobalDir>,
+    /// How many tokens the scripted models take, a tenth of them for the answer.
+    pub context_length: Option<u64>,
 }
 
 /// Questions about permissions are answered by their session and call, for the whole process, and all tests have the session `s1`.
@@ -168,12 +218,6 @@ impl World {
     /// `models` are the names of the models, and `reply` gets each request with the number of requests that this model had before.
     pub async fn new(setup: Setup, models: &[&str], reply: impl Fn(&str, usize, &Value) -> Reply + Send + Sync + 'static) -> Self {
         let alone = ONE_AT_A_TIME.lock().await;
-        let (home, dir) = (GlobalDir::new(), TempDir::new("core"));
-        for (name, text) in &setup.files {
-            let path = dir.path().join(name);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
-        }
         let seen: Mutex<BTreeMap<String, usize>> = Mutex::default();
         let server = Server::start(move |request: &Received| {
             if request.method == "GET" {
@@ -190,23 +234,40 @@ impl World {
             reply(model, before, &body)
         })
         .await;
-        let world = Self::open(setup, home, dir, server, models, alone).await;
-        world.core.config.reload_profiles().await.unwrap();
-        world
+        let url = server.url("/v1");
+        let options = setup
+            .context_length
+            .map(|tokens| format!("    defaultCompletionOptions:\n      contextLength: {tokens}\n      maxTokens: {}\n", tokens / 10))
+            .unwrap_or_default();
+        let model = |name: &&str| {
+            format!("  - name: {name}\n    provider: openai\n    model: {name}\n    apiKey: test\n    apiBase: {url}\n    roles: [chat]\n{options}")
+        };
+        let models = if models.is_empty() { "  []\n".into() } else { models.iter().map(model).collect::<String>() };
+        Self::open(setup, server, &models, alone).await
     }
 
-    async fn open(setup: Setup, home: GlobalDir, dir: TempDir, server: Server, models: &[&str], _alone: MutexGuard<'static, ()>) -> Self {
-        let url = server.url("/v1");
-        let model =
-            |name: &&str| format!("  - name: {name}\n    provider: openai\n    model: {name}\n    apiKey: test\n    apiBase: {url}\n    roles: [chat]\n");
-        let models = if models.is_empty() { "  []\n".into() } else { models.iter().map(model).collect::<String>() };
+    /// `models` is the list of `config.yaml`, for models that are somewhere else.
+    pub async fn with_models(setup: Setup, models: &str) -> Self {
+        let alone = ONE_AT_A_TIME.lock().await;
+        let server = Server::start(|_: &Received| Reply::status(404, "{}")).await;
+        Self::open(setup, server, models, alone).await
+    }
+
+    async fn open(setup: Setup, server: Server, models: &str, _alone: MutexGuard<'static, ()>) -> Self {
+        let (home, dir) = (setup.home.unwrap_or_else(GlobalDir::new), TempDir::new("core"));
+        for (name, text) in &setup.files {
+            let path = dir.path().join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
         let config = format!("name: Test\nversion: 0.0.1\nschema: v1\nmodels:\n{models}skills:\n  disableExternalSkills: true\n{}", setup.config);
         std::fs::write(home.path().join("config.yaml"), config).unwrap();
 
         let (checkpoints, failures) = (Arc::new(TestCheckpoints::default()), Failures::default());
         let files = FileSystemIde::new(uri::from_path(dir.path())).with_remote_name("local");
         let desk = Arc::new(Desk { settings: Mutex::new(setup.settings), ..Desk::default() });
-        let ide = Arc::new(Layered(TestIde { files: Arc::new(files), desk: desk.clone(), checkpoints: checkpoints.clone(), failures: failures.clone() }));
+        let ide_checkpoints = setup.checkpoints.unwrap_or_else(|| checkpoints.clone());
+        let ide = Arc::new(Layered(TestIde { files: Arc::new(files), desk: desk.clone(), checkpoints: ide_checkpoints, failures: failures.clone() }));
         let events: Arc<Mutex<Vec<UiEvent>>> = Arc::default();
         let sink = events.clone();
         let (seats, mut features) = (SeatJobs::default(), setup.features);
@@ -239,6 +300,7 @@ impl World {
         }
         let department = Department::open(&core, seats, memory.as_ref().map(|memory| memory.memory.clone()));
         answer_for_missing_parts(&core);
+        core.config.reload_profiles().await.unwrap();
         Self { core, department, desk, events, checkpoints, failures, memory, server, dir, home, _alone }
     }
 

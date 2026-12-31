@@ -229,6 +229,84 @@ async fn node_tests() {
     assert!(named(&green, "Test results").content.contains("2 passed, 0 failed"));
 }
 
+/// What vitest 5.1 prints. Without `CI` it would wait for changes.
+#[cfg(unix)]
+const VITEST: &str = r#"#!/bin/sh
+[ -n "$CI" ] || exit 7
+echo "arguments: $*"
+cat <<'END'
+
+ RUN  v5.1.2 /tmp/knox-fixture/vt
+
+ ❯ a.test.ts (2 tests | 1 failed) 9ms
+   × adds 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  a.test.ts > adds
+AssertionError: expected 2 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 2
+
+ ❯ a.test.ts:2:34
+      1| import { it, expect } from "vitest";
+      2| it("adds", () => { expect(1 + 1).toBe(3); });
+       |                                  ^
+      3| it("ok", () => { expect(1).toBe(1); });
+      4|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+END
+exit 1
+"#;
+
+/// The script of the project runs, here with a program that prints what vitest does.
+#[cfg(unix)]
+#[tokio::test]
+async fn vitest_runs_once() {
+    if is_missing("npm") {
+        return;
+    }
+    let workshop = Workshop::new().await;
+    workshop.write("package.json", r#"{"type": "module", "scripts": {"test": "vitest"}, "devDependencies": {"vitest": "*"}}"#);
+    workshop.write("a.test.ts", "it(\"adds\", () => {});\n");
+    workshop.write("node_modules/.bin/vitest", VITEST);
+    let items = call(&workshop, json!({"action": "test", "target": "a.test.ts"})).await;
+    let result = named(&items, "Test results");
+    assert_eq!(result.description, "failing");
+    for part in ["Test results (vitest): 1 passed, 1 failed", "adds (a.test.ts:2)"] {
+        assert!(result.content.contains(part), "{part}: {}", result.content);
+    }
+    assert!(items.iter().any(|item| item.content.contains("arguments: a.test.ts")), "{items:#?}");
+}
+
+#[tokio::test]
+async fn go_tests() {
+    if is_missing("go") {
+        return;
+    }
+    let workshop = Workshop::new().await;
+    workshop.write("go.mod", "module ex\n\ngo 1.22\n");
+    workshop.write("a.go", "package ex\n\nfunc Add(a, b int) int { return a - b }\n");
+    workshop.write(
+        "a_test.go",
+        "package ex\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) { if Add(2, 3) != 5 { t.Errorf(\"want 5\") } }\nfunc TestOk(t *testing.T) {}\n",
+    );
+    let red = call(&workshop, json!({"action": "test"})).await;
+    let result = named(&red, "Test results");
+    assert!(result.description == "failing" && result.content.contains("- TestAdd (a_test.go:5)"), "{}", result.content);
+    let some = call(&workshop, json!({"action": "test", "filter": "TestOk"})).await;
+    assert_eq!(named(&some, "Test results").description, "passing");
+}
+
 #[tokio::test]
 async fn python_tests() {
     if is_missing("python3") {

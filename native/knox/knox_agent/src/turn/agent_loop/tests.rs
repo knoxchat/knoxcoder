@@ -182,6 +182,19 @@ fn the_last_build_or_test_counts() {
     assert_eq!(errors(&[jest, "Tests: 3 passed, 3 total\n"]), 0);
     assert_eq!(errors(&["Build diagnostics: 4 error(s)"]), 4);
 
+    // The same command without an error, whose output says nothing that is known.
+    let run = |command: &str, exit: u32, output: &str| {
+        format!(
+            "Terminal command\n\nCommand: {command}\nStatus: exited\nJob: sh_1\nExit: {exit}\nDuration: 5ms\nCwd: /tmp/knox-fixture\n--- stdout ---\n{output}"
+        )
+    };
+    let red = run("npm test", 1, "FAIL src/foo.test.ts");
+    assert_eq!(errors(&[&red, &run("ls", 0, "src"), &run("npm test", 0, "PASS src/foo.test.ts")]), 0);
+    for later in [run("ls", 0, "src"), run("npm test", 1, "it broke"), run("npm test", 0, "FAIL src/foo.test.ts"), run("npm test -- a", 0, "PASS")] {
+        assert!(errors(&[&red, &later]) > 0, "{later}");
+    }
+    assert!(errors(&[&run("npm test", 0, "PASS"), &red]) > 0);
+
     let red = ChatMessage::tool("red", "FAIL src/foo.test.ts\n");
     let note = ChatMessage::system(format!("{ORACLE_HOLD}: 1 error(s). Continue."));
     assert!(oracle::last_oracle(&[red, note]).unwrap().errors > 0);

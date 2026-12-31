@@ -4779,6 +4779,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "knox_eval"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "indexmap",
+ "knox_agent",
+ "knox_brain",
+ "knox_checkpoints",
+ "knox_config",
+ "knox_core",
+ "knox_host",
+ "knox_llm",
+ "knox_shell",
+ "knox_tools",
+ "knox_types",
+ "knox_util",
+ "regex",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "knox_gallery"
 version = "0.1.0"
 dependencies = [

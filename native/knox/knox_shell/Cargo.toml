@@ -7,6 +7,10 @@ license = "GPL-3.0-only"
 [lints]
 workspace = true
 
+[features]
+# A test can say what runs in place of a command.
+testing = []
+
 [dependencies]
 anyhow.workspace = true
 fancy-regex = "0.22"

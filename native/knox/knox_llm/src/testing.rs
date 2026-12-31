@@ -139,6 +139,10 @@ impl Server {
     pub fn count(&self) -> usize {
         self.all().len()
     }
+    /// Forgets the requests so far, for a test with very many.
+    pub fn forget(&self) {
+        self.state.received.lock().unwrap().clear();
+    }
 
     /// Waits until the client closed `count` connections that were answered with [`Reply::Hang`] or an open stream.
     pub async fn wait_for_closed(&self, count: usize) {

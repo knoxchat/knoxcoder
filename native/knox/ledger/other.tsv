@@ -1,14 +1,14 @@
 file	lines	tests	rust	status	note
 extensions/knox/src/api/knox.d.ts	91			todo	
-extensions/knox/src/core/package.json	73			todo	
-extensions/knox/src/core/shims.d.ts	4			todo	
-extensions/knox/src/core/tsconfig.json	30			todo	
-extensions/knox/src/core/tsconfig.npm.json	25			todo	
-extensions/knox/src/core/vitest.config.ts	60			todo	
-extensions/knox/src/core/vitest.live.config.ts	13			todo	
-extensions/knox/src/core/vitest.org-live.config.ts	14			todo	
-extensions/knox/src/core/vitest.recipe-live.config.ts	14			todo	
+extensions/knox/src/core/package.json	73			dropped	the dependencies are in Cargo.toml; its scripts are cargo test, and knox-eval for live models
+extensions/knox/src/core/shims.d.ts	4			dropped	types for npm packages
+extensions/knox/src/core/tsconfig.json	30			dropped	options of the TypeScript compiler
+extensions/knox/src/core/tsconfig.npm.json	25			dropped	options of the TypeScript compiler
+extensions/knox/src/core/vitest.config.ts	60			dropped	cargo test
+extensions/knox/src/core/vitest.live.config.ts	13			dropped	knox-eval live
+extensions/knox/src/core/vitest.org-live.config.ts	14			dropped	started eval/org, whose rows are in eval.tsv
+extensions/knox/src/core/vitest.recipe-live.config.ts	14			dropped	knox-eval recipes
 extensions/knox/src/extension.ts	9			todo	
-extensions/knox/src/pkg/package.json	12			todo	
-extensions/knox/src/pkg/thirdPartyNotices.test.ts	24	1		todo	
-extensions/knox/src/pkg/vitest.config.ts	13			todo	
+extensions/knox/src/pkg/package.json	12			dropped	names for imports of the bundle
+extensions/knox/src/pkg/thirdPartyNotices.test.ts	24	1		dropped	compared a list written by hand with package.json. crateNotices of port/tools/package/app-files.ts writes the licenses of every linked crate into ThirdPartyNotices.txt when the editor is packaged. Missing: a test of it, and the licenses of the tree-sitter grammars that copyKnoxResources adds
+extensions/knox/src/pkg/vitest.config.ts	13			dropped	cargo test

@@ -104,6 +104,10 @@ impl StartJob {
 
 type Listener = Arc<dyn Fn(JobEvent, &JobSnapshot) + Send + Sync>;
 
+/// Gets the command that is shown and the line that would run, and returns the line that runs in its place; `None`: the job runs as it is.
+#[cfg(feature = "testing")]
+pub type StandIn = Arc<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
+
 /// Stops the calls of a listener when it is dropped.
 #[must_use = "dropping it ends the subscription"]
 pub struct Subscription(Option<Box<dyn FnOnce() + Send + Sync>>);
@@ -132,6 +136,8 @@ struct Registry {
     options: Mutex<JobsOptions>,
     jobs: Mutex<IndexMap<String, Arc<Job>>>,
     listeners: Mutex<Vec<(u64, Listener)>>,
+    #[cfg(feature = "testing")]
+    stand_in: Mutex<Option<StandIn>>,
 }
 
 /// The newest text of a stream.
@@ -356,7 +362,15 @@ impl ShellJobs {
     }
 
     fn with_ptys(ptys: bool) -> Self {
-        Self(Arc::new(Registry { ptys, started: AtomicU64::new(0), options: Mutex::default(), jobs: Mutex::default(), listeners: Mutex::default() }))
+        Self(Arc::new(Registry {
+            ptys,
+            started: AtomicU64::new(0),
+            options: Mutex::default(),
+            jobs: Mutex::default(),
+            listeners: Mutex::default(),
+            #[cfg(feature = "testing")]
+            stand_in: Mutex::default(),
+        }))
     }
 
     /// The jobs of this process. A static is never dropped: the host calls [`Self::kill_all_now`] when it ends.
@@ -394,12 +408,23 @@ impl ShellJobs {
         })
     }
 
+    /// From now on `stand_in` says what runs, so that a test decides what a command does.
+    #[cfg(feature = "testing")]
+    pub fn stand_in(&self, stand_in: StandIn) {
+        *lock(&self.0.stand_in) = Some(stand_in);
+    }
+
     /// Starts a job and returns its id. A command that does not start is a job that ended with exit code 1. Has to be
     /// called in a tokio runtime, which must live as long as the job.
     pub fn start(&self, options: StartJob) -> String {
         let StartJob { command, display_command, cwd, stdin, pty, on_output, on_complete } = options;
         let id = job_id(if pty { "pty" } else { "sh" }, self.0.started.fetch_add(1, Ordering::Relaxed) + 1);
         let display = display_command.unwrap_or_else(|| command.clone());
+        #[cfg(feature = "testing")]
+        let command = {
+            let stand_in = lock(&self.0.stand_in).clone();
+            stand_in.and_then(|stand_in| stand_in(&display, &command)).unwrap_or(command)
+        };
         let log = JobLog::create(&self.log_dir(), &id, &display, &cwd);
 
         let in_pty = if pty && self.0.ptys {

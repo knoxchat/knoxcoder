@@ -99,7 +99,7 @@ extensions/knox/src/core/util/index.ts	213		knox_config::text	ported	copyOf, ded
 extensions/knox/src/core/util/merge.ts	62			dropped	options of a model are merged in knox_llm::model; the only other use is host/util/getTheme.ts (app.tsv), which gives the React GUI a theme
 extensions/knox/src/core/util/messageContent.test.ts	32	3	knox_llm::messages::content	ported	
 extensions/knox/src/core/util/messageContent.ts	110		knox_llm::messages::content	ported	
-extensions/knox/src/core/util/migration.fixtures.test.ts	158	8	knox_config::sessions::tests, knox_config::config::tests, knox_util::schema	ported	the two Memory Brain tests belong to knox_brain
+extensions/knox/src/core/util/migration.fixtures.test.ts	158	8	knox_config::sessions::tests, knox_config::config::tests, knox_util::schema, knox_eval::tests::tasks::migration	ported	the Memory Brain and the chats of 2.0.0-beta are opened by a whole window in knox_eval
 extensions/knox/src/core/util/ranges.ts	103			dropped	only intersection was used, by host/util/lsp.ts, which is knox_host::ide
 extensions/knox/src/core/util/refreshIndex.ts	9			dropped	a type for the old index; knox_brain escapes LIKE itself
 extensions/knox/src/core/util/renameRetry.test.ts	36	2	knox_util::atomic::tests	ported	

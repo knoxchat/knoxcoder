@@ -39,8 +39,8 @@ mod stats;
 pub mod tools;
 pub mod turns;
 
-#[cfg(test)]
-mod testing;
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing;
 #[cfg(test)]
 mod tests;
 

@@ -1,7 +1,7 @@
 file	lines	tests	rust	status	note
 extensions/knox/src/core/i18n/index.ts	112		knox_util::i18n	ported	
-extensions/knox/src/core/i18n/localeParity.test.ts	122	6	knox_util::i18n	partial	core keys and placeholders; the UI tables and the check for hardcoded messages come with the app
-extensions/knox/src/core/i18n/localeParity.ts	242		knox_util::i18n	partial	see localeParity.test.ts
+extensions/knox/src/core/i18n/localeParity.test.ts	122	6	knox_util::i18n, knox_host::tests, tests of TEXTS in knox_view, knox_checkpoints and knox_org	ported	every dictionary has the same keys and placeholders in both languages, also package.nls. What knox_host and knox_checkpoints tell the user has a key, and each key that they name exists
+extensions/knox/src/core/i18n/localeParity.ts	242		knox_util::i18n	ported	see localeParity.test.ts
 extensions/knox/src/core/i18n/locales/en/commands.json	21		knox_util::i18n	ported	
 extensions/knox/src/core/i18n/locales/en/config.json	22		knox_util::i18n	ported	
 extensions/knox/src/core/i18n/locales/en/core.json	19		knox_util::i18n	ported	

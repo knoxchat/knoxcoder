@@ -13,17 +13,29 @@ pub struct Oracle {
     pub signature: Option<String>,
 }
 
-/// Only results of tools count, and not the notes of the loop itself.
+/// The command of a terminal result, and whether it ended without an error.
+fn ended_command(text: &str) -> Option<(&str, bool)> {
+    let (_, [command, exit]) = re!(r"(?:^|\n)Command: ([\s\S]*?)\nStatus: exited\n(?:\w[^\n]*\n)*?Exit: (\d+)").captures(text)?.extract();
+    Some((command, exit == "0"))
+}
+
+/// Only results of tools count, and not the notes of the loop itself. Many test runners say nothing that is known when all is well, so a
+/// command that failed and later ended without an error is green: else no answer could end the turn.
 pub fn last_oracle(messages: &[ChatMessage]) -> Option<Oracle> {
+    let mut passed = Vec::new();
     messages.iter().rev().find_map(|message| {
         let ChatMessage::Tool(result) = message else { return None };
         let text = &result.content;
         if text.contains(ORACLE_HOLD) || text.contains(PLAN_HOLD) {
             return None;
         }
-        let output = parse_build_output(text);
+        let output = parse_build_output(text).distinct();
         if output.diagnostics.is_empty() && !re!(r"(?i)Build diagnostics").is_match(text) {
+            passed.extend(ended_command(text).filter(|(_, is_ok)| *is_ok).map(|(command, _)| command));
             return None;
+        }
+        if ended_command(text).is_some_and(|(command, _)| passed.contains(&command)) {
+            return Some(Oracle { errors: 0, signature: None });
         }
         let counted = re!(r"(?i)Build diagnostics:\s+(\d+)\s+error").captures(text).and_then(|found| found[1].parse().ok()).unwrap_or(0);
         let signature = Some(diagnostic_signature(text)).filter(|signature| signature != "ok");

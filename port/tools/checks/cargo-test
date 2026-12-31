@@ -10,8 +10,10 @@ if [[ ${1:-} == -p ]]; then
   shift 2
 fi
 log=$(mktemp)
-trap 'rm -f "$log"' EXIT
-cargo gc test -p "$crate" -- "$@" >"$log" 2>&1
+# A test of Knox that forgets its own data folder must not write into the user's ~/.knoxcoder.
+data=$(mktemp -d)
+trap 'rm -rf "$log" "$data"' EXIT
+KNOX_GLOBAL_DIR=${KNOX_GLOBAL_DIR:-$data} cargo gc test -p "$crate" -- "$@" >"$log" 2>&1
 status=$?
 awk -v status="$status" '
   /^test result:/ {

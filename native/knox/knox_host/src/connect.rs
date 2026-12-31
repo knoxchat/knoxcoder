@@ -165,7 +165,8 @@ impl Window {
         runtime().spawn(async move { tokio::join!(catalogs.knox.models(), catalogs.openrouter.models()) });
     }
 
-    pub(crate) fn open_on(
+    /// [`Self::open`] on the threads of `runtime`.
+    pub fn open_on(
         runtime: Handle,
         shared: Arc<Shared>,
         editor: Arc<dyn Editor>,

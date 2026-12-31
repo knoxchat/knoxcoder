@@ -12,6 +12,7 @@ use super::{lines, number, strip_ansi, toolchain};
 use knox_util::js;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -98,6 +99,32 @@ impl BuildOutput {
 
     pub fn notes(&self) -> impl Iterator<Item = &BuildDiagnostic> {
         self.diagnostics.iter().filter(|item| item.kind == DiagnosticKind::Note)
+    }
+
+    /// Each message once. Cargo reports an error for the library and again for its tests, and a compact result has its errors both on top and
+    /// in the log below.
+    pub fn distinct(mut self) -> Self {
+        let mut diagnostics: Vec<BuildDiagnostic> = Vec::with_capacity(self.diagnostics.len());
+        let mut known = HashMap::new();
+        for item in self.diagnostics {
+            let same = (item.kind.name(), item.file.clone(), item.line, item.column, item.message.clone());
+            let first = *known.entry(same).or_insert(diagnostics.len());
+            match diagnostics.get_mut(first) {
+                Some(first) => {
+                    first.code = first.code.take().or(item.code);
+                    first.suggested_replacement = first.suggested_replacement.take().or(item.suggested_replacement);
+                }
+                None => diagnostics.push(item),
+            }
+        }
+        self.diagnostics = diagnostics;
+        self
+    }
+
+    /// What the model reads: the crash, if there is one, and the [`summary`](Self::summary).
+    pub fn text(&self) -> String {
+        let oops = self.oops.as_ref().map(|oops| format!("{}\n", format_oops(oops)));
+        oops.unwrap_or_default() + &self.summary()
     }
 
     /// How many errors and warnings there are, and the first forty with their places.
@@ -411,11 +438,9 @@ pub fn diagnostic_signature(text: &str) -> String {
     if parts.is_empty() { "ok".into() } else { parts.join("|") }
 }
 
-/// What the model reads of a log: the crash, if there is one, and the [`BuildOutput::summary`].
+/// [`BuildOutput::text`] of a log.
 pub fn format_build_diagnostics(text: &str) -> String {
-    let output = parse_build_output(text);
-    let summary = output.summary();
-    output.oops.map_or_else(|| summary.clone(), |oops| format!("{}\n{summary}", format_oops(&oops)))
+    parse_build_output(text).text()
 }
 
 #[cfg(test)]
@@ -438,6 +463,18 @@ mod tests {
         let errors = errors("src/foo.c:2:3: error: implicit declaration of function 'bar'\n");
         assert_eq!(errors[0].file.as_deref(), Some("src/foo.c"));
         assert_ne!(diagnostic_signature(&errors[0].raw), "ok");
+    }
+
+    #[test]
+    fn a_repeated_error_counts_once() {
+        let error = "error[E0425]: cannot find value `foo` in this scope\n --> src/lib.rs:3:5\n";
+        let other = "error[E0425]: cannot find value `foo` in this scope\n --> src/lib.rs:9:5\n";
+        let compact = format!("{}\n--- last 80 lines ---\n{error}{error}{other}", format_build_diagnostics(&[error, other].concat()));
+        let output = parse_build_output(&compact);
+        assert_eq!((output.errors().count(), output.clone().distinct().errors().count()), (5, 2));
+        // The list on top does not have the code.
+        assert!(output.clone().distinct().errors().all(|error| error.code.as_deref() == Some("E0425")));
+        assert!(output.distinct().text().starts_with("Build diagnostics: 2 error(s), 0 warning(s).\nsrc/lib.rs:3:5: error: cannot find value"));
     }
 
     #[test]

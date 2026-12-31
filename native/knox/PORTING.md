@@ -22,6 +22,7 @@ The TypeScript is in `knoxcoder/` at the root of the repository; paths such as `
 | `knox_host` | the `Ide` on top of what a window answers, secrets, Knox's threads; connects a window with `knox_core` | all above |
 | `knox_view` | state and logic of the chat and Knox's pages, and all their texts; draws nothing | `knox_types`, `knox_util` |
 | `knox_gui` | draws what `knox_view` holds, with GPUI | `knox_view`, `knox_util` |
+| `knox_eval` | tasks for the whole agent with a scripted or a real model, its budgets; nothing uses it (`publish = false`) | `knox_core`, and `knox_host` in tests |
 | `crates/app` | the window's side of the `Ide`, commands, settings, branding | all above |
 
 Only `knox_gui` uses GPUI. `knox_brain` and `knox_checkpoints` do not know each other: the id they share goes through `knox_types` (`extensions/knox/docs/knox-memory-checkpoint.md`).

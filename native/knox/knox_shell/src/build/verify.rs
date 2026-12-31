@@ -6,7 +6,7 @@ use super::cargo::{
     CARGO_CHECK_COMMAND, cargo_package_arguments, cargo_package_of, ensure_cargo_json, error_count, extra_arguments, is_cargo_check_command, is_cargo_command,
     is_cargo_red, is_rust_related_path, jobs_flag, miri_reminder, stages_after_check, text_argument, words,
 };
-use super::diagnostics::{diagnostic_signature, format_build_diagnostics};
+use super::diagnostics::{diagnostic_signature, parse_build_output};
 use anyhow::Result;
 use knox_types::{ContextItem, Ide, VerifyMode};
 use knox_util::{js, oracle, uri};
@@ -135,12 +135,12 @@ fn log_of(items: &[ContextItem]) -> String {
 
 /// The items of a build, with one more that has its errors.
 pub fn attach_build_diagnostics(mut items: Vec<ContextItem>) -> Vec<ContextItem> {
-    let log = log_of(&items);
-    let description = match error_count(&log) {
+    let output = parse_build_output(&log_of(&items)).distinct();
+    let description = match output.errors().count() {
         0 => "clean".to_string(),
         errors => format!("{errors} error(s)"),
     };
-    items.push(ContextItem::new("Build diagnostics", description, format_build_diagnostics(&log)));
+    items.push(ContextItem::new("Build diagnostics", description, output.text()));
     items
 }
 

@@ -5,7 +5,7 @@
 //! After an edit `cargo check` runs first; when it is green, fmt and clippy follow. Tests and miri only run when they
 //! are asked for.
 
-use super::diagnostics::{DiagnosticKind, parse_build_output};
+use super::diagnostics::parse_build_output;
 use knox_types::ContextItem;
 use knox_util::js;
 use serde_json::Value;
@@ -150,9 +150,9 @@ pub(super) fn miri_reminder(file: Option<&str>) -> ContextItem {
     ContextItem::new("Miri gate", "unsafe touched", text)
 }
 
-/// How many errors a log has.
+/// How many different errors a log has.
 pub(super) fn error_count(log: &str) -> usize {
-    parse_build_output(log).diagnostics.iter().filter(|item| !matches!(item.kind, DiagnosticKind::Warning | DiagnosticKind::Note)).count()
+    parse_build_output(log).distinct().errors().count()
 }
 
 #[cfg(test)]

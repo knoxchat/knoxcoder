@@ -26,7 +26,7 @@ use std::path::PathBuf;
 const LOG: Logger = Logger("Sessions");
 
 /// What a file may take. A session that runs away is shrunk instead of growing forever (K-043).
-const MAX_FILE_BYTES: usize = 20_000_000;
+pub const MAX_FILE_BYTES: usize = 20_000_000;
 
 /// The title of a session that has none yet.
 pub fn new_title() -> String {
