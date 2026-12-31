@@ -96,7 +96,7 @@ fn raster_icon_svg(path: &Path) -> Option<Arc<[u8]>> {
 
 impl Workbench {
     pub(super) fn icon_glyph(&self, ids: &[&str], size: f32) -> Option<Arc<[u8]>> {
-        self.product_icons.as_ref().and_then(|theme| theme.svg(ids, size)).or_else(|| self.tree_views.extension_icons.svg(ids, size))
+        self.product_icons.as_ref().and_then(|theme| theme.svg(ids, size)).or_else(|| self.tree_views.extension_icons.svg(ids, size)).or_else(|| ids.iter().find_map(|id| super::knox::icon_svg(id)).map(Into::into))
     }
 
     pub(super) fn container_drag_icon(&self, name: &str) -> IconSvg {

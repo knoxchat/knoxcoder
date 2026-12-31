@@ -19,6 +19,16 @@ const INDEX: &str = include_str!(concat!(env!("OUT_DIR"), "/nls_index.tsv"));
 
 static TRANSLATIONS: OnceLock<HashMap<String, String>> = OnceLock::new();
 static CONTENTS: OnceLock<Value> = OnceLock::new();
+static LANGUAGE: OnceLock<String> = OnceLock::new();
+
+/// platform.ts `language`: the display language, `en` before `set_language`.
+pub fn language() -> &'static str {
+    LANGUAGE.get().map_or("en", String::as_str)
+}
+
+pub fn set_language(locale: &str) {
+    let _ = LANGUAGE.set(locale.to_owned());
+}
 
 /// The window's translations: the language pack's main translation file read through the index.
 pub fn init(nls: &Nls) {

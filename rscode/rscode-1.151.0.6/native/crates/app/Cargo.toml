@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "rscode"
+name = "knoxcoder"
 path = "src/main.rs"
 
 [lints]
@@ -22,6 +22,7 @@ diff = { path = "../diff" }
 exthost = { path = "../exthost" }
 files = { path = "../files" }
 futures = "0.3"
+async-trait = "0.1"
 getrandom = "0.4"
 icu_collator = "2"
 icu_datetime = { version = "2.4", default-features = false, features = ["compiled_data"] }
@@ -36,6 +37,10 @@ raw-window-handle = "0.6"
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit", "wayland", "x11"] }
 gpui_sum_tree.workspace = true
+knox_host = { path = "../../knox/knox_host" }
+knox_types = { path = "../../knox/knox_types" }
+knox_util = { path = "../../knox/knox_util" }
+tokio = { version = "1", features = ["rt-multi-thread"] }
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 serde.workspace = true
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }

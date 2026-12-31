@@ -801,6 +801,7 @@ impl Workbench {
             id: TERMINAL_VIEW_ID,
             view_id: "terminal",
             title: "Terminal",
+            location: super::layout::Part::Panel,
             open: Workbench::open_terminal_view,
             render: |workbench, window, cx| {
                 // terminalView.ts `_initializeTerminal`: the view made visible without terminals creates one.

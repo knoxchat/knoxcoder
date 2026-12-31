@@ -675,7 +675,7 @@ mod goto_line;
 pub(super) mod goto_symbol;
 pub(super) mod start_debug;
 mod views;
-mod workspace_symbols;
+pub(in crate::workbench) mod workspace_symbols;
 
 #[cfg(test)]
 mod tests;

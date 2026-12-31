@@ -160,7 +160,7 @@ fn observe() {
         ON_BATTERY.store(on_battery_power(), Ordering::Relaxed);
         SCREEN_READER.store(system_parameter(SPI_GETSCREENREADER), Ordering::Relaxed);
         std::thread::spawn(|| {
-            let class = w!("RSCodePowerMonitorHostWindow");
+            let class = w!("KnoxCoderPowerMonitorHostWindow");
             // SAFETY: the class is registered once with a static window procedure; `msg` is alive for each call.
             unsafe {
                 let instance = GetModuleHandleW(std::ptr::null());

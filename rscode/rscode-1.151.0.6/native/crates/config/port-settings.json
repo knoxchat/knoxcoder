@@ -42,16 +42,6 @@
     "section": { "id": "extensions", "title": "Extensions", "order": 30 },
     "restricted": false
   },
-  "window.appIcon": {
-    "type": "string",
-    "enum": ["default", "bars", "barsCream"],
-    "enumDescriptions": ["The RSCode icon: a slanted block cursor with two eyes on an orange background.", "Three slanted gradient bars, indented like lines of code, on a black background.", "The three bars on a cream background, black in dark mode."],
-    "default": "default",
-    "scope": 1,
-    "description": "RSCode: the look of the Dock icon. It follows the system's light or dark appearance; Finder and Launchpad keep the default icon.",
-    "section": { "id": "window", "title": "Window", "order": 8 },
-    "restricted": false
-  },
   "window.glass.opacity": {
     "type": "integer",
     "minimum": 5,

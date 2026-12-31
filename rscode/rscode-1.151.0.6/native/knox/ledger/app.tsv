@@ -1,12 +1,12 @@
 file	lines	tests	rust	status	note
 extensions/knox/src/host/KnoxGUIWebviewViewProvider.ts	287			todo	
-extensions/knox/src/host/VsCodeIde.ts	1821			todo	
+extensions/knox/src/host/VsCodeIde.ts	1821		knox_host::ide, app workbench::knox::editor	partial	the window answers an Editor trait and EditorIde builds the Ide on it; no goto cache; file_stats skips missing files; closed notebooks are read from their JSON; only file: is read from disk; errors carry the codes of Node; a virtual document reuses its tab by title; "Show Log" opens the logs picker. To do: a Knox output channel, and showing and streaming diffs (with diff/)
 extensions/knox/src/host/activation/InlineTipManager.ts	390			todo	
 extensions/knox/src/host/activation/KnoxExtensionImpl.ts	61			todo	
 extensions/knox/src/host/activation/activate.ts	129			todo	
 extensions/knox/src/host/activation/api.ts	84			todo	
-extensions/knox/src/host/activation/copyBuffer.test.ts	48	3		todo	
-extensions/knox/src/host/activation/copyBuffer.ts	55			todo	
+extensions/knox/src/host/activation/copyBuffer.test.ts	48	3	knox_host::ide::tests, app workbench::knox::tests	partial	the cases of clipboardCache/add follow with it
+extensions/knox/src/host/activation/copyBuffer.ts	55		knox_host::ide, app workbench::knox	partial	the copied text and its time are kept; clipboardCache/add follows with the messenger of the window
 extensions/knox/src/host/activation/electronRebuild.test.ts	80	4		todo	
 extensions/knox/src/host/activation/inlineTip.test.ts	153	4		todo	
 extensions/knox/src/host/activation/inlineTip.ts	124			todo	
@@ -39,9 +39,9 @@ extensions/knox/src/host/checkpoints/openFileDiff.ts	157			todo
 extensions/knox/src/host/checkpoints/registerCommands.ts	918			todo	
 extensions/knox/src/host/checkpoints/shareCommands.ts	202			todo	
 extensions/knox/src/host/commands.ts	1067			todo	
-extensions/knox/src/host/debug/debug.ts	80			todo	
-extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8		todo	
-extensions/knox/src/host/debug/debugTrackerLogic.ts	177			todo	
+extensions/knox/src/host/debug/debug.ts	80		knox_host::debug	ported	
+extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::debug::tests	partial	the threads are the workbench's to track; the two cases of the submenu refresh follow with it
+extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::debug	partial	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter; refreshing the debugger submenu of the chat follows with the messenger of the window
 extensions/knox/src/host/diff/applyToFile.test.ts	304	8		todo	
 extensions/knox/src/host/diff/applyToFile.ts	289			todo	
 extensions/knox/src/host/diff/applyToFileHost.ts	158			todo	
@@ -126,19 +126,19 @@ extensions/knox/src/host/util/fileSearchIndex.ts	99			todo
 extensions/knox/src/host/util/getTheme.ts	177			todo	
 extensions/knox/src/host/util/guiTheme.test.ts	37	2		todo	
 extensions/knox/src/host/util/guiTheme.ts	34			todo	
-extensions/knox/src/host/util/ideUtils.ts	1281			todo	
+extensions/knox/src/host/util/ideUtils.ts	1281		knox_host::ide, app workbench::knox::editor	partial	the diff and suggestion helpers go with diff/ and suggestions.ts
 extensions/knox/src/host/util/installNativePty.ts	44			todo	
 extensions/knox/src/host/util/knoxHostExtension.ts	24			todo	
-extensions/knox/src/host/util/lsp.ts	322			todo	
+extensions/knox/src/host/util/lsp.ts	322		knox_host::ide	ported	through the providers of the workbench; one-line ranges have no leading line break and a range past the end does not repeat the last line
 extensions/knox/src/host/util/primaryWorkspace.ts	17			todo	
 extensions/knox/src/host/util/suppressKnownDeprecations.ts	32			todo	
 extensions/knox/src/host/util/util.ts	126			todo	
 extensions/knox/src/host/util/vscode.ts	148			todo	
-extensions/knox/src/host/util/waitForGitApi.ts	56			todo	
-extensions/knox/src/host/util/waitForGitApi.vitest.ts	63	3		todo	
+extensions/knox/src/host/util/waitForGitApi.ts	56		app workbench::knox::editor	dropped	the workbench knows its repositories without the API of the git extension
+extensions/knox/src/host/util/waitForGitApi.vitest.ts	63	3		dropped	see waitForGitApi.ts
 extensions/knox/src/host/util/workspaceConfig.ts	7			todo	
-extensions/knox/src/host/util/workspaceRoots.ts	34			todo	
-extensions/knox/src/host/util/workspaceRoots.vitest.ts	30	4		todo	
+extensions/knox/src/host/util/workspaceRoots.ts	34		knox_host::ide	ported	
+extensions/knox/src/host/util/workspaceRoots.vitest.ts	30	4	knox_host::ide::tests	ported	
 extensions/knox/src/host/vitest.config.mts	30			todo	
 extensions/knox/src/host/webviewHtml.ts	124			todo	
 extensions/knox/src/host/webviewProtocol.ts	216			todo	
@@ -278,9 +278,9 @@ src/vs/workbench/contrib/knox/browser/gui/widget/tools/terminal.ts	311			todo
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/theme.ts	39			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/tree.ts	175			todo	
 src/vs/workbench/contrib/knox/browser/knox.contributions.ts	108			todo	
-src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.test.ts	103	3		todo	
-src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.ts	123			todo	
-src/vs/workbench/contrib/knox/browser/knoxChatViewPane.ts	93			todo	
+src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.test.ts	103	3	app workbench::knox::tests, workbench::view_containers	ported	
+src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.ts	123		app workbench::knox, workbench::panel	ported	the chat is pinned to the secondary side bar, and views cannot be moved there
+src/vs/workbench/contrib/knox/browser/knoxChatViewPane.ts	93		app workbench::knox	partial	the view is there; knox_gui draws it
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.css	20			todo	
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.test.ts	97	4		todo	
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.ts	157			todo	
@@ -289,7 +289,7 @@ src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203			todo
 src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242			todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25			todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297			todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297		app workbench::knox	partial	the pages open as editor tabs; knox_gui draws them
 src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.ts	179			todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiOrg.test.ts	619	25		todo	
@@ -299,9 +299,9 @@ src/vs/workbench/contrib/knox/browser/knoxGuiStore.ts	141			todo
 src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112		todo	
 src/vs/workbench/contrib/knox/browser/knoxNativeInventory.test.ts	109	4		todo	
 src/vs/workbench/contrib/knox/browser/knoxService.ts	124			todo	
-src/vs/workbench/contrib/knox/browser/knoxStatusBar.ts	88			todo	
-src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.test.ts	109	7		todo	
-src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.ts	247			todo	
+src/vs/workbench/contrib/knox/browser/knoxStatusBar.ts	88		app workbench::knox	ported	
+src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.test.ts	109	7	app workbench::knox::tests, workbench::title_bar_actions::tests	ported	
+src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.ts	247		app workbench::knox	ported	
 src/vs/workbench/contrib/knox/browser/media/knoxGui.css	817			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiChat.css	1473			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpointDetails.css	1920			todo	

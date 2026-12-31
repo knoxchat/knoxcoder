@@ -73,7 +73,7 @@ pub enum DisablementReason {
 pub struct Update {
     /// The build's commit.
     pub version: String,
-    /// The display version, `productVersion` with the feed's `release` (`product::with_release`).
+    /// The KnoxCoder version, `3.0.0`.
     pub product_version: String,
     /// When the build was packaged, in ms since the epoch: a later build is newer.
     pub timestamp: i64,
@@ -82,25 +82,22 @@ pub struct Update {
     pub sha256hash: String,
 }
 
-/// The running build: product.json's `version` and `release` (0 on a build from before releases), and `commit` and
-/// `date`, which package-app writes (the commit only marks a built app, as upstream's; builds of one commit with other
-/// versions are updates).
+/// The running build: KnoxCoder's version (`product::display_version`), and `commit` and `date`, which package-app
+/// writes (the commit only marks a built app, as upstream's; builds of one commit with other versions are updates).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Build {
     pub version: semver::Version,
-    pub release: u64,
     pub commit: String,
     pub timestamp: i64,
 }
 
 impl Build {
     pub fn current() -> Option<Build> {
-        let version = semver::Version::parse(crate::product::get("version").as_str()?).ok()?;
-        let release = crate::product::get("release").as_u64().unwrap_or(0);
+        let version = semver::Version::parse(&crate::product::display_version()).ok()?;
         let commit = crate::product::get("commit").as_str()?.to_owned();
         let date = crate::product::get("date").as_str()?;
         let timestamp = chrono::DateTime::parse_from_rfc3339(date).ok()?.timestamp_millis();
-        Some(Build { version, release, commit, timestamp })
+        Some(Build { version, commit, timestamp })
     }
 }
 
@@ -116,9 +113,9 @@ pub fn feed_url(update_url: &str, platform: &str, channel: &str) -> String {
     }
 }
 
-/// The feed's answer for `build`: its update when its (VS Code version, release, timestamp) is higher, in that order; a
-/// lower one is never an update, so a channel switch does not downgrade. An entry without `release` is release 0. 204 is upstream's "no update"; 401, 403 and 404
-/// are a missing or private release.
+/// The feed's answer for `build`: its update when its (version, timestamp) is higher, in that order; a lower one is never
+/// an update, so a channel switch does not downgrade. 204 is upstream's "no update"; 401, 403 and 404 are a missing or
+/// private release.
 pub fn parse_feed(feed_url: &str, status: u16, body: &[u8], build: &Build) -> anyhow::Result<Option<Update>> {
     match status {
         200 => {}
@@ -138,14 +135,10 @@ pub fn parse_feed(feed_url: &str, status: u16, body: &[u8], build: &Build) -> an
         bail!("The update URL must use https: {url}");
     }
     let candidate = semver::Version::parse(product_version).with_context(|| format!("The update's version {product_version} is not a semantic version"))?;
-    let release = match feed.get("release") {
-        None => 0,
-        Some(release) => release.as_u64().with_context(|| format!("The update's release {release} is not a non-negative integer"))?,
-    };
-    if (&candidate, release, timestamp) <= (&build.version, build.release, build.timestamp) {
+    if (&candidate, timestamp) <= (&build.version, build.timestamp) {
         return Ok(None);
     }
-    Ok(Some(Update { version: version.into(), product_version: crate::product::with_release(product_version, release), timestamp, url: url.into(), sha256hash: sha256hash.to_ascii_lowercase() }))
+    Ok(Some(Update { version: version.into(), product_version: product_version.into(), timestamp, url: url.into(), sha256hash: sha256hash.to_ascii_lowercase() }))
 }
 
 /// GETs the feed through curl (redirects followed, as a GitHub `releases/latest/download` URL needs): status and body.

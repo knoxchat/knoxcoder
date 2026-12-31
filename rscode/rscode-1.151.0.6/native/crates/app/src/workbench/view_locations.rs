@@ -210,6 +210,9 @@ impl Workbench {
     pub(super) fn view_container(&self, view: &MovableView) -> &'static str {
         let customizations = self.view_customizations();
         let Some(stored) = customizations["viewLocations"][view.id].as_str() else { return view.default_container };
+        if self.knox.keeps_view(view.id, stored) {
+            return view.default_container;
+        }
         if is_generated_container(stored) {
             return match customizations["viewContainerLocations"][stored].is_u64() {
                 true => static_id(stored),
@@ -223,7 +226,8 @@ impl Workbench {
     fn container_ids(&self, first: Part) -> impl Iterator<Item = &'static str> {
         let side = self.side_bar_container_ids();
         let panel = self.panel_container_ids();
-        let auxiliary = self.tree_views.containers.iter().filter(|container| container.location == Part::AuxiliaryBar).map(|container| container.id).collect();
+        let built_in = self.panel.views.iter().filter(|view| view.location == Part::AuxiliaryBar).map(|view| view.id);
+        let auxiliary = built_in.chain(self.tree_views.containers.iter().filter(|container| container.location == Part::AuxiliaryBar).map(|container| container.id)).collect();
         let ordered = match first {
             Part::SideBar => [side, panel, auxiliary],
             Part::AuxiliaryBar => [auxiliary, panel, side],
@@ -234,7 +238,7 @@ impl Workbench {
 
     /// The panel's built-in containers and the extensions' `viewsContainers.panel`: the panel is their default location.
     fn panel_container_ids(&self) -> Vec<&'static str> {
-        self.panel.views.iter().map(|view| view.id).chain(self.contributed_panel_containers()).collect()
+        self.panel.views.iter().filter(|view| view.location == Part::Panel).map(|view| view.id).chain(self.contributed_panel_containers()).collect()
     }
 
     fn generated_containers(&self) -> Vec<&'static str> {
@@ -253,10 +257,18 @@ impl Workbench {
 
     /// `getViewContainerLocation`: the stored location, else the default one.
     pub(super) fn container_location(&self, container: &str) -> Part {
-        match self.view_customizations()["viewContainerLocations"][container].as_u64() {
+        let location = match self.view_customizations()["viewContainerLocations"][container].as_u64() {
             Some(code) => location_of_code(code),
             None if is_generated_container(container) => Part::SideBar,
             None => self.default_container_location(container),
+        };
+        match self.knox.pinned {
+            true if container == super::knox::KNOX_CONTAINER => Part::AuxiliaryBar,
+            true if location == Part::AuxiliaryBar => match is_generated_container(container) {
+                true => Part::SideBar,
+                false => Some(self.default_container_location(container)).filter(|part| *part != Part::AuxiliaryBar).unwrap_or(Part::SideBar),
+            },
+            _ => location,
         }
     }
 
@@ -268,7 +280,7 @@ impl Workbench {
         if let Some(contributed) = self.tree_views.containers.iter().find(|item| item.id == container) {
             return contributed.location;
         }
-        if self.panel.views.iter().any(|view| view.id == container) { Part::Panel } else { Part::SideBar }
+        self.panel.views.iter().find(|view| view.id == container).map_or(Part::SideBar, |view| view.location)
     }
 
     /// The containers in `part` in its composite bar's order: those it is the default location of, those moved in,
@@ -308,7 +320,7 @@ impl Workbench {
     pub(super) fn move_view_to_container(&mut self, view: &str, container: &'static str, cx: &mut Context<Self>) {
         let Some(view) = self.movable_view(view) else { return };
         let from = self.view_container(&view);
-        if from == container {
+        if from == container || self.knox.keeps_view(view.id, container) {
             return;
         }
         let mut customizations = Rc::unwrap_or_clone(self.view_customizations());
@@ -764,6 +776,7 @@ fn panel_view_icon(container: &str) -> &'static str {
         super::comments_view::COMMENTS_VIEW_ID => "comment-discussion",
         super::testing_view::TEST_RESULTS_VIEW_ID => "checklist",
         super::refactor_preview::REFACTOR_PREVIEW_ID => "lightbulb",
+        super::knox::KNOX_CONTAINER => "comment-discussion-sparkle",
         _ => "window",
     }
 }

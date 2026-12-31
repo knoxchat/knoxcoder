@@ -2,7 +2,7 @@
 //! bundle's product.json (package-app merged the overlay into it), read once at startup, with package.json's version
 //! when product.json has none (product.ts). Before `load` (tests, early startup) the overlay alone answers.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, OnceLock};
 
 use serde_json::Value;
@@ -89,21 +89,20 @@ pub mod test_quality {
     }
 }
 
-/// The port's version users see: VS Code's `version` with product.json `release` (port/product.json, the port's build
-/// of that VS Code version) as a fourth number, `1.151.0.1` or `1.151.0.1-insider`. Extensions see `crate::VERSION`.
+/// The version users see and updates compare: product.json `knoxcoderVersion`, `3.0.0`, with VS Code's quality suffix on a
+/// pre-release. Extensions see `crate::VERSION`, the VS Code version; `release` is the RSCode build of it that
+/// `engines.rscode` is checked against.
 pub fn display_version() -> String {
-    with_release(get("version").as_str().unwrap_or_default(), get("release").as_u64().unwrap_or(0))
+    let version = get("knoxcoderVersion").as_str().expect("port/product.json has knoxcoderVersion");
+    match get("version").as_str().and_then(|vscode| vscode.split_once('-')) {
+        Some((_, quality)) => format!("{version}-{quality}"),
+        None => version.to_owned(),
+    }
 }
 
-/// `version` with `release` after its patch number; release 0 (a build or feed entry from before releases) adds none.
-pub fn with_release(version: &str, release: u64) -> String {
-    if release == 0 || version.is_empty() {
-        return version.to_owned();
-    }
-    match version.split_once('-') {
-        Some((numbers, quality)) => format!("{numbers}.{release}-{quality}"),
-        None => format!("{version}.{release}"),
-    }
+/// `~/<dataFolderName>`: argv.json and the installed extensions, as KnoxCoder 2.x keeps them.
+pub fn data_folder(home: &Path) -> PathBuf {
+    home.join(get("dataFolderName").as_str().expect("port/product.json has dataFolderName"))
 }
 
 pub fn name_long() -> &'static str {
@@ -119,27 +118,23 @@ mod tests {
     #[test]
     fn reads_the_checkout_product() {
         super::load(std::path::Path::new(env!("VSCODE_SRC")), false);
-        assert_eq!(super::name_long(), "RSCode");
-        assert_eq!(super::name_short(), "RSCode");
-        assert_eq!(super::get("urlProtocol"), "rscode");
-        assert_eq!(super::get("darwinBundleIdentifier"), "com.rokartur.rscode");
+        assert_eq!(super::name_long(), "KnoxCoder");
+        assert_eq!(super::name_short(), "KnoxCoder");
+        assert_eq!(super::get("urlProtocol"), exthost::session::URL_PROTOCOL);
+        assert_eq!(super::get("darwinBundleIdentifier"), crate::policy::BUNDLE_IDENTIFIER);
         assert!(super::get("version").as_str().is_some_and(|version| version.starts_with("1.151")));
     }
 
     #[test]
-    fn display_version_adds_the_release() {
-        assert_eq!(super::with_release("1.148.0", 1), "1.148.0.1");
-        assert_eq!(super::with_release("1.148.0-insider", 12), "1.148.0.12-insider");
-        assert_eq!(super::with_release("1.148.0", 0), "1.148.0");
+    fn users_see_the_version_of_knoxcoder() {
         super::load(std::path::Path::new(env!("VSCODE_SRC")), false);
-        let release = super::get("release").as_u64().expect("port/product.json has release");
-        assert!(release > 0);
-        assert_eq!(super::display_version(), format!("1.151.0.{release}"));
+        assert_eq!(super::get("knoxcoderVersion"), super::display_version().as_str());
+        assert!(semver::Version::parse(&super::display_version()).unwrap() >= semver::Version::new(3, 0, 0));
     }
 
-    /// The release is the port's: extensions (init data, gallery and engines checks) keep VS Code's version.
+    /// Extensions (init data, gallery and engines checks) keep VS Code's version.
     #[test]
-    fn extensions_see_the_vscode_version_without_the_release() {
+    fn extensions_see_the_vscode_version() {
         super::load(std::path::Path::new(env!("VSCODE_SRC")), false);
         assert!(super::get("release").as_u64().is_some_and(|release| release > 0));
         assert_eq!(crate::version_for_quality(Some("stable")), "1.151.0");

@@ -130,6 +130,7 @@ pub(crate) mod host_requests;
 mod input_box_view;
 mod input_snippet;
 mod keybindings_editor_view;
+pub mod knox;
 mod keyboard;
 mod markdown_document;
 mod markdown_view;
@@ -355,7 +356,12 @@ const COMMAND_CENTER: &str = "title-command-center";
 /// titlebarPart.ts `actionToolBar`: the editor, layout and global actions.
 const TITLE_ACTIONS: &str = "title-actions";
 const ACTIVITY_ITEM_GROUP: &str = "activity-item";
+const TOGGLE_SIDE_BAR: &str = "workbench.action.toggleSidebarVisibility";
 const TITLE_BAR_TOOLBARS: [&str; 3] = [COMMAND_CENTER, update_title_bar::TOOLBAR, TITLE_ACTIONS];
+/// titlebarPart.ts `createLeftActionToolBar`, which only the main window has.
+const TITLE_BAR_LEFT: &str = "title-bar-left";
+/// titlebarpart.css `.mac .titlebar-left`: room for the close, minimize and zoom buttons.
+const MACOS_WINDOW_BUTTONS_WIDTH: f32 = 78.;
 
 pub struct Workbench {
     pub theme: Theme,
@@ -393,9 +399,7 @@ pub struct Workbench {
     /// The extension stores of `extensions.stores`.
     pub(crate) stores: exthost::stores::Stores,
     pub host_colors: themes::HostColorScheme,
-    /// The Dock icon last set for `window.appIcon`; `None` is the bundle's, what the app starts with.
-    pub app_icon: Option<&'static [u8]>,
-    /// The update tooltip's logo, decoded once per `window.appIcon` look and appearance.
+    /// The product logo of the title bar and the update tooltip, decoded once.
     pub app_logo: Arc<gpui::Image>,
     /// `--wait` of command lines that opened files here, until their editors close.
     wait_files: Vec<command_line::WaitFiles>,
@@ -516,6 +520,7 @@ pub struct Workbench {
     debug_inline_values: debug_inline_values::DebugInlineValues,
     debug_hover: debug_hover::DebugHover,
     disassembly_view: disassembly_view::DisassemblyView,
+    knox: knox::Knox,
     color_detector: color_detector::ColorDetector,
     inline_completions: inline_completions::InlineCompletions,
     language_detection: language_detection::LanguageDetection,
@@ -920,8 +925,7 @@ impl Workbench {
             skip_dialogs: false,
             stores: exthost::stores::Stores::default(),
             host_colors: themes::host_color_scheme(cx),
-            app_icon: None,
-            app_logo: themes::logo_image("default", false),
+            app_logo: themes::logo_image(),
             wait_files: Vec::new(),
             restored_at: None,
             unattended_restart_logged: String::new(),
@@ -1010,6 +1014,7 @@ impl Workbench {
             debug_inline_values: Default::default(),
             debug_hover: debug_hover::DebugHover::new(cx),
             disassembly_view: disassembly_view::DisassemblyView::new(cx),
+            knox: knox::Knox::new(cx),
             color_detector: Default::default(),
             inline_completions: Default::default(),
             language_detection: Default::default(),
@@ -1189,6 +1194,7 @@ impl Workbench {
         workbench.register_media_preview_commands();
         workbench.register_image_carousel_commands();
         workbench.register_release_notes_commands();
+        workbench.register_knox();
         workbench.register_inspect_tokens_commands();
         workbench.register_word_wrap_commands();
         workbench.register_editor_commands();
@@ -1527,6 +1533,7 @@ impl Workbench {
         self.text_files_editors_changed();
         self.send_notebook_changes();
         self.send_host_changes();
+        self.knox_editors_changed();
         self.code_actions_model_changed(cx);
         self.code_lens_model_changed(cx);
         self.sync_comment_widgets();
@@ -1685,7 +1692,7 @@ impl Workbench {
         let toolbars = self.title_bar_toolbars(window);
         let [command_center_bar, update_bar, actions_bar] = toolbars;
         // The glass button has no toolbar container: its bar is forgotten here, whether the button shows or not.
-        for bar in toolbars.into_iter().chain([menubar::GLASS_BUTTON_BAR]) {
+        for bar in toolbars.into_iter().chain([menubar::GLASS_BUTTON_BAR]).chain((!auxiliary).then_some(TITLE_BAR_LEFT)) {
             self.forget_action_bar_items(bar);
         }
         // commandCenterControl.ts: the center is a nested toolbar, a tab stop of its own after the navigation buttons'.
@@ -1788,7 +1795,9 @@ impl Workbench {
             layout_actions.retain(|(_, _, command)| *command == "workbench.action.disableWindowAlwaysOnTop");
         }
         if !auxiliary && layout_control_enabled {
-            for (name, title, command) in layout_actions.into_iter().filter(|(_, _, command)| !editor_actions || *command != "workbench.action.customizeLayout") {
+            // Toggle Primary Side Bar is in the left toolbar (`title_bar_left_buttons`).
+            let shown = |command: &str| command != TOGGLE_SIDE_BAR && (!editor_actions || command != "workbench.action.customizeLayout");
+            for (name, title, command) in layout_actions.into_iter().filter(|(_, _, command)| shown(command)) {
                 let action = self.icon(name, 22., 16., foreground)
                     .id(command)
                     .debug_selector(move || command.to_owned())
@@ -1871,6 +1880,22 @@ impl Workbench {
             .child(div().flex_none().w(px(if windows_controls || linux_controls { 138. + 12. } else { 12. })));
         // titlebarPart.ts `updateStyles`: an auxiliary title bar keeps `titleBar.border` under the modern UI.
         let border = self.theme.color("titleBar.border").filter(|_| auxiliary);
+        // titlebarPart.ts `createLeftActionToolBar`: before the app icon, after macOS's window buttons.
+        let left_toolbar = (!auxiliary && layout_control_enabled).then(|| {
+            let toggles = self.layout_toggles();
+            let side_bar = toggles.iter().find(|(_, _, command)| *command == TOGGLE_SIDE_BAR).filter(|_| !named_layouts_control).map(|(icon, ..)| *icon);
+            let buttons = self.title_bar_left_buttons(side_bar, foreground, cx).into_iter().map(|(id, button)| title_item(TITLE_BAR_LEFT, id, button, cx)).collect::<Vec<_>>();
+            let start = if OS == Os::Macintosh && !crate::full_screen::is_full_screen(window) { MACOS_WINDOW_BUTTONS_WIDTH } else { 0. };
+            div()
+                .flex_none()
+                .pl(px(start + 8.))
+                .pr(px(4.))
+                .pt(px(7.5 - lift))
+                .opacity(opacity)
+                .when(OS == Os::Windows, |toolbar| toolbar.occlude())
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(title_bar_toolbar(TITLE_BAR_LEFT, div().flex().gap(px(4.)).children(buttons), cx))
+        });
         let left = if OS == Os::Windows && !auxiliary && command_center_visible {
             let workbench = cx.entity();
             let min_width = self.title_bar_left_min_width(window);
@@ -1887,6 +1912,10 @@ impl Workbench {
             self.title_bar_left(auxiliary, foreground, global_context, None, window, cx).flex_grow(1.).flex_basis(px(0.)).h_full().opacity(opacity).into_any_element()
         } else {
             div().flex_grow(1.).flex_basis(px(0.)).into_any_element()
+        };
+        let left = match left_toolbar {
+            Some(toolbar) => div().flex().flex_grow(1.).flex_basis(px(0.)).h_full().child(toolbar).child(left).into_any_element(),
+            None => left,
         };
         div()
             .debug_selector(|| "titlebar".into())
@@ -2519,16 +2548,17 @@ impl Workbench {
         header_case(text, self.setting("workbench.experimental.modernUIUppercaseViewHeaders") == true, preserve_case)
     }
 
-    /// The letterpress of an empty group, `size` wide (256px, 200px in a part of several groups): the RSCode logo
-    /// in place of upstream's, in the fill and opacity of upstream's letterpress-*.svg for the theme kind.
+    /// The letterpress of an empty group, `size` wide (256px, 200px in a part of several groups): KnoxCoder's
+    /// letterpress-dark.svg and letterpress-light.svg, and one flat color in high contrast.
     fn watermark(&self, size: f32) -> Div {
-        let color = match self.theme.kind {
-            ThemeKind::Dark => gpui::black().opacity(0.3),
-            ThemeKind::Light => gpui::black().opacity(0.1),
-            ThemeKind::HighContrastDark => rgb(0x3c3c3c).into(),
-            ThemeKind::HighContrastLight => rgb(0xd9d9d9).into(),
-        };
-        div().child(svg().external_path(letterpress_path()).size(px(size)).text_color(color))
+        let picture = |opacity: f32| gpui::img(letterpress_image()).size(px(size)).opacity(opacity).into_any_element();
+        let flat = |color: u32| svg().external_path(letterpress_path()).size(px(size)).text_color(rgb(color)).into_any_element();
+        div().child(match self.theme.kind {
+            ThemeKind::Dark => picture(0.3),
+            ThemeKind::Light => picture(0.1),
+            ThemeKind::HighContrastDark => flat(0x3c3c3c),
+            ThemeKind::HighContrastLight => flat(0xd9d9d9),
+        })
     }
 
     fn status_bar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
@@ -2555,6 +2585,7 @@ impl Workbench {
         left.extend(self.extension_status_items(true, |priority| priority > PROBLEMS_PRIORITY, foreground, cx));
         left.extend(problems);
         left.extend(self.extension_status_items(true, |priority| priority <= PROBLEMS_PRIORITY, foreground, cx));
+        left.extend(self.status_bar_extension_entry(&self.knox_status_entry(), foreground, cx));
         left.extend(self.status_bar_message().and_then(|message| self.status_bar_entry("status.message", &crate::nls::localize_key(Some("vs/workbench/browser/parts/notifications/notificationsStatus#status.message"), "Status Message"), None, false, message, cx)));
         left.extend(self.window_progress_entry(cx.background_executor().now()).and_then(|entry| self.status_bar_extension_entry(&entry, foreground, cx)));
         left.extend(self.terminal_recording_status_entry().and_then(|entry| self.status_bar_extension_entry(&entry, foreground, cx)));
@@ -2638,7 +2669,7 @@ impl Workbench {
             (true, true) => "layout-sidebar-left",
             (true, false) => "layout-sidebar-left-off",
         };
-        let primary = (primary, "Toggle Primary Side Bar", "workbench.action.toggleSidebarVisibility");
+        let primary = (primary, "Toggle Primary Side Bar", TOGGLE_SIDE_BAR);
         let panel = (if self.is_part_visible(layout::Part::Panel) { "layout-panel" } else { "layout-panel-off" }, "Toggle Panel", "workbench.action.togglePanel");
         let secondary = (secondary, "Toggle Secondary Side Bar", "workbench.action.toggleAuxiliaryBar");
         if right { [secondary, panel, primary] } else { [primary, panel, secondary] }
@@ -2735,12 +2766,18 @@ fn is_tahoe_or_newer() -> bool {
     false
 }
 
-/// gpui draws svgs from paths: the letterpress (port/AppIcon.icon's cursor in one fill, its eyes cut out, cropped to the logo) is
-/// written once to the temporary folder.
+const LETTERPRESS: &str = include_str!("workbench/letterpress.svg");
+
+fn letterpress_image() -> Arc<gpui::Image> {
+    static IMAGE: std::sync::LazyLock<Arc<gpui::Image>> = std::sync::LazyLock::new(|| Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Svg, LETTERPRESS.as_bytes().to_vec())));
+    IMAGE.clone()
+}
+
+/// gpui draws one-color svgs from paths: the letterpress is written once to the temporary folder.
 fn letterpress_path() -> String {
     static PATH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-        let path = std::env::temp_dir().join(format!("rscode-letterpress-{}.svg", std::process::id()));
-        std::fs::write(&path, include_str!("workbench/letterpress.svg")).expect("the temporary folder is writable");
+        let path = std::env::temp_dir().join(format!("knoxcoder-letterpress-{}.svg", std::process::id()));
+        std::fs::write(&path, LETTERPRESS).expect("the temporary folder is writable");
         path.to_string_lossy().into_owned()
     });
     PATH.clone()

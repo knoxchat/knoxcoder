@@ -260,6 +260,7 @@ fn the_view_picker_groups_views_by_container_and_opens_the_pick(cx: &mut TestApp
         "Output",
         "Debug Console",
         "Terminal",
+        "--Secondary Side Bar--Knox",
         "--Side Bar / Explorer--Open Editors",
         "No Folder Opened",
         "Outline",
@@ -271,6 +272,7 @@ fn the_view_picker_groups_views_by_container_and_opens_the_pick(cx: &mut TestApp
         "--Panel / Output--Output",
         "--Panel / Debug Console--Debug Console",
         "--Panel / Terminal--Terminal",
+        "--Secondary Side Bar / Knox--Knox",
     ]);
     cx.simulate_input("explorer");
     assert_eq!(workbench.read_with(cx, labels), ["--Side Bar--Explorer", "--Side Bar / Explorer--Open Editors", "No Folder Opened", "Outline", "Timeline"], "the container's label matches its views");

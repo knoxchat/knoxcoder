@@ -3,7 +3,8 @@
 
 use std::io::{Error, ErrorKind, Result};
 
-use windows_sys::Win32::Foundation::{ERROR_NOT_FOUND, FILETIME};
+use windows_sys::Win32::Foundation::{ERROR_NOT_FOUND, FILETIME, LocalFree};
+use windows_sys::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CryptUnprotectData};
 use windows_sys::Win32::Security::Credentials::{
     CRED_MAX_CREDENTIAL_BLOB_SIZE, CRED_PERSIST_ENTERPRISE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredEnumerateW, CredFree, CredReadW, CredWriteW,
 };
@@ -83,6 +84,22 @@ pub fn accounts(service: &str) -> Result<Vec<String>> {
     // SAFETY: allocated by CredEnumerateW and not used after this.
     unsafe { CredFree(credentials.cast()) };
     Ok(accounts)
+}
+
+/// Decrypts what DPAPI encrypted for this Windows account.
+pub fn unprotect(sealed: &[u8]) -> Result<Vec<u8>> {
+    let input = CRYPT_INTEGER_BLOB { cbData: sealed.len() as u32, pbData: sealed.as_ptr().cast_mut() };
+    let mut output = CRYPT_INTEGER_BLOB { cbData: 0, pbData: std::ptr::null_mut() };
+    let null = std::ptr::null();
+    // SAFETY: `input` points at `sealed`, which the call only reads; `output` is a local it fills.
+    if unsafe { CryptUnprotectData(&input, std::ptr::null_mut(), null, null.cast(), null.cast(), 0, &mut output) } == 0 {
+        return Err(Error::last_os_error());
+    }
+    // SAFETY: the call succeeded, so `output` is a buffer of `cbData` bytes, alive until LocalFree below.
+    let data = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize) }.to_vec();
+    // SAFETY: allocated by CryptUnprotectData and not used after this.
+    unsafe { LocalFree(output.pbData.cast()) };
+    Ok(data)
 }
 
 fn not_found_as<T>(value: T) -> Result<T> {

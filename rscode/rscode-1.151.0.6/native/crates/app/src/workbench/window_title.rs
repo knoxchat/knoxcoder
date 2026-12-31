@@ -155,7 +155,7 @@ impl Workbench {
 /// What `window.title`'s default makes of `title`: off macOS the product's name ends it.
 #[cfg(test)]
 pub(super) fn default_title(title: &str) -> String {
-    if cfg!(target_os = "macos") { title.to_owned() } else { format!("{title} - RSCode") }
+    if cfg!(target_os = "macos") { title.to_owned() } else { format!("{title} - KnoxCoder") }
 }
 
 #[cfg(test)]

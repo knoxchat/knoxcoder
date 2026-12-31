@@ -142,6 +142,7 @@ impl Workbench {
             // mainThreadComments.ts registers the container and its view under the same id.
             view_id: COMMENTS_VIEW_ID,
             title: "Comments",
+            location: super::layout::Part::Panel,
             open: |workbench, window, cx| {
                 workbench.open_panel_view(COMMENTS_VIEW_ID, cx);
                 window.focus(&workbench.comments.view.tree_focus, cx);

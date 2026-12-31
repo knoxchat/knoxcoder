@@ -30,7 +30,7 @@ impl DefaultLogLevels {
 pub fn argv_file(home: &Path) -> PathBuf {
     match crate::portable::data() {
         Some(portable) => portable.join("argv.json"),
-        None => home.join(".rscode/argv.json"),
+        None => crate::product::data_folder(home).join("argv.json"),
     }
 }
 

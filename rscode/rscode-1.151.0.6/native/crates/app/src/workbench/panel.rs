@@ -43,6 +43,8 @@ pub struct PanelView {
     /// The container's single view, whose `<view id>.focus` command opens it (viewsService.ts `registerFocusViewAction`).
     pub view_id: &'static str,
     pub title: &'static str,
+    /// The part it registers in, `ViewContainerLocation`.
+    pub location: Part,
     /// `openPaneComposite(id, true)`: shows the view and focuses its content.
     pub open: fn(&mut Workbench, &mut Window, &mut Context<Workbench>),
     pub render: fn(&mut Workbench, &mut Window, &mut Context<Workbench>) -> AnyElement,
@@ -207,6 +209,9 @@ impl Workbench {
     /// `moveViewContainerToLocation` and `openViewContainer(id, true)` of a container moved to `part`. Only moved
     /// containers keep an entry (`saveViewCustomizations` skips the default location).
     pub(super) fn move_view_container(&mut self, id: &'static str, part: Part, window: &mut Window, cx: &mut Context<Self>) {
+        if self.knox.keeps_container(id, part) {
+            return;
+        }
         let at_default = part == self.default_container_location(id) && !is_generated_container(id);
         let mut customizations = Rc::unwrap_or_clone(self.view_customizations());
         let locations = customizations["viewContainerLocations"].as_object_mut().expect("normalized");
@@ -332,7 +337,8 @@ impl Workbench {
     /// and opens `source`'s active one when `destination` had none.
     fn move_views_between_panels(&mut self, source: Part, destination: Part, cx: &mut Context<Self>) {
         let moving = self.part_containers(source);
-        if moving.is_empty() {
+        // Knox's chat stays in the secondary side bar and nothing joins it there.
+        if moving.is_empty() || self.knox.pinned {
             return;
         }
         let active = self.is_part_visible(source).then(|| self.active_container_in(source)).flatten();

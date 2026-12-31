@@ -110,6 +110,7 @@ impl Workbench {
             super::search_editor_view::SEARCH_EDITOR_SCHEME => "workbench.editorinputs.searchEditorInput",
             super::perf_view::PERF_SCHEME => "PerfviewInput",
             super::disassembly_view::DISASSEMBLY_SCHEME => "debug.disassemblyView.input",
+            super::knox::KNOX_SCHEME => super::knox::Page::of(editor).map_or("", super::knox::Page::input_id),
             super::welcome_page::WALKTHROUGH_SCHEME if self.is_playground(editor) => "workbench.editors.walkThroughInput",
             super::welcome_page::WALKTHROUGH_SCHEME => "workbench.editors.gettingStartedInput",
             PREFERENCES_EDITOR_SCHEME => match document.path.to_str() {

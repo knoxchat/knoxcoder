@@ -135,6 +135,7 @@ impl Workbench {
                 super::extension_editor::EXTENSION_EDITOR_SCHEME => part.child(self.extension_editor_body(&editor.document().path, window, cx)),
                 super::welcome_page::WALKTHROUGH_SCHEME => part.child(self.walkthrough_editor_body(&editor.document().path, window, cx)),
                 super::disassembly_view::DISASSEMBLY_SCHEME => part.child(self.disassembly_editor_body(cx)),
+                super::knox::KNOX_SCHEME => part.children(super::knox::Page::of(editor).map(|page| self.knox_page_body(page))),
                 // searchEditor.ts draws its query widget where a text editor has its breadcrumbs.
                 SEARCH_EDITOR_SCHEME if editor.document().open_error.is_some() => part,
                 SEARCH_EDITOR_SCHEME => part.child(self.search_editor_query(window, cx)),
@@ -157,7 +158,7 @@ impl Workbench {
         if editor.document().scheme == super::modal_editor_group::PREFERENCES_EDITOR_SCHEME {
             return part.children(preferences);
         }
-        if matches!(editor.document().scheme.as_str(), super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME) {
+        if matches!(editor.document().scheme.as_str(), super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | super::knox::KNOX_SCHEME) {
             return part;
         }
         // A restored webview whose extension is unavailable shows its error (webview_panels.rs).
@@ -194,7 +195,7 @@ impl Workbench {
         !self.playground_active()
             && !(scheme == WEBVIEW_PANEL_SCHEME && self.custom_editor_resource(&document.path).is_none())
             && !self.active_notebook_resource().is_some_and(|(scheme, _)| scheme == "untitled")
-            && !matches!(scheme, super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | SEARCH_EDITOR_SCHEME | crate::output::OUTPUT_SCHEME | "untitled" | TERMINAL_EDITOR_SCHEME)
+            && !matches!(scheme, super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | super::knox::KNOX_SCHEME | SEARCH_EDITOR_SCHEME | crate::output::OUTPUT_SCHEME | "untitled" | TERMINAL_EDITOR_SCHEME)
             && self.editors.active_multi_diff().is_none()
     }
 
@@ -660,7 +661,7 @@ impl Workbench {
         // `getTitle(Verbosity.LONG)`: a search editor's and a webview's is its name.
         let title = match (self.editors.diffs.get(&editor.model_id), editor.document().scheme.as_str()) {
             (Some(diff), _) => diff.title(|side| crate::quick_input::path_label(crate::editor::split_query(&side.scheme, &side.path).0, None)),
-            (None, SEARCH_EDITOR_SCHEME | WEBVIEW_PANEL_SCHEME | super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | MULTI_DIFF_EDITOR_SCHEME | TERMINAL_EDITOR_SCHEME) => self.editor_name(editor),
+            (None, SEARCH_EDITOR_SCHEME | WEBVIEW_PANEL_SCHEME | super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | super::knox::KNOX_SCHEME | MULTI_DIFF_EDITOR_SCHEME | TERMINAL_EDITOR_SCHEME) => self.editor_name(editor),
             // labels.ts: an untitled label's title is its name and its path.
             (None, "untitled") if !editor.text_model().associated_file => match self.untitled_description(editor) {
                 Some(path) => format!("{} \u{2022} {path}", self.editor_name(editor)),
@@ -1139,13 +1140,16 @@ impl Workbench {
         if document.scheme == super::disassembly_view::DISASSEMBLY_SCHEME {
             return self.predefined_file_icon("debug", line_height, foreground);
         }
+        if let Some(page) = super::knox::Page::of(editor) {
+            return self.predefined_file_icon(page.icon(), line_height, foreground);
+        }
         // `ExtensionsInput.getIcon`.
         if document.scheme == super::extension_editor::EXTENSION_EDITOR_SCHEME {
             return self.predefined_file_icon("extensions", line_height, foreground);
         }
         // releaseNotesEditor.ts opens its webview with `Codicon.vscode`; the port draws its own logo (port/notes.md, Branding).
         if self.is_release_notes(&document.path) {
-            return Some(div().flex().items_center().h(px(line_height)).child(gpui::svg().external_path(super::letterpress_path()).size(px(16.)).text_color(foreground)));
+            return Some(div().flex().items_center().h(px(line_height)).child(gpui::img(self.app_logo.clone()).size(px(16.))));
         }
         if document.scheme == TERMINAL_EDITOR_SCHEME {
             return self.terminal_editor_icon(editor, line_height, foreground);
@@ -3561,7 +3565,7 @@ impl Workbench {
             if let Some(crate::editor::OpenError::Binary(size)) = editor.document().open_error {
                 items.push((super::media_preview::format_size(size), "", "", "status.editor.info"));
             }
-        } else if let Some(editor) = self.active_text_editor_control().filter(|editor| !self.shows_webview(editor) && !self.playground_active() && !matches!(editor.document().scheme.as_str(), super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | MULTI_DIFF_EDITOR_SCHEME | TERMINAL_EDITOR_SCHEME)) {
+        } else if let Some(editor) = self.active_text_editor_control().filter(|editor| !self.shows_webview(editor) && !self.playground_active() && !matches!(editor.document().scheme.as_str(), super::extension_editor::EXTENSION_EDITOR_SCHEME | super::welcome_page::WALKTHROUGH_SCHEME | super::disassembly_view::DISASSEMBLY_SCHEME | super::knox::KNOX_SCHEME | MULTI_DIFF_EDITOR_SCHEME | TERMINAL_EDITOR_SCHEME)) {
             // WalkThroughPart has no `getControl`: its focused snippet gives the status bar no editor entries.
             let [selection, indentation, encoding, eol, language] = Self::editor_status_entries(editor, &self.languages);
             // `toEditorWithEncodingSupport` of a MultiDiffEditorInput or a MergeEditorInput is null: no encoding entry.

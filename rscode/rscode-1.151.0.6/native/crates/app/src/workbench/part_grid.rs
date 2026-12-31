@@ -210,7 +210,8 @@ impl Workbench {
         if part == Part::Editor && hidden && !self.is_part_visible(Part::Panel) && !self.is_auxiliary_bar_maximized() {
             self.set_part_hidden(Part::Panel, false, cx);
         }
-        if part == Part::Panel && hidden && !was_hidden && self.active_container_in(Part::Panel).is_some() && !self.is_auxiliary_bar_maximized() {
+        // `setAuxiliaryBarHidden` too: Knox's chat may have had the focus.
+        if matches!(part, Part::Panel | Part::AuxiliaryBar) && hidden && !was_hidden && self.active_container_in(part).is_some() && !self.is_auxiliary_bar_maximized() {
             self.focus_editor_after_update(cx);
         }
         cx.notify();

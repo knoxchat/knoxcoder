@@ -1,6 +1,6 @@
 //! mainThreadSecretState.ts over the macOS Keychain. Upstream encrypts each secret with Electron safeStorage,
 //! whose key lives in the Keychain, and keeps it in application storage under `secret://<key>`. The port stores
-//! each secret as a generic password item instead: service `Code - OSS Secret Storage`, account the same
+//! each secret as a generic password item instead: service `KnoxCoder Secret Storage`, account the same
 //! `{"extensionId","key"}` key, so the Keychain encrypts it and no key handling is needed here. On Linux each
 //! secret is a Secret Service item with the same `service` and `account` attributes (keytar's layout), on Windows a
 //! Credential Manager credential (windows.rs).
@@ -26,8 +26,10 @@ use std::io::Error as KeychainError;
 
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(target_os = "windows")]
+pub(crate) use windows::unprotect;
 
-const SERVICE: &str = "Code - OSS Secret Storage";
+const SERVICE: &str = "KnoxCoder Secret Storage";
 /// errSecItemNotFound.
 #[cfg(target_os = "macos")]
 const ITEM_NOT_FOUND: i32 = -25300;
@@ -119,6 +121,16 @@ impl MainThreadSecretState {
             }
             _ => Ok((None, Reply::Empty)),
         }
+    }
+
+    /// A secret for the workbench's own use, under the key an extension would have.
+    pub fn read(&self, extension_id: &str, key: &str) -> Result<Option<String>, String> {
+        self.get(&json!({ "extensionId": extension_id, "key": key }).to_string()).map_err(|error| error.to_string())
+    }
+
+    /// The write to `read`.
+    pub fn write(&mut self, extension_id: &str, key: &str, value: &str) -> Result<(), String> {
+        self.set(&json!({ "extensionId": extension_id, "key": key }).to_string(), value).map_err(|error| error.to_string())
     }
 
     fn get(&self, account: &str) -> Result<Option<String>, KeychainError> {
@@ -287,7 +299,7 @@ mod tests {
     #[test]
     #[cfg(target_os = "windows")]
     fn secrets_in_credential_manager() {
-        let service = format!("RSCode Test Secret Storage {}", std::process::id());
+        let service = format!("KnoxCoder Test Secret Storage {}", std::process::id());
         let mut state = MainThreadSecretState { secrets: Secrets::CredentialManager { service } };
         check_flow(&mut state);
         call(&mut state, "$deletePassword", &["pub.ext", "other"]);

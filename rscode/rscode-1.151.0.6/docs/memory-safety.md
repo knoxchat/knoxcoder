@@ -81,7 +81,7 @@ Every file of `native/crates` that has `unsafe` code, with what it calls and the
 | `app/src/workbench/terminal_quick_fix.rs` | libc `kill` | The pid is a field of digits from `lsof`, never 0 or negative (`capture_pid`). |
 | `exthost/src/job.rs` | Windows job creation, limits and process assignment. Tests query the console and wait for a process. | Each unnamed job has a single non-inheritable owned handle. The limit buffer and both handles stay live through their calls. |
 | `exthost/src/lib.rs` | libc `kill`: SIGTERM to a host process past its grace time | The reaper holds the child mutex from the live-status check through the signal, excluding concurrent waits and PID reuse. |
-| `exthost/src/main_thread_secret_state/windows.rs` | Credential Manager | Credentials that the system allocates are freed once with `CredFree`. |
+| `exthost/src/main_thread_secret_state/windows.rs` | Credential Manager, `CryptUnprotectData` | Credentials that the system allocates are freed once with `CredFree`, the decrypted buffer once with `LocalFree`. |
 | `exthost/src/pipe.rs` | Named pipes with overlapped I/O | A buffer and its `OVERLAPPED` outlive the operation: the function returns only after the operation ends. |
 | `exthost/src/request/macos.rs` | NSURLSession, CFNetwork proxies and PAC, GSS | Copy-rule objects are released once. The PAC callback writes into a slot that outlives its run loop. |
 | `exthost/src/request/windows.rs` | WinHTTP proxy settings | Strings that WinHTTP allocates are freed once. |

@@ -983,14 +983,10 @@ fn the_title_bar_toolbars_are_tab_stops_in_the_dom_order(cx: &mut TestAppContext
     workbench.update_in(cx, |workbench, window, cx| assert!(workbench.focus_action_bar("activity", window, cx)));
     cx.simulate_keystrokes("shift-tab");
     assert_eq!(bar(cx), Some("title-actions"), "Shift+Tab from the activity bar reaches the action toolbar");
-    let layout = workbench.update_in(cx, |workbench, _, cx| workbench.action_bar_focus("title-actions", "workbench.action.toggleSidebarVisibility", cx));
-    cx.simulate_keystrokes("right");
-    assert!(workbench.update_in(cx, |_, window, _| layout.is_focused(window)), "Right moves to Toggle Primary Side Bar");
-    let visible = side_bar(cx);
-    cx.simulate_keystrokes("enter");
-    cx.simulate_event(gpui::KeyUpEvent { keystroke: gpui::Keystroke::parse("enter").unwrap() });
-    cx.run_until_parked();
-    assert_eq!(side_bar(cx), !visible, "Enter runs the layout control");
+    let layout = workbench.update_in(cx, |workbench, _, cx| workbench.action_bar_focus("title-actions", "workbench.action.togglePanel", cx));
+    // The four Knox pages, then Customize Layout.
+    cx.simulate_keystrokes("right right right right right");
+    assert!(workbench.update_in(cx, |_, window, _| layout.is_focused(window)), "Right moves to Toggle Panel");
     let item = |cx: &mut gpui::VisualTestContext| {
         cx.run_until_parked();
         workbench.update_in(cx, |workbench, window, _| {
@@ -999,13 +995,22 @@ fn the_title_bar_toolbars_are_tab_stops_in_the_dom_order(cx: &mut TestAppContext
         })
     };
     let mut stops = Vec::new();
-    for keys in ["shift-tab", "shift-tab", "tab", "tab", "tab"] {
+    for keys in ["shift-tab", "shift-tab", "shift-tab", "tab", "tab", "tab", "tab"] {
         cx.simulate_keystrokes(keys);
         stops.push(item(cx).unwrap_or_default());
     }
-    let layout = "title-actions:workbench.action.toggleSidebarVisibility";
+    let layout = "title-actions:workbench.action.togglePanel";
+    let left = "title-bar-left:workbench.action.toggleSidebarVisibility";
     // The command center's center is a nested toolbar: a tab stop after the navigation buttons', without the update entry.
-    assert_eq!(stops, ["title-command-center:center", "title-command-center:back", "title-command-center:center", layout, "activity:workbench.view.explorer"]);
+    assert_eq!(stops, ["title-command-center:center", "title-command-center:back", left, "title-command-center:back", "title-command-center:center", layout, "activity:workbench.view.explorer"]);
+    cx.simulate_keystrokes("shift-tab shift-tab shift-tab shift-tab");
+    assert_eq!(item(cx).as_deref(), Some(left));
+    let visible = side_bar(cx);
+    cx.simulate_keystrokes("enter");
+    cx.simulate_event(gpui::KeyUpEvent { keystroke: gpui::Keystroke::parse("enter").unwrap() });
+    cx.run_until_parked();
+    assert_eq!(side_bar(cx), !visible, "Enter runs the layout control");
+    cx.simulate_keystrokes("tab tab tab tab");
     // workbench.css outlines the focused item itself, not the slot after its icon.
     let outline = workbench.update_in(cx, |workbench, _, cx| workbench.drawn_action_bar_item_bounds("activity", "workbench.view.explorer", cx));
     assert_eq!(Some(outline), cx.debug_bounds("workbench.view.explorer"));
@@ -1029,11 +1034,11 @@ fn a_keyboard_focused_action_shows_its_hover(cx: &mut TestAppContext) {
     workbench.update_in(cx, |workbench, window, cx| assert!(workbench.focus_action_bar("activity", window, cx)));
     assert_eq!(after_delay(cx), (None, None));
     cx.simulate_keystrokes("shift-tab");
-    assert_eq!(after_delay(cx), (None, Some("Customize Layout...".to_string())));
+    assert_eq!(after_delay(cx), (None, Some("Knox Memory".to_string())));
     cx.simulate_keystrokes("right");
     let (before, after) = after_delay(cx);
     assert_eq!(before, None);
-    assert!(after.is_some_and(|text| text.starts_with("Toggle Primary Side Bar")));
+    assert!(after.is_some_and(|text| text.starts_with("Knox Checkpoint Graph")));
 }
 
 /// scmHistory.ts `toHistoryItemHoverContent` renders each section by itself: a command link runs only where its own

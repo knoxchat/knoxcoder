@@ -345,7 +345,7 @@ fn a_panel_view_dropped_on_the_secondary_side_bar_opens_there_and_stays_there(cx
     window_cx.run_until_parked();
     assert!(workbench.read_with(window_cx, |workbench, _| workbench.is_part_visible(Part::AuxiliaryBar) && workbench.panel_view_visible(OUTPUT_VIEW_ID)));
     let tabs = |part: Part, cx: &mut VisualTestContext| workbench.read_with(cx, |workbench, _| workbench.part_tabs(part).iter().map(|view| view.id).collect::<Vec<_>>());
-    assert_eq!(tabs(Part::AuxiliaryBar, window_cx), [OUTPUT_VIEW_ID]);
+    assert_eq!(tabs(Part::AuxiliaryBar, window_cx), ["workbench.view.extension.knoxchat", OUTPUT_VIEW_ID]);
     assert!(!tabs(Part::Panel, window_cx).contains(&OUTPUT_VIEW_ID));
     let stored = |stores: &Stores| serde_json::from_str::<serde_json::Value>(stores.profile.lock().unwrap().get("views.customizations").unwrap()).unwrap();
     assert_eq!(stored(&stores), serde_json::json!({ "viewContainerLocations": { OUTPUT_VIEW_ID: 2 }, "viewLocations": {}, "viewContainerBadgeEnablementStates": {} }));

@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 
 fn build() -> Build {
-    Build { version: semver::Version::parse("1.148.0").unwrap(), release: 0, commit: "aaaa".into(), timestamp: 1_000 }
+    Build { version: semver::Version::parse("1.148.0").unwrap(), commit: "aaaa".into(), timestamp: 1_000 }
 }
 
 fn entry(version: &str, timestamp: i64) -> Vec<u8> {
@@ -14,23 +14,23 @@ fn entry(version: &str, timestamp: i64) -> Vec<u8> {
 }
 
 fn release(version: &str, product_version: &str, timestamp: i64) -> Vec<u8> {
-    json!({ "version": version, "productVersion": product_version, "timestamp": timestamp, "url": "RSCode-darwin-arm64.zip", "sha256hash": "AB".repeat(32) }).to_string().into_bytes()
+    json!({ "version": version, "productVersion": product_version, "timestamp": timestamp, "url": "KnoxCoder-darwin-arm64.zip", "sha256hash": "AB".repeat(32) }).to_string().into_bytes()
 }
 
-const FEED: &str = "https://github.com/rokartur/rscode/releases/latest/download/darwin-arm64.json";
+const FEED: &str = "https://github.com/knoxchat/knoxcoder/releases/latest/download/darwin-arm64.json";
 
 #[test]
 fn each_channel_has_its_feed_under_the_releases_url() {
-    let releases = "https://github.com/rokartur/rscode/releases";
+    let releases = "https://github.com/knoxchat/knoxcoder/releases";
     assert_eq!(feed_url(releases, "darwin-arm64", "latest"), FEED);
-    assert_eq!(feed_url(&format!("{releases}/"), "darwin-arm64", "pre-release"), "https://github.com/rokartur/rscode/releases/download/pre-release/darwin-arm64-prerelease.json");
-    assert_eq!(feed_url(releases, "darwin-x64", "latest"), "https://github.com/rokartur/rscode/releases/latest/download/darwin-x64.json");
-    assert_eq!(feed_url(releases, "darwin-x64", "pre-release"), "https://github.com/rokartur/rscode/releases/download/pre-release/darwin-x64-prerelease.json");
+    assert_eq!(feed_url(&format!("{releases}/"), "darwin-arm64", "pre-release"), "https://github.com/knoxchat/knoxcoder/releases/download/pre-release/darwin-arm64-prerelease.json");
+    assert_eq!(feed_url(releases, "darwin-x64", "latest"), "https://github.com/knoxchat/knoxcoder/releases/latest/download/darwin-x64.json");
+    assert_eq!(feed_url(releases, "darwin-x64", "pre-release"), "https://github.com/knoxchat/knoxcoder/releases/download/pre-release/darwin-x64-prerelease.json");
 }
 
 #[test]
 fn a_higher_version_is_an_update_and_a_lower_one_never() {
-    let on = |version: &str, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), release: 0, commit: "aaaa".into(), timestamp };
+    let on = |version: &str, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), commit: "aaaa".into(), timestamp };
     let offered = |feed: &[u8], build: &Build| parse_feed(FEED, 200, feed, build).unwrap().map(|update| update.product_version);
     // Only stable releases: the next stable.
     assert_eq!(offered(&release("bbbb", "1.148.0", 2_000), &on("1.147.0", 1_000)).as_deref(), Some("1.148.0"));
@@ -47,44 +47,9 @@ fn a_higher_version_is_an_update_and_a_lower_one_never() {
 }
 
 #[test]
-fn the_vscode_version_then_the_release_then_the_timestamp_decide() {
-    let on = |version: &str, release: u64, timestamp: i64| Build { version: semver::Version::parse(version).unwrap(), release, commit: "aaaa".into(), timestamp };
-    let offered = |release: Option<u64>, product_version: &str, timestamp: i64, build: &Build| {
-        let mut feed = json!({ "version": "bbbb", "productVersion": product_version, "timestamp": timestamp, "url": "RSCode-darwin-arm64.zip", "sha256hash": "ab".repeat(32) });
-        if let Some(release) = release {
-            feed["release"] = json!(release);
-        }
-        parse_feed(FEED, 200, feed.to_string().as_bytes(), build).unwrap().map(|update| update.product_version)
-    };
-    // The same VS Code version, a higher release: an update even when built earlier.
-    assert_eq!(offered(Some(2), "1.148.0", 500, &on("1.148.0", 1, 1_000)).as_deref(), Some("1.148.0.2"));
-    // A lower release is never one, even built later.
-    assert_eq!(offered(Some(1), "1.148.0", 2_000, &on("1.148.0", 2, 1_000)), None);
-    // The same release: only a later build.
-    assert_eq!(offered(Some(2), "1.148.0-insider", 2_000, &on("1.148.0-insider", 2, 1_000)).as_deref(), Some("1.148.0.2-insider"));
-    assert_eq!(offered(Some(2), "1.148.0", 1_000, &on("1.148.0", 2, 1_000)), None);
-    // A higher VS Code version with release 1 beats a lower one with release 9, and never the other way.
-    assert_eq!(offered(Some(1), "1.149.0", 500, &on("1.148.0", 9, 1_000)).as_deref(), Some("1.149.0.1"));
-    assert_eq!(offered(Some(9), "1.148.0", 2_000, &on("1.149.0", 1, 1_000)), None);
-    // An entry without a release (published before releases) is release 0, as is a build without one.
-    assert_eq!(offered(None, "1.148.0", 2_000, &on("1.148.0", 1, 1_000)), None);
-    assert_eq!(offered(Some(1), "1.148.0", 500, &on("1.148.0", 0, 1_000)).as_deref(), Some("1.148.0.1"));
-    assert_eq!(offered(None, "1.148.0", 2_000, &on("1.148.0", 0, 1_000)).as_deref(), Some("1.148.0"));
-}
-
-#[test]
-fn a_release_that_is_not_a_non_negative_integer_is_refused() {
-    for release in [json!("2"), json!(-1), json!(1.5), json!(null)] {
-        let mut feed: Value = serde_json::from_slice(&entry("bbbb", 2_000)).unwrap();
-        feed["release"] = release.clone();
-        assert!(parse_feed(FEED, 200, feed.to_string().as_bytes(), &build()).is_err(), "{release}");
-    }
-}
-
-#[test]
 fn a_later_build_is_an_update_with_its_zip_beside_the_feed() {
     let update = parse_feed(FEED, 200, &entry("bbbb", 2_000), &build()).unwrap().unwrap();
-    assert_eq!(update.url, "https://github.com/rokartur/rscode/releases/latest/download/RSCode-darwin-arm64.zip");
+    assert_eq!(update.url, "https://github.com/knoxchat/knoxcoder/releases/latest/download/KnoxCoder-darwin-arm64.zip");
     assert_eq!(update.sha256hash, "ab".repeat(32));
     assert_eq!((update.version.as_str(), update.product_version.as_str(), update.timestamp), ("bbbb", "1.148.0", 2_000));
 }
@@ -124,7 +89,7 @@ fn a_feed_without_a_sha256_or_with_a_plain_http_zip_is_refused() {
     feed["url"] = json!("file:///tmp/RSCode.zip");
     assert!(parse_feed(FEED, 200, feed.to_string().as_bytes(), &build()).is_err());
     let local = parse_feed("http://127.0.0.1:8080/darwin-arm64.json", 200, &entry("bbbb", 2_000), &build()).unwrap().unwrap();
-    assert_eq!(local.url, "http://127.0.0.1:8080/RSCode-darwin-arm64.zip");
+    assert_eq!(local.url, "http://127.0.0.1:8080/KnoxCoder-darwin-arm64.zip");
 }
 
 /// Answers each request with the next reply, on 127.0.0.1: the releases URL and the requested paths.
@@ -326,7 +291,7 @@ fn an_update_found_on_linux_waits_and_download_opens_the_download_page(cx: &mut 
     assert_eq!(service.read_with(cx, |service, _| service.state().type_name()), "available for download");
     service.update(cx, |service, cx| service.download_update(true, cx));
     // port/product.json `downloadUrl`: the feed's archive would not upgrade a .deb, .rpm or AppImage install.
-    assert_eq!(cx.opened_url().as_deref(), Some("https://github.com/rokartur/rscode/releases/latest"));
+    assert_eq!(cx.opened_url().as_deref(), Some("https://github.com/knoxchat/knoxcoder/releases/latest"));
     assert_eq!(service.read_with(cx, |service, _| service.state().type_name()), "idle");
 }
 

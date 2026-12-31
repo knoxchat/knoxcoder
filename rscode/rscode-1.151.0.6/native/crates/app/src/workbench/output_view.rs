@@ -108,6 +108,7 @@ impl Workbench {
             id: OUTPUT_VIEW_ID,
             view_id: OUTPUT_VIEW_ID,
             title: "Output",
+            location: super::layout::Part::Panel,
             open: |workbench, window, cx| {
                 workbench.open_panel_view(OUTPUT_VIEW_ID, cx);
                 workbench.open_output_view(true, window, cx);

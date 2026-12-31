@@ -1,0 +1,30 @@
+{
+	"name": "knoxcoder-theme",
+	"displayName": "KnoxCoder Themes",
+	"description": "KnoxCoder's default dark and light color themes.",
+	"version": "1.0.0",
+	"publisher": "knoxcoder",
+	"license": "MIT",
+	"engines": {
+		"vscode": "*"
+	},
+	"categories": [
+		"Themes"
+	],
+	"contributes": {
+		"themes": [
+			{
+				"id": "Dark",
+				"label": "Dark",
+				"uiTheme": "vs-dark",
+				"path": "./themes/dark.json"
+			},
+			{
+				"id": "Light",
+				"label": "Light",
+				"uiTheme": "vs",
+				"path": "./themes/light.json"
+			}
+		]
+	}
+}

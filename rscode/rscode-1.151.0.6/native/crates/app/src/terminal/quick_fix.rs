@@ -273,6 +273,19 @@ impl TerminalInstance {
         self.term.wraps(Line(previous as i32))
     }
 
+    /// The buffer from a line on; a wrapped line stays one line.
+    pub fn text_from(&self, start: i64) -> String {
+        let end = self.term.history_size() as i64 + self.term.screen_lines() as i64;
+        let mut text = String::new();
+        for line in start..end {
+            if line > start && !self.row_is_continuation(line) {
+                text.push('\n');
+            }
+            text.push_str(&self.row_text(line));
+        }
+        text
+    }
+
     /// `getXtermLineContent`: the rows' text, each trimmed at its end.
     fn joined_rows(&self, start: i64, end: i64) -> String {
         (start..=end).map(|line| self.row_text(line)).collect()

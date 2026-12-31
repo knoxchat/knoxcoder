@@ -121,7 +121,7 @@ impl Workbench {
                 continue;
             }
             let Some(key) = recommendations::pending_product_tip(&self.profile_storage.lock().unwrap(), &source, &id) else { continue };
-            let mut notification = Notification::new(Severity::Info, format!("RSCode recommends the '{id}' extension from '{source}'."));
+            let mut notification = Notification::new(Severity::Info, format!("KnoxCoder recommends the '{id}' extension from '{source}'."));
             notification.sticky = true;
             notification.primary = vec![Action {
                 id: "workbench.notification.choice.0".into(),

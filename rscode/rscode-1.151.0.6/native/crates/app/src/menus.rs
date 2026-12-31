@@ -1018,7 +1018,7 @@ pub fn workbench_menus() -> Vec<MenuItem> {
 }
 
 fn build_workbench_menus(stable: bool) -> Vec<MenuItem> {
-    let mut items = Vec::new();
+    let mut items = crate::workbench::knox::menus();
     for (menu, submenu, id, title, group, order, when, precondition) in WORKBENCH_MENUS.iter().copied() {
         let entry = match submenu {
             Some(submenu) => Entry::Submenu { submenu, toggled: None },
@@ -1400,6 +1400,7 @@ const API_MENUS: &[(&str, MenuId)] = &[
 /// The `icon` of each `contributes.commands` entry with one: a `$(codicon)` name, or the light and dark image paths.
 pub fn command_icons(extensions: &[ScannedExtension]) -> std::collections::HashMap<String, CommandIcon> {
     let mut icons = crate::workbench::scm_actions::command_icons();
+    icons.extend(crate::workbench::knox::command_icons());
     // toggleWordWrap.ts: the editor title items' `Codicon.wordWrap`.
     icons.insert("editor.action.toggleWordWrap".to_string(), CommandIcon::Codicon("word-wrap".into()));
     // multiDiffEditor/browser/actions.ts `ToggleFileListAction`: `Codicon.listFlat`.

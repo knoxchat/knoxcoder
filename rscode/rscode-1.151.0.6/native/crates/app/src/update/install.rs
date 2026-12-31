@@ -97,26 +97,13 @@ pub fn verify_signature(candidate: &Path, installed: &Path) -> anyhow::Result<()
         bail!("{} is not signed with a Developer ID, so an update cannot be verified", installed.display());
     };
     let (candidate_identifier, candidate_team) = signing_identity(candidate)?;
-    let (identifier, requirement) = accepted_identity(&identifier, &designated_requirement(installed)?, &candidate_identifier);
+    let requirement = designated_requirement(installed)?;
     run(Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict", "-R"]).arg(format!("={requirement}")).arg(candidate))
         .with_context(|| format!("The update's code signature is not valid or does not satisfy {requirement}"))?;
     if candidate_identifier != identifier || candidate_team.as_deref() != Some(team.as_str()) {
         bail!("The update is signed as {candidate_identifier} ({}), not as {identifier} ({team})", candidate_team.as_deref().unwrap_or("no Team ID"));
     }
     Ok(())
-}
-
-/// The bundle id the port shipped as VSRustium, and the one it ships as since it was renamed RSCode.
-const RENAMED_BUNDLE_ID: (&str, &str) = ("com.rokartur.vsrustium", "com.rokartur.rscode");
-
-/// The bundle id and designated requirement a candidate must carry: the installed bundle's, except that a
-/// VSRustium install accepts its RSCode successor, still pinned to the same certificate and Team ID.
-fn accepted_identity(identifier: &str, requirement: &str, candidate_identifier: &str) -> (String, String) {
-    let (old, new) = RENAMED_BUNDLE_ID;
-    if identifier != old || candidate_identifier != new {
-        return (identifier.to_owned(), requirement.to_owned());
-    }
-    (new.to_owned(), requirement.replace(&format!("identifier \"{old}\""), &format!("identifier \"{new}\"")))
 }
 
 /// `Identifier` and `TeamIdentifier` of `codesign -dv` (none for "not set").
@@ -133,7 +120,7 @@ fn designated_requirement(bundle: &Path) -> anyhow::Result<String> {
     output.lines().find_map(|line| line.trim_start_matches("# ").strip_prefix("designated => ")).map(str::to_owned).context("codesign printed no designated requirement")
 }
 
-/// The helper's first argument: `rscode --apply-update <pid> <staged .app> <installed .app> [--relaunch <args>...]`.
+/// The helper's first argument: `knoxcoder --apply-update <pid> <staged .app> <installed .app> [--relaunch <args>...]`.
 pub const APPLY_UPDATE: &str = "--apply-update";
 
 /// Starts the helper (ShipIt) from this executable, in its own process group so it outlives the app, logging to

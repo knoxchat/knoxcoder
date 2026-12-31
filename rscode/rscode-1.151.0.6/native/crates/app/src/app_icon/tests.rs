@@ -38,11 +38,11 @@ fn linux_windows_carry_the_icon_and_share_one_decode() {
 #[test]
 fn on_wslg_wayland_the_app_id_is_the_key_wslg_gives_the_desktop_file() {
     let name = crate::product::linux_desktop_name().expect("port/product.json names the desktop file");
-    assert_eq!(app_id(Some(name.clone()), true).as_deref(), Some("rscode"));
+    assert_eq!(app_id(Some(name.clone()), true).as_deref(), Some("knoxcoder"));
     // Elsewhere (X11's WM_CLASS, other compositors) the app id stays the desktop file's name, its StartupWMClass.
     assert_eq!(app_id(Some(name.clone()), false), Some(name));
     // Names WSLg keys whole stay whole.
-    for whole in ["rscode", ".rscode", "rscode."] {
+    for whole in ["knoxcoder", ".knoxcoder", "knoxcoder."] {
         assert_eq!(app_id(Some(whole.into()), true).as_deref(), Some(whole));
     }
     assert_eq!(app_id(None, true), None);

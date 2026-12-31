@@ -885,7 +885,7 @@ impl Session {
 }
 
 /// product.json `urlProtocol`.
-pub const URL_PROTOCOL: &str = "rscode";
+pub const URL_PROTOCOL: &str = "knoxcoder";
 
 /// urlService.ts `NativeURLService.create`: the uri with the product's scheme.
 pub fn app_uri(uri: &Value) -> Value {
@@ -985,7 +985,7 @@ mod tests {
     #[test]
     fn app_uris_take_the_product_scheme() {
         let uri = json!({ "scheme": "vscode", "authority": "pub.ext", "path": "callback", "query": "a=1" });
-        assert_eq!(app_uri(&uri), json!({ "$mid": 1, "scheme": "rscode", "authority": "pub.ext", "path": "/callback", "query": "a=1", "fragment": "" }));
+        assert_eq!(app_uri(&uri), json!({ "$mid": 1, "scheme": "knoxcoder", "authority": "pub.ext", "path": "/callback", "query": "a=1", "fragment": "" }));
     }
 
     /// 1.150.0 mainThreadWorkspace.ts: `$initializeWorkspace(data, mode, trusted)`, the mode always `WorkbenchMode.Editor`.
@@ -1029,7 +1029,7 @@ mod tests {
         let workspace = Workspace::from_file(file.clone());
         let paths = SessionPaths { app_root: Path::new("/app"), user_data: Path::new("/user"), workspace: Some(&workspace) };
         let init = init_data(&paths, &[], "1.147.0");
-        assert_eq!(init.fields["environment"]["appName"], "RSCode");
+        assert_eq!(init.fields["environment"]["appName"], "KnoxCoder");
         let name = format!("session-test-{} (Workspace)", std::process::id());
         assert_eq!(init.fields["workspace"]["name"], name);
         assert_eq!(init.fields["workspace"]["configuration"], file_uri(&file));

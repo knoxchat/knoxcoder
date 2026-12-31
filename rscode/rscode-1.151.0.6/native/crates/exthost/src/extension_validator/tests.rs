@@ -322,5 +322,5 @@ fn rejects_an_unspecific_engine() {
     assert_eq!(error, "Version specified in `engines.vscode` (x.x.x) is not specific enough. For vscode versions before 1.0.0, please define at a minimum the major and minor desired version. E.g. ^0.10.0, 0.10.x, 0.11.0, etc.");
     let manifest = serde_json::json!({ "name": "a", "publisher": "p", "version": "1.0.0", "engines": { "vscode": "^1.200.0" }, "main": "./out" });
     let error = validate_extension_manifest("1.147.0", None, &manifest, false).unwrap_err();
-    assert_eq!(error, "Extension is not compatible with RSCode 1.147.0. Extension requires: ^1.200.0.");
+    assert_eq!(error, "Extension is not compatible with KnoxCoder 1.147.0. Extension requires: ^1.200.0.");
 }

@@ -168,6 +168,7 @@ impl Workbench {
         let announced = crate::editor::ANNOUNCES_CURSOR_CHANGE.contains(&id);
         let before = self.editors.active().filter(|_| announced).map(|editor| editor.selections.clone());
         let outcome = handler(self, args, window, cx);
+        self.knox_command_executed(id, cx);
         if let Some(before) = before
             && let Some(message) = self.editors.active().and_then(|editor| editor.cursor_change_announcement(&before))
         {

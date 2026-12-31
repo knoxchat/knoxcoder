@@ -48,7 +48,7 @@ pub(super) fn resolve_proxy_with(url: &str, proxy: Option<&SessionProxy>) -> Opt
 /// WPAD and the PAC script through `WinHttpGetProxyForUrl`, on one session so WinHTTP keeps the script cached.
 fn automatic_proxy(url: &str, auto_detect: bool, pac_url: Option<&str>) -> Option<String> {
     static SESSION: OnceLock<usize> = OnceLock::new();
-    let agent = wide("RSCode");
+    let agent = wide("KnoxCoder");
     // SAFETY: a session without a proxy of its own; the handle lives for the process.
     let session = *SESSION.get_or_init(|| unsafe { WinHttpOpen(agent.as_ptr(), WINHTTP_ACCESS_TYPE_NO_PROXY, std::ptr::null(), std::ptr::null(), 0) } as usize);
     if session == 0 {

@@ -3,6 +3,7 @@
 
 pub mod activation_events;
 pub mod console;
+pub mod electron_secrets;
 pub mod extension_development;
 pub mod extension_management;
 pub mod extension_validator;
@@ -144,7 +145,7 @@ fn bundled_runtime_paths(exe: &Path, file: &str) -> Vec<PathBuf> {
     let dir = exe.parent();
     let mut paths = Vec::new();
     if cfg!(target_os = "macos")
-        && exe.ends_with("Contents/MacOS/rscode")
+        && exe.ends_with("Contents/MacOS/knoxcoder")
         && let Some(contents) = dir.and_then(Path::parent)
     {
         paths.push(contents.join("Resources").join(file));
@@ -265,7 +266,7 @@ fn pick_runtime(runtime: Runtime, bun: &Path, node: &Path) -> anyhow::Result<Run
         }
         BunCheck::CannotRun(message) => {
             let (major, minor, _) = MIN_NODE_VERSION;
-            Err(anyhow::anyhow!("{message}. If this CPU cannot run Bun (it needs x86-64-v2), put Node {major}.{minor} or newer on PATH, which RSCode then uses, or start RSCode with --node"))
+            Err(anyhow::anyhow!("{message}. If this CPU cannot run Bun (it needs x86-64-v2), put Node {major}.{minor} or newer on PATH, which KnoxCoder then uses, or start RSCode with --node"))
         }
     }
 }
@@ -1069,18 +1070,18 @@ mod tests {
 
     /// A Mach-O in Contents/MacOS makes LaunchServices register bun as a second GUI app of the bundle and paint
     /// a second, bouncing Dock icon. The runtime must be found in Contents/Resources first; an older bundle that
-    /// still keeps bun beside rscode must keep working.
+    /// still keeps bun beside knoxcoder must keep working.
     #[test]
     fn a_bundled_runtime_is_found_in_resources_before_macos() {
-        let exe = Path::new("/Applications/RSCode.app/Contents/MacOS/rscode");
+        let exe = Path::new("/Applications/KnoxCoder.app/Contents/MacOS/knoxcoder");
         let paths = bundled_runtime_paths(exe, "bun");
         if cfg!(target_os = "macos") {
             assert_eq!(paths, vec![
-                PathBuf::from("/Applications/RSCode.app/Contents/Resources/bun"),
-                PathBuf::from("/Applications/RSCode.app/Contents/MacOS/bun"),
+                PathBuf::from("/Applications/KnoxCoder.app/Contents/Resources/bun"),
+                PathBuf::from("/Applications/KnoxCoder.app/Contents/MacOS/bun"),
             ]);
         } else {
-            assert_eq!(paths, vec![PathBuf::from("/Applications/RSCode.app/Contents/MacOS/bun")]);
+            assert_eq!(paths, vec![PathBuf::from("/Applications/KnoxCoder.app/Contents/MacOS/bun")]);
         }
     }
 

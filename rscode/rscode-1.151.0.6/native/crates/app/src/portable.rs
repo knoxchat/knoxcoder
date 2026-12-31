@@ -16,9 +16,17 @@ pub fn data() -> Option<&'static Path> {
 }
 
 /// environmentService.ts `extensionsPath` without `--extensions-dir`: `<portable>/extensions` in portable mode, else
-/// the user data's `extensions` folder. The app and the CLI extension commands both read it here.
+/// `~/<dataFolderName>/extensions`, where KnoxCoder 2.x installs them. Another user data folder (`--user-data-dir`)
+/// keeps its own, so a run beside the user's never changes the user's. The app and the CLI extension commands both
+/// read it here.
 pub fn extensions_folder(user_data: &Path) -> PathBuf {
-    data().map_or_else(|| user_data.join("extensions"), |portable| portable.join("extensions"))
+    if let Some(portable) = data() {
+        return portable.join("extensions");
+    }
+    match crate::home_dir() {
+        Some(home) if crate::default_user_data(product::name_short()).is_ok_and(|default| default == user_data) => product::data_folder(&home).join("extensions"),
+        _ => user_data.join("extensions"),
+    }
 }
 
 /// Decides portable mode once, after `product::load` (`packaged`: a packaged app, not a checkout run):
@@ -67,7 +75,7 @@ fn default_data(exe: &Path, portable_name: Option<&str>, application_name: Optio
         return Some(exe.parent()?.join("data"));
     }
     let bundle = exe.parent()?.parent()?.parent()?;
-    let name = portable_name.map_or_else(|| format!("{}-portable-data", application_name.unwrap_or("rscode")), str::to_string);
+    let name = portable_name.map_or_else(|| format!("{}-portable-data", application_name.unwrap_or("knoxcoder")), str::to_string);
     Some(bundle.parent()?.join(name))
 }
 

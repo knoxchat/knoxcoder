@@ -55,8 +55,8 @@ const KWIN_BLUR_RETRY: Duration = Duration::from_millis(750);
 /// the effect answers again.
 const KWIN_BLUR_RECHECK: Duration = Duration::from_secs(30);
 /// `ThemeSettingDefaults.COLOR_THEME_DARK` and `COLOR_THEME_LIGHT`: pinned first in their group.
-const DEFAULT_DARK: &str = "Dark 2026";
-const DEFAULT_LIGHT: &str = "Light 2026";
+const DEFAULT_DARK: &str = super::knox::DARK_THEME;
+const DEFAULT_LIGHT: &str = super::knox::LIGHT_THEME;
 /// `selectTheme`: a theme is previewed once the focus rested on it this long.
 const PREVIEW_DELAY: Duration = Duration::from_millis(200);
 
@@ -92,8 +92,8 @@ pub fn host_color_scheme(cx: &gpui::App) -> HostColorScheme {
     HostColorScheme { dark, high_contrast: crate::power::high_contrast() }
 }
 
-pub fn logo_image(look: &str, dark: bool) -> std::sync::Arc<gpui::Image> {
-    std::sync::Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Png, crate::app_icon::logo(look, dark).to_vec()))
+pub fn logo_image() -> std::sync::Arc<gpui::Image> {
+    std::sync::Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Png, crate::app_icon::logo().to_vec()))
 }
 
 /// themeConfiguration.ts `getColorThemeSettingId`: the setting that names the color theme for this host scheme.
@@ -603,22 +603,6 @@ impl Workbench {
         drop(settings);
         if restore {
             self.restore_color_theme(cx);
-        }
-        self.sync_app_icon();
-    }
-
-    /// The Dock icon for `window.appIcon` and the system appearance, set when it differs from the last one.
-    pub fn sync_app_icon(&mut self) {
-        let look = self.setting("window.appIcon");
-        let bundled = crate::product::is_bundled(&self.app_root);
-        let look = look.as_str().unwrap_or("default");
-        let image = crate::app_icon::image(look, self.host_colors.dark, bundled);
-        if image != self.app_icon {
-            self.app_icon = image;
-            crate::app_icon::set(image);
-        }
-        if self.app_logo.bytes() != crate::app_icon::logo(look, self.host_colors.dark) {
-            self.app_logo = logo_image(look, self.host_colors.dark);
         }
     }
 

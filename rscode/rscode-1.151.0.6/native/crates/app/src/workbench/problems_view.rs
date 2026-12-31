@@ -302,6 +302,7 @@ impl Workbench {
             id: MARKERS_CONTAINER_ID,
             view_id: MARKERS_VIEW_ID,
             title: super::tree_view::static_id(&crate::nls::localize_key(Some("vs/workbench/contrib/markers/browser/messages#markers.panel.title.problems"), "Problems")),
+            location: super::layout::Part::Panel,
             open: |workbench, window, cx| {
                 workbench.open_panel_view(MARKERS_CONTAINER_ID, cx);
                 workbench.focus_problems(window, cx);

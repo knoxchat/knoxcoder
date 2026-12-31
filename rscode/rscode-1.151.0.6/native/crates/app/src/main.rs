@@ -260,6 +260,7 @@ fn main() -> anyhow::Result<()> {
     // (argvHelper.ts), so the NLS resolves before they are built.
     let home = home_dir().unwrap_or_default();
     let locale = nls::user_locale(flag_value("--locale").as_deref(), &output::log_levels::argv_file(&home));
+    nls::set_language(&locale);
     perf::mark("code/willGenerateNls");
     let resolved = exthost::language_packs::resolve_nls(&user_data, &locale);
     nls::init(&resolved);
@@ -916,7 +917,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     perf::mark("code/didCreateWorkbench");
     perf::mark("code/didCreateWorkbenchContributions/2");
     cx.observe_window_appearance(window, |workbench, _, cx| workbench.host_color_scheme_changed(cx)).detach();
-    workbench.sync_app_icon();
+    app_icon::set(app_icon::image(product::is_bundled(&workbench.app_root)));
     workbench.apply_proxy_settings();
     let window_logs = exthost::session::window_logs_path(&user_data);
     workbench.register_window_log(window_logs.join("renderer.log"));
@@ -975,6 +976,9 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     workbench.watch_window_focus(window, cx);
     workbench.watch_window_close(window, cx);
     workbench.set_installed_extensions(builtins.clone(), user_extensions.clone_for_profile(), developed.clone(), cx);
+    let user_data = cx.global::<AppState>().user_data.clone();
+    workbench.start_knox(&user_data, window, cx);
+    workbench.import_electron_secrets(user_data.clone(), cx);
     workbench.start_extensions_watcher(cx);
     workbench.set_user_data_profiles(profile, cx);
     workbench.install_template_extensions(window, cx);
@@ -1357,11 +1361,11 @@ fn a_folder_is_remembered_by_its_uri() {
 }
 
 /// The APPLICATION_SHARED storage, `sharedStorage/state.vscdb` in `--shared-data-dir`, else in
-/// `~/.vscode-gpui-shared` as the reference keeps it in `~/<sharedDataFolderName>`.
+/// `~/<sharedDataFolderName>`.
 fn open_shared_storage(shared_data: Option<PathBuf>) -> anyhow::Result<storage::Storage> {
     let shared_data = match shared_data {
         Some(dir) => dir,
-        None => home_dir().context("HOME or USERPROFILE is not set")?.join(".vscode-gpui-shared"),
+        None => home_dir().context("HOME or USERPROFILE is not set")?.join(product::get("sharedDataFolderName").as_str().context("product.json has no sharedDataFolderName")?),
     };
     let dir = shared_data.join("sharedStorage");
     std::fs::create_dir_all(&dir)?;
@@ -1455,37 +1459,22 @@ fn prepare_user_data(override_dir: Option<&str>) -> anyhow::Result<PathBuf> {
     let dir = match (override_dir, portable::data()) {
         (Some(dir), _) => PathBuf::from(dir),
         (None, Some(portable)) => portable.join("user-data"),
-        (None, None) => {
-            let home = home_dir().context("HOME or USERPROFILE is not set")?;
-            // Artur: all user data lives in ~/.rscode, product.json `dataFolderName`.
-            let dir = home.join(".rscode");
-            move_legacy_user_data(&home.join(".vsrustium"), &dir)?;
-            dir
-        }
+        (None, None) => default_user_data(product::name_short())?,
     };
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
     Ok(dir)
 }
 
-/// The data folder of VSRustium, the port's name before RSCode, becomes RSCode's on its first start.
-fn move_legacy_user_data(legacy: &Path, dir: &Path) -> anyhow::Result<()> {
-    if dir.exists() || !legacy.is_dir() {
-        return Ok(());
-    }
-    std::fs::rename(legacy, dir).with_context(|| format!("moving {} to {}", legacy.display(), dir.display()))
-}
-
-#[test]
-fn the_vsrustium_data_folder_moves_once_and_never_over_rscode_data() {
-    let home = std::env::temp_dir().join(format!("rscode-legacy-data-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&home);
-    let (legacy, dir) = (home.join(".vsrustium"), home.join(".rscode"));
-    std::fs::create_dir_all(legacy.join("User")).unwrap();
-    std::fs::write(legacy.join("User/settings.json"), "{}").unwrap();
-    move_legacy_user_data(&legacy, &dir).unwrap();
-    assert!(dir.join("User/settings.json").is_file() && !legacy.exists());
-    std::fs::create_dir_all(&legacy).unwrap();
-    move_legacy_user_data(&legacy, &dir).unwrap();
-    assert!(legacy.is_dir() && dir.join("User/settings.json").is_file());
-    std::fs::remove_dir_all(&home).unwrap();
+/// userDataPath.ts `getUserDataPath`: the folder KnoxCoder 2.x keeps settings, keybindings and window state in.
+pub(crate) fn default_user_data(product_name: &str) -> anyhow::Result<PathBuf> {
+    let variable = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    let app_data = match variable("VSCODE_APPDATA") {
+        Some(dir) => dir,
+        None if cfg!(windows) => variable("APPDATA").or_else(|| Some(variable("USERPROFILE")?.join("AppData").join("Roaming"))).context("APPDATA is not set")?,
+        None => {
+            let home = home_dir().context("HOME is not set")?;
+            if cfg!(target_os = "macos") { home.join("Library/Application Support") } else { variable("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config")) }
+        }
+    };
+    Ok(app_data.join(product_name))
 }

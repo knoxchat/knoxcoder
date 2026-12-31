@@ -36,6 +36,12 @@ fn menu_titles(workbench: &gpui::Entity<Workbench>, cx: &mut VisualTestContext) 
     })
 }
 
+/// A point of the bar's empty drag region, left of its actions, the first of which opens Knox's memory.
+fn drag_region(cx: &mut VisualTestContext) -> Point<Pixels> {
+    let first = cx.debug_bounds("title-bar-action-workbench.action.knox.titlebar.openMemory").expect("the first action");
+    point(first.left() - px(12.), px(15.))
+}
+
 fn right_click(position: Point<Pixels>, cx: &mut VisualTestContext) {
     cx.simulate_event(MouseDownEvent { button: MouseButton::Right, position, modifiers: Modifiers::default(), click_count: 1, first_mouse: false });
     cx.simulate_event(MouseUpEvent { button: MouseButton::Right, position, modifiers: Modifiers::default(), click_count: 1 });
@@ -56,6 +62,7 @@ fn the_title_bar_menus_toggle_the_command_center_and_the_layout_controls(cx: &mu
     let (workbench, cx) = cx.add_window_view(|window, cx| {
         let mut workbench = Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), settings.clone(), HostSync::new(std::sync::mpsc::channel().0), cx);
         workbench.load_keybindings(crate::keybindings::default_keybindings(&[]), dir.join("User/keybindings.json"));
+        workbench.command_icons = crate::menus::command_icons(&[]);
         workbench.open_file(file.clone(), true, window, cx);
         workbench
     });
@@ -63,8 +70,7 @@ fn the_title_bar_menus_toggle_the_command_center_and_the_layout_controls(cx: &mu
     cx.run_until_parked();
     let full_width = workbench.update_in(cx, |_, window, _| f32::from(window.viewport_size().width));
     let width = full_width - controls;
-    // Between the title and the layout controls, which take the last 112px.
-    let bar = point(px(width - 150.), px(15.));
+    let bar = drag_region(cx);
     let title = point(px(full_width / 2.), px(17.));
     let user_settings = || serde_json::from_str::<Value>(&std::fs::read_to_string(dir.join("User/settings.json")).unwrap()).unwrap();
     // layoutActions.ts adds Menu Bar, checked while the custom menu bar shows, first in the bar's menus off macOS.
@@ -74,6 +80,8 @@ fn the_title_bar_menus_toggle_the_command_center_and_the_layout_controls(cx: &mu
     right_click(bar, cx);
     assert_eq!(menu_titles(&workbench, cx), toggles(&["Command Center [x]", "Navigation Controls [x]", "Layout Controls [x]"]));
     cx.simulate_keystrokes("escape");
+    // The last layout control shows the secondary side bar, whose chat takes the focus, and hides it again.
+    cx.simulate_click(point(px(width - 20.), px(17.)), Modifiers::default());
     cx.simulate_click(point(px(width - 20.), px(17.)), Modifiers::default());
     assert!(workbench.update_in(cx, |workbench, window, _| workbench.editor_focus.is_focused(window)), "focus goes back to the editor");
 
@@ -166,13 +174,16 @@ fn title_bar_drag_region<'a>(dir: &str, frameless: bool, cx: &'a mut TestAppCont
     let theme = load_theme(&[themes], "Dark Modern").unwrap();
     let user = std::env::temp_dir().join(format!("{dir}-{}", std::process::id())).join("User");
     let settings = Arc::new(Mutex::new(Settings::load(Registry::with_extensions(&[]), user, None)));
-    let (workbench, cx) = cx.add_window_view(|_, cx| {
-        Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), settings, HostSync::new(std::sync::mpsc::channel().0), cx)
+    let (_, cx) = cx.add_window_view(|_, cx| {
+        let mut workbench = Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), settings, HostSync::new(std::sync::mpsc::channel().0), cx);
+        workbench.command_icons = crate::menus::command_icons(&[]);
+        workbench
     });
-    let controls = if frameless { frameless_on_linux(cx) } else { 0. };
+    if frameless {
+        frameless_on_linux(cx);
+    }
     cx.run_until_parked();
-    let width = workbench.update_in(cx, |_, window, _| f32::from(window.viewport_size().width));
-    (point(px(width - controls - 150.), px(15.)), cx)
+    (drag_region(cx), cx)
 }
 
 fn press(position: Point<Pixels>, click_count: usize, cx: &mut VisualTestContext) {
@@ -586,13 +597,14 @@ fn with_the_side_bar_on_the_right_the_rightmost_layout_toggle_toggles_it(cx: &mu
     let toggles = workbench.read_with(cx, |workbench, _| workbench.layout_toggles().map(|(icon, _, command)| (icon, command)));
     assert_eq!((toggles[0], toggles[2]), (("layout-sidebar-left-off", SECONDARY), ("layout-sidebar-right-off", PRIMARY)));
     let (secondary, panel, primary) = (bounds(SECONDARY, cx), bounds(PANEL, cx), bounds(PRIMARY, cx));
-    assert!(secondary.origin.x < panel.origin.x && panel.origin.x < primary.origin.x, "secondary {secondary:?}, panel {panel:?}, primary {primary:?}");
+    // KnoxCoder's primary side bar toggle is at the left end of the title bar on either side.
+    assert!(primary.origin.x < secondary.origin.x && secondary.origin.x < panel.origin.x, "secondary {secondary:?}, panel {panel:?}, primary {primary:?}");
 
-    // The issue's steps: the rightmost toggle opens the primary side bar, the leftmost the secondary one.
+    // Each toggle opens its own side bar.
     cx.simulate_click(primary.center(), Modifiers::default());
     assert_eq!(visible(cx), (true, false));
-    let leftmost = bounds(SECONDARY, cx);
-    cx.simulate_click(leftmost.center(), Modifiers::default());
+    let secondary = bounds(SECONDARY, cx);
+    cx.simulate_click(secondary.center(), Modifiers::default());
     assert_eq!(visible(cx), (true, true));
     let toggles = workbench.read_with(cx, |workbench, _| workbench.layout_toggles().map(|(icon, _, _)| icon));
     assert_eq!((toggles[0], toggles[2]), ("layout-sidebar-left", "layout-sidebar-right"));

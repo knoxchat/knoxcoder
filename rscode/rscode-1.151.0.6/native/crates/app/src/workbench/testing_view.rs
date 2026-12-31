@@ -291,6 +291,7 @@ impl Workbench {
             id: TEST_RESULTS_VIEW_ID,
             view_id: "workbench.panel.testResults.view",
             title: super::tree_view::static_id(&crate::nls::localize_key(Some("vs/workbench/contrib/testing/browser/testing.contribution#testResultsPanelName"), "Test Results")),
+            location: super::layout::Part::Panel,
             open: |workbench, _, cx| workbench.open_panel_view(TEST_RESULTS_VIEW_ID, cx),
             render: |workbench, window, cx| workbench.test_results_body(window, cx).into_any_element(),
             actions: |_, _, _| gpui::Empty.into_any_element(),

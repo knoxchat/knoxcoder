@@ -18,9 +18,12 @@ The TypeScript stays until its Rust version passes the ported tests. Do not dele
 | `knox_tools` | the tool catalog, middleware, every built-in tool, subagents | all above |
 | `knox_agent` | the agent loop, chat turns, compaction, context providers, the core request handlers | all above |
 | `knox_org` | the Department | all above |
-| `crates/app` | the UI, the editor's `Ide`, commands, settings, branding | all above |
+| `knox_host` | the `Ide` on top of what a window answers, secrets, Knox's threads | all above |
+| `knox_view` | state and logic of the chat and Knox's pages, and all their texts; draws nothing | `knox_types`, `knox_util` |
+| `knox_gui` | draws what `knox_view` holds, with GPUI | `knox_view`, `knox_util` |
+| `crates/app` | the window's side of the `Ide`, commands, settings, branding | all above |
 
-None of the Knox crates uses GPUI. `knox_brain` and `knox_checkpoints` do not know each other: the id they share goes through `knox_types` (`extensions/knox/docs/knox-memory-checkpoint.md`).
+Only `knox_gui` uses GPUI. `knox_brain` and `knox_checkpoints` do not know each other: the id they share goes through `knox_types` (`extensions/knox/docs/knox-memory-checkpoint.md`).
 
 ## What must not change
 

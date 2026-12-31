@@ -119,7 +119,7 @@ impl Workbench {
         if scheme == crate::notebook::CELL_SCHEME && self.is_composite_history_cell(path) {
             return Some(Readonly::Editor);
         }
-        if scheme == "vscode" || scheme == super::local_history_actions::LOCAL_HISTORY_SCHEME || scheme == super::perf_view::PERF_SCHEME || self.file_system_providers.get(scheme) == Some(&true) {
+        if scheme == "vscode" || scheme == super::local_history_actions::LOCAL_HISTORY_SCHEME || scheme == super::perf_view::PERF_SCHEME || scheme == super::knox::VIRTUAL_SCHEME || self.file_system_providers.get(scheme) == Some(&true) {
             return Some(Readonly::Provider);
         }
         if let Some(&readonly) = self.readonly_overrides.get(&(scheme.to_owned(), path.to_path_buf())) {

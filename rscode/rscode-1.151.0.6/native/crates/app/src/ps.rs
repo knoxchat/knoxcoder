@@ -323,7 +323,7 @@ mod tests {
     #[test]
     fn ps_finds_this_process() {
         let root = list_processes(std::process::id(), 1000.).unwrap();
-        assert!(root.cmd.contains("rscode"), "{}", root.cmd);
+        assert!(root.cmd.contains("knoxcoder"), "{}", root.cmd);
         #[cfg(windows)]
         assert!(root.mem > 0., "the working set");
     }

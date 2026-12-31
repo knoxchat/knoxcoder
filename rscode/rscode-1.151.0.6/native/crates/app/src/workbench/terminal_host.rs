@@ -222,7 +222,7 @@ impl Workbench {
 
     /// mainThreadTerminalService.ts `$createTerminal` with terminalProfileResolverService.ts
     /// `resolveShellLaunchConfig`: no `shellPath` means the default profile; `ignoreConfigurationCwd` is set.
-    fn extension_launch_config(&self, ext_host_terminal_id: &str, config: &Value) -> ShellLaunchConfig {
+    pub(super) fn extension_launch_config(&self, ext_host_terminal_id: &str, config: &Value) -> ShellLaunchConfig {
         let launch_env: HashMap<String, Option<String>> = config["env"].as_object().into_iter().flatten().map(|(key, value)| (key.clone(), value.as_str().map(str::to_owned))).collect();
         let (executable, args, profile_env) = match config["shellPath"].as_str() {
             Some(path) => {
@@ -293,7 +293,7 @@ impl Workbench {
 
     /// `$show`: the terminal becomes active. One of the editor area shows in its editor (`revealActiveEditor`);
     /// another shows in the view, which a hidden one joins as its own group.
-    fn show_extension_terminal(&mut self, id: u32, preserve_focus: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn show_extension_terminal(&mut self, id: u32, preserve_focus: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.terminal_view.editor_instances.contains(&id) {
             self.reveal_terminal_editor(id, preserve_focus, window, cx);
             return;

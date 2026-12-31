@@ -29,7 +29,7 @@ impl HotKeys {
     /// Makes a message-only window on this thread, GPUI's main one; dropping the `HotKeys` unregisters its hot keys
     /// and destroys the window.
     pub fn new(presses: UnboundedSender<u32>) -> HotKeys {
-        let class = w!("RSCodeGlobalShortcuts");
+        let class = w!("KnoxCoderGlobalShortcuts");
         // SAFETY: the class names a static window procedure and no other state; registering it again after the first
         // call fails with ERROR_CLASS_ALREADY_EXISTS and leaves the first registration, which the window then uses.
         let window = unsafe {

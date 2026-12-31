@@ -63,7 +63,7 @@ extensions/knox/src/core/test/hermeticGlobalDir.ts	21			todo
 extensions/knox/src/core/test/hermeticGlobalSetup.ts	32			todo	
 extensions/knox/src/core/test/tempRepo.ts	39			todo	
 extensions/knox/src/core/test/testDir.ts	52			todo	
-extensions/knox/src/host/stubs/SecretStorage.ts	115			todo	
+extensions/knox/src/host/stubs/SecretStorage.ts	115		knox_host::secrets, exthost::electron_secrets	ported	secrets are in the store of the editor under the names of 2.x; a lost key is an error, secret files are 0600, an empty secret deletes; the first start copies what Electron encrypted
 extensions/knox/src/host/test/runner/mochaRunner.ts	51			todo	
 extensions/knox/src/host/test/runner/remainingSmokeRunner.ts	26			todo	
 extensions/knox/src/host/test/runner/runRemainingSmokeOnKnoxCoder.ts	151			todo	

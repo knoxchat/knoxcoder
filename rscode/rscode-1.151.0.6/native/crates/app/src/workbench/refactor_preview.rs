@@ -54,6 +54,7 @@ impl Workbench {
             id: REFACTOR_PREVIEW_ID,
             view_id: REFACTOR_PREVIEW_ID,
             title: super::tree_view::static_id(&crate::nls::localize_key(Some("vs/workbench/contrib/bulkEdit/browser/preview/bulkEdit.contribution#panel"), "Refactor Preview")),
+            location: super::layout::Part::Panel,
             open: |workbench, _, cx| workbench.open_panel_view(REFACTOR_PREVIEW_ID, cx),
             render: |workbench, _, cx| workbench.refactor_preview_body(cx).into_any_element(),
             actions: |workbench, _, cx| workbench.refactor_preview_title_actions(cx).into_any_element(),

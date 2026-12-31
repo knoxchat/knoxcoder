@@ -528,10 +528,9 @@ fn a_hidden_or_inactive_container_whose_extension_goes_leaves_the_side_bar_as_it
 }
 
 /// With the Explorer moved to the panel the side bar's default is not in it, so the side bar opens its first container
-/// left (`activeContainers[0]`). In the secondary side bar, which has no default container in the port, the first
-/// container left opens, and the part hides when none is left.
+/// left (`activeContainers[0]`), and so does the secondary side bar.
 #[gpui::test]
-fn a_part_without_its_default_opens_its_first_container_and_hides_when_none_is_left(cx: &mut TestAppContext) {
+fn a_part_without_its_active_container_opens_its_first_one(cx: &mut TestAppContext) {
     let (workbench, cx, containers) = removable_containers(cx);
     workbench.update_in(cx, |workbench, window, cx| {
         workbench.move_view_container("workbench.view.explorer", Part::Panel, window, cx);
@@ -552,13 +551,10 @@ fn a_part_without_its_default_opens_its_first_container_and_hides_when_none_is_l
     workbench.read_with(cx, |workbench, _| {
         assert_eq!(workbench.side_bar_view, SideBarView::Search);
         assert!(workbench.is_part_visible(Part::AuxiliaryBar));
-        assert_eq!(workbench.active_container_in(Part::AuxiliaryBar), Some("workbench.view.extension.containersView"));
-        assert_eq!(workbench.workspace_storage.lock().unwrap().get("workbench.auxiliarybar.activepanelid"), Some("workbench.view.extension.containersView"));
+        // The chat is the secondary side bar's first container.
+        assert_eq!(workbench.active_container_in(Part::AuxiliaryBar), Some("workbench.view.extension.knoxchat"));
+        assert_eq!(workbench.workspace_storage.lock().unwrap().get("workbench.auxiliarybar.activepanelid"), Some("workbench.view.extension.knoxchat"));
     });
-
-    workbench.update(cx, |workbench, cx| workbench.set_running_extensions(Vec::new(), cx));
-    cx.update(|window, cx| drop(window.draw(cx)));
-    workbench.read_with(cx, |workbench, _| assert!(!workbench.is_part_visible(Part::AuxiliaryBar)));
 }
 
 fn assert_hidden_panel_fallback(move_terminal: bool, cx: &mut TestAppContext) {

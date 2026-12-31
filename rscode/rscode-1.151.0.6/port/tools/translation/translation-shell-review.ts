@@ -71,13 +71,6 @@ export function shellInvariant(file: string, symbol: string, english: string): s
 	if (/^\$[a-z]\w+$/.test(english) && rpcSites[path]?.includes(symbol)) return 'extension host RPC method';
 	if (/^[a-z][a-z-]+-(?:\{\w*\}-)*\{\w*\}$/.test(english) && elementSites[path]?.includes(symbol)) return 'GPUI element or selector identifier';
 	switch (path + '#' + symbol) {
-		case 'app_icon.rs#DEFAULT_LIGHT':
-		case 'app_icon.rs#DEFAULT_DARK':
-		case 'app_icon.rs#BARS_LIGHT':
-		case 'app_icon.rs#BARS_DARK':
-		case 'app_icon.rs#BARS_CREAM_LIGHT':
-		case 'app_icon.rs#BARS_CREAM_DARK':
-			return matches(/^(OUT_DIR|\/AppIcon(Bars(Cream)?)?-(Default|Dark)\.png)$/, 'generated icon asset path');
 		case 'workbench/markdown_view.rs#markdown_inline':
 			return matches(/^\{id\}-\{start\}$/, 'Markdown run identifier');
 		case 'workbench/welcome_page.rs#welcome_page_frame':

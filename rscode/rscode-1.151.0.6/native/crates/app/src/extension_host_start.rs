@@ -245,10 +245,13 @@ fn run_extension_host(
     // secrets.ts: without encryption the secret storage falls back to memory.
     session.secrets = Some(match extension_tests {
         true => MainThreadSecretState::in_memory(),
-        false => MainThreadSecretState::keychain().unwrap_or_else(|error| {
-            eprintln!("[secrets] the Keychain is unavailable, secrets stay in memory: {error}");
-            MainThreadSecretState::in_memory()
-        }),
+        false => {
+            exthost::electron_secrets::import_once(&user_data);
+            MainThreadSecretState::keychain().unwrap_or_else(|error| {
+                eprintln!("[secrets] the Keychain is unavailable, secrets stay in memory: {error}");
+                MainThreadSecretState::in_memory()
+            })
+        }
     });
     let workbench_requests = main_thread.events.clone();
     session.forward(main_thread_commands::path, move |request| {

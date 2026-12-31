@@ -395,7 +395,7 @@ mod tests {
             [
                 "The extension [Deutsch Language Pack](https://open-vsx.org/extension/MS-CEINTL/pack) is published by MS\\-CEINTL. This is the first extension you're installing from this publisher.",
                 "$(unverified)&nbsp;MS\\-CEINTL is [**not** verified](https://aka.ms/vscode-verify-publisher).",
-                "RSCode has no control over the behavior of third-party extensions, including how they manage your personal data. Proceed only if you trust the publisher.",
+                "KnoxCoder has no control over the behavior of third-party extensions, including how they manage your personal data. Proceed only if you trust the publisher.",
             ]
         );
     }

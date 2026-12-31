@@ -287,7 +287,7 @@ impl Workbench {
         // preferencesEditorInput.ts `SettingsEditor2Input` and the other preferences editors are not working
         // copies: their placeholder model has no file system provider, so a save (Ctrl+S, force) is a no-op
         // instead of an ENOPRO write to `vscode-settings:/settingseditor` (#850).
-        if scheme == PREFERENCES_EDITOR_SCHEME {
+        if scheme == PREFERENCES_EDITOR_SCHEME || scheme == super::knox::KNOX_SCHEME {
             let (sender, receiver) = oneshot::channel();
             let _ = sender.send(true);
             return receiver;

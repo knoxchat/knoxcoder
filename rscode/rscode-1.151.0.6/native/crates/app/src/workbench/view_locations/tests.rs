@@ -149,9 +149,10 @@ fn panel_views_move_to_the_secondary_side_bar_and_back(cx: &mut TestAppContext) 
     });
     cx.run_until_parked();
     assert!(panel_tabs(&workbench, Part::Panel, cx).is_empty());
-    assert_eq!(panel_tabs(&workbench, Part::AuxiliaryBar, cx), in_panel);
+    assert_eq!(panel_tabs(&workbench, Part::AuxiliaryBar, cx), [&["workbench.view.extension.knoxchat"], &in_panel[..]].concat());
     assert!(workbench.read_with(cx, |workbench, _| workbench.is_part_visible(Part::AuxiliaryBar) && !workbench.is_part_visible(Part::Panel)));
-    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.active_container_in(Part::AuxiliaryBar)), Some(MARKERS_CONTAINER_ID));
+    // `MoveViewsBetweenPanelsAction` opens the moved container only in a part that had none.
+    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.active_container_in(Part::AuxiliaryBar)), Some("workbench.view.extension.knoxchat"));
     // The panel hides in the same update: shown, it would start the default Terminal's shell.
     cx.update(|window, cx| {
         workbench.update(cx, |workbench, cx| {
@@ -160,8 +161,8 @@ fn panel_views_move_to_the_secondary_side_bar_and_back(cx: &mut TestAppContext) 
         })
     });
     cx.run_until_parked();
-    assert_eq!(panel_tabs(&workbench, Part::Panel, cx), in_panel);
-    assert_eq!(stored(&profile)["viewContainerLocations"], json!({}));
+    assert_eq!(panel_tabs(&workbench, Part::Panel, cx).into_iter().filter(|id| *id != "workbench.view.extension.knoxchat").collect::<Vec<_>>(), in_panel);
+    assert_eq!(stored(&profile)["viewContainerLocations"], json!({ "workbench.view.extension.knoxchat": 1 }));
 }
 
 #[gpui::test]
@@ -805,9 +806,10 @@ fn the_secondary_side_bar_shows_icons_over_a_title_with_the_activity_bar_on_top(
 fn auto_hide_hides_the_secondary_side_bar_tabs_with_one_container(cx: &mut TestAppContext) {
     let (workbench, cx) = open(Arc::new(Mutex::new(Storage::in_memory())), cx);
     let dir = std::env::temp_dir().join(format!("rscode-{}-{}", crate::test_name(), std::process::id()));
-    workbench.update_in(cx, |workbench, window, cx| {
+    workbench.update_in(cx, |workbench, _, cx| {
         workbench.settings = Arc::new(Mutex::new(config::service::Settings::load(config::registry::Registry::with_extensions(&[]), dir.join("User"), None)));
-        workbench.drop_composite(MARKERS_CONTAINER_ID, Part::AuxiliaryBar, None, window, cx);
+        // The chat's container is the one there.
+        workbench.show_view_container("workbench.view.extension.knoxchat", cx);
         workbench.set_part_hidden(Part::AuxiliaryBar, false, cx);
         workbench.set_part_hidden(Part::Panel, true, cx);
     });
@@ -974,6 +976,7 @@ fn registering_a_panel_view_rebuilds_the_movable_views_list(cx: &mut TestAppCont
             id: "workbench.view.cacheTest",
             view_id: "workbench.view.cacheTest",
             title: "Cache Test",
+            location: crate::workbench::layout::Part::Panel,
             open: |_, _, _| {},
             render: |_, _, _| gpui::div().into_any_element(),
             actions: |_, _, _| gpui::div().into_any_element(),

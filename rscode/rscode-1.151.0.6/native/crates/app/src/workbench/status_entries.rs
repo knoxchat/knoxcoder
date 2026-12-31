@@ -464,7 +464,7 @@ mod tests {
         cx.run_until_parked();
         let item = |id: &str, title: &str, checked: bool| (id.to_owned(), title.to_owned(), checked);
         let separator = item("", "---", false);
-        let toggles = |shown: bool| vec![item("workbench.statusBar.toggleEntry.status.problems", "Problems", true), item("workbench.statusBar.toggleEntry.pub.ext.entry", "My Entry", shown), item("workbench.statusBar.toggleEntry.status.notifications", "Notifications", true)];
+        let toggles = |shown: bool| vec![item("workbench.statusBar.toggleEntry.status.problems", "Problems", true), item("workbench.statusBar.toggleEntry.pub.ext.entry", "My Entry", shown), item("workbench.statusBar.toggleEntry.status.knox", "Knox", true), item("workbench.statusBar.toggleEntry.status.notifications", "Notifications", true)];
         let menu = right_click(&workbench, "status-bar-entry-pub.ext.entry", cx);
         let on_entry = [item("workbench.action.toggleStatusbarVisibility", "Hide Status Bar", false), separator.clone()].into_iter().chain(toggles(true)).chain([separator.clone(), item("statusbar.manage.extension.pub.ext", "Manage Extension", false), item("workbench.statusBar.hideEntry.pub.ext.entry", "Hide 'My Entry'", false)]);
         assert_eq!(menu, on_entry.collect::<Vec<_>>());

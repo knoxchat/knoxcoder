@@ -515,7 +515,7 @@ impl HostSync {
         self.webview_tabs.get(&editor.document().path).is_none_or(|tab| tab.custom_text) && !is_entry(editor)
     }
 
-    fn is_text(&self, editor: &OpenEditor) -> bool {
+    pub fn is_text(&self, editor: &OpenEditor) -> bool {
         !self.webview_tabs.contains_key(&editor.document().path) && !is_entry(editor) && !is_not_host_editor(editor)
     }
 
@@ -698,7 +698,7 @@ impl HostSync {
 /// code blocks are text models. An extension that took the Welcome page for a document resolved its folder to `/`
 /// (rscode#535).
 fn is_entry(editor: &OpenEditor) -> bool {
-    editor.document().too_large_for_syncing || matches!(editor.document().scheme.as_str(), WALKTHROUGH_SCHEME | DIFF_EDITOR_SCHEME | MULTI_DIFF_EDITOR_SCHEME | crate::merge_editor::MERGE_EDITOR_SCHEME | NOTEBOOK_EDITOR_SCHEME | TERMINAL_EDITOR_SCHEME | crate::workbench::modal_editor_group::PREFERENCES_EDITOR_SCHEME) || editor.document().open_error.is_some()
+    editor.document().too_large_for_syncing || matches!(editor.document().scheme.as_str(), WALKTHROUGH_SCHEME | DIFF_EDITOR_SCHEME | MULTI_DIFF_EDITOR_SCHEME | crate::merge_editor::MERGE_EDITOR_SCHEME | NOTEBOOK_EDITOR_SCHEME | TERMINAL_EDITOR_SCHEME | crate::workbench::modal_editor_group::PREFERENCES_EDITOR_SCHEME | crate::workbench::knox::KNOX_SCHEME) || editor.document().open_error.is_some()
 }
 /// An editor the host has no `TextEditor` for: a comment input, a model over the sync limit, the Welcome page and the
 /// Editor Playground (`is_entry`).

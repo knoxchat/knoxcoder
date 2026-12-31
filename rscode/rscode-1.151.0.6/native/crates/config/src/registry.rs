@@ -131,6 +131,20 @@ pub fn use_stable_quality() {
     STABLE_QUALITY.store(true, Ordering::Relaxed);
 }
 
+/// The defaults KnoxCoder 2.x changed in VS Code's own settings.
+fn knoxcoder_defaults() -> Value {
+    json!({
+        "workbench.colorTheme": "Dark",
+        "workbench.preferredDarkColorTheme": "Dark",
+        "workbench.preferredLightColorTheme": "Light",
+        "workbench.startupEditor": "none",
+        "workbench.welcomePage.experimentalOnboarding": false,
+        "security.workspace.trust.enabled": false,
+        "security.workspace.trust.banner": "never",
+        "security.workspace.trust.untrustedFiles": "open",
+    })
+}
+
 impl Registry {
     /// The core settings and the language defaults of editor/common/languages/modesRegistry.ts.
     pub fn core() -> Registry {
@@ -207,7 +221,7 @@ impl Registry {
             "enum": ["latest", "pre-release"],
             "default": channel,
             "scope": 1,
-            "description": "Configure which releases you receive updates from. The updates are fetched from the GitHub releases of RSCode.",
+            "description": "Configure which releases you receive updates from. The updates are fetched from the GitHub releases of KnoxCoder.",
             "enumDescriptions": ["Receive only releases that are not marked as pre-release.", "Receive pre-releases too, and any newer release."],
             "tags": ["usesOnlineServices"],
             "section": { "id": "update", "title": "Update", "order": 15 },
@@ -224,6 +238,7 @@ impl Registry {
             }),
             None,
         );
+        registry.register_defaults(&knoxcoder_defaults(), None);
         registry
     }
 

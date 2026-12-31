@@ -5,7 +5,7 @@ use serde_json::json;
 
 use super::{read_native_policies, watch_policy_changes};
 
-const DOMAIN: &str = "com.rokartur.rscode.policy-tests";
+const DOMAIN: &str = "com.knox.knoxcoder.policy-tests";
 
 fn defaults(args: &[&str]) {
     assert!(Command::new("defaults").args(args).status().unwrap().success(), "defaults {args:?}");
@@ -54,7 +54,7 @@ fn a_file_written_under_the_watched_folder_reports_a_change_even_when_the_folder
     });
     std::thread::sleep(std::time::Duration::from_millis(500));
     std::fs::create_dir_all(folder.join("artur")).unwrap();
-    std::fs::write(folder.join("artur/com.rokartur.rscode.plist"), "<plist/>").unwrap();
+    std::fs::write(folder.join("artur/com.knox.knoxcoder.plist"), "<plist/>").unwrap();
     let reported = receiver.recv_timeout(std::time::Duration::from_secs(10));
     std::fs::remove_dir_all(&root).unwrap();
     assert!(reported.is_ok(), "no FSEvents batch within 10s");

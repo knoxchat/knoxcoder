@@ -91,7 +91,7 @@ impl Workbench {
         if self.update_title_bar_entry_visible() && self.setting("workbench.activityBar.location") == "top" {
             return None;
         }
-        let name = crate::product::get("nameShort").as_str().unwrap_or("RSCode");
+        let name = crate::product::get("nameShort").as_str().unwrap_or("KnoxCoder");
         match &self.update_state {
             State::AvailableForDownload { .. } | State::Downloaded { .. } | State::Ready { .. } => {
                 Some((Badge::Number(1), crate::nls::localize_args("vs/workbench/contrib/update/browser/update#updateIsReady", "New {0} update available.", &[name])))
