@@ -295,7 +295,7 @@ async fn an_epic_of_2_x_goes_on() {
     rest.push(("head-of-engineering", vec![json_of(json!({"summary": "Done.", "risks": [], "asks": []}))]));
     rest.push(("engineering-manager", vec![json_of(json!({"summary": "One stop.", "actionItems": [], "charterRules": []}))]));
     // The project of the fixture has only a `test.sh`.
-    let command = if cfg!(windows) { r"findstr hi node_modules\dep\index.js >nul && findstr bye src\greet.js >nul && echo 2 passing" } else { CHECK };
+    let command = if cfg!(windows) { r"findstr hi node_modules\dep\index.js >nul && findstr greet src\greet.js >nul && echo 2 passing" } else { CHECK };
     let setup = Setup { verify_command: command, ..Setup::new(rest) };
     let crew = crew(&project, &setup).await;
     assert_eq!(crate::resume::movable_epics(&crew, None).unwrap(), ["EP-1"]);

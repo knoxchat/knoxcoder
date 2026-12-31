@@ -140,7 +140,10 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
                 match reader.read(&mut buffer) {
                     Err(error) if error.kind() == ErrorKind::Interrupted => {}
                     Ok(0) | Err(_) => return,
-                    Ok(length) if is_heard => is_heard = output.blocking_send(Event::Output(Stream::Stdout, buffer[..length].to_vec())).is_ok(),
+                    Ok(length) if is_heard => {
+                        let bytes = if cfg!(windows) { without_question(&buffer[..length]) } else { buffer[..length].to_vec() };
+                        is_heard = bytes.is_empty() || output.blocking_send(Event::Output(Stream::Stdout, bytes)).is_ok();
+                    }
                     // A pseudo console of Windows does not close before somebody has read all of it.
                     Ok(_) if cfg!(windows) => {}
                     Ok(_) => return,
@@ -180,6 +183,20 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
         return Err(error).context("no thread for the terminal");
     }
     Ok(Spawned { pid, events, input: Some(input) })
+}
+
+/// Output of a pseudo console without its own question where the cursor is, which is not output of the program: whoever waits for the
+/// first output would have only that.
+fn without_question(output: &[u8]) -> Vec<u8> {
+    const QUESTION: &[u8] = b"\x1b[6n";
+    let mut rest = output;
+    let mut kept = Vec::with_capacity(output.len());
+    while let Some(at) = rest.windows(QUESTION.len()).position(|bytes| bytes == QUESTION) {
+        kept.extend_from_slice(&rest[..at]);
+        rest = &rest[at + QUESTION.len()..];
+    }
+    kept.extend_from_slice(rest);
+    kept
 }
 
 /// `program` with the environment of this process: the builder would add what the registry of Windows has.
@@ -256,6 +273,12 @@ fn erase_whole_characters(terminal: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_question_of_the_console_is_no_output() {
+        assert_eq!(without_question(b"\x1b[6n"), b"");
+        assert_eq!(without_question(b"\x1b[?9001h\x1b[6n\x1b[2Jhello\x1b[6"), b"\x1b[?9001h\x1b[2Jhello\x1b[6");
+    }
 
     #[test]
     fn known_variables_are_expanded() {

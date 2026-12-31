@@ -236,7 +236,7 @@ mod tests {
 
     const LIMITS: SummaryLimits = SummaryLimits { summary_tokens: 100, input_tokens: 2000, time: Duration::from_millis(50) };
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn marks_the_summary_of_a_model() {
         let llm = ScriptedLlm::new(["User asked for auth; assistant added JWT."]);
         let messages = [ChatMessage::user("Add auth"), ChatMessage::assistant("Added JWT middleware")];

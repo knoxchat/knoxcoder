@@ -131,6 +131,7 @@ pub fn find_program(name: &str) -> Option<PathBuf> {
 fn find_in(path: &OsStr, name: &str) -> Option<PathBuf> {
     // Windows starts `cargo.exe` for `cargo`, and a name that has its extension as it is.
     let extensions = if cfg!(windows) { env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into()) } else { String::new() };
+    let extensions = extensions.to_lowercase();
     let names: Vec<String> = std::iter::once("").chain(extensions.split(';').filter(|end| !end.is_empty())).map(|end| format!("{name}{end}")).collect();
     env::split_paths(path).filter(|dir| dir.is_absolute()).flat_map(|dir| names.iter().map(move |name| dir.join(name))).find(|file| is_program(file))
 }

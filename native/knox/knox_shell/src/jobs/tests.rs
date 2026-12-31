@@ -508,19 +508,22 @@ mod pty {
     #[tokio::test]
     async fn a_terminal_echoes_and_takes_keys() {
         let test = fixture();
-        let program = if cfg!(windows) { "findstr x" } else { "stty size; echo \"$TERM\"; test -t 0 && test -t 1 && cat" };
+        let program =
+            if cfg!(windows) { "set /p line=& call echo %line%& ping -t 127.0.0.1 >nul" } else { "stty size; echo \"$TERM\"; test -t 0 && test -t 1 && cat" };
         let id = test.jobs.start(StartJob { pty: true, ..StartJob::new(program, test.cwd()) });
         assert!(id.starts_with("pty_"));
         let job = test.jobs.get(&id).unwrap();
         assert!(job.pty_native && job.stdin);
         assert!(test.jobs.write_stdin(&id, "xhello\r"));
         let mut job = job;
+        let started = Instant::now();
         // The terminal shows it, and then the program.
         while job.stdout.matches("xhello").count() < 2 {
+            assert!(started.elapsed() < Duration::from_secs(20) && job.status == JobStatus::Running, "{:?}, only {:?}", job.status, job.stdout);
             let more = WaitOutputOptions { since_byte: Some(job.output_bytes), ..WaitOutputOptions::default() };
-            job = timeout(Duration::from_secs(20), test.jobs.wait_output(&id, more)).await.unwrap_or_else(|_| panic!("only {:?}", job.stdout)).unwrap();
-            assert_eq!(job.status, JobStatus::Running, "{}", job.stdout);
+            job = test.jobs.wait_output(&id, more).await.unwrap();
         }
+        assert!(!job.stdout.contains("\x1b[6n"), "{:?}", job.stdout);
         assert!(test.jobs.signal(&id, Signal::Interrupt));
         let job = test.end(&id).await;
         assert_eq!(job.status, JobStatus::Exited);

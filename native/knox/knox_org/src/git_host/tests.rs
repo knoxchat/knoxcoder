@@ -7,7 +7,6 @@ use crate::department::Department;
 use crate::patch::diff_hash;
 use crate::testing::project::{Project, at_work};
 use crate::testing::{PM, change, ticket};
-use crate::trees::set_executable;
 use async_trait::async_trait;
 use knox_tools::testing::git_in;
 use knox_types::protocol::org::OrgCeoAction;
@@ -53,11 +52,12 @@ impl Host {
              create) if [ -e refuse ]; then echo 'not logged in' >&2; exit 1; fi; touch created; echo {URL};;\nesac\n"
         );
         fs::write(&gh, script).unwrap();
-        set_executable(&gh, true).unwrap();
+        // Windows starts no scripts, but the `git` there brings a shell: `git pr view` is then `gh pr view`.
+        project.git(&["config", "alias.pr", &format!("!sh '{}' pr", gh.to_string_lossy().replace('\\', "/"))]);
         let department = at_work(&project, TreeSource::Git, Arc::new(project.lander(TreeSource::Git)));
         let ticket = Ticket { title: "Greet loudly".into(), description: "Say hello louder.".into(), state: TicketState::Queued, ..ticket(1) };
         department.store.put(&ticket, PM).unwrap();
-        let gh = GitHost { is_enabled: true, workspace: Some(project.root()), gh: gh.into() };
+        let gh = GitHost { is_enabled: true, workspace: Some(project.root()), gh: "git".into() };
         Self { project, department, gh }
     }
 

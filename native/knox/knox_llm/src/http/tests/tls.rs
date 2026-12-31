@@ -3,13 +3,20 @@
 
 use super::*;
 use knox_util::testing::TempDir;
-use rcgen::{BasicConstraints, CertificateParams, CertifiedIssuer, IsCa, KeyPair};
+use rcgen::{BasicConstraints, CertificateParams, CertifiedIssuer, DnType, IsCa, KeyPair};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
 use tokio_rustls::rustls::server::WebPkiClientVerifier;
 use tokio_rustls::rustls::{RootCertStore, ServerConfig, crypto::aws_lc_rs};
+
+/// With a name of its own: Windows takes a certificate that is called like its issuer for one that signed itself.
+fn certificate_of(name: &str, hosts: Vec<String>) -> CertificateParams {
+    let mut params = CertificateParams::new(hosts).unwrap();
+    params.distinguished_name.push(DnType::CommonName, name);
+    params
+}
 
 struct Authority {
     issuer: CertifiedIssuer<'static, KeyPair>,
@@ -18,7 +25,7 @@ struct Authority {
 
 impl Authority {
     fn new() -> Self {
-        let mut params = CertificateParams::new(Vec::new()).unwrap();
+        let mut params = certificate_of("Knox Test Authority", Vec::new());
         params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         let issuer = CertifiedIssuer::self_signed(params, KeyPair::generate().unwrap()).unwrap();
         Self { issuer, dir: TempDir::new("tls") }
@@ -32,7 +39,7 @@ impl Authority {
 
     fn signed(&self, name: &str) -> (rcgen::Certificate, KeyPair) {
         let key = KeyPair::generate().unwrap();
-        (CertificateParams::new(vec![name.to_string()]).unwrap().signed_by(&key, &self.issuer).unwrap(), key)
+        (certificate_of(name, vec![name.to_string()]).signed_by(&key, &self.issuer).unwrap(), key)
     }
 
     async fn server(&self, client_certificate: bool) -> Server {
