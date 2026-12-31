@@ -1,8 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { knoxcoderSrc } from '../package/identity.ts';
 
-const template = readFileSync(join(import.meta.dir, '../../../.github/RELEASE_TEMPLATE.md'), 'utf8');
+const template = readFileSync(join(import.meta.dir, 'RELEASE_TEMPLATE.md'), 'utf8');
 const metrics = benchmarkRows(template).slice(2).map(row => row[0]);
 
 function benchmarkRows(notes: string) {
@@ -75,7 +74,7 @@ export function render(draft: string, tag: string, previous: string, upstream: s
 	if (!match || !tagPattern.test(previous) || previous === tag || !/^\d+\.\d+\.\d+$/.test(upstream)) throw new Error('Expected distinct KnoxCoder version tags and a VS Code version');
 	const version = tag.slice(1);
 	const release = `${repo}/releases/tag/${tag}`;
-	const image = `https://raw.githubusercontent.com/knoxchat/knoxcoder/main/${relative(knoxcoderSrc, charts)}/${tag}.svg`;
+	const image = `https://raw.githubusercontent.com/knoxchat/knoxcoder/main/${relative(join(import.meta.dir, '../../..'), charts)}/${tag}.svg`;
 	const fields = new Map(Object.entries({
 		channel: match[1] ? 'Insiders' : 'Stable', version, upstream, previous: previous.slice(1), release,
 		assets: `${repo}/releases/download/${tag}`, compare: `${repo}/compare/${previous}...${tag}`,

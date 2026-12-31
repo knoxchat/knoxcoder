@@ -31,17 +31,28 @@ Knox is an enterprise coding environment: a policy-governed agent, durable on-de
 
 Session share stays local; Knox does not upload transcripts. Knox itself emits no product telemetry.
 
+## Repository
+
+KnoxCoder 3 is being rebuilt in Rust and is not released yet. The current release, 2.3, is built from [`knoxcoder/`](knoxcoder/README.md).
+
+| Folder | Holds |
+|---|---|
+| [`native/`](ARCHITECTURE.md) | KnoxCoder 3: the editor in `crates/`, based on [RSCode](https://github.com/rokartur/rscode), and Knox in [`knox/`](native/knox/PORTING.md) |
+| `extensions/` | Extensions that ship with KnoxCoder 3 |
+| [`docs/`](docs/README.md), `port/` | Documents and tools of the editor. [Coverage of VS Code](docs/coverage.md) |
+| `knoxcoder/` | KnoxCoder 2.x, built on Electron. Each part goes once its Rust version does the same |
+
 ## Documentation
 
-* [What is KnoxCoder](extensions/knox/docs/README.md)
-* [Privacy](extensions/knox/docs/privacy.md)
-* [Network](extensions/knox/docs/network.md)
-* [Security / threat model](extensions/knox/docs/security/threat-model.md)
-* [Release / update](extensions/knox/docs/release.md)
+* [What is KnoxCoder](knoxcoder/extensions/knox/docs/README.md)
+* [Privacy](knoxcoder/extensions/knox/docs/privacy.md)
+* [Network](knoxcoder/extensions/knox/docs/network.md)
+* [Security / threat model](knoxcoder/extensions/knox/docs/security/threat-model.md)
+* [Release / update](knoxcoder/extensions/knox/docs/release.md)
 * [How to Contribute](https://github.com/knoxchat/knoxcoder)
 
 ## License
 
 Copyright (c) KnoxStudio.
 
-KnoxCoder is licensed under the [GNU GPL-3.0](LICENSE.txt). This repository includes Visual Studio Code source from Microsoft, which remains available under [MIT](LICENSE.vscode.txt).
+KnoxCoder is licensed under the [GNU GPL-3.0](LICENSE.txt). This repository includes Visual Studio Code source from Microsoft, which remains available under [MIT](LICENSE.vscode.txt), and source from RSCode, which remains available under [Apache-2.0](port/rscode/LICENSE.txt) ([notice](port/rscode/NOTICE.txt)).

@@ -1,10 +1,10 @@
-// What an installed KnoxCoder 2.x (the Electron app in the root of this repository) is known by, so that a package of
+// What an installed KnoxCoder 2.x (the Electron app in knoxcoder/) is known by, so that a package of
 // this app replaces it: port/product.json has the names and the bundle id, this file the rest. The values are 2.x's
 // product.json's; identity.test.ts compares them while that file is there.
 import { join } from 'node:path';
 
-/** The KnoxCoder repository: LICENSE.txt, LICENSE.vscode.txt and the installer pictures of `resources` and `build`. */
-export const knoxcoderSrc = process.env.KNOXCODER_SRC ?? join(import.meta.dir, '../../../../..');
+/** The Electron edition: Knox's grammars and the installer pictures of `resources` and `build`. */
+export const knoxcoderSrc = process.env.KNOXCODER_SRC ?? join(import.meta.dir, '../../../knoxcoder');
 
 /** product.json entries that upstream's file has for Code - OSS and port/product.json leaves out. */
 export const identity = {

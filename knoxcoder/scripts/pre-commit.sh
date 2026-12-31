@@ -41,7 +41,7 @@ for arg in "$@"; do
 		--ci) CI_MODE=1 ;;
 		--from-hook) FROM_HOOK=1 ;;
 		--install)
-			HOOK="$ROOT/.git/hooks/pre-commit"
+			HOOK="$(git -C "$ROOT" rev-parse --path-format=absolute --git-path hooks/pre-commit)"
 			printf '#!/usr/bin/env bash\nexec "%s/scripts/pre-commit.sh" "$@"\n' "$ROOT" > "$HOOK"
 			chmod +x "$HOOK"
 			echo "Installed git hook: $HOOK"
@@ -198,12 +198,12 @@ collect_changed() {
 			exit 1
 		fi
 		echo "CI change set: ${base:0:8}...HEAD"
-		list="$(git diff --name-only --diff-filter=ACMR "${base}...HEAD")"
+		list="$(git diff --relative --name-only --diff-filter=ACMR "${base}...HEAD")"
 	else
-		list="$(git diff --cached --name-only --diff-filter=ACMR)"
+		list="$(git diff --cached --relative --name-only --diff-filter=ACMR)"
 		if [ -z "$list" ]; then
 			echo "${YLW}No staged files; using all local (unstaged + untracked) changes.${RST}"
-			list="$( { git diff --name-only --diff-filter=ACMR; git ls-files --others --exclude-standard; } | sort -u )"
+			list="$( { git diff --relative --name-only --diff-filter=ACMR; git ls-files --others --exclude-standard; } | sort -u )"
 		fi
 	fi
 	local f
@@ -356,7 +356,7 @@ check_lockfile_consistency() {
 	# (pre-commit falls back to unstaged/untracked files when the index is empty).
 	[ "$ALL" -eq 1 ] && return 0
 	local pkg lock diff staged bad=0
-	staged="$(git diff --cached --name-only --diff-filter=ACMR || true)"
+	staged="$(git diff --cached --relative --name-only --diff-filter=ACMR || true)"
 	while IFS= read -r pkg; do
 		[ -z "$pkg" ] && continue
 		if [ "$(dirname "$pkg")" = "." ]; then

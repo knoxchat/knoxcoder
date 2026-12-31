@@ -11,3 +11,10 @@
 
 *.vsix
 /registry/out/
+
+# Builds of the Electron edition (knoxcoder/) land next to it.
+/VSCode-*/
+# Signing secrets and unpublished plans stay on the machine they were written on.
+.env
+.env.*
+mem-impl.md

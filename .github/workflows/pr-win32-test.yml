@@ -16,39 +16,39 @@ name: Windows tests
 on:
   pull_request:
     paths:
-      - 'src/vs/platform/terminal/**'
-      - 'src/vs/platform/update/**'
-      - 'src/vs/workbench/contrib/terminal/**'
-      - 'src/vs/workbench/contrib/terminalContrib/**'
-      - 'src/vs/workbench/contrib/update/**'
-      - 'scripts/test.bat'
-      - 'scripts/ci/windows-terminal-spawn.mjs'
-      - 'scripts/ci/windows-terminal-spawn.test.mjs'
-      - 'scripts/ci/gha-changed.sh'
+      - 'knoxcoder/src/vs/platform/terminal/**'
+      - 'knoxcoder/src/vs/platform/update/**'
+      - 'knoxcoder/src/vs/workbench/contrib/terminal/**'
+      - 'knoxcoder/src/vs/workbench/contrib/terminalContrib/**'
+      - 'knoxcoder/src/vs/workbench/contrib/update/**'
+      - 'knoxcoder/scripts/test.bat'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.mjs'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.test.mjs'
+      - 'knoxcoder/scripts/ci/gha-changed.sh'
       - '.github/workflows/pr-win32-test.yml'
-      - '.github/actions/win32-electron-setup/action.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.nvmrc'
-      - '.npmrc'
+      - 'knoxcoder/.github/actions/win32-electron-setup/action.yml'
+      - 'knoxcoder/package.json'
+      - 'knoxcoder/package-lock.json'
+      - 'knoxcoder/.nvmrc'
+      - 'knoxcoder/.npmrc'
   push:
     branches: [main]
     paths:
-      - 'src/vs/platform/terminal/**'
-      - 'src/vs/platform/update/**'
-      - 'src/vs/workbench/contrib/terminal/**'
-      - 'src/vs/workbench/contrib/terminalContrib/**'
-      - 'src/vs/workbench/contrib/update/**'
-      - 'scripts/test.bat'
-      - 'scripts/ci/windows-terminal-spawn.mjs'
-      - 'scripts/ci/windows-terminal-spawn.test.mjs'
-      - 'scripts/ci/gha-changed.sh'
+      - 'knoxcoder/src/vs/platform/terminal/**'
+      - 'knoxcoder/src/vs/platform/update/**'
+      - 'knoxcoder/src/vs/workbench/contrib/terminal/**'
+      - 'knoxcoder/src/vs/workbench/contrib/terminalContrib/**'
+      - 'knoxcoder/src/vs/workbench/contrib/update/**'
+      - 'knoxcoder/scripts/test.bat'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.mjs'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.test.mjs'
+      - 'knoxcoder/scripts/ci/gha-changed.sh'
       - '.github/workflows/pr-win32-test.yml'
-      - '.github/actions/win32-electron-setup/action.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.nvmrc'
-      - '.npmrc'
+      - 'knoxcoder/.github/actions/win32-electron-setup/action.yml'
+      - 'knoxcoder/package.json'
+      - 'knoxcoder/package-lock.json'
+      - 'knoxcoder/.nvmrc'
+      - 'knoxcoder/.npmrc'
   schedule:
     - cron: '23 8 * * 1'
   workflow_dispatch:
@@ -74,6 +74,7 @@ jobs:
     timeout-minutes: 75
     defaults:
       run:
+        working-directory: knoxcoder
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
@@ -83,19 +84,19 @@ jobs:
         shell: bash
         run: |
           bash scripts/ci/gha-changed.sh --github-output \
-            --pattern '^src/vs/platform/terminal/' \
-            --pattern '^src/vs/workbench/contrib/terminal/' \
-            --pattern '^src/vs/workbench/contrib/terminalContrib/' \
-            --pattern '^scripts/test\.bat$' \
-            --pattern '^scripts/ci/windows-terminal-spawn' \
-            --pattern '^package(-lock)?\.json$' \
-            --pattern '^\.nvmrc$' \
-            --pattern '^\.npmrc$' \
-            --pattern '^scripts/ci/gha-changed\.sh$' \
+            --pattern '^knoxcoder/src/vs/platform/terminal/' \
+            --pattern '^knoxcoder/src/vs/workbench/contrib/terminal/' \
+            --pattern '^knoxcoder/src/vs/workbench/contrib/terminalContrib/' \
+            --pattern '^knoxcoder/scripts/test\.bat$' \
+            --pattern '^knoxcoder/scripts/ci/windows-terminal-spawn' \
+            --pattern '^knoxcoder/package(-lock)?\.json$' \
+            --pattern '^knoxcoder/\.nvmrc$' \
+            --pattern '^knoxcoder/\.npmrc$' \
+            --pattern '^knoxcoder/scripts/ci/gha-changed\.sh$' \
             --pattern '^\.github/workflows/pr-win32-test\.yml$' \
-            --pattern '^\.github/actions/win32-electron-setup/'
+            --pattern '^knoxcoder/\.github/actions/win32-electron-setup/'
 
-      - uses: ./.github/actions/win32-electron-setup
+      - uses: ./knoxcoder/.github/actions/win32-electron-setup
         if: steps.gate.outputs.run == 'true'
 
       - name: PE machine types (node-pty / conpty)
@@ -133,7 +134,7 @@ jobs:
         continue-on-error: true
         with:
           name: crash-dump-windows-terminal-${{ github.run_attempt }}
-          path: .build/crashes
+          path: knoxcoder/.build/crashes
           if-no-files-found: ignore
 
       - name: Publish logs
@@ -142,7 +143,7 @@ jobs:
         continue-on-error: true
         with:
           name: logs-windows-terminal-${{ github.run_attempt }}
-          path: .build/logs
+          path: knoxcoder/.build/logs
           if-no-files-found: ignore
 
   windows-update:
@@ -151,6 +152,7 @@ jobs:
     timeout-minutes: 75
     defaults:
       run:
+        working-directory: knoxcoder
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
@@ -160,16 +162,16 @@ jobs:
         shell: bash
         run: |
           bash scripts/ci/gha-changed.sh --github-output \
-            --pattern '^src/vs/platform/update/' \
-            --pattern '^src/vs/workbench/contrib/update/' \
-            --pattern '^package(-lock)?\.json$' \
-            --pattern '^\.nvmrc$' \
-            --pattern '^\.npmrc$' \
-            --pattern '^scripts/ci/gha-changed\.sh$' \
+            --pattern '^knoxcoder/src/vs/platform/update/' \
+            --pattern '^knoxcoder/src/vs/workbench/contrib/update/' \
+            --pattern '^knoxcoder/package(-lock)?\.json$' \
+            --pattern '^knoxcoder/\.nvmrc$' \
+            --pattern '^knoxcoder/\.npmrc$' \
+            --pattern '^knoxcoder/scripts/ci/gha-changed\.sh$' \
             --pattern '^\.github/workflows/pr-win32-test\.yml$' \
-            --pattern '^\.github/actions/win32-electron-setup/'
+            --pattern '^knoxcoder/\.github/actions/win32-electron-setup/'
 
-      - uses: ./.github/actions/win32-electron-setup
+      - uses: ./knoxcoder/.github/actions/win32-electron-setup
         if: steps.gate.outputs.run == 'true'
 
       - name: Electron unit tests (update)
@@ -186,7 +188,7 @@ jobs:
         continue-on-error: true
         with:
           name: crash-dump-windows-update-${{ github.run_attempt }}
-          path: .build/crashes
+          path: knoxcoder/.build/crashes
           if-no-files-found: ignore
 
       - name: Publish logs
@@ -195,5 +197,5 @@ jobs:
         continue-on-error: true
         with:
           name: logs-windows-update-${{ github.run_attempt }}
-          path: .build/logs
+          path: knoxcoder/.build/logs
           if-no-files-found: ignore

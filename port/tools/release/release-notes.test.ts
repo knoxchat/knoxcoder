@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { render } from './release-notes.ts';
 
-const template = readFileSync(new URL('../../../.github/RELEASE_TEMPLATE.md', import.meta.url), 'utf8');
+const template = readFileSync(new URL('./RELEASE_TEMPLATE.md', import.meta.url), 'utf8');
 const draft = template.replace(/\{\{(?!channel|version|upstream|previous|release|assets|compare|chart)[^{}]+\}\}/g, 'example')
 	.replaceAll('| | | | | |', '| 1 | 2 | 4 | 3 | 2.5 |').replace('| | | - | - | - |', '| 1 | 2 | - | - | - |');
 const tag = 'v3.0.1';

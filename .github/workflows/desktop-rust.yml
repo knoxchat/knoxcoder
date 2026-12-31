@@ -1,12 +1,10 @@
-# Builds and tests the packages of KnoxCoder 3 (the Rust editor in rscode/) on Linux, macOS and Windows.
+# Builds and tests the packages of KnoxCoder 3 on Linux, macOS and Windows.
 #
 # Manual only (Actions -> "Build desktop apps (Rust)" -> Run workflow). It publishes nothing: the packages and their update
 # feed entries are artifacts of the run, unsigned on Windows and signed ad-hoc on macOS. An installed KnoxCoder 2.x on macOS
 # accepts only an update signed by the same team, so a release for it is signed on the signing Mac with
-# port/tools/macos/package-app. rscode/rscode-1.151.0.6/docs/packaging.md describes the packages, the upgrade from 2.x and
+# port/tools/macos/package-app. docs/packaging.md describes the packages, the upgrade from 2.x and
 # the feed. KnoxCoder 2.x is built by build-desktop.yml.
-#
-# The workflows below rscode/ do not run in this repository; this one uses their setup action.
 
 name: Build desktop apps (Rust)
 
@@ -45,7 +43,6 @@ concurrency:
 defaults:
   run:
     shell: bash
-    working-directory: rscode/rscode-1.151.0.6
 
 env:
   PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
@@ -91,9 +88,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./rscode/rscode-1.151.0.6/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
-          root: rscode/rscode-1.151.0.6
           save-rust-cache: 'false'
       - name: Grammars
         run: bun ../../extensions/knox/scripts/treeSitterGrammars.mts
@@ -110,7 +106,7 @@ jobs:
           sudo mkswap /swapfile2
           sudo swapon /swapfile2
       - name: Build
-        working-directory: rscode/rscode-1.151.0.6/native
+        working-directory: native
         run: cargo build --release -p app --locked ${{ matrix.format == 'appimage' && '--features storage/bundled-sqlite' || '' }}
       - name: Package
         run: port/tools/linux/package-linux
@@ -135,8 +131,8 @@ jobs:
           name: knoxcoder-rust-linux-${{ matrix.arch }}-${{ matrix.format }}
           compression-level: 0
           path: |
-            rscode/rscode-1.151.0.6/native/target/KnoxCoder-*-linux-${{ matrix.arch }}.*
-            rscode/rscode-1.151.0.6/native/target/latest-linux-${{ matrix.arch }}*.json
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.*
+            native/target/latest-linux-${{ matrix.arch }}*.json
           if-no-files-found: error
 
   macos:
@@ -153,15 +149,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./rscode/rscode-1.151.0.6/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
-          root: rscode/rscode-1.151.0.6
           macos-reference: 'true'
           save-rust-cache: 'false'
       - name: Grammars
         run: bun ../../extensions/knox/scripts/treeSitterGrammars.mts
       - name: Build
-        working-directory: rscode/rscode-1.151.0.6/native
+        working-directory: native
         run: |
           if [[ '${{ matrix.arch }}' == x64 ]]; then
             rustup target add x86_64-apple-darwin
@@ -187,9 +182,9 @@ jobs:
           name: knoxcoder-rust-darwin-${{ matrix.arch }}-unsigned
           compression-level: 0
           path: |
-            rscode/rscode-1.151.0.6/native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.zip
-            rscode/rscode-1.151.0.6/native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.dmg
-            rscode/rscode-1.151.0.6/native/target/latest-darwin-${{ matrix.arch }}*.json
+            native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.zip
+            native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.dmg
+            native/target/latest-darwin-${{ matrix.arch }}*.json
           if-no-files-found: error
 
   windows:
@@ -214,14 +209,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./rscode/rscode-1.151.0.6/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
-          root: rscode/rscode-1.151.0.6
           save-rust-cache: 'false'
       - name: Grammars
         run: bun ../../extensions/knox/scripts/treeSitterGrammars.mts
       - name: Build
-        working-directory: rscode/rscode-1.151.0.6/native
+        working-directory: native
         run: cargo build --release -p app --locked
       - name: Package
         run: bun port/tools/windows/package-windows

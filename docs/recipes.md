@@ -19,7 +19,7 @@ A gap is one entry of a unit's gaps cell: `[class size] where: what`. `port/ledg
 2. Class 1, stale: prove with a named test that the behavior is already right. Then delete the `shortcut:` comment the gap points to.
 3. Class 2, a platform limit: do not work around it. It is closed only by a line of the owner in `port/notes.md`, "Accepted platform differences".
 4. In the commit that closes the gap, remove the entry from the cell. When the last class 3 gap of a row goes, the row turns `verified` and its evidence cell names the check.
-5. Run `bun port/tools/ledger/ledger-check.ts`. After a status change, run `bun port/tools/ledger/readme-coverage.ts` too: it rewrites the coverage block of `README.md`.
+5. Run `bun port/tools/ledger/ledger-check.ts`. After a status change, run `bun port/tools/ledger/readme-coverage.ts` too: it rewrites the coverage block of `docs/coverage.md`.
 
 A new difference you find and do not fix is a new gap entry in the same commit, with a `shortcut:` comment at the code. A difference with no entry is a bug in the ledger.
 

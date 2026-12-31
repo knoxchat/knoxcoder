@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Writes the translation block of README.md (between the `translation` markers): how many of the port's UI strings
+// Writes the translation block of docs/coverage.md (between the `translation` markers): how many of the port's UI strings
 // reach the display language, and how many of those each VS Code language pack translates.
 // Needs upstream/ and the network (Open VSX); run after a change to the strings that go through app/src/nls.rs or to
 // a pack of extensions/builtin/language-pack-*:
@@ -62,25 +62,25 @@ if (import.meta.main) {
 	writeChart('translation', { label: 'UI sites that check the language pack', done: routed.length, total: matched },
 		'Sites with a nonempty entry among those that check the pack', rows);
 	const lines = [
-		`![RSCode checks the language pack at ${routed.length} of ${matched} detected UI sites.](port/assets/translation.svg)`,
+		`![RSCode checks the language pack at ${routed.length} of ${matched} detected UI sites.](../port/assets/translation.svg)`,
 		'',
 		`A command in the palette and the same command in a menu count separately. Of ${distinct.size} distinct English messages, ${lookedUp} have at least one lookup. A pack entry can keep the English wording.`,
 		'',
 		'<details><summary>Language packs and counting method</summary>',
 		'',
-		`The [offline inventory](port/tools/translation/readme-translation.ts) compares the core UI with VS Code ${version}. It skips extension text and parts marked removed or inapplicable. It flags ${matched - routed.length} possible missing lookups and excludes ${review} unmatched strings pending review. Run \`bun port/tools/translation/readme-translation.ts --inventory\` to see each use.`,
+		`The [offline inventory](../port/tools/translation/readme-translation.ts) compares the core UI with VS Code ${version}. It skips extension text and parts marked removed or inapplicable. It flags ${matched - routed.length} possible missing lookups and excludes ${review} unmatched strings pending review. Run \`bun port/tools/translation/readme-translation.ts --inventory\` to see each use.`,
 		'',
 		...packs.map((pack, i) => `- ${pack.name} (\`${pack.locale}\`, v${pack.version}) · ${rows[i].done} of ${routed.length} sites`),
 		'',
 		'</details>',
 	];
 
-	const readmePath = join(root, 'README.md');
+	const readmePath = join(root, 'docs/coverage.md');
 	const readme = readFileSync(readmePath, 'utf8');
 	const start = '<!-- translation:start -->';
 	const end = '<!-- translation:end -->';
 	if (!readme.includes(start) || !readme.includes(end)) {
-		throw new Error(`README.md has no ${start} ... ${end} block`);
+		throw new Error(`docs/coverage.md has no ${start} ... ${end} block`);
 	}
 	writeFileSync(readmePath, readme.slice(0, readme.indexOf(start) + start.length) + '\n' + lines.join('\n') + '\n' + readme.slice(readme.indexOf(end)));
 }

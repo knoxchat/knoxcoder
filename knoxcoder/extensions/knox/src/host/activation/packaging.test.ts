@@ -439,7 +439,7 @@ suite("Installer size", () => {
   });
 
   test("desktop workflow builds deb/rpm/installers only for release-style runs", () => {
-    const workflow = readRepo(".github/workflows/build-desktop.yml");
+    const workflow = readRepo("../.github/workflows/build-desktop.yml");
     assert.ok(workflow.includes("all_packages:"));
     assert.ok(
       /FULL_PACKAGES:\s*\$\{\{\s*inputs\.publish_release\s*\|\|\s*inputs\.all_packages\s*\}\}/.test(

@@ -61,4 +61,4 @@ port/tools/build/fetch-ghostty-zig-packages
 
 ## License
 
-Contributions are licensed under the [Apache License 2.0](LICENSE.txt) of the project.
+KnoxCoder is licensed under the [GNU GPL-3.0](LICENSE.txt). The parts that come from RSCode stay available under the [Apache License 2.0](port/rscode/LICENSE.txt).

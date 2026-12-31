@@ -14,7 +14,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = p => readFileSync(join(root, p), 'utf8');
+/** CHANGELOG.md and the workflows are in the root of the repository, one folder above this edition. */
+const repository = join(root, '..');
+const read = (p, folder = root) => readFileSync(join(folder, p), 'utf8');
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 /** Promote `## [Unreleased]` to a dated version heading and add a fresh empty Unreleased section. */
@@ -35,7 +37,7 @@ export function setPackageVersion(json, version) {
 function check(tag) {
 	const problems = [];
 	const pkg = JSON.parse(read('package.json'));
-	const changelog = read('CHANGELOG.md');
+	const changelog = read('CHANGELOG.md', repository);
 	const version = pkg.version;
 
 	if (!SEMVER.test(version)) { problems.push(`package.json version "${version}" is not semver`); }
@@ -53,7 +55,7 @@ function check(tag) {
 		}
 		const product = JSON.parse(read('product.json'));
 		if (product.quality !== 'stable') { problems.push(`product.json quality is "${product.quality}", expected "stable"`); }
-		const ci = read('.github/workflows/knox-ci.yml');
+		const ci = read('.github/workflows/knox-ci.yml', repository);
 		if (/^\s*continue-on-error:\s*true/m.test(ci)) {
 			console.warn('  WARN .github/workflows/knox-ci.yml still has continue-on-error: true (GUI job does not gate packaging)');
 		}
@@ -72,10 +74,10 @@ function main(argv) {
 	if (bump) {
 		if (!SEMVER.test(bump)) { console.error(`Invalid version: ${bump}`); return 2; }
 		const date = arg('--date') ?? new Date().toISOString().slice(0, 10);
-		const nextChangelog = promoteChangelog(read('CHANGELOG.md'), bump, date);
+		const nextChangelog = promoteChangelog(read('CHANGELOG.md', repository), bump, date);
 		const nextPkg = setPackageVersion(read('package.json'), bump);
 		if (argv.includes('--write')) {
-			writeFileSync(join(root, 'CHANGELOG.md'), nextChangelog);
+			writeFileSync(join(repository, 'CHANGELOG.md'), nextChangelog);
 			writeFileSync(join(root, 'package.json'), nextPkg);
 			console.log(`Bumped to ${bump} (${date}). Review with git diff, then run this script without --bump.`);
 		} else {

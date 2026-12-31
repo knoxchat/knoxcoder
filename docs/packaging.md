@@ -4,7 +4,7 @@ How a build becomes the app a user downloads, and how an installed app replaces 
 
 ## Names and versions
 
-KnoxCoder 2.x is the Electron app in the root of the repository around this tree. A package of this app has 2.x's names, ids and folders, so it replaces an installed 2.x. `port/product.json` has the names the app itself needs; `port/tools/package/identity.ts` has the rest, and `port/tools/package/identity.test.ts` compares both with 2.x's `product.json`. Do not change one of them: the installed app of every user would stay beside the new one.
+KnoxCoder 2.x is the Electron app in `knoxcoder/`. A package of this app has 2.x's names, ids and folders, so it replaces an installed 2.x. `port/product.json` has the names the app itself needs; `port/tools/package/identity.ts` has the rest, and `port/tools/package/identity.test.ts` compares both with 2.x's `product.json`. Do not change one of them: the installed app of every user would stay beside the new one.
 
 | Package | Name | Installs to |
 |---|---|---|
@@ -49,7 +49,7 @@ A package is two layers. The inner one is the app folder, which `port/tools/pack
 | `node_modules/` | The pnpm entries the host bundle and the shipped extension code load, copied whole with their relative links; each built-in, and each of its direct subfolders with a package.json of its own (`port/tools/package/shipped-files.ts::packageDirs`, the language servers' `server/`), links the ones its code loads from its own `node_modules`. Of `@vscode/tree-sitter-wasm` only the grammars the app loads, `wasm/tree-sitter-<language>.wasm` for each of `port/tools/package/shipped-files.ts::treeSitterLanguages`. |
 | `knox/` | The folder `resources` of `native/knox` as it is, when the checkout has it: Knox's tree-sitter grammars and bundled skills (`port/tools/package/app-files.ts::copyKnoxResources`). The folder is beside `product.json` in the app folder. |
 | Media under `src/vs/` | The upstream files the workbench reads at run time, listed in `copyAppFiles`, the tree-sitter highlights queries under `src/vs/editor/common/languages/highlights` among them. |
-| `LICENSE.txt`, `LICENSE.vscode.txt`, `licenses/rscode/` | KnoxCoder's license (GPL-3.0) and Microsoft's from the root of the repository, and RSCode's `LICENSE.txt` and `NOTICE.txt`, which its license wants with every copy (`port/tools/package/app-files.ts::copyLicenses`). |
+| `LICENSE.txt`, `LICENSE.vscode.txt`, `licenses/rscode/` | KnoxCoder's license (GPL-3.0) and Microsoft's from the root of the repository, and RSCode's `LICENSE.txt` and `NOTICE.txt` from `port/rscode`, which its license wants with every copy (`port/tools/package/app-files.ts::copyLicenses`). |
 | `ThirdPartyNotices.txt` | Upstream's notices plus the licenses of what the port adds, among them every crate the binary links, read from `cargo metadata` (`port/tools/package/app-files.ts::crateNotices`). |
 | `bin/code` (macOS), `bin/knoxcoder` (Linux, and Windows for Git Bash and WSL), `bin/knoxcoder.cmd` (Windows) | Upstream's scripts with the port's names. |
 | `resources/win32/*.ico` (Windows) | Upstream's file type icons, at the path that the registry entries of 2.x name. |
@@ -84,7 +84,7 @@ What it needs, by name. No private key and no password is in the repository; `po
 | `APPLE_NOTARY_KEYCHAIN_PROFILE` | Environment variable: the `notarytool` keychain profile on the build machine, by default `knoxcoder-notary`, stored once with `xcrun notarytool store-credentials`. It holds the Apple ID, the team and an app-specific password. |
 | `FOREIGN_IDENTITY` | Environment variable of `port/tools/release/update-check` only: a second signing identity, for the update that must be refused. |
 
-The macOS Release workflow in `.github/workflows/macos.yml` runs on a version tag or manually on `main` (select `prerelease` for Insiders). Review the commit before approving `macos-signing`. The two builds stage the apps without credentials. A fresh runner uses `port/tools/macos/macos-sign` to import one Developer ID Application identity into a temporary keychain, sign both bundles and submit them to Apple. The `darwin-arm64` and `darwin-x64` artifacts contain the signed update ZIPs and their feeds. The disk image jobs package the signed apps for manual installation and upload `darwin-arm64-dmg` and `darwin-x64-dmg`. Publish both DMGs alongside the ZIPs after the workflow succeeds and include their SHA-256 digests in the release notes.
+The macOS Release workflow in `port/rscode/github/workflows/macos.yml` runs on a version tag or manually on `main` (select `prerelease` for Insiders). Review the commit before approving `macos-signing`. The two builds stage the apps without credentials. A fresh runner uses `port/tools/macos/macos-sign` to import one Developer ID Application identity into a temporary keychain, sign both bundles and submit them to Apple. The `darwin-arm64` and `darwin-x64` artifacts contain the signed update ZIPs and their feeds. The disk image jobs package the signed apps for manual installation and upload `darwin-arm64-dmg` and `darwin-x64-dmg`. Publish both DMGs alongside the ZIPs after the workflow succeeds and include their SHA-256 digests in the release notes.
 
 To provision or rotate the environment, export the Developer ID Application certificate with its private key from Keychain Access as a password-protected PKCS#12 file outside the checkout. Run `port/tools/macos/macos-signing-secrets /path/to/DeveloperID.p12` from an interactive terminal with GitHub CLI access to the repository. It prompts for the export password, Apple Account email and an app-specific password, reads the team from the certificate and replaces the environment secrets `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD`, `APPLE_TEAM_ID`, `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD`. Use the same team as the installed app so existing releases can update.
 
@@ -100,7 +100,7 @@ Set the repository variable `STORE_AUTO_SUBMIT=true` last. Before approving the 
 
 ### Windows releases
 
-For Windows, pushing a version tag such as `v3.0.0` or `v3.0.0-insider` starts the release build in `.github/workflows/windows.yml`. To stage packages before tagging, run Windows on `main` with `release` selected and choose `prerelease` for Insiders. A tag determines the channel and must match the packaged version. Ordinary branch checks stay unsigned. Publishing a GitHub Release remains manual.
+For Windows, pushing a version tag such as `v3.0.0` or `v3.0.0-insider` starts the release build in `port/rscode/github/workflows/windows.yml`. To stage packages before tagging, run Windows on `main` with `release` selected and choose `prerelease` for Insiders. A tag determines the channel and must match the packaged version. Ordinary branch checks stay unsigned. Publishing a GitHub Release remains manual.
 
 Review the commit before approving the `windows-signing` environment. Only the two signing steps read its `CERTUM_EMAIL` and `CERTUM_OTP` secrets. Rotate any exposed TOTP seed with Certum before approving. The `sign` job uses the pinned ssign archive, checks the timestamp and Authenticode trust, and matches the SHA-256 certificate fingerprint in `port/tools/windows/sign.ps1`. The fingerprint is still that of RSCode's certificate, because the workflow of 2.x signs nothing on Windows: the script refuses every other certificate until KnoxCoder's own is entered. Publish only the final `win32-x64` artifact from a successful signing job. The one-day `unsigned-win32-x64` artifact is an intermediate input.
 
@@ -184,19 +184,19 @@ For store distribution, register the Snap name and obtain classic approval befor
 
 ## What a release needs
 
-A release is made by hand. `desktop-rust.yml` in the `.github/workflows` of the repository around this tree builds and tests the packages for all systems when it is started by hand, and publishes nothing; the workflows in `.github/workflows` of this tree do not run there. What must be true:
+A release is made by hand. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for all systems when it is started by hand, and publishes nothing; RSCode's workflows in `port/rscode/github/workflows` do not run here. What must be true:
 
 - `knoxcoderVersion` in `port/product.json` is raised, and `port/tools/build/build-exthost` ran after that.
 - One run of `port/tools/macos/package-app` per arch, with `IDENTITY` and `NOTARIZE=1`, on a machine with a GUI session. `PRERELEASE=1` makes an Insiders build; `TAG` must be the tag the files are uploaded to, because the feed entry's URL names it.
 - A stable release writes both feed entries, a pre-release only the pre-release one (`port/tools/package/app-files.ts::writeFeedEntries`). Both channels read fixed URLs, so an entry uploaded to the wrong release is an update nobody sees.
 - The tag picks the channel: a version or tag ending in `-insider` (`v3.0.1-insider`) is published as a GitHub pre-release, one without it (`v3.0.1`) as GitHub's latest release.
 - The release notes carry the `port/tools/perf/bench` table of this build against VS Code, Zed, Winc and Wu, with the commit, the date and the machine load; the README links to the latest release's notes for them.
-- `.github/workflows/linux.yml` builds the Linux packages (`.tar.gz`, AppImage, `.AppImage.zsync`, `.deb`, `.rpm`, `.pacman`, `.flatpak`, `.snap`) as artifacts. The `appimage-x64` and `appimage-arm64` jobs use Ubuntu 22.04 and `LINUX_FORMAT=appimage` for the bundled build. The `linux-x64` and `linux-arm64` jobs keep Ubuntu 24.04 for the other formats. Local builds without `LINUX_FORMAT` still use system libraries. Upload each AppImage and its matching `.zsync` to the same GitHub release without renaming either file: an AppImage updates from GitHub's latest release by that name. Publishing a release starts `.github/workflows/update-flake.yml` and `.github/workflows/update-issue-release-options.yml`, which commit to the default branch.
+- `port/rscode/github/workflows/linux.yml` builds the Linux packages (`.tar.gz`, AppImage, `.AppImage.zsync`, `.deb`, `.rpm`, `.pacman`, `.flatpak`, `.snap`) as artifacts. The `appimage-x64` and `appimage-arm64` jobs use Ubuntu 22.04 and `LINUX_FORMAT=appimage` for the bundled build. The `linux-x64` and `linux-arm64` jobs keep Ubuntu 24.04 for the other formats. Local builds without `LINUX_FORMAT` still use system libraries. Upload each AppImage and its matching `.zsync` to the same GitHub release without renaming either file: an AppImage updates from GitHub's latest release by that name. Publishing a release starts `port/rscode/github/workflows/update-flake.yml` and `port/rscode/github/workflows/update-issue-release-options.yml`, which commit to the default branch.
 - `nix/release.json` names a release with both Linux archives. Until 3.0.0 is published it has placeholder hashes, and `nix build` fails.
 
 ### Release notes
 
-Use RSCode's [1.151.0.3](https://github.com/rokartur/rscode/releases/tag/v1.151.0.3) as the example. Copy [the release template](../.github/RELEASE_TEMPLATE.md) to a local draft.
+Use RSCode's [1.151.0.3](https://github.com/rokartur/rscode/releases/tag/v1.151.0.3) as the example. Copy [the release template](../port/tools/release/RELEASE_TEMPLATE.md) to a local draft.
 
 1. Choose the previous published release for the channel. Skip unpublished candidates. The first release of this app follows the last 2.x.
 2. Lead with the biggest change for someone upgrading. Put changes to signing, security or required upgrade steps above the highlights. Confirm signing and notarization against the actual builds. For Windows distinguish the installer and the executable inside the ZIP, explain how to verify them and link to the verification guide.

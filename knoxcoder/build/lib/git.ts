@@ -9,7 +9,11 @@ import fs from 'fs';
  * Returns the sha1 commit version of a repository or undefined in case of failure.
  */
 export function getVersion(repo: string): string | undefined {
-	const git = path.join(repo, '.git');
+	// The Electron edition is a folder of the repository.
+	const git = [repo, path.dirname(repo)].map(folder => path.join(folder, '.git')).find(folder => fs.existsSync(folder));
+	if (!git) {
+		return undefined;
+	}
 	const headPath = path.join(git, 'HEAD');
 	let head: string;
 

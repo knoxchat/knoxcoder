@@ -17,15 +17,18 @@ jobs:
     name: Scripted evals and memory bench
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: knoxcoder
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: knoxcoder/.nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            extensions/knox/package-lock.json
+            knoxcoder/package-lock.json
+            knoxcoder/extensions/knox/package-lock.json
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -47,25 +50,25 @@ jobs:
 
       - run: npm ci
       - name: Rebuild sqlite3 against runner glibc
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm rebuild sqlite3 --build-from-source
       - name: Git identity for hermetic test repos
         run: |
           git config --global user.email ci@knox.dev
           git config --global user.name "Knox Nightly"
       - name: Scripted evals (both loop paths)
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: node node_modules/vitest/vitest.mjs run --config src/core/vitest.config.ts eval --reporter=default --reporter=json --outputFile=eval-results.json
       - name: Memory benchmark
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: node node_modules/vitest/vitest.mjs run --config src/core/vitest.config.ts context/memory/bench
       - name: Summary
         if: always()
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: |
           node -e "const r=require('./eval-results.json');console.log('## Knox nightly eval\n\n'+r.numPassedTests+'/'+r.numTotalTests+' passed, '+r.numFailedTests+' failed')" >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: knox-eval-results
-          path: extensions/knox/eval-results.json
+          path: knoxcoder/extensions/knox/eval-results.json

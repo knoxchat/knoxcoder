@@ -24,7 +24,7 @@ Done when every gap in the brief has its check and the contract has no placehold
 ## Land a worker's branch
 
 1. Start a fresh worktree at the main branch and rebase the worker's commits onto it.
-2. Resolve conflicts. `README.md`'s coverage block is generated: take either side, then `bun port/tools/ledger/readme-coverage.ts`. A ledger row both sides changed keeps only the gaps neither side closed, with the status those gaps allow.
+2. Resolve conflicts. `docs/coverage.md`'s coverage block is generated: take either side, then `bun port/tools/ledger/readme-coverage.ts`. A ledger row both sides changed keeps only the gaps neither side closed, with the status those gaps allow.
 3. Run `bun port/tools/ledger/ledger-check.ts`, `bun test port/tools`, `port/tools/checks/cargo-test -p app` and `port/tools/checks/cargo-test -p exthost`, where AGENTS.md says tests run.
 4. Push to main only when the owner asked for it. Clean up only the director's own temporary landing worktree after confirming the commits are retained and the checkout is clean. Leave worker worktrees to their owning sessions or runner.
 

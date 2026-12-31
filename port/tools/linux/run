@@ -22,12 +22,9 @@ fi
 # links such as out-exthost/node_modules resolve.
 ref=
 [[ ! -L upstream ]] || ref=$(readlink upstream)
-# The licenses and pictures of KnoxCoder are in the repository around this tree (port/tools/package/identity.ts).
-knoxcoder=${KNOXCODER_SRC:-$(cd ../.. && pwd)}
 docker run --rm --init \
   -v "$PWD:$PWD:$mode" -w "$PWD" \
   ${ref:+-v "$ref:$ref:ro"} \
-  -v "$knoxcoder/LICENSE.txt:/knoxcoder/LICENSE.txt:ro" -v "$knoxcoder/LICENSE.vscode.txt:/knoxcoder/LICENSE.vscode.txt:ro" -e KNOXCODER_SRC=/knoxcoder \
   -v "knoxcoder-linux-cargo:/cargo:$mode" -e CARGO_HOME=/cargo \
   -v "knoxcoder-linux-target:/target:$mode" -e CARGO_TARGET_DIR=/target \
   "knoxcoder-linux:$tag" bash -c "$1"

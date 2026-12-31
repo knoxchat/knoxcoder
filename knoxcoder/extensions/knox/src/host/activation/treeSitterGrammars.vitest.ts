@@ -192,12 +192,12 @@ describe("tree-sitter grammar sources", () => {
     expect(mcGate).toContain("vitest.mjs");
     expect(mcGate).toContain("process.execPath");
 
-    const knoxCi = readFileSync(repoFile(".github/workflows/knox-ci.yml"), "utf8");
+    const knoxCi = readFileSync(repoFile("../.github/workflows/knox-ci.yml"), "utf8");
     expect(knoxCi).toContain("os: [ubuntu-22.04, windows-2022]");
     expect(knoxCi).toContain("npm run test:core");
     expect(knoxCi).toContain("npm run test:host");
 
-    const nightly = readFileSync(repoFile(".github/workflows/knox-nightly.yml"), "utf8");
+    const nightly = readFileSync(repoFile("../.github/workflows/knox-nightly.yml"), "utf8");
     expect(nightly).toContain("node node_modules/vitest/vitest.mjs");
     expect(nightly).not.toMatch(/\bnpx vitest\b/);
   });

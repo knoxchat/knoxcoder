@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Writes the coverage block of README.md (between the `coverage` markers) from the ledger's Units table
+// Writes the coverage block of docs/coverage.md (between the `coverage` markers) from the ledger's Units table
 // and the milestone work rows of its Work table (`| M23 Linux | ...`), so open platform and uplift work counts too.
 // Run after a ledger recount: bun port/tools/ledger/readme-coverage.ts
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -86,9 +86,9 @@ writeChart('coverage', { label: 'Parts verified and milestone tasks completed', 
 	sorted.map(([area, c]) => ({ label: areaNames[area].split(':')[0], done: c.verified, total: inScope(c) })));
 
 const lines = [
-	`![${itemsDone} of ${items} items done. ${total.verified} of the ${inScope(total)} parts of VS Code ${version} the port covers match upstream 1:1.](port/assets/coverage.svg)`,
+	`![${itemsDone} of ${items} items done. ${total.verified} of the ${inScope(total)} parts of VS Code ${version} the port covers match upstream 1:1.](../port/assets/coverage.svg)`,
 	'',
-	`The [ledger](port/ledger.md) tracks ${inScope(total)} parts and ${workDone + workOpen} milestone tasks. ${openWork()}A part matches VS Code 1:1 when upstream tests or a named check against VS Code pass. The count excludes ${leftOut(total)} parts left out by design.`,
+	`The [ledger](../port/ledger.md) tracks ${inScope(total)} parts and ${workDone + workOpen} milestone tasks. ${openWork()}A part matches VS Code 1:1 when upstream tests or a named check against VS Code pass. The count excludes ${leftOut(total)} parts left out by design.`,
 	'',
 	`<details><summary>${openRows.length} ${openRows.length === 1 ? 'part' : 'parts'} with open gaps · Area and milestone details</summary>`,
 	'',
@@ -111,12 +111,12 @@ for (const [milestone, c] of [...workItems].sort((a, b) => b[1].open - a[1].open
 }
 lines.push('', '</details>');
 
-const readmePath = join(root, 'README.md');
+const readmePath = join(root, 'docs/coverage.md');
 const readme = readFileSync(readmePath, 'utf8');
 const start = '<!-- coverage:start -->';
 const end = '<!-- coverage:end -->';
 if (!readme.includes(start) || !readme.includes(end)) {
-	throw new Error(`README.md has no ${start} ... ${end} block`);
+	throw new Error(`docs/coverage.md has no ${start} ... ${end} block`);
 }
 writeFileSync(readmePath, readme.slice(0, readme.indexOf(start) + start.length) + '\n' + lines.join('\n') + '\n' + readme.slice(readme.indexOf(end)));
 

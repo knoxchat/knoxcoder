@@ -1,6 +1,29 @@
-# RSCode agent instructions
+# KnoxCoder agent instructions
 
-RSCode is a Rust/GPUI port of VS Code 1.151.0 (README.md). Upstream VS Code is a checkout in `upstream/` (`VSCODE_SRC`), never edited: the upstream changes the port needs are `port/patches/*.patch` and `port/product.json`.
+KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes from RSCode, a port of VS Code 1.151.0; its agent is ported from KnoxCoder 2.x.
+
+| Folder | Holds |
+| --- | --- |
+| `native/crates` | the editor (`app`, `exthost`, …) |
+| `native/knox` | Knox: agent, Memory Brain, checkpoints, tools, Department, chat. Read `native/knox/PORTING.md` before a change; its ledgers say what is ported |
+| `extensions/builtin` | data and VS Code extensions that ship with the editor; `knox` holds only commands, settings and keybindings |
+| `port`, `docs` | tools, ledger, notes and documents of the editor's port. `port/rscode` keeps RSCode's own project files, which are not about this repository |
+| `knoxcoder` | KnoxCoder 2.x, the Electron edition in TypeScript: what the port is compared with, and the source of 2.3.x fixes. It has its own `AGENTS.md`. A part is deleted once its Rust version passes the ported tests |
+
+`CHANGELOG.md` in the root is the changelog of both. 3.0.0 is released when no behavior of Knox in 2.x is missing.
+
+## Knox
+
+- Memory, recipes and code search stay local lexical retrieval: SQLite FTS, BM25, trigrams, rule-based synonyms, graph walk. Never add embeddings, a vector database, or neural or LLM reranking.
+- The Department keeps the invariants in `knoxcoder/extensions/knox/docs/org/contract.md`.
+- Files, databases, setting ids, command ids and secret names of 2.x keep working.
+- New Knox code is Rust. JavaScript stays only in the extension host, which runs VS Code extensions.
+
+## The editor
+
+The rules below are RSCode's. Where they name RSCode's owner, machines (the Studio), review team, issue tracker or website, they do not apply to this repository.
+
+Upstream VS Code is a checkout in `upstream/` (`VSCODE_SRC`), never edited: the upstream changes the port needs are `port/patches/*.patch` and `port/product.json`.
 
 The owner's message wins over this file. This file wins over a skill, a document and a comment in the code: where two of them disagree, follow the higher one and name the disagreement in the report.
 

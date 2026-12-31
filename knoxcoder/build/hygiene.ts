@@ -353,7 +353,7 @@ if (import.meta.main) {
 		});
 	} else {
 		cp.exec(
-			'git diff --cached --name-only',
+			'git diff --cached --name-only --relative',
 			{ maxBuffer: 2000 * 1024 },
 			(err, out) => {
 				if (err) {

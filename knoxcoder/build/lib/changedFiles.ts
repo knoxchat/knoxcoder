@@ -149,7 +149,7 @@ export function parseNameStatus(output: string): IChangedFile[] {
  * checks see both paths.
  */
 export function getChangedFiles(base: string): IChangedFile[] {
-	return parseNameStatus(git(['diff', '--name-status', '--no-renames', '-z', base, 'HEAD', '--']));
+	return parseNameStatus(git(['diff', '--relative', '--name-status', '--no-renames', '-z', base, 'HEAD', '--']));
 }
 
 function listTrackedFiles(folders: readonly string[]): string[] {

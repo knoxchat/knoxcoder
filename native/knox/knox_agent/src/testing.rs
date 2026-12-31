@@ -38,11 +38,11 @@ pub async fn hook_log() -> tokio::sync::MutexGuard<'static, ()> {
 /// the repository, so a test without them ends early.
 pub fn grammars() -> Option<Arc<Grammars>> {
     static GRAMMARS: LazyLock<Option<Arc<Grammars>>> = LazyLock::new(|| {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../extensions/knox/.cache/tree-sitter-wasms");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../knoxcoder/extensions/knox/.cache/tree-sitter-wasms");
         folder.is_dir().then(|| Arc::new(Grammars::new(folder)))
     });
     if GRAMMARS.is_none() {
-        eprintln!("Skipped: extensions/knox/.cache/tree-sitter-wasms is missing");
+        eprintln!("Skipped: knoxcoder/extensions/knox/.cache/tree-sitter-wasms is missing");
     }
     GRAMMARS.clone()
 }

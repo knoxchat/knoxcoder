@@ -186,13 +186,13 @@ export async function copyAppFiles(app: string, extensionsDir: string, platform:
 }
 
 // KnoxCoder's license (GPL-3.0) and Microsoft's, which it names, where 2.x has them; RSCode's license and notice
-// (Apache-2.0) keep their names in a folder of their own, because the notice refers to "LICENSE.txt".
+// (Apache-2.0) get a folder of their own, because the notice refers to "LICENSE.txt".
 export function copyLicenses(app: string) {
 	for (const file of ['LICENSE.txt', 'LICENSE.vscode.txt']) {
-		cpSync(join(knoxcoderSrc, file), join(app, file));
+		cpSync(join(root, file), join(app, file));
 	}
 	for (const file of ['LICENSE.txt', 'NOTICE.txt']) {
-		cpSync(join(root, file), join(app, 'licenses/rscode', file));
+		cpSync(join(root, 'port/rscode', file), join(app, 'licenses/rscode', file));
 	}
 }
 
@@ -202,7 +202,7 @@ const GRAMMARS = 'extensions/knox/.cache/tree-sitter-wasms';
 export function copyKnoxResources(app: string, grammars = join(knoxcoderSrc, GRAMMARS)) {
 	const names = existsSync(grammars) ? readdirSync(grammars).filter(name => name.endsWith('.wasm')) : [];
 	if (!names.length) {
-		throw new Error(`No grammars in ${grammars}. "bun extensions/knox/scripts/treeSitterGrammars.mts" gets them.`);
+		throw new Error(`No grammars in ${grammars}. "bun knoxcoder/extensions/knox/scripts/treeSitterGrammars.mts" gets them.`);
 	}
 	mkdirSync(join(app, 'knox/tree-sitter'), { recursive: true });
 	for (const name of names) {

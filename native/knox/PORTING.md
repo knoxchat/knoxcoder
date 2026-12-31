@@ -2,7 +2,7 @@
 
 KnoxCoder moves from a VS Code fork with Electron to this Rust editor. Everything Knox owns is ported from TypeScript to the crates in this folder and to `crates/app`. VS Code extensions still run in the JavaScript extension host; Knox is not an extension any more.
 
-The TypeScript stays until its Rust version passes the ported tests. Do not delete or edit it before that: 2.3.x still ships from it.
+The TypeScript is in `knoxcoder/` at the root of the repository; paths such as `extensions/knox/src/core` and `src/vs/workbench/contrib/knox` in this file, in the ledgers and in comments are below that folder. It stays until its Rust version passes the ported tests. Do not delete or edit it before that: 2.3.x still ships from it.
 
 ## Crates
 
@@ -59,7 +59,7 @@ JavaScript behaviour that is easy to get wrong; `knox_util::js` has helpers:
 
 - Port every test of a TypeScript file with its Rust version: same cases, same expected values. Cases that differ only in data become one table. Tests of GUI markup, of bundling and of TypeScript itself are left out, with the reason in the ledger.
 - Tests go in `#[cfg(test)] mod tests` beside the code, or in `tests/` when they are long. `knox_util::testing` has temporary folders and an empty `~/.knoxcoder` for one thread, so no test touches real data or the network.
-- To see what the TypeScript does, run it: `cd extensions/knox && npx vitest run --config src/core/vitest.config.ts <file>` (`src/host/vitest.config.mts` for `src/host`), or a small script outside the repository. For scoring, hashing, diffs and parsers, save its output as a fixture and compare. A test that only repeats the Rust code proves nothing.
+- To see what the TypeScript does, run it: `cd knoxcoder/extensions/knox && npx vitest run --config src/core/vitest.config.ts <file>` (`src/host/vitest.config.mts` for `src/host`), or a small script outside the repository. For scoring, hashing, diffs and parsers, save its output as a fixture and compare. A test that only repeats the Rust code proves nothing.
 - Data written by TypeScript must open in Rust: at least one fixture per file format and database.
 
 ## Commands

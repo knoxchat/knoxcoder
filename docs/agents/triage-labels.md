@@ -16,7 +16,7 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Platform, layer and signal labels
 
-An issue that shows on some platforms only gets one label per affected platform: `platform:linux`, `platform:macos`, `platform:windows`. An issue on every platform, including one filed as All/Cross-platform, gets none. `.github/workflows/issue-labels.yml` sets `platform:*` and `area:*` from the bug report's Platform and Area fields (no area when the answer is Unsure). The same workflow adds `bug` or `feat` and `needs-triage` to an issue opened with a form's text outside the web form (`gh`, the API), which GitHub leaves unlabeled.
+An issue that shows on some platforms only gets one label per affected platform: `platform:linux`, `platform:macos`, `platform:windows`. An issue on every platform, including one filed as All/Cross-platform, gets none. `port/rscode/github/workflows/issue-labels.yml` sets `platform:*` and `area:*` from the bug report's Platform and Area fields (no area when the answer is Unsure). The same workflow adds `bug` or `feat` and `needs-triage` to an issue opened with a form's text outside the web form (`gh`, the API), which GitHub leaves unlabeled.
 
 `area:performance` is the performance label. The bare names `linux`, `macos`, `windows` and `performance` are outside this taxonomy. The review bot may still add those bare names to a pull request from its file names (`.agents/skills/pr/SKILL.md`).
 
@@ -24,11 +24,11 @@ Layer labels, from the tree the change edits: `layer:native` (`native`), `layer:
 
 Signal labels, set by a person or an agent, not by path: `risk:high` when the change touches `unsafe`, the extension-host protocol, updates, signing, or a hot path in `docs/performance.md`; `needs-repro` when a bug has no minimal reproduction and no clear expected behavior.
 
-`.github/workflows/labeler.yml` adds `layer:*` and the high-confidence `area:*` labels on a pull request, including a pull request from a fork. It reads `.github/labeler.yml` from the base branch and does not check out the pull request. `area:ai` and `area:remote` have no path rule: those parts are removed (`port/notes.md`, Copilot Chat).
+`port/rscode/github/workflows/labeler.yml` adds `layer:*` and the high-confidence `area:*` labels on a pull request, including a pull request from a fork. It reads `port/rscode/github/labeler.yml` from the base branch and does not check out the pull request. `area:ai` and `area:remote` have no path rule: those parts are removed (`port/notes.md`, Copilot Chat).
 
 ## Area-to-codebase map
 
-The nineteen `area:*` labels, the directories to open, and the first command to run. Paths match `native/Cargo.toml` and the files under `native/crates`. Commands match `docs/testing.md` and `.github/workflows/ci.yml`: `port/tools/checks/cargo-test` fails when the filter matches nothing, and a GUI command runs as `port/tools/infra/studio --lane '<command>'`. A change that also edits a ledger row runs `bun port/tools/ledger/ledger-check.ts`. A change to a document runs `bun port/tools/ci/docs-check.ts`. The file-level rules are `.github/labeler.yml`.
+The nineteen `area:*` labels, the directories to open, and the first command to run. Paths match `native/Cargo.toml` and the files under `native/crates`. Commands match `docs/testing.md` and `port/rscode/github/workflows/ci.yml`: `port/tools/checks/cargo-test` fails when the filter matches nothing, and a GUI command runs as `port/tools/infra/studio --lane '<command>'`. A change that also edits a ledger row runs `bun port/tools/ledger/ledger-check.ts`. A change to a document runs `bun port/tools/ci/docs-check.ts`. The file-level rules are `port/rscode/github/labeler.yml`.
 
 | Label | Meaning | Code | Verify |
 |---|---|---|---|

@@ -7,39 +7,39 @@ name: Knox CI
 on:
   pull_request:
     paths:
-      - 'extensions/knox/**'
-      - 'src/vs/workbench/contrib/knox/**'
+      - 'knoxcoder/extensions/knox/**'
+      - 'knoxcoder/src/vs/workbench/contrib/knox/**'
       - '.github/workflows/knox-ci.yml'
-      - 'scripts/ci/generate-update-metadata.mjs'
-      - 'scripts/ci/generate-update-metadata.test.mjs'
-      - 'scripts/ci/release-check.mjs'
-      - 'scripts/ci/release-check.test.mjs'
-      - 'scripts/ci/check-update-feeds.mjs'
-      - 'scripts/ci/check-update-feeds.test.mjs'
-      - 'scripts/ci/windows-terminal-spawn.mjs'
-      - 'scripts/ci/windows-terminal-spawn.test.mjs'
-      - 'scripts/ci/check-build-types.mts'
-      - 'scripts/ci/check-build-types.test.mts'
-      - 'scripts/ci/build-ts-baseline.txt'
-      - 'scripts/pre-commit.sh'
+      - 'knoxcoder/scripts/ci/generate-update-metadata.mjs'
+      - 'knoxcoder/scripts/ci/generate-update-metadata.test.mjs'
+      - 'knoxcoder/scripts/ci/release-check.mjs'
+      - 'knoxcoder/scripts/ci/release-check.test.mjs'
+      - 'knoxcoder/scripts/ci/check-update-feeds.mjs'
+      - 'knoxcoder/scripts/ci/check-update-feeds.test.mjs'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.mjs'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.test.mjs'
+      - 'knoxcoder/scripts/ci/check-build-types.mts'
+      - 'knoxcoder/scripts/ci/check-build-types.test.mts'
+      - 'knoxcoder/scripts/ci/build-ts-baseline.txt'
+      - 'knoxcoder/scripts/pre-commit.sh'
   push:
     branches: [main]
     paths:
-      - 'extensions/knox/**'
-      - 'src/vs/workbench/contrib/knox/**'
+      - 'knoxcoder/extensions/knox/**'
+      - 'knoxcoder/src/vs/workbench/contrib/knox/**'
       - '.github/workflows/knox-ci.yml'
-      - 'scripts/ci/generate-update-metadata.mjs'
-      - 'scripts/ci/generate-update-metadata.test.mjs'
-      - 'scripts/ci/release-check.mjs'
-      - 'scripts/ci/release-check.test.mjs'
-      - 'scripts/ci/check-update-feeds.mjs'
-      - 'scripts/ci/check-update-feeds.test.mjs'
-      - 'scripts/ci/windows-terminal-spawn.mjs'
-      - 'scripts/ci/windows-terminal-spawn.test.mjs'
-      - 'scripts/ci/check-build-types.mts'
-      - 'scripts/ci/check-build-types.test.mts'
-      - 'scripts/ci/build-ts-baseline.txt'
-      - 'scripts/pre-commit.sh'
+      - 'knoxcoder/scripts/ci/generate-update-metadata.mjs'
+      - 'knoxcoder/scripts/ci/generate-update-metadata.test.mjs'
+      - 'knoxcoder/scripts/ci/release-check.mjs'
+      - 'knoxcoder/scripts/ci/release-check.test.mjs'
+      - 'knoxcoder/scripts/ci/check-update-feeds.mjs'
+      - 'knoxcoder/scripts/ci/check-update-feeds.test.mjs'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.mjs'
+      - 'knoxcoder/scripts/ci/windows-terminal-spawn.test.mjs'
+      - 'knoxcoder/scripts/ci/check-build-types.mts'
+      - 'knoxcoder/scripts/ci/check-build-types.test.mts'
+      - 'knoxcoder/scripts/ci/build-ts-baseline.txt'
+      - 'knoxcoder/scripts/pre-commit.sh'
   workflow_call:
 
 permissions:
@@ -64,17 +64,18 @@ jobs:
       GYP_MSVS_VERSION: '2022'
     defaults:
       run:
+        working-directory: knoxcoder
         shell: bash
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: knoxcoder/.nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            extensions/knox/package-lock.json
+            knoxcoder/package-lock.json
+            knoxcoder/extensions/knox/package-lock.json
 
       - name: Install system dependencies
         if: startsWith(matrix.os, 'ubuntu')
@@ -105,14 +106,14 @@ jobs:
       # (the root install can leave it missing on Windows), otherwise `tsc` resolves to a dangling shim.
       - name: Ensure extensions/ dependencies (typescript)
         if: startsWith(matrix.os, 'windows')
-        working-directory: extensions
+        working-directory: knoxcoder/extensions
         run: |
           if [ ! -f node_modules/typescript/bin/tsc ]; then
             npm ci --ignore-scripts
           fi
 
       - name: Rebuild sqlite3
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm rebuild sqlite3 --build-from-source
 
       - name: Git identity for hermetic test repos
@@ -122,40 +123,40 @@ jobs:
           git config --global core.autocrlf false
 
       - name: Type-check core
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run test:tsc
 
       - name: Type-check host
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run test:host-tsc
 
       # util/treeSitter.test.ts fetches only html + javascript wasm (prebuilt).
       # Widening that to every shipped grammar pulls tree-sitter-cli and a long
       # `npm install` argv; Node on Windows then spawnSync npm.cmd EINVAL.
       - name: Core tests
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run test:core
 
       - name: Pkg tests
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run test:pkg
 
       - name: Host unit tests
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run test:host
 
       # MC-46: memory bench + golden evals vs bench/baseline.json; a regression fails the job.
       - name: Memory x checkpoint gate
         if: startsWith(matrix.os, 'ubuntu')
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run mc:gate
 
       - name: Inventory gate
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run inventory-gate
 
       - name: Packaged extension smoke
-        working-directory: extensions/knox
+        working-directory: knoxcoder/extensions/knox
         run: npm run esbuild -- --skip-native && npm run packaged-smoke
 
       - name: Update-feed checksums
@@ -169,16 +170,19 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     continue-on-error: true
+    defaults:
+      run:
+        working-directory: knoxcoder
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: knoxcoder/.nvmrc
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            extensions/knox/package-lock.json
+            knoxcoder/package-lock.json
+            knoxcoder/extensions/knox/package-lock.json
 
       - name: Install system dependencies
         run: |

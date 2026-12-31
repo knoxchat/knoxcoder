@@ -1,4 +1,4 @@
-# Cross-platform desktop builds for KnoxCoder: Linux (tar.gz, deb, rpm) and Windows (zip, system + user installers).
+# Cross-platform desktop builds for KnoxCoder 2.x (the Electron edition in knoxcoder/): Linux (tar.gz, deb, rpm) and Windows (zip, system + user installers).
 #
 # Every format wraps the same application tree, so building all of them roughly triples the size of
 # the uploaded artifacts. Manual runs therefore build only the tar.gz (Linux) and zip (Windows) unless
@@ -7,11 +7,11 @@
 # macOS is intentionally NOT built here. It is built and signed locally with ./build_dmg.sh.
 #
 # Triggers
-#   - Manual only (Actions -> "Build desktop apps" -> Run workflow). Tick "arm64" to also build
+#   - Manual only (Actions -> "Build desktop apps (2.x)" -> Run workflow). Tick "arm64" to also build
 #     the arm64 targets. Tag pushes and branch pushes do not start this workflow.
 #
 # The gulp tasks below are the same ones the local macOS build uses (`vscode-<platform>-<arch>-min`);
-# output lands in ../VSCode-<platform>-<arch> next to the checkout, exactly like build_dmg.sh expects.
+# output lands in ../VSCode-<platform>-<arch> next to knoxcoder/, exactly like build_dmg.sh expects.
 # After packaging, scripts/ci/mix-in-cli.sh builds the Rust tunnel CLI (knoxcoder-tunnel)
 # into that tree so Linux deb/rpm dependency generation and Windows installers include it.
 #
@@ -20,7 +20,7 @@
 # The compiled node_modules tree is cached per OS/arch/lockfile so a lockfile hit
 # skips that compile; Windows also turns off Defender realtime scanning for the job.
 
-name: Build desktop apps
+name: Build desktop apps (2.x)
 
 on:
   workflow_dispatch:
@@ -50,6 +50,8 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   npm_config_fund: 'false'
   npm_config_audit: 'false'
+  # build/lib/getVersion.ts reads .git next to package.json, and that folder is not the root of the repository.
+  BUILD_SOURCEVERSION: ${{ github.sha }}
   # 'true' for release-style runs (publish_release, all_packages); otherwise only tar.gz / zip are built.
   FULL_PACKAGES: ${{ inputs.publish_release || inputs.all_packages }}
 
@@ -84,13 +86,17 @@ jobs:
     # ubuntu-22.04 (glibc 2.35) keeps the binaries runnable on a wider range of distributions than a newer image would.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: knoxcoder
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: knoxcoder/.nvmrc
           cache: npm
+          cache-dependency-path: knoxcoder/package-lock.json
 
       - name: Install system dependencies
         run: |
@@ -129,12 +135,12 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            cli/target
-          key: ${{ runner.os }}-${{ matrix.arch }}-cli-${{ hashFiles('cli/Cargo.lock') }}
+            knoxcoder/cli/target
+          key: ${{ runner.os }}-${{ matrix.arch }}-cli-${{ hashFiles('knoxcoder/cli/Cargo.lock') }}
 
       - name: Cache compiled node_modules
         id: compiled-deps
-        uses: ./.github/actions/cache-compiled-deps
+        uses: ./knoxcoder/.github/actions/cache-compiled-deps
         with:
           key-prefix: ${{ runner.os }}-${{ matrix.arch }}
 
@@ -181,7 +187,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: knoxcoder-linux-${{ matrix.arch }}
-          path: dist/*
+          path: knoxcoder/dist/*
           if-no-files-found: ignore
           retention-days: 14
           # tar.gz / deb / rpm / zip / exe are already compressed; re-deflating them only burns CI time.
@@ -198,14 +204,16 @@ jobs:
     timeout-minutes: 150
     defaults:
       run:
+        working-directory: knoxcoder
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: knoxcoder/.nvmrc
           cache: npm
+          cache-dependency-path: knoxcoder/package-lock.json
 
       # Defender realtime scanning of node-gyp output is most of why Windows
       # arm64 `npm ci` sits at 30+ minutes. GitHub-hosted runners are admin.
@@ -255,12 +263,12 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            cli/target
-          key: ${{ runner.os }}-${{ matrix.arch }}-cli-${{ hashFiles('cli/Cargo.lock') }}
+            knoxcoder/cli/target
+          key: ${{ runner.os }}-${{ matrix.arch }}-cli-${{ hashFiles('knoxcoder/cli/Cargo.lock') }}
 
       - name: Cache compiled node_modules
         id: compiled-deps
-        uses: ./.github/actions/cache-compiled-deps
+        uses: ./knoxcoder/.github/actions/cache-compiled-deps
         with:
           key-prefix: ${{ runner.os }}-${{ matrix.arch }}
 
@@ -385,7 +393,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: knoxcoder-windows-${{ matrix.arch }}
-          path: dist/*
+          path: knoxcoder/dist/*
           if-no-files-found: ignore
           retention-days: 14
           # tar.gz / deb / rpm / zip / exe are already compressed; re-deflating them only burns CI time.
@@ -398,13 +406,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    defaults:
+      run:
+        working-directory: knoxcoder
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/download-artifact@v8
         with:
           pattern: knoxcoder-*
-          path: release
+          path: knoxcoder/release
           merge-multiple: true
 
       - name: List release files
@@ -433,5 +444,5 @@ jobs:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: KnoxCoder ${{ steps.meta.outputs.version }}
           draft: true
-          files: release/*
+          files: knoxcoder/release/*
           fail_on_unmatched_files: true

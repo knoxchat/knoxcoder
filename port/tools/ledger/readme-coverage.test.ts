@@ -12,14 +12,15 @@ function coverageBlock(units: string[], work: string[] = []) {
 		cpSync(join(import.meta.dir, file), join(root, 'port/tools/ledger', file));
 	}
 	writeFileSync(join(root, 'upstream/package.json'), '{"version": "1.148.0"}');
-	writeFileSync(join(root, 'README.md'), '<!-- coverage:start -->\n<!-- coverage:end -->\n');
+	mkdirSync(join(root, 'docs'));
+	writeFileSync(join(root, 'docs/coverage.md'), '<!-- coverage:start -->\n<!-- coverage:end -->\n');
 	const workHeader = ['| area | item | status | detail | check |', '|---|---|---|---|---|'];
 	writeFileSync(join(root, 'port/ledger.md'), ['# Port ledger', '', ...workHeader, ...work.filter(row => !row.includes(' | done | '))].join('\n'));
 	writeFileSync(join(root, 'port/ledger/done.md'), [...workHeader, ...work.filter(row => row.includes(' | done | '))].join('\n'));
 	writeFileSync(join(root, 'port/ledger/units/a.md'), ['| unit | area | milestone | status | gaps | check |', '|---|---|---|---|---|---|', ...units].join('\n'));
 	const run = Bun.spawnSync(['bun', join(root, 'port/tools/ledger/readme-coverage.ts')], { env: { ...process.env, VSCODE_SRC: 'upstream' } });
 	expect(run.exitCode).toBe(0);
-	const readme = readFileSync(join(root, 'README.md'), 'utf8');
+	const readme = readFileSync(join(root, 'docs/coverage.md'), 'utf8');
 	rmSync(root, { recursive: true });
 	return readme;
 }
@@ -44,21 +45,21 @@ test('one part counts once and links each issue in its gaps once, ignoring histo
 	expect(readme).not.toContain('issues/3');
 });
 
-test('the README coverage block matches the ledger (fix: bun port/tools/ledger/readme-coverage.ts)', () => {
+test('the coverage block of docs/coverage.md matches the ledger (fix: bun port/tools/ledger/readme-coverage.ts)', () => {
 	const repo = join(import.meta.dir, '../../..');
-	const readme = readFileSync(join(repo, 'README.md'), 'utf8');
+	const readme = readFileSync(join(repo, 'docs/coverage.md'), 'utf8');
 	const root = mkdtempSync(join(tmpdir(), 'readme-coverage-test-'));
 	mkdirSync(join(root, 'upstream'));
-	// CI checks out no upstream/, so the version comes from the README itself.
+	// CI checks out no upstream/, so the version comes from the document itself.
 	writeFileSync(join(root, 'upstream/package.json'), JSON.stringify({ version: readme.match(/parts of VS Code (\S+) the port/)![1] }));
-	for (const path of ['README.md', 'port/ledger.md', 'port/ledger', 'port/tools/ledger/readme-coverage.ts', 'port/tools/lib/readme-chart.ts', 'port/tools/ledger/ledger.ts', 'port/tools/lib/vscode-src.ts']) {
+	for (const path of ['docs/coverage.md', 'port/ledger.md', 'port/ledger', 'port/tools/ledger/readme-coverage.ts', 'port/tools/lib/readme-chart.ts', 'port/tools/ledger/ledger.ts', 'port/tools/lib/vscode-src.ts']) {
 		cpSync(join(repo, path), join(root, path), { recursive: true });
 	}
 	const run = Bun.spawnSync(['bun', join(root, 'port/tools/ledger/readme-coverage.ts')], { env: { ...process.env, VSCODE_SRC: 'upstream' } });
 	expect(run.exitCode).toBe(0);
 	const asset = 'port/assets/coverage.svg';
 	expect(readFileSync(join(root, asset), 'utf8')).toBe(readFileSync(join(repo, asset), 'utf8'));
-	const generated = readFileSync(join(root, 'README.md'), 'utf8');
+	const generated = readFileSync(join(root, 'docs/coverage.md'), 'utf8');
 	rmSync(root, { recursive: true });
 	expect(generated).toBe(readme);
 });

@@ -57,7 +57,7 @@ try {
 		SourceDir: source,
 		ProductFile: manifest,
 		AssociationsFile: associationsFile,
-		LicensePath: join(knoxcoderSrc, 'LICENSE.txt'),
+		LicensePath: join(import.meta.dir, '../../../LICENSE.txt'),
 		Art: join(knoxcoderSrc, 'resources/win32'),
 		RepoDir: process.cwd(),
 		Upstream: vscodeSrc,
