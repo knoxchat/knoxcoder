@@ -1132,8 +1132,9 @@ pub(crate) fn resolve_font(text_system: &crate::TextSystem, font: &crate::Font) 
 /// Upstream resolves a fallback as the fallback stack names it, plain: its
 /// features — tabular numerals, say — dropped, so digits of a family that
 /// isn't installed took their proportional widths, and a ticking price
-/// changed width, and laid out its row again, every time it changed. The
-/// fallback's weight and style stay upstream's.
+/// changed width, and laid out its row again, every time it changed. Its
+/// weight and style were dropped too, so no text of the interface was bold
+/// or italic on a Linux without IBM Plex Sans.
 fn resolve_font_uncached(text_system: &crate::TextSystem, font: &crate::Font) -> crate::FontId {
     if let Some(
         crate::text_system::CachedFont::Direct(font_id)
@@ -1146,10 +1147,10 @@ fn resolve_font_uncached(text_system: &crate::TextSystem, font: &crate::Font) ->
     if let Some(font_id) = cached_font_id(text_system, font, font, &mut font_error) {
         return font_id;
     }
-    for fallback in &text_system.fallback_font_stack {
+    for fallback in text_system.fallbacks_of(font) {
         let as_asked = crate::Font {
             features: font.features.clone(),
-            ..fallback.clone()
+            ..fallback
         };
         if let Some(font_id) = cached_font_id(text_system, &as_asked, font, &mut font_error) {
             if let Some(error) = font_error {

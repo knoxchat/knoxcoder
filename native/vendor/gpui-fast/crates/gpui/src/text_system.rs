@@ -316,6 +316,7 @@ pub struct TextSystem {
     raster_bounds: RwLock<FxHashMap<RenderGlyphParams, Bounds<DevicePixels>>>,
     wrapper_pool: Mutex<FxHashMap<FontIdWithSize, Vec<CharWidthCache>>>,
     pub(crate) fallback_font_stack: SmallVec<[Font; 2]>,
+    monospace_fallbacks: [Font; 8],
     font_generation: Arc<AtomicUsize>,
     missing_glyph_reporter: Arc<MissingGlyphReporter>,
     missing_glyph_receiver: Mutex<Option<MissingGlyphReceiver>>,
@@ -352,6 +353,17 @@ impl TextSystem {
                 font("DejaVu Sans"),
                 font("Arial"), // macOS, Windows
             ],
+            monospace_fallbacks: [
+                "Consolas",
+                "Ubuntu Mono",
+                "Liberation Mono",
+                "DejaVu Sans Mono",
+                "Noto Sans Mono",
+                "Adwaita Mono",
+                "Droid Sans Mono",
+                "Courier New",
+            ]
+            .map(font),
             font_generation: Arc::default(),
             missing_glyph_reporter: Arc::new(MissingGlyphReporter {
                 generation: missing_glyph_generation.clone(),
@@ -649,6 +661,26 @@ impl TextSystem {
             .recommended_rendering_mode(font_id, font_size)
     }
 
+    /// What stands in for `font`, best first, in its weight and style. Menlo
+    /// is how the port names the monospace font of the interface: elsewhere
+    /// than on macOS it is one of `--monaco-monospace-font` in VS Code's
+    /// style.css, and never a proportional one while there is another.
+    pub(crate) fn fallbacks_of(&self, font: &Font) -> impl Iterator<Item = Font> {
+        let monospace: &[Font] = match font.family.as_ref() {
+            "Menlo" => &self.monospace_fallbacks,
+            _ => &[],
+        };
+        let (weight, style) = (font.weight, font.style);
+        monospace
+            .iter()
+            .chain(&self.fallback_font_stack)
+            .map(move |fallback| Font {
+                weight,
+                style,
+                ..fallback.clone()
+            })
+    }
+
     pub(crate) fn resolve_font_uncached(&self, font: &Font) -> FontId {
         let mut font_error = None;
         let font_id = {
@@ -687,7 +719,9 @@ impl TextSystem {
             if let Some(font_id) = lookup_font(font) {
                 Some(font_id)
             } else {
-                let font_id = self.fallback_font_stack.iter().find_map(lookup_font);
+                let font_id = self
+                    .fallbacks_of(font)
+                    .find_map(|fallback| lookup_font(&fallback));
                 if let Some(font_id) = font_id {
                     font_ids.with_upgraded(|font_ids| {
                         font_ids.insert(font.clone(), CachedFont::Fallback(font_id));
@@ -1495,13 +1529,21 @@ pub(crate) mod font_resolution_tests {
             let mut font_ids = text_system.font_ids_by_font.write();
             font_ids.insert(requested.clone(), missing.clone());
             for fallback in &text_system.fallback_font_stack {
-                font_ids.insert(fallback.clone(), missing.clone());
+                font_ids.insert(fallback.clone().bold().italic(), missing.clone());
             }
-            font_ids.insert(font("Arial"), CachedFont::Direct(FontId(42)));
+            font_ids.insert(font("Arial"), CachedFont::Direct(FontId(41)));
+            font_ids.insert(
+                font("Arial").bold().italic(),
+                CachedFont::Direct(FontId(42)),
+            );
         }
 
+        // Not 41: the font that stands in has the weight and the style of the missing one.
         assert_eq!(text_system.resolve_font(&requested), FontId(42));
-        assert_eq!(text_system.get_font_for_id(FontId(42)), Some(font("Arial")));
+        assert_eq!(
+            text_system.get_font_for_id(FontId(42)),
+            Some(font("Arial").bold().italic())
+        );
 
         text_system.fallback_font_stack.clear();
         assert_eq!(text_system.resolve_font(&requested), FontId(42));

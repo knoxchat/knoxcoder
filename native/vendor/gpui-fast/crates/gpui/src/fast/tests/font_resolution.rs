@@ -6,19 +6,20 @@ use std::{borrow::Cow, sync::Arc};
 use anyhow::anyhow;
 
 use crate::{
-    Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, LineLayout, NoopTextSystem,
-    Pixels, PlatformTextSystem, RenderGlyphParams, Result, Size, TextRenderingMode, TextSystem,
-    font,
+    Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, FontStyle, GlyphId, LineLayout,
+    NoopTextSystem, Pixels, PlatformTextSystem, RenderGlyphParams, Result, Size, TextRenderingMode,
+    TextSystem, font,
 };
 
-/// The UI font, the only one the system loads.
-const UI: FontId = FontId(0);
+/// The UI font, regular.
+const UI: FontId = FontId(400);
 
-/// A system whose fonts all fail to load but the UI font's, as on a Mac whose
-/// fonts on disk all have traits CoreText can't read.
-struct OnlyUiFont;
+/// A system whose fonts all fail to load but one family's, as on a Mac whose
+/// fonts on disk all have traits CoreText can't read. The id of a face is its
+/// weight, and one more when it is italic.
+struct Only(&'static str);
 
-impl PlatformTextSystem for OnlyUiFont {
+impl PlatformTextSystem for Only {
     fn add_fonts(&self, _: Vec<Cow<'static, [u8]>>) -> Result<()> {
         Ok(())
     }
@@ -28,8 +29,10 @@ impl PlatformTextSystem for OnlyUiFont {
     }
 
     fn font_id(&self, font: &Font) -> Result<FontId> {
-        if font.family.as_ref() == "UI" {
-            Ok(UI)
+        if font.family.as_ref() == self.0 {
+            Ok(FontId(
+                font.weight.0 as usize + usize::from(font.style == FontStyle::Italic),
+            ))
         } else {
             Err(anyhow!("no font found"))
         }
@@ -74,7 +77,7 @@ impl PlatformTextSystem for OnlyUiFont {
 
 #[test]
 fn a_font_with_no_fallback_that_loads_takes_a_font_that_resolved() {
-    let text_system = TextSystem::new(Arc::new(OnlyUiFont));
+    let text_system = TextSystem::new(Arc::new(Only("UI")));
     assert_eq!(text_system.resolve_font(&font("UI")), UI);
 
     let mut menlo = font("Menlo");
@@ -83,9 +86,54 @@ fn a_font_with_no_fallback_that_loads_takes_a_font_that_resolved() {
     assert_eq!(text_system.resolve_font(&menlo), UI, "and keeps it");
 }
 
+/// GNOME without the font that is `.SystemUIFont` on Linux: its own font
+/// stands in, and bold text is still bold.
+#[test]
+fn a_fallback_has_the_weight_and_the_style_asked_for() {
+    let text_system = TextSystem::new(Arc::new(Only("Cantarell")));
+    let resolve = |font: Font| text_system.resolve_font(&font);
+    assert_eq!(resolve(font(".SystemUIFont")), FontId(400));
+    assert_eq!(resolve(font(".SystemUIFont").bold()), FontId(700));
+    assert_eq!(resolve(font(".SystemUIFont").italic()), FontId(401));
+    assert_eq!(
+        text_system.resolve_font_uncached(&font("Missing").bold().italic()),
+        FontId(701)
+    );
+}
+
+/// The port's monospace font of the interface where there is no Menlo.
+#[test]
+fn menlo_is_replaced_by_a_monospace_font() {
+    let system = |family| TextSystem::new(Arc::new(Only(family)));
+    assert_eq!(
+        system("Liberation Mono").resolve_font(&font("Menlo").bold()),
+        FontId(700)
+    );
+    assert_eq!(
+        system("Cantarell").resolve_font(&font("Menlo")),
+        FontId(400)
+    );
+    let families = system("")
+        .fallbacks_of(&font("Menlo"))
+        .map(|font| font.family)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        (families[0].as_ref(), families[8].as_ref()),
+        ("Consolas", "Lilex")
+    );
+    assert_eq!(
+        system("")
+            .fallbacks_of(&font("Inter"))
+            .next()
+            .unwrap()
+            .family,
+        "Lilex"
+    );
+}
+
 #[test]
 #[should_panic(expected = "failed to resolve font 'Menlo'")]
 fn a_font_with_nothing_resolved_before_it_still_panics() {
-    let text_system = TextSystem::new(Arc::new(OnlyUiFont));
+    let text_system = TextSystem::new(Arc::new(Only("UI")));
     text_system.resolve_font(&font("Menlo"));
 }
