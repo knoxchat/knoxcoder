@@ -274,8 +274,18 @@ pub fn switch(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, 
 
 /// A line with a box to tick, or with a round one where only one of several can be chosen.
 pub fn check(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_on: bool, is_round: bool) -> Stateful<Div> {
+    draw_check(ui, id.into(), name.into(), Toggled::from(is_on), is_round)
+}
+
+/// A box for all the rows of a list. `Toggled::Mixed`: some of them are ticked.
+pub fn check_all(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, state: Toggled) -> Stateful<Div> {
+    draw_check(ui, id.into(), name.into(), state, false)
+}
+
+fn draw_check(ui: &Ui, id: ElementId, name: SharedString, state: Toggled, is_round: bool) -> Stateful<Div> {
     let border = ui.contrast_border().unwrap_or(fade(ui.foreground(), 0.4));
     let color = ui.on_fill();
+    let is_on = state == Toggled::True;
     let place = div()
         .flex_none()
         .size(px(14.))
@@ -284,14 +294,19 @@ pub fn check(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, i
         .justify_center()
         .rounded(px(if is_round { 7. } else { 3. }))
         .border_1()
-        .border_color(if is_on { ui.fill() } else { border })
+        .border_color(if state == Toggled::False { border } else { ui.fill() })
         .when(is_on, |place| place.bg(ui.fill()));
-    let mark =
-        is_on.then(|| if is_round { div().size(px(6.)).rounded_full().bg(color).into_any_element() } else { Icon::Check.draw(10., color).into_any_element() });
+    let dot = |color: Rgba| div().size(px(6.)).rounded_full().bg(color).into_any_element();
+    let mark = match state {
+        Toggled::False => None,
+        Toggled::Mixed => Some(dot(ui.fill())),
+        Toggled::True if is_round => Some(dot(color)),
+        Toggled::True => Some(Icon::Check.draw(10., color).into_any_element()),
+    };
     focus_ring(&ui.look, div().id(id))
         .role(if is_round { Role::RadioButton } else { Role::CheckBox })
         .aria_label(name)
-        .aria_toggled(Toggled::from(is_on))
+        .aria_toggled(state)
         .tab_index(0)
         .flex()
         .items_start()

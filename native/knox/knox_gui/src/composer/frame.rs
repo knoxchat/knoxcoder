@@ -50,6 +50,9 @@ impl KnoxView {
         let milestone = state.chat.milestone_open.then(|| milestone(ui));
         let hint = (self.composer.drag == Some(Drag::Composer) && cx.has_active_drag()).then(|| deferred(drop_hint(ui)).with_priority(4));
         let dialogs = self.composer.overlays.draw_dialogs(ui, window, cx);
+        // On its own page it is drawn there.
+        let remember = if state.route == Route::Memory { None } else { self.memory.draw_form(ui, window, cx) };
+        let remember = remember.map(|form| deferred(form).with_priority(3));
         let takes_files = shows_composer(state);
         view.role(Role::Region)
             .aria_label(ui.text("knoxGuiRegion"))
@@ -77,6 +80,7 @@ impl KnoxView {
             .child(column(0.).size_full().children(takes_files.then(|| skip_link(ui))).children(tabs).child(page).children(banner))
             .children(milestone)
             .children(dialogs)
+            .children(remember)
             .children(self.composer.images.draw_above(ui, window))
             .children(hint)
     }

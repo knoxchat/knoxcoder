@@ -207,6 +207,12 @@ impl Menu {
         self.on_open = Some(Rc::new(on_open));
         self
     }
+
+    /// The list does not open.
+    pub fn disabled(mut self, is_disabled: bool) -> Self {
+        self.trigger.is_disabled = is_disabled;
+        self
+    }
 }
 
 impl RenderOnce for Menu {

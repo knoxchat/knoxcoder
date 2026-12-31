@@ -1372,5 +1372,9 @@
 	"memoryGraphLoadFailed": "Failed to load entities",
 	"memoryGraphEntityEdges": "Edges",
 	"memoryGraphNoRelationships": "This entity has no relationships yet",
+	"memoryGraphDrawing": "Drawing of {{name}} and its {{count}} related entities. The arrow keys go from one to the next, + and - zoom, 0 shows all of it.",
+	"memoryGraphZoomIn": "Zoom in",
+	"memoryGraphZoomOut": "Zoom out",
+	"memoryGraphZoomFit": "Show all",
 	"noTokenUsageYet": "No token usage recorded yet."
 }

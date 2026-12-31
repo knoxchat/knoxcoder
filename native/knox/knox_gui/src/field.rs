@@ -197,7 +197,8 @@ impl TextField {
         if self.buffer.text() != text || self.buffer.chips() != chips {
             self.buffer.reset(text.to_owned(), chips);
             self.revision += 1;
-            self.layout.borrow_mut().reveals_caret = true;
+            // Without the keyboard a line shows from its start.
+            self.layout.borrow_mut().reveals_caret = self.options.is_multiline || self.blink.is_some();
             cx.notify();
         }
     }

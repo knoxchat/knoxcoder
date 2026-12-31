@@ -134,6 +134,7 @@ impl KnoxView {
         }
         match command {
             "editor.action.clipboardCopyAction" => return self.copy_selection(cx),
+            "editor.action.selectAll" if self.selects_memories() => self.controller.select_all_memories(),
             "editor.action.selectAll" => self.select_all(cx),
             _ => return false,
         }

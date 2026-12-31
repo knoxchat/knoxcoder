@@ -7,17 +7,21 @@ mod dialog;
 mod fields;
 mod loading;
 mod menu;
+mod rows;
 mod scrollbar;
+mod tabs;
 #[cfg(test)]
 mod tests;
 
-pub use button::{Button, ButtonKind, check, chevron, link, switch};
+pub use button::{Button, ButtonKind, check, check_all, chevron, link, switch};
 pub use copy::{CopyButton, copy_button};
 pub use dialog::{Dialog, dialog};
-pub use fields::{input_box, number_field};
+pub use fields::{input_box, input_color, number_field, search_box, select_box};
 pub use loading::{Loading, loading, tick};
 pub use menu::{Choice, MenuItem, context_menu, menu, menu_at, select};
+pub use rows::Rows;
 pub use scrollbar::scrollbar;
+pub use tabs::{TabItem, TabStyle, Tabs, page_tabs, tabs};
 
 use std::time::Duration;
 

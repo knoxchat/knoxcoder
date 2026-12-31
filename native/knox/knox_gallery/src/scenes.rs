@@ -5,6 +5,7 @@ mod chat;
 pub mod checkpoints;
 mod composer;
 mod controls;
+pub mod memory;
 mod overlays;
 mod pages;
 mod panels;
@@ -31,6 +32,6 @@ pub struct Scene {
 }
 
 pub fn all() -> impl Iterator<Item = &'static Scene> {
-    let areas = [chat::SCENES, checkpoints::SCENES, composer::SCENES, controls::SCENES, overlays::SCENES, pages::SCENES, panels::SCENES];
+    let areas = [chat::SCENES, checkpoints::SCENES, composer::SCENES, controls::SCENES, memory::SCENES, overlays::SCENES, pages::SCENES, panels::SCENES];
     areas.into_iter().flatten()
 }

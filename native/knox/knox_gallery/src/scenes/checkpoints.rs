@@ -56,10 +56,10 @@ fn with_recipes(state: &mut State) {
     state.recipes.settings.enabled = true;
 }
 
-const MINUTE: i64 = 60_000;
-const DAY: i64 = 24 * 60 * MINUTE;
+pub(super) const MINUTE: i64 = 60_000;
+pub(super) const DAY: i64 = 24 * 60 * MINUTE;
 
-fn ago(ms: i64) -> String {
+pub(super) fn ago(ms: i64) -> String {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as i64);
     iso_string(now - ms)
 }

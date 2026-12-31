@@ -36,6 +36,7 @@ use self::find::FindBar;
 use self::rows::{Made, Part, Row, Rows};
 use crate::composer::Composer;
 use crate::icons::Icon;
+use crate::recipe_card::Slots;
 use crate::rich_text::{Keys, Selection, TEXTS_OF_PART, TextKey};
 use crate::ui::Ui;
 use crate::view::KnoxView;
@@ -93,7 +94,7 @@ pub struct Transcript {
     /// Where the parts that scroll by themselves are scrolled to.
     scrolls: HashMap<String, ScrollHandle>,
     /// The fields of a recipe's values.
-    slots: HashMap<String, recipe::Slot>,
+    slots: Slots,
     /// The question that stands over the top of the list.
     pinned: Option<usize>,
     /// The settings that all rows depend on.
@@ -134,7 +135,7 @@ impl Default for Transcript {
             answers: HashMap::new(),
             running: HashMap::new(),
             scrolls: HashMap::new(),
-            slots: HashMap::new(),
+            slots: Slots::new(),
             pinned: None,
             drawn_with: None,
             find: FindBar::default(),

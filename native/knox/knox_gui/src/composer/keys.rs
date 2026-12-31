@@ -40,8 +40,9 @@ impl KnoxView {
             "'" | "\"" => main && !alt,
             _ => false,
         };
+        let selects_memories = || main && !alt && !shift && !is_text && keystroke.key == "a" && self.selects_memories();
         let is_in_graph = || self.controller().store.read(|state| state.route == Route::CheckpointGraph);
-        is_taken || !alt && takes_checkpoint_key(keystroke, is_text) && is_in_graph()
+        is_taken || selects_memories() || !alt && takes_checkpoint_key(keystroke, is_text) && is_in_graph()
     }
 
     /// A key that nothing below the view took. `false`: it means nothing here either.
@@ -75,6 +76,7 @@ impl KnoxView {
                 }
             }
             "tab" if !main => window.focus_next(cx),
+            "a" if main && !shift && field::focused(window, cx).is_none() && self.selects_memories() => controller.select_all_memories(),
             "f" if main && !shift => controller.update_find(|find| find.open = true),
             "'" | "\"" if main => controller.cycle_model(!shift),
             "enter" if main && shift && has_pending() => controller.accept_all(),
@@ -95,7 +97,7 @@ impl KnoxView {
         cx.notify();
         if state.chat.milestone_open {
             controller.store.update(|state| state.chat.milestone_open = false);
-        } else if self.composer.images.close() || self.composer.overlays.close_dialog(&controller) {
+        } else if self.composer.images.close() || self.composer.overlays.close_dialog(&controller) || self.escape_memory() {
         } else if state.chat.stream_error.is_some() {
             controller.clear_error();
         } else if state.chat.find.open {

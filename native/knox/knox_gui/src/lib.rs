@@ -18,6 +18,7 @@ mod memory;
 mod overlays;
 mod pages;
 mod panels;
+mod recipe_card;
 pub mod rich_text;
 pub mod shell;
 #[cfg(any(test, feature = "test-support"))]

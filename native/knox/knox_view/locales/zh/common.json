@@ -1372,5 +1372,9 @@
 	"memoryGraphLoadFailed": "加载实体失败",
 	"memoryGraphEntityEdges": "关系",
 	"memoryGraphNoRelationships": "该实体暂无关系",
+	"memoryGraphDrawing": "{{name}} 及其 {{count}} 个相关实体的关系图。方向键在实体之间移动，+ 和 - 缩放，0 显示全部。",
+	"memoryGraphZoomIn": "放大",
+	"memoryGraphZoomOut": "缩小",
+	"memoryGraphZoomFit": "显示全部",
 	"noTokenUsageYet": "暂无 Token 用量记录。"
 }

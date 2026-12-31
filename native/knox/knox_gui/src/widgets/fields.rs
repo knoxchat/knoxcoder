@@ -3,13 +3,14 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext, Div, ElementId, Entity, Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, RenderOnce, SharedString, Styled, Window,
-    div, px,
+    App, AppContext, Div, ElementId, Entity, Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, RenderOnce, Rgba, SharedString, Styled,
+    Window, div, px,
 };
 use gpui::{Subscription, prelude::FluentBuilder};
 
 use super::{Button, ButtonKind, label, row};
 use crate::field::{FieldEvent, FieldOptions, FieldStyle, TextField};
+use crate::icons::Icon;
 use crate::look::{Look, fade};
 use crate::ui::Ui;
 
@@ -44,6 +45,26 @@ pub fn input_box(look: &Look, field: &Entity<TextField>, window: &Window, cx: &A
         .border_color(border)
         .bg(look.first(&["input.background"], 0x313131))
         .child(field.clone())
+}
+
+/// A select with an edge, as wide as what it shows.
+pub fn select_box(look: &Look, select: impl IntoElement) -> Div {
+    let edge = look.first(&["dropdown.border", "input.border"], 0x3c3c3c);
+    let framed = div().min_w_0().overflow_hidden().child(select);
+    // In high contrast it has the edge of every button.
+    let has_edge = look.contrast_border().is_some();
+    let framed = if has_edge { framed } else { framed.rounded(px(6.)).border_1().border_color(edge).bg(input_color(look)) };
+    div().flex().min_w_0().max_w_full().child(framed)
+}
+
+/// The box around a field that searches.
+pub fn search_box(look: &Look, field: &Entity<TextField>, window: &Window, cx: &App) -> Div {
+    let lens = div().absolute().left(px(9.)).top_0().bottom_0().flex().items_center().child(Icon::Search.draw(14., look.muted()));
+    div().relative().flex_1().min_w_0().child(input_box(look, field, window, cx).pl(px(29.))).child(lens)
+}
+
+pub fn input_color(look: &Look) -> Rgba {
+    look.first(&["input.background"], 0x313131)
 }
 
 type OnChange = Rc<dyn Fn(f64, &mut Window, &mut App)>;
