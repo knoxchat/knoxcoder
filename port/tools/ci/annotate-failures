@@ -2,6 +2,8 @@
 # annotate-failures <log>: shows the errors and the failed tests of a `cargo` log as annotations of the GitHub run, which anybody can read.
 # GitHub takes ten of a step and 4096 characters of each. With more failures the first annotation lists their names.
 set -euo pipefail
+# A step before the one with cargo failed.
+[[ -f $1 ]] || exit 0
 tr -d '\r' < "$1" | sed $'s/\x1b\\[[0-9;]*m//g' | awk '
 function add(line) { if (length(text[count]) < 2500) text[count] = text[count] line "\n" }
 function flush_name() { left = 0 }

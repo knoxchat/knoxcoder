@@ -1,8 +1,7 @@
 // The Rust tests read these packages as data or load their standalone bundles. Use the same
 // tarballs as a full pnpm install, including ripgrep's binaries for every platform.
-import { $ } from 'bun';
-import { mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 const root = process.argv[2];
 const documents = Bun.YAML.parse(await Bun.file(join(root, 'pnpm-lock.yaml')).text());
@@ -23,6 +22,12 @@ await Promise.all(packages.map(async name => {
 		throw new Error(`Integrity mismatch for ${name}@${version}`);
 	}
 	const dest = join(root, 'node_modules', name);
-	await mkdir(dest, { recursive: true });
-	await $`tar -xz -C ${dest} --strip-components=1 -f - < ${archive}`;
+	// Bun unpacks by itself: the `tar` that Windows finds first differs from one shell to the next.
+	const unpacked = `${dest}.unpacked`;
+	await mkdir(dirname(dest), { recursive: true });
+	await new Bun.Archive(archive).extract(unpacked);
+	const [folder, ...others] = await readdir(unpacked);
+	if (!folder || others.length) throw new Error(`${name}@${version} has more than one folder at its root`);
+	await rename(join(unpacked, folder), dest);
+	await rm(unpacked, { recursive: true });
 }));
