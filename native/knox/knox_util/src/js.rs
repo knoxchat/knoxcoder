@@ -211,6 +211,8 @@ pub fn round(value: f64) -> f64 {
 
 /// `value.toFixed(digits)`, exact on the binary value like JavaScript's, with ties away from zero.
 pub fn to_fixed(value: f64, digits: usize) -> String {
+    // JavaScript drops the sign of -0, which is what an empty sum is in Rust.
+    let value = if value == 0.0 { 0.0 } else { value };
     let text = format!("{value:.digits$}");
     // Rust rounds exact ties to even: 0.5 -> "0" where JavaScript gives "1".
     let exact = format!("{:.1$}", value.abs(), digits + 60);
@@ -400,6 +402,7 @@ mod tests {
         assert_eq!((round(2.5), round(-2.5), round(-2.6), round(0.49999999999999994)), (3.0, -2.0, -3.0, 0.0));
         assert_eq!((to_fixed(0.5, 0), to_fixed(2.5, 0), to_fixed(1.005, 2), to_fixed(-1.125, 2)), ("1".into(), "3".into(), "1.00".into(), "-1.13".into()));
         assert_eq!((to_fixed(12.0, 1), to_fixed(0.05, 1), to_fixed(0.125, 2)), ("12.0".into(), "0.1".into(), "0.13".into()));
+        assert_eq!((to_fixed(-0.0, 1), to_fixed(-0.04, 1)), ("0.0".into(), "-0.0".into()));
         assert_eq!(iso_string(0), "1970-01-01T00:00:00.000Z");
         assert_eq!(iso_string(1_709_210_096_789), "2024-02-29T12:34:56.789Z");
         assert_eq!(iso_string(-1), "1969-12-31T23:59:59.999Z");
