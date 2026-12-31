@@ -27,6 +27,8 @@ pub struct TestHost {
     pub secrets: Mutex<HashMap<String, String>>,
     /// The machine has no keyring.
     pub no_keyring: AtomicBool,
+    /// Nobody answers what is not modal.
+    pub leaves_notices: AtomicBool,
     pub answers: Mutex<VecDeque<usize>>,
     /// Questions, quick picks and messages.
     pub shown: Mutex<Vec<String>>,
@@ -112,6 +114,9 @@ impl Host for TestHost {
 
     async fn ask(&self, question: Question) -> Option<usize> {
         self.shown.lock().unwrap().push(question.text);
+        if !question.modal && self.leaves_notices.load(Ordering::Relaxed) {
+            return std::future::pending().await;
+        }
         self.answers.lock().unwrap().pop_front()
     }
 

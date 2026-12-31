@@ -4,8 +4,11 @@
 use crate::manager::SessionKind;
 use crate::testing::Window;
 use knox_types::protocol::host::*;
+use knox_util::testing::Patience;
 use serde_json::json;
 use std::fs;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 async fn window() -> Window {
     Window::open(&["a"], &[("a/x.ts", "1\n"), ("a/y.ts", "1\n")]).await
@@ -229,13 +232,23 @@ async fn bundles_go_from_one_workspace_to_another() {
     window.host.answers.lock().unwrap().extend([1, 1]);
     let bundle = pages.share(ShareCheckpoints::default()).await.bundle.unwrap();
     assert_eq!((bundle.checkpoint_count, bundle.description.as_str()), (2, "Shared 2 checkpoint(s)!"));
+    let patience = Patience::default();
+    while !window.host.shown.lock().unwrap().iter().any(|text| text.starts_with("reveal ")) {
+        patience.check();
+        tokio::task::yield_now().await;
+    }
     let shown = window.host.take_shown();
     assert!(shown[0].starts_with("$(export) two: ") && shown[2] == "Describe this share bundle" && shown[3].starts_with("save knox-share-20"), "{shown:?}");
     assert!(shown[4].starts_with("Also share 1 verified recipe(s)?"));
     assert_eq!(shown[6], format!("reveal {}", file.display()));
+    // The page lists the bundle also while nobody has answered.
+    window.host.leaves_notices.store(true, Ordering::Relaxed);
+    window.host.answers.lock().unwrap().push_back(1);
+    let again = tokio::time::timeout(Duration::from_secs(5), pages.share(ShareCheckpoints::default())).await;
+    assert!(again.expect("an answer").success);
     assert!(!fs::read_to_string(&file).unwrap().contains("\"r1\""));
     let panel = pages.shared_bundles(None).await;
-    assert_eq!((panel.success, panel.bundles.len(), panel.audit_records[0].action.as_str()), (true, 1, "share"));
+    assert_eq!((panel.success, panel.bundles.len(), panel.audit_records[0].action.as_str()), (true, 2, "share"));
     assert!(pages.reveal_bundle(&bundle.file_path).success && !pages.reveal_bundle("/nowhere.json").success);
     assert_eq!(pages.export(&first).await.path.as_deref(), file.to_str());
 

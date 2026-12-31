@@ -14,6 +14,7 @@ use knox_types::protocol::SuccessMessage;
 use knox_types::protocol::host::*;
 use knox_util::js;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// How many lines of the audit log the panel of shared bundles shows.
 const AUDIT_LINES: usize = 100;
@@ -139,11 +140,15 @@ impl Pages<'_> {
             modal: false,
             buttons: ["checkpoint.openFile", "checkpoint.showInExplorer"].map(|key| TEXTS.t(key)).into(),
         };
-        match host.ask(shared).await {
-            Some(0) => host.open_file(&file),
-            Some(_) => host.reveal(&file),
-            None => {}
-        }
+        // The page lists the bundle now. In 2.x it waited until somebody closed the notice, which hides after a while.
+        let host = Arc::clone(host);
+        tokio::spawn(async move {
+            match host.ask(shared).await {
+                Some(0) => host.open_file(&file),
+                Some(_) => host.reveal(&file),
+                None => {}
+            }
+        });
         SharedResult { success: true, bundle: Some(bundle), ..SharedResult::default() }
     }
 
