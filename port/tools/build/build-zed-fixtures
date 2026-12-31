@@ -5,9 +5,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 target="$root/native/target/zed-fixtures"
 cd "$root/native"
-# CI installs the Rust toolchain alone. Use the same cargo command as its workspace tests.
-builder=(cargo gc build)
-if [[ -n ${CI:-} ]]; then builder=(cargo build); fi
+# CI and some machines have the Rust toolchain alone. Use the same cargo command as the workspace tests.
+builder=(cargo build)
+if [[ -z ${CI:-} ]] && command -v cargo-gc >/dev/null; then builder=(cargo gc build); fi
 for fixture in "$root"/port/fixtures/zed-extension/*/; do
   name=$(basename "$fixture")
   crate=$(sed -n 's/^name = "\(.*\)"/\1/p' "$fixture/Cargo.toml" | head -n 1)

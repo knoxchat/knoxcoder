@@ -57,7 +57,9 @@ pub fn rscode_component() -> PathBuf {
             let native = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
             let target = native.join("target/rscode-fixtures");
             let mut cargo = std::process::Command::new("cargo");
-            if std::env::var_os("CI").is_none() {
+            let gc = format!("cargo-gc{}", std::env::consts::EXE_SUFFIX);
+            let has_gc = std::env::var_os("PATH").is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(&gc).is_file()));
+            if std::env::var_os("CI").is_none() && has_gc {
                 cargo.arg("gc");
             }
             let status = cargo

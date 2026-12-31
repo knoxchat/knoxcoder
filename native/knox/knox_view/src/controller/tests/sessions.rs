@@ -215,6 +215,25 @@ async fn a_window_opens_the_session_that_was_open_last() {
     assert!(window.sent("history/load").is_empty(), "an empty chat stays empty");
 }
 
+/// The app opens a view for every tab: one that is closed must not stay in memory.
+#[tokio::test(start_paused = true)]
+async fn a_closed_view_is_freed() {
+    let window = Window::new("file:///repo");
+    window.reply("history/list", json!([listed("newest", "Newest")]));
+    load_any(&window);
+    save_works(&window);
+    for route in [None, Some(Route::History)] {
+        let view = window.open(route).await;
+        view.say("Hello").await;
+        view.close().await;
+        locked(&window.views).clear();
+        settle().await;
+        let view = Arc::downgrade(&{ view });
+        settle().await;
+        assert_eq!(view.strong_count(), 0, "{route:?}");
+    }
+}
+
 /// NP-28.
 #[tokio::test(start_paused = true)]
 async fn the_draft_is_written_once_nothing_streams() {

@@ -202,6 +202,7 @@ fn main() -> anyhow::Result<()> {
     // The CLI and an update start the app in a process group of its own, where Ctrl-C would do nothing in every terminal.
     if !cli_start {
         knox_util::console::allow_ctrl_c();
+        knox_util::limits::raise_open_files();
     }
     // electron_main_win.cc: `base::RouteStdioToConsole` unless the CLI started the app with ELECTRON_NO_ATTACH_CONSOLE.
     #[cfg(windows)]

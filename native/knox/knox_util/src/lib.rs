@@ -14,6 +14,7 @@ pub mod global_context;
 pub mod hosts;
 pub mod i18n;
 pub mod js;
+pub mod limits;
 pub mod line_diff;
 pub mod links;
 pub mod lock;

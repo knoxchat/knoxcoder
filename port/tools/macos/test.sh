@@ -39,6 +39,10 @@ fi
 # The tests that need ripgrep fail without it, and none of them may write into the ~/.knoxcoder of the user.
 export KNOX_REQUIRE_TEST_RG=1 KNOX_TEST_RG=$VSCODE_SRC/node_modules/@vscode/ripgrep-universal/bin/darwin-arm64/rg
 [[ -x $KNOX_TEST_RG ]] || die "There is no ripgrep at $KNOX_TEST_RG. Run port/tools/macos/setup.sh again."
+# macOS lets a program have 256 files open, and one with hundreds of tests needs more. The app raises this itself.
+if [[ $(ulimit -Sn) != unlimited && $(ulimit -Sn) -lt 10240 ]]; then
+  ulimit -Sn 10240 2>/dev/null || ulimit -Sn "$(ulimit -Hn)"
+fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export KNOX_GLOBAL_DIR=$scratch/knox
