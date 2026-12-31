@@ -391,7 +391,7 @@
 						"md",
 						"txt"
 					],
-					"description": "Tracked file extensions"
+					"description": "File types that checkpoints take although they leave them out by default, such as archives and logs"
 				},
 				"knox.checkpoints.autoCleanup": {
 					"type": "boolean",
@@ -469,18 +469,21 @@
 				"knox.checkpoints.smart.agentModeOnly": {
 					"type": "boolean",
 					"default": true,
+					"deprecationMessage": "Unused. The tracker only runs while the agent works. This key is ignored.",
 					"description": "Only track AI-session files while Agent mode is active"
 				},
 				"knox.checkpoints.smart.maxTrackedFiles": {
 					"type": "number",
 					"default": 100,
 					"minimum": 1,
+					"deprecationMessage": "Unused. This key is ignored.",
 					"description": "Maximum files tracked in a smart AI session"
 				},
 				"knox.checkpoints.smart.maxMemoryUsageMB": {
 					"type": "number",
 					"default": 50,
 					"minimum": 1,
+					"deprecationMessage": "Unused. This key is ignored.",
 					"description": "Memory budget for smart AI-session tracking (MB)"
 				},
 				"knox.checkpoints.smart.maxCheckpoints": {
@@ -499,6 +502,7 @@
 				"knox.checkpoints.smart.verboseLogging": {
 					"type": "boolean",
 					"default": false,
+					"deprecationMessage": "Unused. This key is ignored.",
 					"description": "Verbose logging for smart AI-session checkpoints"
 				},
 				"knox.checkpoints.smart.enableMetrics": {

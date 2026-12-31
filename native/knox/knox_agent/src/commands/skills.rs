@@ -12,9 +12,7 @@ To add skills, create `SKILL.md` files in:
 - `~/.knoxcoder/skills/` (global, Knox-native)
 - `skills/` or `skill/` in your workspace
 - `.claude/` or `.agents/` (external formats)
-- `.opencode/skill/` or `.opencode/skills/`
-
-Or configure additional paths in your Knox config under `skills.paths`.";
+- `.opencode/skill/` or `.opencode/skills/`";
 
 fn list(skills: &[&Skill]) -> String {
     if skills.is_empty() {
