@@ -143,7 +143,7 @@ async fn a_failure_is_recorded_and_discarded() {
     assert!(job.summary.as_deref().unwrap().contains("no network"), "{job:?}");
     assert_eq!(world.jobs(JobAction::Merge, &job.id).await.error.as_deref(), Some("job made no changes; use discard"));
     let discarded = world.jobs(JobAction::Discard, &job.id).await;
-    assert_eq!((discarded.error, discarded.jobs[0].status, discarded.jobs[0].detail.as_deref()), (None, JobStatus::Killed, Some("discarded")));
+    assert_eq!((discarded.error, discarded.jobs[0].status, discarded.jobs[0].detail.as_deref()), (None, JobStatus::Discarded, Some("discarded")));
     assert_eq!((world.git(&["branch", "--list", "knox/bg-*"]).as_str(), Path::new(&job.worktree).exists()), ("", false));
 
     for (task, error) in [(" ", "Task is empty"), ("x", "not a git repository")] {

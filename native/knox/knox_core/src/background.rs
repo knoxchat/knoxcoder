@@ -90,10 +90,9 @@ struct Shared {
     subscribed: AtomicU64,
 }
 
-/// `toBgAgentJob`.
+/// `toBgAgentJob`, but a discarded job is not a killed one: 2.x offered to discard it again.
 fn row(job: &Job) -> BackgroundJob {
     let status = match job.status {
-        JobStatus::Discarded => JobStatus::Killed,
         JobStatus::Done => JobStatus::Exited,
         status => status,
     };
