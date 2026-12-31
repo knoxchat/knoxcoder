@@ -15,7 +15,7 @@ use crate::outputs::{OutputKind, ScopeAnswer, ScopeVerdict, SeatOutput};
 use crate::overlap::scope_overlap;
 use crate::ownership::path_matches;
 use crate::risk::{RiskInput, assess};
-use crate::session::{SeatRequest, SeatRunner, Section};
+use crate::session::{SeatRequest, SeatRunner, Section, Stopped};
 use crate::store::By;
 use crate::types::*;
 use crate::workflow::OrgActor;
@@ -142,8 +142,9 @@ fn split_off(office: &Office, ticket: &Ticket, request: &ScopeChange, by: &str) 
     }))
 }
 
-/// What a seat answers about requests, by their id. A failed session answers nothing.
-async fn ask(runner: &dyn SeatRunner, seat: &str, ticket: &Ticket, requests: &[ScopeChange]) -> HashMap<String, ScopeVerdict> {
+/// What a seat answers about requests, by their id. A failed session answers nothing; one that was stopped is an error, because the
+/// requests are still open then.
+async fn ask(runner: &dyn SeatRunner, seat: &str, ticket: &Ticket, requests: &[ScopeChange]) -> Result<HashMap<String, ScopeVerdict>> {
     let task = format!(
         "Decide each scope-change request on {}: approve (extend the ticket's scope), split (file the work as its own ticket), or deny. Approve only paths the ticket genuinely needs. Finish with your decisions.",
         ticket.id
@@ -160,16 +161,12 @@ async fn ask(runner: &dyn SeatRunner, seat: &str, ticket: &Ticket, requests: &[S
         ..SeatRequest::new(seat, OutputKind::ScopeDecision, task)
     };
     match runner.run(request).await.map(|session| session.output) {
-        Ok(SeatOutput::ScopeDecision(answers)) => answers.decisions.into_iter().map(|verdict| (verdict.id.clone(), verdict)).collect(),
-        Ok(_) => {
-            LOG.warn(format_args!("{}: the scope decision session gave another output", ticket.id));
-            HashMap::new()
-        }
-        Err(error) => {
-            LOG.warn(format_args!("{}: scope decision session failed ({error:#})", ticket.id));
-            HashMap::new()
-        }
+        Ok(SeatOutput::ScopeDecision(answers)) => return Ok(answers.decisions.into_iter().map(|verdict| (verdict.id.clone(), verdict)).collect()),
+        Ok(_) => LOG.warn(format_args!("{}: the scope decision session gave another output", ticket.id)),
+        Err(error) if error.is::<Stopped>() => return Err(error),
+        Err(error) => LOG.warn(format_args!("{}: scope decision session failed ({error:#})", ticket.id)),
     }
+    Ok(HashMap::new())
 }
 
 /// Decides and applies every open request of a ticket. Without a runner or a seat that may decide, the answer is no, so that the author
@@ -199,7 +196,7 @@ pub async fn resolve(office: &Office, runner: Option<&dyn SeatRunner>, ticket_id
     others.retain(|other| other.id != ticket_id);
     for (seat, requests) in by_seat {
         let mut answers = match runner {
-            Some(runner) => ask(runner, seat, &resolved.ticket, &requests).await,
+            Some(runner) => ask(runner, seat, &resolved.ticket, &requests).await?,
             None => HashMap::new(),
         };
         for request in requests {

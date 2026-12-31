@@ -12,16 +12,16 @@ extensions/knox/src/core/org/checkpointTrees.ts	386		knox_org::trees::checkpoint
 extensions/knox/src/core/org/contracts.test.ts	167	5	knox_org::contracts::tests	ported	
 extensions/knox/src/core/org/contracts.ts	177		knox_org::contracts	ported	
 extensions/knox/src/core/org/decisionEffects.ts	108		knox_org::board::actions	ported	a DecisionEffects trait takes the place of the registry
-extensions/knox/src/core/org/department.ts	332		knox_org::department, chart, session	partial	the running half: createSeatRunner and callToolGate
+extensions/knox/src/core/org/department.ts	332		knox_org::department, chart, session, seat	ported	
 extensions/knox/src/core/org/dependencies.test.ts	124	7	knox_org::dependencies::tests	ported	
 extensions/knox/src/core/org/dependencies.ts	463		knox_org::dependencies	ported	
-extensions/knox/src/core/org/dispatcher.test.ts	350	11		todo	
-extensions/knox/src/core/org/dispatcher.ts	414			todo	
+extensions/knox/src/core/org/dispatcher.test.ts	350	11	knox_org::dispatcher::tests	ported	
+extensions/knox/src/core/org/dispatcher.ts	414		knox_org::dispatcher	ported	
 extensions/knox/src/core/org/docsFollow.test.ts	161	7	knox_org::docs_follow::tests	ported	
 extensions/knox/src/core/org/docsFollow.ts	379		knox_org::docs_follow	ported	
 extensions/knox/src/core/org/dossier.test.ts	151	2	knox_org::dossier::tests	ported	
 extensions/knox/src/core/org/dossier.ts	169		knox_org::dossier	ported	
-extensions/knox/src/core/org/driveTicket.ts	314			todo	
+extensions/knox/src/core/org/driveTicket.ts	314		knox_org::drive	ported	
 extensions/knox/src/core/org/durableJson.ts	16		knox_org::files, knox_util::atomic	ported	
 extensions/knox/src/core/org/epicUndo.ts	179		knox_org::landing::undo_epic	ported	
 extensions/knox/src/core/org/gc.ts	72		knox_org::gc	ported	
@@ -31,31 +31,31 @@ extensions/knox/src/core/org/handoff.ts	139		knox_org::handoff	ported
 extensions/knox/src/core/org/hiring.ts	395		knox_org::hiring	ported	a text over 16,000 characters is not proposed (2.x cut it); tests from eval/org/hiring.test.ts
 extensions/knox/src/core/org/hooks.test.ts	89	3	knox_org::hooks::tests	ported	
 extensions/knox/src/core/org/hooks.ts	121		knox_org::hooks	ported	
-extensions/knox/src/core/org/host.test.ts	159	8	knox_org::policy::tests	partial	the catalog of a session; jobs and org/run are left
-extensions/knox/src/core/org/host.ts	275		knox_org::policy	partial	seatSessionCatalog and permissionCheckedGate; the host itself is left
+extensions/knox/src/core/org/host.test.ts	159	8	knox_org::policy::tests, jobs, knox_core::org::tests	ported	
+extensions/knox/src/core/org/host.ts	275		knox_org::host, policy	ported	
 extensions/knox/src/core/org/humanSeats.ts	202		knox_org::human_seats	ported	tests from eval/org/humanSeats.test.ts
-extensions/knox/src/core/org/jobs.ts	153			todo	
+extensions/knox/src/core/org/jobs.ts	153		knox_org::jobs	ported	
 extensions/knox/src/core/org/killSwitch.test.ts	102	3	knox_org::kill_switch::tests	ported	
 extensions/knox/src/core/org/killSwitch.ts	80		knox_org::kill_switch	ported	
 extensions/knox/src/core/org/lander.test.ts	67	3	knox_org::landing::editor::tests	ported	
 extensions/knox/src/core/org/landingJournal.ts	224		knox_org::landing::journal	ported	tests from preLive.test.ts
 extensions/knox/src/core/org/landings.ts	280		knox_org::landing	ported	tests from eval/org/oncall.test.ts; records are written atomically
-extensions/knox/src/core/org/librarian.test.ts	164	2		todo	
+extensions/knox/src/core/org/librarian.test.ts	164	2	knox_org::rituals::tests, brain::tests	ported	
 extensions/knox/src/core/org/memory.test.ts	61	2	knox_org::memory::tests	ported	
-extensions/knox/src/core/org/memory.ts	316		knox_org::memory	partial	the OrgMemory trait and its rules; the port to the Brain is left
-extensions/knox/src/core/org/memoryBrain.test.ts	115	6		todo	
+extensions/knox/src/core/org/memory.ts	316		knox_org::memory, brain	ported	
+extensions/knox/src/core/org/memoryBrain.test.ts	115	6	knox_org::brain::tests	ported	
 extensions/knox/src/core/org/mergeQueue.test.ts	100	8	knox_org::queue::rebase	ported	
 extensions/knox/src/core/org/mergeQueue.ts	874		knox_org::queue	ported	
 extensions/knox/src/core/org/multiRepo.ts	362		knox_org::repos, landing::linked	ported	
-extensions/knox/src/core/org/oncall.ts	486			todo	
+extensions/knox/src/core/org/oncall.ts	486		knox_org::on_call	ported	Fixed: a mitigated incident hides older landings only in its own repo.
 extensions/knox/src/core/org/orgChart.test.ts	259	14	knox_org::chart::tests	ported	
 extensions/knox/src/core/org/orgChart.ts	651		knox_org::chart	ported	
 extensions/knox/src/core/org/orgConfig.test.ts	124	11	knox_org::org_config::tests	ported	
 extensions/knox/src/core/org/orgConfig.ts	375		knox_org::org_config	ported	its messages are in English and Chinese
 extensions/knox/src/core/org/orgReport.test.ts	110	4	knox_org::org_report::tests	ported	
 extensions/knox/src/core/org/orgReport.ts	299		knox_org::org_report	ported	
-extensions/knox/src/core/org/orgTools.test.ts	309	16		todo	
-extensions/knox/src/core/org/orgTools.ts	606			todo	
+extensions/knox/src/core/org/orgTools.test.ts	309	16	knox_org::org_tools::tests	ported	
+extensions/knox/src/core/org/orgTools.ts	606		knox_org::org_tools	ported	
 extensions/knox/src/core/org/outputs.ts	453		knox_org::outputs	ported	tests from seat.test.ts
 extensions/knox/src/core/org/ownership.ts	208		knox_org::ownership	ported	
 extensions/knox/src/core/org/pastWork.ts	51		knox_org::dossier	ported	
@@ -63,36 +63,36 @@ extensions/knox/src/core/org/permissionMatrix.test.ts	204	4	knox_org::policy::te
 extensions/knox/src/core/org/policy.test.ts	285	15	knox_org::policy::tests	ported	
 extensions/knox/src/core/org/policy.ts	356		knox_org::policy	ported	
 extensions/knox/src/core/org/ports.ts	534		knox_org::ports, runner, landing::editor	ported	
-extensions/knox/src/core/org/preLive.test.ts	491	26	knox_org::ports, preflight, landing, lease, runner, trees	partial	the cases of driveTicket (ORG-159), of the epic that goes on (ORG-160) and of the handlers and the run are left
+extensions/knox/src/core/org/preLive.test.ts	491	26	knox_org::ports, preflight, landing, lease, runner, trees, stages::tests, knox_core::org::tests	ported	
 extensions/knox/src/core/org/preflight.ts	124		knox_org::preflight	ported	
-extensions/knox/src/core/org/recipes.test.ts	172	3		todo	
-extensions/knox/src/core/org/recipes.ts	234		knox_org::recipes	partial	the trait that the records and the replay need; the library of recipes is left
+extensions/knox/src/core/org/recipes.test.ts	172	3	knox_org::brain::tests	ported	
+extensions/knox/src/core/org/recipes.ts	234		knox_org::recipes, brain	ported	
 extensions/knox/src/core/org/release.test.ts	190	6	knox_org::release::tests, patch::tests, docs_follow::tests	ported	
 extensions/knox/src/core/org/reorg.test.ts	218	7	knox_org::reorg::tests	ported	
 extensions/knox/src/core/org/reorg.ts	388		knox_org::reorg	ported	a text over 16,000 characters is not proposed (2.x cut it)
 extensions/knox/src/core/org/replayTicket.ts	143		knox_org::replay	ported	
 extensions/knox/src/core/org/resume.test.ts	114	3	knox_org::resume::tests	ported	
 extensions/knox/src/core/org/resume.ts	97		knox_org::resume	ported	
-extensions/knox/src/core/org/retro.test.ts	101	4	knox_org::retro::tests	ported	
+extensions/knox/src/core/org/retro.test.ts	101	4	knox_org::rituals::retro::tests	ported	
 extensions/knox/src/core/org/revertJournal.ts	114		knox_org::landing::revert	ported	tests from eval/org/oncall.test.ts and one of its own
 extensions/knox/src/core/org/revertRecovery.ts	118		knox_org::landing::recovery	ported	the rows of an on-call revert come from the trait OnCall
 extensions/knox/src/core/org/risk.ts	171		knox_org::risk	ported	tests from rituals.test.ts
-extensions/knox/src/core/org/rituals.test.ts	260	13	knox_org::risk::tests, ports::tests	partial	risk rules and the verify command; the rituals are left
-extensions/knox/src/core/org/rituals/acceptance.ts	135			todo	
-extensions/knox/src/core/org/rituals/designReview.ts	240			todo	
-extensions/knox/src/core/org/rituals/intake.ts	145			todo	
-extensions/knox/src/core/org/rituals/librarian.ts	276			todo	
-extensions/knox/src/core/org/rituals/planning.ts	263			todo	
-extensions/knox/src/core/org/rituals/postmortem.ts	266			todo	
+extensions/knox/src/core/org/rituals.test.ts	260	13	knox_org::risk::tests, ports::tests, rituals::tests	ported	
+extensions/knox/src/core/org/rituals/acceptance.ts	135		knox_org::rituals::acceptance	ported	
+extensions/knox/src/core/org/rituals/designReview.ts	240		knox_org::rituals::design_review	ported	
+extensions/knox/src/core/org/rituals/intake.ts	145		knox_org::rituals::intake	ported	
+extensions/knox/src/core/org/rituals/librarian.ts	276		knox_org::rituals::librarian	ported	
+extensions/knox/src/core/org/rituals/planning.ts	263		knox_org::rituals::planning	ported	
+extensions/knox/src/core/org/rituals/postmortem.ts	266		knox_org::rituals::postmortem	ported	
 extensions/knox/src/core/org/rituals/release.ts	327		knox_org::release, patch	ported	
-extensions/knox/src/core/org/rituals/retro.ts	328		knox_org::retro	partial	the rule in a charter and its decision; facts and the ritual are left
-extensions/knox/src/core/org/rituals/spec.ts	326			todo	
-extensions/knox/src/core/org/rituals/statusReport.ts	137			todo	
+extensions/knox/src/core/org/rituals/retro.ts	328		knox_org::rituals::retro	ported	
+extensions/knox/src/core/org/rituals/spec.ts	326		knox_org::rituals::spec	ported	
+extensions/knox/src/core/org/rituals/statusReport.ts	137		knox_org::rituals::status_report	ported	
 extensions/knox/src/core/org/roadmap.ts	491		knox_org::roadmap	ported	tests from eval/org/roadmap.test.ts; running the epics is a trait (EpicRunner)
 extensions/knox/src/core/org/roles/charter.test.ts	277	14	knox_org::charter::tests	ported	
 extensions/knox/src/core/org/roles/charter.ts	601		knox_org::charter	ported	shipped charters are embedded
 extensions/knox/src/core/org/rounds.ts	204		knox_org::rounds	ported	
-extensions/knox/src/core/org/runEpic.ts	292			todo	
+extensions/knox/src/core/org/runEpic.ts	292		knox_org::epic, resume	ported	Fixed: an epic whose report was interrupted goes on.
 extensions/knox/src/core/org/runLease.ts	147		knox_org::lease	ported	tests from preLive.test.ts
 extensions/knox/src/core/org/sanitize.ts	56		knox_org::sanitize	ported	
 extensions/knox/src/core/org/scopeChanges.test.ts	164	7	knox_org::scope_changes::tests	ported	
@@ -101,20 +101,20 @@ extensions/knox/src/core/org/scopeOverlap.test.ts	66	4	knox_org::overlap::tests	
 extensions/knox/src/core/org/scopeOverlap.ts	143		knox_org::overlap	ported	
 extensions/knox/src/core/org/scorecard.test.ts	119	3	knox_org::scorecard::tests	ported	
 extensions/knox/src/core/org/scorecard.ts	282		knox_org::scorecard	ported	
-extensions/knox/src/core/org/seat.test.ts	219	9	knox_org::outputs::tests	partial	parseSeatOutput; prompts and sessions are left
-extensions/knox/src/core/org/seat.ts	471			todo	
+extensions/knox/src/core/org/seat.test.ts	219	9	knox_org::outputs::tests, seat::tests	ported	
+extensions/knox/src/core/org/seat.ts	471		knox_org::seat, staffing	ported	Fixed: the last answer of the model is the result, and the repair round shows it.
 extensions/knox/src/core/org/security.test.ts	83	7	knox_org::security::tests	ported	
 extensions/knox/src/core/org/security.ts	201		knox_org::security	ported	
 extensions/knox/src/core/org/settings.test.ts	28	2	knox_org::settings::tests	ported	
 extensions/knox/src/core/org/settings.ts	31		knox_org::settings	ported	
 extensions/knox/src/core/org/staffing.test.ts	79	6	knox_org::staffing::tests	ported	
 extensions/knox/src/core/org/staffing.ts	196		knox_org::staffing	ported	
-extensions/knox/src/core/org/stages/common.ts	237		knox_org::changes, department, patch	partial	all but StageOutcome; the round is a closure that the caller gives
-extensions/knox/src/core/org/stages/engineer.ts	241			todo	
+extensions/knox/src/core/org/stages/common.ts	237		knox_org::changes, department, patch, stages	ported	
+extensions/knox/src/core/org/stages/engineer.ts	241		knox_org::stages::engineer	ported	
 extensions/knox/src/core/org/stages/land.ts	14		knox_org::queue::land	ported	Site::land
-extensions/knox/src/core/org/stages/qa.ts	132			todo	
-extensions/knox/src/core/org/stages/review.ts	157			todo	
-extensions/knox/src/core/org/stages/security.ts	171		knox_org::security	partial	the findings and what a verdict means; the stage is left
+extensions/knox/src/core/org/stages/qa.ts	132		knox_org::stages::qa	ported	
+extensions/knox/src/core/org/stages/review.ts	157		knox_org::stages::review	ported	
+extensions/knox/src/core/org/stages/security.ts	171		knox_org::security, stages::security	ported	
 extensions/knox/src/core/org/store/db.ts	150		knox_org::store::db	ported	
 extensions/knox/src/core/org/store/events.test.ts	302	13	knox_org::store::events::tests	ported	
 extensions/knox/src/core/org/store/events.ts	128		knox_org::store::events	ported	
@@ -122,7 +122,7 @@ extensions/knox/src/core/org/store/fts.ts	131		knox_org::store::fts	ported
 extensions/knox/src/core/org/store/orgStore.test.ts	358	23	knox_org::store::tests	ported	
 extensions/knox/src/core/org/store/orgStore.ts	864		knox_org::store	ported	fields of a newer version survive a change (2.x dropped them)
 extensions/knox/src/core/org/store/schema.ts	50		knox_org::store::db	ported	
-extensions/knox/src/core/org/threatModel.test.ts	199	7	knox_org::sanitize, policy, budget, workflow	partial	the layout of the prompt and the org tools are left
+extensions/knox/src/core/org/threatModel.test.ts	199	7	knox_org::sanitize, policy, budget, workflow, seat::tests, org_tools::tests	ported	
 extensions/knox/src/core/org/ticketTrees.ts	40		knox_org::trees	ported	
 extensions/knox/src/core/org/treeLock.ts	24		knox_org::department (Site::lock_tree)	ported	
 extensions/knox/src/core/org/treeSetup.ts	267		knox_org::trees::setup, chart::TreeSetup	ported	
@@ -133,10 +133,10 @@ extensions/knox/src/core/org/trees/treeStore.ts	728		knox_org::trees::store	port
 extensions/knox/src/core/org/trees/treeWorkers.ts	193		knox_org::trees::threads	ported	
 extensions/knox/src/core/org/types.test.ts	399	15	knox_org::types::tests	ported	
 extensions/knox/src/core/org/types.ts	916		knox_org::types	ported	
-extensions/knox/src/core/org/viewRuntime.test.ts	73	3		todo	
+extensions/knox/src/core/org/viewRuntime.test.ts	73	3	knox_core::org::tests	ported	
 extensions/knox/src/core/org/whyFile.ts	79		knox_org::dossier	ported	
 extensions/knox/src/core/org/work.ts	261		knox_org::work	ported	
-extensions/knox/src/core/org/workBrain.test.ts	542	25	knox_org::work::tests, memory::tests, replay::tests	partial	with a Brain and recipes in memory; the cases on the real Brain and the capture of a recipe are left
+extensions/knox/src/core/org/workBrain.test.ts	542	25	knox_org::work::tests, memory::tests, replay::tests, brain::tests	ported	
 extensions/knox/src/core/org/workReconcile.ts	114		knox_org::work	ported	the catch-up of the Librarian is work::not_filed for the running half
 extensions/knox/src/core/org/workflow.test.ts	502	16	knox_org::workflow::tests	ported	
 extensions/knox/src/core/org/workflow.ts	629		knox_org::workflow	ported	

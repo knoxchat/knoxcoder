@@ -2,7 +2,7 @@
 //! The settings of the Department (ORG-010). It is off by default (contract I-11).
 
 use crate::chart::PresetSetting;
-use serde_json::Value;
+use knox_types::IdeSettings;
 
 pub const ENABLED: &str = "knoxchat.org.enabled";
 pub const PRESET: &str = "knoxchat.org.preset";
@@ -19,16 +19,15 @@ pub struct OrgSettings {
     pub recipe_replay: bool,
 }
 
-impl OrgSettings {
-    /// Reads them by their id. Only a literal `true` turns something on, and nothing is on while the Department is off.
-    pub fn resolve<'a>(value_of: impl Fn(&str) -> Option<&'a Value>) -> Self {
-        let is_on = |id| value_of(id) == Some(&Value::Bool(true));
-        let enabled = is_on(ENABLED);
+impl From<&IdeSettings> for OrgSettings {
+    /// Nothing is on while the Department is off.
+    fn from(settings: &IdeSettings) -> Self {
+        let enabled = settings.org_enabled == Some(true);
         Self {
             enabled,
-            preset: value_of(PRESET).and_then(Value::as_str).and_then(PresetSetting::parse).unwrap_or_default(),
-            git_hosted: enabled && is_on(GIT_HOSTED),
-            recipe_replay: enabled && is_on(RECIPE_REPLAY),
+            preset: settings.org_preset.as_deref().and_then(PresetSetting::parse).unwrap_or_default(),
+            git_hosted: enabled && settings.org_git_hosted == Some(true),
+            recipe_replay: enabled && settings.org_recipe_replay == Some(true),
         }
     }
 }
@@ -37,26 +36,21 @@ impl OrgSettings {
 mod tests {
     use super::*;
     use crate::chart::OrgPreset;
-    use serde_json::json;
-
-    fn resolve(settings: Value) -> OrgSettings {
-        OrgSettings::resolve(|id| settings.get(id.trim_start_matches("knoxchat.org.")))
-    }
+    use serde_json::{Value, json};
 
     #[test]
-    fn the_department_is_off_until_a_literal_true() {
+    fn nothing_is_on_while_the_department_is_off() {
+        let read = |settings: Value| OrgSettings::from(&serde_json::from_value::<IdeSettings>(settings).unwrap());
         let on = OrgSettings { enabled: true, ..OrgSettings::default() };
         for (settings, expected) in [
             (json!({}), OrgSettings::default()),
-            (json!({"enabled": "true"}), OrgSettings::default()),
-            (json!({"enabled": 1}), OrgSettings::default()),
-            (json!({"enabled": true, "preset": "solo"}), OrgSettings { preset: PresetSetting::Preset(OrgPreset::Solo), ..on }),
-            (json!({"preset": "galaxy"}), OrgSettings::default()),
-            (json!({"gitHosted": true, "recipeReplay": true}), OrgSettings::default()),
-            (json!({"enabled": true, "gitHosted": "yes"}), on),
-            (json!({"enabled": true, "gitHosted": true, "recipeReplay": true}), OrgSettings { git_hosted: true, recipe_replay: true, ..on }),
+            (json!({"orgEnabled": true, "orgPreset": "solo"}), OrgSettings { preset: PresetSetting::Preset(OrgPreset::Solo), ..on }),
+            (json!({"orgPreset": "galaxy"}), OrgSettings::default()),
+            (json!({"orgGitHosted": true, "orgRecipeReplay": true}), OrgSettings::default()),
+            (json!({"orgEnabled": true, "orgGitHosted": false}), on),
+            (json!({"orgEnabled": true, "orgGitHosted": true, "orgRecipeReplay": true}), OrgSettings { git_hosted: true, recipe_replay: true, ..on }),
         ] {
-            assert_eq!(resolve(settings.clone()), expected, "{settings}");
+            assert_eq!(read(settings.clone()), expected, "{settings}");
         }
     }
 

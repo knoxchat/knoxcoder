@@ -106,14 +106,14 @@ mod tests {
     use crate::testing::{FakeEditor, open_window};
     use knox_llm::oauth::session::SessionKeys;
     use knox_types::JevConfig;
-    use knox_util::testing::TempDir;
+    use knox_util::testing::{GlobalDir, TempDir};
 
-    fn window(name: &str, editor: FakeEditor) -> (TempDir, Arc<FakeEditor>, Arc<Window>) {
-        let dir = TempDir::new(name);
+    fn window(name: &str, editor: FakeEditor) -> ((GlobalDir, TempDir), Arc<FakeEditor>, Arc<Window>) {
+        let (home, dir) = (GlobalDir::new(), TempDir::new(name));
         let editor = Arc::new(editor);
         let shared = Arc::new(Shared::new(dir.path().into(), editor.clone()));
         let (window, _) = open_window(&shared, &editor);
-        (dir, editor, window)
+        ((home, dir), editor, window)
     }
 
     fn config(enabled: bool, model: Option<&str>) -> JevConfig {

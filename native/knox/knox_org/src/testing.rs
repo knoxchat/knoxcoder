@@ -2,13 +2,16 @@
 //! What the tests of this crate share: a store in an empty `~/.knoxcoder` of the thread, and plain rows.
 
 mod memory;
+pub mod model;
 pub mod project;
+pub mod replay;
 
-pub use memory::{MemoryTrees, UserTree};
+pub use memory::{Files, MemoryTrees, UserTree};
 
 use crate::changes::NewHead;
 use crate::chart::{BuildOptions, OrgChart, OrgPreset};
 use crate::charter::CharterSet;
+use crate::crew::Crew;
 use crate::department::{Department, Office, RepoPorts};
 use crate::memory::{ClosedMemory, MemoryHit, NewMemory, OrgMemory};
 use crate::outputs::SeatOutput;
@@ -23,6 +26,7 @@ use anyhow::{Context, Result, ensure};
 use async_trait::async_trait;
 use futures::future::join_all;
 use indexmap::IndexMap;
+use knox_types::CancellationToken;
 use knox_util::crypto;
 use knox_util::testing::GlobalDir;
 use parking_lot::Mutex;
@@ -366,23 +370,42 @@ pub fn department_of(office: Office, primary: RepoPorts) -> Department {
     }
 }
 
+/// These seats at work in a Department, and nothing else that a crew may have.
+pub fn crew_of(department: &Department, seats: Arc<dyn SeatRunner>) -> Crew {
+    Crew {
+        department: department.clone(),
+        seats,
+        cancel: CancellationToken::new(),
+        gate: None,
+        auditor: None,
+        recipe_replay: false,
+        workspace: None,
+        git_host: None,
+    }
+}
+
 /// A Department of the standard preset with one repo in memory.
 pub struct TestDepartment {
     pub department: Department,
     pub tree: Arc<UserTree>,
     pub trees: Arc<MemoryTrees>,
     pub brain: Arc<Brain>,
-    _store: TestStore,
+    /// It also has the time.
+    pub records: TestStore,
 }
 
 impl TestDepartment {
     pub fn new() -> Self {
+        Self::with(chart(OrgPreset::Standard))
+    }
+
+    pub fn with(chart: OrgChart) -> Self {
         let store = TestStore::new();
         let (tree, brain) = (Arc::new(UserTree::default()), Arc::new(Brain::default()));
         let trees = Arc::new(MemoryTrees::new(&tree));
         let ports = RepoPorts { lander: tree.clone(), verifier: tree.clone(), trees: trees.clone(), workspace_dir: None };
-        let department = Department { memory: Some(brain.clone()), ..department_of(office(&store, OrgPreset::Standard), ports) };
-        Self { department, tree, trees, brain, _store: store }
+        let department = Department { memory: Some(brain.clone()), ..department_of(office_with(&store, chart), ports) };
+        Self { department, tree, trees, brain, records: store }
     }
 
     /// A queued ticket that writes these files.
@@ -426,11 +449,17 @@ pub fn office(store: &TestStore, preset: OrgPreset) -> Office {
 /// Puts a ticket in `queued`, whose checkout has what `edit` did, approved and tested.
 pub async fn queue_ticket(department: &Department, ticket: Ticket, edit: impl FnOnce(&TicketTree)) -> ChangeRequest {
     let ticket = Ticket { state: TicketState::Queued, assignee: Some("engineer-1".into()), ..ticket };
+    department.store.put(&ticket, PM).unwrap();
+    edit(&department.site(ticket.repo.as_deref()).unwrap().ports.trees.open(&ticket).await.unwrap());
+    new_head(department, &ticket.id).await
+}
+
+/// Makes what is in the checkout of a ticket its head, approved and tested.
+pub async fn new_head(department: &Department, ticket_id: &str) -> ChangeRequest {
+    let ticket = department.store.get::<Ticket>(ticket_id).unwrap().unwrap();
     let site = department.site(ticket.repo.as_deref()).unwrap();
-    site.store.put(&ticket, PM).unwrap();
     let trees = &site.ports.trees;
     let tree = trees.open(&ticket).await.unwrap();
-    edit(&tree);
     let change = trees.capture(&tree).await.unwrap();
     let head = NewHead {
         ticket: &ticket,

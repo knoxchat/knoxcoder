@@ -333,6 +333,29 @@ pub async fn store_candidate(brain: &Brain, new: &NewRecipe, blobs: Option<&dyn 
     Ok((store::must_get(&db, &id)?, is_new, decision.promotes()))
 }
 
+fn family_of(new: &NewRecipe) -> Result<String> {
+    family::family_id(family::Procedure {
+        project_id: &new.project_id,
+        intent_text: &new.intent_text,
+        intent_fingerprint: &new.intent_fingerprint,
+        slots: &new.slots,
+        slot_values: &new.slot_values,
+        steps: &new.steps,
+    })
+}
+
+/// ORG-186: captures what a ticket of the Department landed. Its own check verified it, so there are no events to look at. The caller
+/// keeps the bytes of the steps afterwards: the row of the recipe is what pins them.
+pub async fn capture_landing(brain: &Brain, turn: &Turn<'_>, changes: &Changes, verdict: &Verdict, blobs: &dyn Blobs, at_ms: i64) -> Result<Outcome> {
+    let mut new = match candidate(turn, changes, verdict, Vec::new(), &|_| None, at_ms) {
+        Ok(new) => new,
+        Err(skip) => return Ok(Outcome::Skipped(skip)),
+    };
+    new.family_id = family_of(&new)?;
+    let (recipe, is_new, is_promoted) = store_candidate(brain, &new, Some(blobs)).await?;
+    Ok(Outcome::Captured { recipe, is_new, is_promoted })
+}
+
 /// Captures a turn. It is silent: a turn that does not qualify costs neither a checkpoint nor an answer. Without `memories`
 /// the recipe gets no fact.
 pub async fn capture(brain: &Brain, turn: &Turn<'_>, source: &dyn Source, memories: Option<&dyn Memories>, at_ms: i64) -> Result<Outcome> {
@@ -361,14 +384,7 @@ pub async fn capture(brain: &Brain, turn: &Turn<'_>, source: &dyn Source, memori
         Ok(found) => new.preconditions.extend(found),
         Err(error) => LOG.warn(format!("A recipe without the checks of its language: {error:#}")),
     }
-    new.family_id = family::family_id(family::Procedure {
-        project_id: &new.project_id,
-        intent_text: &new.intent_text,
-        intent_fingerprint: &new.intent_fingerprint,
-        slots: &new.slots,
-        slot_values: &new.slot_values,
-        steps: &new.steps,
-    })?;
+    new.family_id = family_of(&new)?;
     let blobs: &dyn Blobs = source;
     let (mut recipe, is_new, is_promoted) = store_candidate(brain, &new, Some(blobs)).await?;
     if let Some(memories) = memories.filter(|_| recipe.status == Status::Verified) {

@@ -11,7 +11,7 @@ use crate::chart::{
     DEFAULT_EPIC_TOKENS, HEADCOUNT_CAPS, Headcount, Key, OrgChart, OrgFile, OrgPreset, OrgYaml, PresetSetting, WORKSPACE_ORG_YAML, effective_preset,
     parse_org_yaml,
 };
-use crate::charter::{Charter, CharterOrigin, CharterSet, CustomAgent, WORKSPACE_ROLES_DIR, shipped_text};
+use crate::charter::{Charter, CharterOrigin, CharterSet, WORKSPACE_ROLES_DIR, shipped_text};
 use crate::department::Office;
 use crate::dependencies::DependencyPolicy;
 use crate::org_files::{OrgFiles, short_hash};
@@ -127,16 +127,15 @@ fn charter_view(charter: &Charter, chart: Option<&OrgChart>) -> OrgConfigCharter
     }
 }
 
-/// What the page reads and writes: the workspace, the setting for the preset, and the agents that are charters, too.
+/// What the page reads and writes: the workspace, and the setting for the preset.
 pub struct OrgConfig<'a> {
     pub ide: &'a dyn Ide,
     pub preset: PresetSetting,
-    pub agents: Vec<CustomAgent>,
 }
 
 impl OrgConfig<'_> {
     async fn charters(&self) -> CharterSet {
-        CharterSet::load(self.ide, self.agents.clone()).await
+        CharterSet::load(self.ide).await
     }
 
     /// The whole page, from the files (`readOrgConfig`).

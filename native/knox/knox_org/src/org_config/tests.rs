@@ -105,7 +105,7 @@ impl Page {
     }
 
     fn config(&self) -> OrgConfig<'_> {
-        OrgConfig { ide: &self.ide, preset: PresetSetting::Preset(OrgPreset::Standard), agents: Vec::new() }
+        OrgConfig { ide: &self.ide, preset: PresetSetting::Preset(OrgPreset::Standard) }
     }
 
     fn files(&self) -> OrgFiles {

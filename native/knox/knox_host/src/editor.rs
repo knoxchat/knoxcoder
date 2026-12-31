@@ -277,6 +277,10 @@ pub trait Editor: Send + Sync {
     async fn set_workspace_setting(&self, _key: &str, _value: Option<Value>) -> Result<()> {
         cannot("change a setting of the workspace")
     }
+    /// Whether the settings of this workspace have a value of their own for it.
+    fn has_workspace_value(&self, _key: &str) -> bool {
+        false
+    }
     /// Calls `callback` when the value of the setting may be another.
     fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>);
     /// Whether the extension is installed and enabled.

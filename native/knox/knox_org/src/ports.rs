@@ -159,7 +159,7 @@ impl OrgVerifier for CommandVerifier {
             let output = format!("Verify command refused by policy: {reason}");
             return Ok(VerifyResult { oracle: None, output, command: Some(command) });
         }
-        let stopped = || if self.runner.is_stopped() { Err(anyhow::anyhow!("the department run was stopped")) } else { Ok(()) };
+        let stopped = || if self.runner.is_stopped() { Err(crate::session::Stopped) } else { Ok(()) };
         stopped()?;
         let CommandRun { exit_code, output, reason } = self.runner.run(&command, &target.root, self.timeout).await;
         stopped()?;

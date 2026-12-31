@@ -40,6 +40,16 @@ pub enum OwnerSource {
     None,
 }
 
+impl std::fmt::Display for OwnerSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Declared => "declared",
+            Self::Learned => "learned",
+            Self::None => "none",
+        })
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Owner {
     pub team: Option<String>,

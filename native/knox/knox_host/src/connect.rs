@@ -7,15 +7,17 @@ use crate::agent::shadow::components;
 use crate::checkpoints::Learning;
 use crate::editor::WindowEvent;
 use crate::recipes::WindowRecipes;
-use crate::{Editor, Shared, Window, memory, runtime};
+use crate::{Editor, Shared, Window, memory, org, runtime};
 use anyhow::{Context, Result};
 use knox_checkpoints::model::ChangeType;
 use knox_checkpoints::store::blobs;
 use knox_core::features::{Features, Host};
 use knox_core::memory::{MemoryParts, WindowMemory};
+use knox_core::org::Department;
 use knox_core::{Core, Parts, answer_for_missing_parts};
 use knox_llm::Jev;
 use knox_llm::model::PromptLogger;
+use knox_org::jobs::SeatJobs;
 use knox_types::Ide;
 use knox_types::protocol::Request;
 use knox_types::protocol::core::{ClipboardCacheAdd, FilesChanged, FilesCreated, FilesDeleted};
@@ -129,6 +131,7 @@ pub(crate) struct Connection {
     core: Arc<Core>,
     pub(crate) memory: Arc<WindowMemory>,
     pub(crate) recipes: Arc<WindowRecipes>,
+    department: Arc<Department>,
     pub(crate) runtime: Handle,
     settings: Later,
     git: Later,
@@ -167,9 +170,11 @@ impl Window {
         shared: Arc<Shared>,
         editor: Arc<dyn Editor>,
         ui: Arc<dyn UiSink>,
-        features: Features,
+        mut features: Features,
         prompts: Option<PromptLogger>,
     ) -> Arc<Self> {
+        let seats = SeatJobs::default();
+        features.jobs.push(Box::new(seats.clone()));
         let mut models = shared.models.clone();
         models.prompt_log = prompts.map(with_rules);
         let (jev, grammars) = (Jev::new(models.keys.clone()), shared.grammars.clone());
@@ -189,8 +194,9 @@ impl Window {
         let window = Self::with_config(shared, editor, ui, |ide, messenger| {
             let (ide, messenger, runtime) = (ide.clone(), messenger.clone(), runtime.clone());
             let core = Core::new(Parts { ide, messenger, models, jev, grammars, host, runtime: runtime.clone(), features });
+            let department = Department::open(&core, seats, Some(memory.memory.clone()));
             let (settings, git, debugger, staged) = Default::default();
-            (core.config.clone(), Some(Connection { core, memory, recipes, runtime, settings, git, debugger, staged }))
+            (core.config.clone(), Some(Connection { core, memory, recipes, department, runtime, settings, git, debugger, staged }))
         });
         drop(of_window.set(Arc::downgrade(&window)));
         window.serve_editor();
@@ -202,6 +208,7 @@ impl Window {
             memory.serve(core);
             memory::serve(&window, memory);
             recipes.serve(&window);
+            org::serve(&window);
             // The last one, because it answers what nobody else does.
             answer_for_missing_parts(core);
         }
@@ -220,8 +227,8 @@ impl Window {
         }
     }
 
-    /// [`Self::close`], and waits until what the last turns taught is stored and a replay is done or taken back. The app waits for it, for a
-    /// few seconds, before it exits.
+    /// [`Self::close`], and waits until the work that outlives the window is done: what the last turns taught is stored, a replay is done or
+    /// taken back, and the seats of the Department have handed over. The app waits for it, for a few seconds, before it exits.
     pub async fn end(&self) {
         if let Some(core) = self.core() {
             core.end().await;
@@ -270,6 +277,8 @@ impl Window {
         // ORG-170: what shows the Department reads it again when it is turned on, off or changed.
         if key.starts_with("knoxchat.org.") || key == "knoxchat.verifyCommand" {
             self.messenger.send(UiEvent::OrgUpdate(OrgUpdate::default()));
+            let department = connection.department.clone();
+            connection.runtime.spawn(async move { department.settings_changed().await });
         }
         let window = Arc::downgrade(self);
         connection.settings.start(&connection.runtime, SETTINGS_DELAY, async move {

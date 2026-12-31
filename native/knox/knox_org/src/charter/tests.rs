@@ -215,9 +215,11 @@ async fn the_workspace_beats_the_global_folder_and_that_the_shipped_charters() {
     write(&ours, "broken.md", "---\nrole: nope\n---\nx\n");
     write(&theirs, "tech-lead.md", "---\nrole: tech-lead\ndescription: global lead\n---\nGlobal lead.\n");
     write(&theirs, "scout.md", "---\nrole: scout\ndescription: global scout\n---\nGlobal scout.\n");
-    let agent = |name: &str| CustomAgent::parse(&format!("---\nname: {name}\n---\np"), "s").unwrap();
+    let agents = workspace.path().join(".knoxcoder/agents");
+    write(&agents, "helper.md", "---\nname: helper\n---\np");
+    write(&agents, "scout.md", "---\nname: scout\n---\np");
     let ide = FileSystemIde::new(uri::from_path(workspace.path()));
-    let set = CharterSet::load(&ide, vec![agent("helper"), agent("scout")]).await;
+    let set = CharterSet::load(&ide).await;
     assert_eq!((set.charters["tech-lead"].description.as_str(), set.charters["tech-lead"].origin), ("ws lead", CharterOrigin::Workspace));
     assert_eq!(set.charters["scout"].origin, CharterOrigin::Global);
     assert_eq!(set.charters["engineer"].origin, CharterOrigin::Builtin);

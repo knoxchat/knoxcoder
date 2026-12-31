@@ -292,8 +292,9 @@ fn a_setting_of_the_workspace_is_not_one_of_the_user(cx: &mut TestAppContext) {
     fixture.ask(cx, |editor| async move { editor.set_workspace_setting(KEY, Some(json!(false))).await });
     let read = |path: &str| serde_json::from_str::<Value>(&std::fs::read_to_string(fixture.dir.join(path)).unwrap_or_else(|_| "{}".into())).unwrap();
     assert_eq!((read("work/.vscode/settings.json"), read("User/settings.json")), (json!({ KEY: false }), json!({})));
-    assert_eq!(fixture.editor.setting(KEY), json!(false));
+    assert_eq!((fixture.editor.setting(KEY), fixture.editor.has_workspace_value(KEY)), (json!(false), true));
     fixture.ask(cx, |editor| async move { editor.set_workspace_setting(KEY, None).await });
+    assert!(!fixture.editor.has_workspace_value(KEY));
     assert_eq!((read("work/.vscode/settings.json"), fixture.editor.setting(KEY)), (json!({}), json!(true)));
 }
 

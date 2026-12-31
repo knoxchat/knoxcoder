@@ -243,11 +243,11 @@ mod tests {
     use crate::testing::{FakeEditor, open_window};
     use knox_types::protocol::events::{ApplyState, UiEvent};
     use knox_types::{DiffLine, DiffLineType};
-    use knox_util::testing::TempDir;
+    use knox_util::testing::{GlobalDir, TempDir};
 
     /// A window with a finished change in each file.
-    async fn window(name: &str, files: &[&str]) -> (TempDir, Arc<FakeEditor>, Arc<Window>, Arc<Mutex<Vec<UiEvent>>>) {
-        let dir = TempDir::new(name);
+    async fn window(name: &str, files: &[&str]) -> ((GlobalDir, TempDir), Arc<FakeEditor>, Arc<Window>, Arc<Mutex<Vec<UiEvent>>>) {
+        let (home, dir) = (GlobalDir::new(), TempDir::new(name));
         let documents = files.iter().map(|file| (file.to_string(), "old".to_owned())).collect();
         let editor = Arc::new(FakeEditor { documents: Mutex::new(documents), ..Default::default() });
         let shared = Arc::new(Shared::new(dir.path().to_owned(), editor.clone()));
@@ -258,12 +258,12 @@ mod tests {
             editor.push_diff_lines(id, vec![line(DiffLineType::Old, "old"), line(DiffLineType::New, "new")]).await.unwrap();
             editor.finish_diff(id).await.unwrap();
         }
-        (dir, editor, window, events)
+        ((home, dir), editor, window, events)
     }
 
     #[tokio::test]
     async fn pending_files_are_accepted_or_rejected_together() {
-        let (_dir, editor, window, _events) = window("batch", &["file:///a", "file:///b", "file:///c"]).await;
+        let (_dirs, editor, window, _events) = window("batch", &["file:///a", "file:///b", "file:///c"]).await;
         let mut pending = window.messenger.request(BatchGetPendingFiles {}).await.unwrap();
         pending.sort_by(|a, b| a.filepath.cmp(&b.filepath));
         assert_eq!(pending[0], PendingFile { filepath: "file:///a".into(), num_diffs: 1, selected: true });
@@ -278,7 +278,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_commands_settle_the_files_they_are_given_or_all() {
-        let (_dir, editor, window, _events) = window("batch-commands", &["file:///a", "file:///b", "file:///c"]).await;
+        let (_dirs, editor, window, _events) = window("batch-commands", &["file:///a", "file:///b", "file:///c"]).await;
         let settled = |files: u32| json!({ "totalFiles": files, "successFiles": files, "failedFiles": [] });
         assert_eq!(window.run("knox.batch.acceptSelected", vec![json!(["file:///b"])]).await, settled(1));
         assert_eq!(window.run("knox.batch.rejectSelected", Vec::new()).await, settled(0));
@@ -290,7 +290,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_chat_hears_of_changes_and_settles_one_by_its_path() {
-        let (_dir, editor, window, events) = window("one", &[]).await;
+        let (_dirs, editor, window, events) = window("one", &[]).await;
         let state = ApplyState { stream_id: "s".into(), num_diffs: Some(1), ..Default::default() };
         editor.diff_listeners.lock().unwrap()[0](DiffEvent::State(state.clone()));
         assert_eq!(*events.lock().unwrap(), [UiEvent::ApplyState(state)]);

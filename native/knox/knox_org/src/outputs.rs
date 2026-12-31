@@ -112,7 +112,7 @@ drafts! {
         pub description: String,
         pub acceptance: Vec<String>,
         pub scope: Vec<String>,
-        pub estimate: Option<i64>,
+        pub estimate: Option<u8>,
         pub priority: Option<Priority>,
         /// Positions in this plan, from 0.
         pub deps: Vec<usize>,
@@ -123,7 +123,7 @@ drafts! {
     }
     pub struct Plan { pub tickets: Vec<PlanTicket>, pub notes: Option<String> }
 
-    pub struct StaffedTicket { pub index: usize, pub estimate: i64, pub assignee: Option<String>, pub deps: Option<Vec<usize>> }
+    pub struct StaffedTicket { pub index: usize, pub estimate: u8, pub assignee: Option<String>, pub deps: Option<Vec<usize>> }
     /// The Engineering Manager after the plan.
     pub struct Staffing { pub tickets: Vec<StaffedTicket> }
 

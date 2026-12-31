@@ -117,7 +117,7 @@ extensions/knox/src/core/core/history.ts	32		knox_core::history	ported	deleting 
 extensions/knox/src/core/core/index.ts	3		knox_core	ported	exports only
 extensions/knox/src/core/core/llm.ts	104		knox_core::llm	ported	models get the instruction files of the project; 2.x read them after it had made the models
 extensions/knox/src/core/core/memory.ts	34		knox_core::memory::pages	ported	
-extensions/knox/src/core/core/org.ts	1080			todo	
+extensions/knox/src/core/core/org.ts	1080		knox_core::org	ported	
 extensions/knox/src/core/core/register.ts	32		knox_core::Core::serve	ported	knox_core::memory serves the Memory Brain, knox_host::recipes the recipes; the Department is answered as if switched off (knox_core::off) until its crate serves it
 extensions/knox/src/core/core/runtime.ts	41		knox_core::Core	ported	types only
 extensions/knox/src/core/core/startup.ts	240		knox_core::{Core::start, config}	ported	startBrainAutoConsolidation and brain/memoryEvent are Memory::start of whoever implements the Memory Brain. No submenus of context providers that extensions registered: there is no such API
@@ -210,7 +210,7 @@ extensions/knox/src/host/extension/configYaml.ts	98		knox_host::{connect, langua
 extensions/knox/src/host/extension/memoryBrainSettings.ts	38		knox_host::memory	ported	a switch counts at once in the open window
 extensions/knox/src/host/extension/nativeAgentRequest.ts	354		knox_core::request	ported	
 extensions/knox/src/host/extension/nativeTurn.ts	195		knox_core::lifecycle	ported	what the Memory Brain and recipes do at both ends of a turn is asked through the traits Memory and Recipes of knox_core::features
-extensions/knox/src/host/extension/orgSettings.ts	46			todo	
+extensions/knox/src/host/extension/orgSettings.ts	46		knox_host::org	ported	
 extensions/knox/src/host/extension/recipeAgent.ts	249		knox_host::recipes::agent	ported	an adapted plan is applied only when the user approves it on the page; a skill that is known already keeps its notes
 extensions/knox/src/host/extension/recipeBundle.ts	44		knox_host::recipes::feedback	ported	
 extensions/knox/src/host/extension/recipeCapture.ts	654		knox_host::recipes::turn	ported	the project is that of the Memory Brain (project::resolve_id) everywhere; 2.x mixed it with the hash of the folder

@@ -463,6 +463,36 @@ pub fn feedback(db: &Db, given: &Feedback<'_>, active: &HashSet<MemoryRef>) -> R
     Ok(Heard { ok: true, applied, message: format!("Memory {cite} marked {}.", if helpful { "helpful" } else { "unhelpful" }) })
 }
 
+/// ORG-184: books what the author of a landed change was shown and what of it the author cited. A fact counts once in a turn.
+pub fn settle_landing(db: &Db, turn_id: &str, session_id: &str, shown: &[i64], cited: &[i64], active: &HashSet<MemoryRef>) -> Result<()> {
+    db.atomic(|| {
+        let mut known: HashSet<String> = attribution::of_turn(db, turn_id)?.into_iter().map(|row| row.mem_id).collect();
+        for fact in shown {
+            let Some(cite) = Cite::new(CiteKind::Semantic, &fact.to_string()).filter(|cite| known.insert(cite.id.clone())) else { continue };
+            let is_cited = cited.contains(fact);
+            decide(db, &NewAttribution { cited: is_cited, helpful: is_cited.then_some(true), ..shown_fact(turn_id, session_id, &cite) }, active)?;
+            if !is_cited {
+                charge_uncited(db, &cite)?;
+            }
+        }
+        Ok(())
+    })
+}
+
+/// ORG-184: a postmortem says that these facts misled the author of a change.
+pub fn blame(db: &Db, turn_id: &str, session_id: &str, facts: &[i64], active: &HashSet<MemoryRef>) -> Result<()> {
+    db.atomic(|| {
+        for cite in facts.iter().filter_map(|fact| Cite::new(CiteKind::Semantic, &fact.to_string())) {
+            decide(db, &NewAttribution { cited: true, helpful: Some(false), ..shown_fact(turn_id, session_id, &cite) }, active)?;
+        }
+        Ok(())
+    })
+}
+
+fn shown_fact<'a>(turn_id: &'a str, session_id: &'a str, cite: &'a Cite) -> NewAttribution<'a> {
+    NewAttribution { turn_id, session_id: Some(session_id), mem_type: cite.kind, mem_id: &cite.id, injected: true, ..NewAttribution::default() }
+}
+
 /// Feedback on a recipe that was a hint (`attributeRecipeHint`, MEM-39). The record of its replays does not change.
 pub fn recipe_feedback(db: &Db, recipe_id: &str, helpful: bool, session_id: Option<&str>, turn_id: &str) -> Result<Heard> {
     let id = js::trim(recipe_id);

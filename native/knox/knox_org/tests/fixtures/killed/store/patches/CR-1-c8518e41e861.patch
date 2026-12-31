@@ -1,0 +1,16 @@
+diff --git a/src/greet.js b/src/greet.js
+index 33f6e96..c59aa66 100644
+--- a/src/greet.js
++++ b/src/greet.js
+@@ -1 +1,2 @@
++exports.bye = () => 'bye';
+ exports.greet = () => require('dep').hello;
+diff --git a/test.sh b/test.sh
+index 1b21f67..e0953a0 100644
+--- a/test.sh
++++ b/test.sh
+@@ -1,2 +1,3 @@
+ grep -q greet src/greet.js || exit 1
+-echo 1 passing
++grep -q bye src/greet.js || exit 1
++echo 2 passing

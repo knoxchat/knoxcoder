@@ -191,7 +191,7 @@ mod tests {
     use knox_agent::ast::Grammars;
     use knox_llm::Models;
     use knox_types::protocol::oauth::OAuthState;
-    use knox_util::testing::TempDir;
+    use knox_util::testing::{GlobalDir, TempDir};
     use serde_json::json;
 
     /// Nothing listens there, so a provider never confirms anything.
@@ -209,7 +209,7 @@ mod tests {
 
     #[tokio::test]
     async fn every_window_has_the_account_and_a_sign_out_ends_it_everywhere() {
-        let dir = TempDir::new("accounts");
+        let (_home, dir) = (GlobalDir::new(), TempDir::new("accounts"));
         let editor = Arc::new(FakeEditor::default());
         let shared = shared(&dir, &editor);
         let (first, first_events) = open_window(&shared, &editor);
@@ -237,7 +237,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_browser_opens_for_a_sign_in_that_can_be_cancelled() {
-        let dir = TempDir::new("accounts-start");
+        let (_home, dir) = (GlobalDir::new(), TempDir::new("accounts-start"));
         let editor = Arc::new(FakeEditor::default());
         let shared = shared(&dir, &editor);
         let (window, _events) = open_window(&shared, &editor);
@@ -255,7 +255,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_closed_window_is_forgotten() {
-        let dir = TempDir::new("accounts-closed");
+        let (_home, dir) = (GlobalDir::new(), TempDir::new("accounts-closed"));
         let editor = Arc::new(FakeEditor::default());
         let shared = shared(&dir, &editor);
         let (window, _events) = open_window(&shared, &editor);

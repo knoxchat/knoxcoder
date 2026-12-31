@@ -325,14 +325,13 @@ pub fn propose_promotion(office: &Office, files: &OrgFiles, name: &str, bench: &
 pub fn propose_hire(office: &Office, files: &OrgFiles, class: &FailureClass, bench: &BenchRun) -> Result<Result<DecisionRequest, String>> {
     let name = class.specialist();
     let before = files.read_org_yaml()?;
-    let after = with_specialist(&office.chart, before.as_deref(), class)?;
+    let after = with_specialist(&office.chart, before.as_deref(), &name, class)?;
     let what = format!("Adds team {} (owns {}) led by {name}, and marks the charter active.", class.id, class.globs.join(", "));
     promote(office, files, &name, bench, before.as_deref(), &after, &what)
 }
 
 /// The `org.yaml` with the team and the seat of a specialist (`hireOrgYaml`).
-fn with_specialist(chart: &OrgChart, current: Option<&str>, class: &FailureClass) -> Result<String> {
-    let name = class.specialist();
+pub(crate) fn with_specialist(chart: &OrgChart, current: Option<&str>, name: &str, class: &FailureClass) -> Result<String> {
     let mut file = written_out(chart, current)?;
     file.add(&[Key::Name("seats")], &json!({ "id": name, "charter": name, "team": class.id }))?;
     file.add(&[Key::Name("teams")], &json!({ "id": class.id, "name": class.label, "lead": name, "owns": class.globs }))?;

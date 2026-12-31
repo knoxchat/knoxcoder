@@ -22,6 +22,7 @@ pub mod ide;
 pub mod inline_diff;
 pub mod language;
 mod memory;
+mod org;
 pub mod output;
 mod providers;
 mod recipes;

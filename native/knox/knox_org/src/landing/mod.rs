@@ -343,7 +343,7 @@ pub enum Bisected {
 
 /// Finds which of `count` landings turned the tree red. `probe(k)` checks the tree with only the first `k` of them, and the tree with
 /// all is known to be red. Also gives how many checks ran: at most ⌈log₂ count⌉ + 1.
-pub async fn bisect(count: usize, probe: impl AsyncFn(usize) -> Result<Probe>) -> Result<(Bisected, usize)> {
+pub async fn bisect<F: Future<Output = Result<Probe>>>(count: usize, probe: impl Fn(usize) -> F) -> Result<(Bisected, usize)> {
     let mut probes = 1;
     match probe(0).await? {
         Probe::Unknown => return Ok((Bisected::Inconclusive("the tree with every suspect reverted could not be verified".into()), probes)),

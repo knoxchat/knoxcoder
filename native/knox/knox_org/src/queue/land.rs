@@ -151,7 +151,7 @@ pub(super) async fn land(site: &Site<'_>, release: &OrgActor, batch: &[Integrate
     // ORG-183: after the check of the tree, so that a landing which it took back earns nothing.
     let landed: HashSet<String> = records.into_iter().map(|record| record.cr_id).collect();
     for record in site.landings().all().into_iter().filter(|record| landed.contains(&record.cr_id)) {
-        if let Err(error) = site.settle_landing(&record) {
+        if let Err(error) = site.settle_landing(&record).await {
             LOG.warn(format_args!("{}: what its landing owes is still open: {error:#}", record.cr_id));
         }
     }

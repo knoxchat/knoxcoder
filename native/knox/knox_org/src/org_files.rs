@@ -3,7 +3,7 @@
 //! CEO approved. No seat has a way to get here (contract I-5).
 
 use crate::chart::WORKSPACE_ORG_YAML;
-use crate::charter::{WORKSPACE_ROLES_DIR, custom_agent::is_name};
+use crate::charter::{WORKSPACE_ROLES_DIR, head::is_name};
 use crate::files::read_text;
 use anyhow::{Context, Result, ensure};
 use knox_util::{atomic, crypto};
@@ -15,6 +15,7 @@ pub(crate) fn short_hash(text: &str) -> String {
     crypto::sha256_hex(text)[..16].into()
 }
 
+#[derive(Clone)]
 pub struct OrgFiles {
     root: PathBuf,
 }

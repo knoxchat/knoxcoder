@@ -8,6 +8,7 @@
 //! - [`llm`] makes the models and answers without the agent.
 //! - [`memory`] is the Memory Brain of a window.
 //! - [`config`] completes a loaded config, and answers what the UI asks about it. [`files`] hears of changes on disk.
+//! - [`org`] is the Department of a window.
 //! - [`answer_for_missing_parts`] answers for the parts that are not there.
 //!
 //! One [`Core`] is for one window. Nothing here is shared between windows but what is on disk, so that closing one stops only its own work.
@@ -32,6 +33,7 @@ pub mod lifecycle;
 pub mod llm;
 pub mod memory;
 mod off;
+pub mod org;
 pub mod request;
 mod stats;
 pub mod tools;
@@ -287,8 +289,9 @@ impl Core {
         lock(&self.subscriptions).clear();
     }
 
-    /// [`Self::close`], and waits until the work that outlives the window is done: what was learned from the last turns is written, and the
-    /// agents in the background have saved how far they came. The program waits for it before it exits.
+    /// [`Self::close`], and waits until the work that outlives the window is done: what was learned from the last turns is written, the agents
+    /// in the background have saved how far they came, and the seats of the Department have handed their work over. The program waits for it
+    /// before it exits.
     pub async fn end(&self) {
         self.close();
         self.endings.close();

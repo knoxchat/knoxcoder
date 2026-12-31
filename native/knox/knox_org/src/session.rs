@@ -70,6 +70,35 @@ pub struct SeatSession {
     pub ledger_id: Option<String>,
 }
 
+/// The error of a session that ended because the run was stopped. It says nothing about the work.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stopped;
+
+impl std::fmt::Display for Stopped {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the department run was stopped")
+    }
+}
+
+impl std::error::Error for Stopped {}
+
+/// A session that ended without something usable.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failed {
+    pub reason: String,
+    /// Its row in the ledger.
+    pub ledger_id: Option<String>,
+}
+
+impl std::fmt::Display for Failed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.reason)
+    }
+}
+
+impl std::error::Error for Failed {}
+
+/// Runs a session to its end. Its error is a [`Stopped`] when it was interrupted; for any other one the caller goes on without an output.
 #[async_trait]
 pub trait SeatRunner: Send + Sync {
     async fn run(&self, request: SeatRequest) -> Result<SeatSession>;

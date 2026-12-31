@@ -364,7 +364,11 @@ async fn prepare(site: &Site<'_>, ticket_id: &str) -> Result<ControlFlow<Land, P
     if let Some(path) = files.iter().chain(&paths).find(|path| is_protected_path(path)) {
         return back(format!("{} changes {path}, which only the CEO may change; remove it from the change", change.id));
     }
-    if let Err(denied) = hooks::pre_land(site.hooks.as_deref(), &ticket, &change, &files).await {
+    let hooks = match &site.hooks {
+        Some(load) => load().await,
+        None => None,
+    };
+    if let Err(denied) = hooks::pre_land(hooks.as_deref(), &ticket, &change, &files).await {
         return back(format!("PreLand hook denied the land: {denied}"));
     }
     Ok(Continue(Prepared { versions: versions?, ticket, change, tree }))

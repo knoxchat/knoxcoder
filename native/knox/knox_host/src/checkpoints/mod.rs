@@ -76,6 +76,7 @@ impl Checkpoints {
             let pinned = move || if brain.is_open() { pinned_blobs(&*brain.db()?) } else { pinned_blobs_at(brain.path()) };
             manager.shared.pins.register_blobs(BLOB_PINS, Arc::new(pinned));
         }
+        crate::org::keep_landings(&manager);
         let events = manager.shared.events.subscribe(move |event| match event {
             Event::HistoryChanged | Event::ActiveFolder(_) => messenger.send(UiEvent::CheckpointsChanged),
             Event::ChatSession(session) => messenger.send(UiEvent::ActiveSessionChanged { session_id: session.clone() }),

@@ -5,6 +5,9 @@ use crate::outputs::MemoryKind;
 use crate::recipes::OrgRecipes;
 use crate::store::By;
 use crate::testing::{TestDepartment, block_on, put_reviewed};
+use async_trait::async_trait;
+use knox_brain::recipes::Recipe;
+use knox_brain::recipes::matcher::Match;
 use parking_lot::Mutex;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -15,8 +18,17 @@ struct Cookbook {
     fails: bool,
 }
 
+#[async_trait]
 impl OrgRecipes for Cookbook {
-    fn capture(&self, landing: &RecipeCapture) -> Result<Captured> {
+    fn find(&self, _message: &str, _paths: &[String]) -> Result<Option<Match>> {
+        Ok(None)
+    }
+
+    fn get(&self, _id: &str) -> Result<Option<Recipe>> {
+        Ok(None)
+    }
+
+    async fn capture(&self, landing: &RecipeCapture<'_>) -> Result<Captured> {
         self.calls.lock().push(format!("capture {} {}", landing.checkpoint_id, landing.files.len()));
         anyhow::ensure!(!self.fails, "disk full");
         if landing.files.iter().any(|(path, ..)| path.ends_with(".key")) {
@@ -76,7 +88,7 @@ fn a_landing_pays_what_it_owes_once() {
     let work = record.work.as_ref().unwrap();
     assert_eq!((work.reviewers.clone(), work.oracle.as_ref().unwrap().command.as_deref()), (vec!["tech-lead".to_string()], Some("npm test")));
     let site = test.site(None).unwrap();
-    site.settle_landing(&record).unwrap();
+    block_on(site.settle_landing(&record)).unwrap();
     // The last session first.
     let calls = ["index cp-1 KX-1 Ticket 1: a.ts".to_string(), r#"credit CR-1 ["8", "9", "7"] ["7"]"#.into()];
     assert_eq!(*test.brain.calls.lock(), calls);
@@ -94,7 +106,7 @@ fn a_failing_brain_leaves_steps_open() {
     let mut test = TestDepartment::new();
     test.brain.is_down.store(true, Ordering::Relaxed);
     let record = land(&test, 1, "a.ts", Some("old\n"), Some("new\n"));
-    test.site(None).unwrap().settle_landing(&record).unwrap();
+    block_on(test.site(None).unwrap().settle_landing(&record)).unwrap();
     assert_eq!(work_of(&test, 1).steps, WorkSteps::default());
     test.brain.is_down.store(false, Ordering::Relaxed);
     block_on(reconcile(&test));
@@ -113,7 +125,7 @@ fn a_capture_is_not_tried_twice() {
     let recipes = Arc::new(Cookbook { fails: true, ..Cookbook::default() });
     test.department.recipes = Some(recipes.clone());
     let record = land(&test, 1, "a.ts", Some("old\n"), Some("new\n"));
-    test.site(None).unwrap().settle_landing(&record).unwrap();
+    block_on(test.site(None).unwrap().settle_landing(&record)).unwrap();
     assert_eq!(work_of(&test, 1).steps.recipe, Some(RecipeStep::Started));
     block_on(reconcile(&test));
     assert_eq!(recipes.calls.lock().len(), 1);

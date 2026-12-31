@@ -69,11 +69,14 @@ fn standing_facts(department: &Department) -> HashSet<String> {
 
 /// Steps that nobody waits for: a failure is for the log, and the next run tries again.
 fn attempt(site: &Site, cr_id: &str, step: &str, work: impl FnOnce() -> Result<()>) -> bool {
-    work()
-        .inspect_err(|error| {
-            LOG.warn(format_args!("{cr_id}{}: {step} is still open: {error:#}", site.repo.map(|repo| format!(" in {repo}")).unwrap_or_default()))
-        })
-        .is_ok()
+    is_done(site, cr_id, step, work())
+}
+
+fn is_done(site: &Site, cr_id: &str, step: &str, done: Result<()>) -> bool {
+    done.inspect_err(|error| {
+        LOG.warn(format_args!("{cr_id}{}: {step} is still open: {error:#}", site.repo.map(|repo| format!(" in {repo}")).unwrap_or_default()))
+    })
+    .is_ok()
 }
 
 impl Site<'_> {
@@ -92,7 +95,7 @@ impl Site<'_> {
     }
 
     /// Does what the landing still owes: the entry in the tree of checkpoints, the credit of the memories, the recipe.
-    pub fn settle_landing(&self, record: &LandingRecord) -> Result<LandingRecord> {
+    pub async fn settle_landing(&self, record: &LandingRecord) -> Result<LandingRecord> {
         let mut record = record.clone();
         let Some(work) = record.work.clone().filter(|work| work.status == LandingStatus::Live) else { return Ok(record) };
         let cr_id = record.cr_id.clone();
@@ -113,7 +116,7 @@ impl Site<'_> {
             }
         }
         if work.steps.recipe.is_none() && self.repo.is_none() && self.recipes.is_some() {
-            record = self.capture_recipe(record, &work)?;
+            record = self.capture_recipe(record, &work).await?;
         }
         Ok(record)
     }
@@ -130,7 +133,7 @@ impl Site<'_> {
         memory.index_landing(&record.checkpoint_id, &titles.join("; "), &files)
     }
 
-    fn capture_recipe(&self, record: LandingRecord, work: &LandingWork) -> Result<LandingRecord> {
+    async fn capture_recipe(&self, record: LandingRecord, work: &LandingWork) -> Result<LandingRecord> {
         let Some(recipes) = &self.recipes else { return Ok(record) };
         let is_partial = record.files.values().any(|file| file.omitted == Some(true));
         let Some(oracle) = work.oracle.as_ref().filter(|_| work.recipe.is_none() && !is_partial) else {
@@ -138,13 +141,13 @@ impl Site<'_> {
         };
         let Some(ticket) = self.store.get::<Ticket>(&record.ticket_id)? else { return Ok(record) };
         let record = self.change_work(&record, |work| work.steps.recipe = Some(RecipeStep::Started))?;
-        let captured = recipes.capture(&RecipeCapture {
+        let landing = RecipeCapture {
             intent: &memory::query_of(&ticket),
             checkpoint_id: &record.checkpoint_id,
             files: record.files.iter().map(|(path, file)| (path.as_str(), file.before.as_deref(), file.after.as_deref())).collect(),
             oracle: SoulOracle { kind: oracle.kind, passed: true, command: oracle.command.clone(), signature: None },
-        });
-        let recipe = match captured {
+        };
+        let recipe = match recipes.capture(&landing).await {
             Ok(Captured::Recipe(recipe)) => {
                 LOG.info(format_args!("{}: recipe {} ({})", record.cr_id, recipe.how, js::truncate(&recipe.id, 12)));
                 Some(recipe)
@@ -376,7 +379,8 @@ pub async fn reconcile(department: &Department) -> Followed {
     // After all repos: a ticket is dead only when it is off every tree.
     for site in department.sites() {
         for record in site.landings().all() {
-            attempt(&site, &record.cr_id, "a step", || if record.is_live() { site.settle_landing(&record).map(drop) } else { site.settle_undone(&record) });
+            let settled = if record.is_live() { site.settle_landing(&record).await.map(drop) } else { site.settle_undone(&record) };
+            is_done(&site, &record.cr_id, "a step", settled);
         }
     }
     followed

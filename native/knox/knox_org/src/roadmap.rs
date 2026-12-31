@@ -12,14 +12,14 @@ use crate::budget::{half_again, more_tokens, spent};
 use crate::department::{LOG, NewMemo, Office, Proposal};
 use crate::outputs::{OutputKind, RoadmapPlan, SeatOutput, StatusReport};
 use crate::resume::is_waiting;
-use crate::session::{EpicRun, EpicRunner, SeatRequest, SeatRunner, Section};
+use crate::session::{EpicRun, EpicRunner, SeatRequest, SeatRunner, Section, Stopped};
 use crate::store::By;
 use crate::types::*;
 use anyhow::{Context, Result, bail, ensure};
 use indexmap::IndexMap;
 use knox_types::CancellationToken;
 use knox_util::js;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 pub const DAY: i64 = 86_400_000;
 pub const WEEK: i64 = 7 * DAY;
@@ -124,13 +124,13 @@ fn adoption(roadmap: &Roadmap, weeks: i64) -> Proposal<'_> {
         effect: DecisionEffect {
             kind: DecisionEffectKind::RoadmapAdopt,
             target: roadmap.id.clone(),
-            data: Some(IndexMap::from([("roadmap".into(), js::truncate(&render(roadmap, &HashMap::new()), 16_000).into())])),
+            data: Some(IndexMap::from([("roadmap".into(), js::truncate(&render(roadmap, &IndexMap::new()), 16_000).into())])),
         },
     }
 }
 
 /// The items by milestone, each with where it stands.
-fn milestone_lines(roadmap: &Roadmap, epics: &HashMap<String, Epic>) -> String {
+fn milestone_lines(roadmap: &Roadmap, epics: &IndexMap<String, Epic>) -> String {
     let status = |item: &RoadmapItem| match (item.skipped, &item.epic_id) {
         (Some(skipped), _) => skipped.as_str().replacen('_', " ", 1),
         (None, Some(id)) => epics.get(id).map_or_else(|| id.clone(), |epic| format!("{id} {}", epic.state)),
@@ -150,7 +150,7 @@ fn milestone_lines(roadmap: &Roadmap, epics: &HashMap<String, Epic>) -> String {
 }
 
 /// The roadmap as Markdown.
-pub fn render(roadmap: &Roadmap, epics: &HashMap<String, Epic>) -> String {
+pub fn render(roadmap: &Roadmap, epics: &IndexMap<String, Epic>) -> String {
     let head = format!("# {} {}\n\nGoal: {}\n\n", roadmap.id, roadmap.title, roadmap.goal);
     (head + &milestone_lines(roadmap, epics)).trim_end().into()
 }
@@ -275,7 +275,8 @@ pub struct WeeklyFacts {
     pub roadmap: Roadmap,
     pub from: i64,
     pub to: i64,
-    pub epics: HashMap<String, Epic>,
+    /// The newest first.
+    pub epics: IndexMap<String, Epic>,
     /// The tickets that were done in this time.
     pub shipped: Vec<Ticket>,
     pub spent_in_week: i64,
@@ -354,13 +355,12 @@ pub async fn weekly_report(office: &Office, runner: &dyn SeatRunner, id: &str) -
         match runner.run(SeatRequest { sections, ..SeatRequest::new(head, OutputKind::StatusReport, task) }).await.map(|session| session.output) {
             Ok(SeatOutput::StatusReport(report)) => narrative = Some(report),
             Ok(_) => LOG.warn("the weekly report has no narrative: the session gave another output"),
+            Err(error) if error.is::<Stopped>() => return Err(error),
             Err(error) => LOG.warn(format_args!("the weekly report has no narrative: {error:#}")),
         }
     }
     let author = head.unwrap_or(&facts.roadmap.author);
-    // In the order of the ids; 2.x listed them as the store gave them.
-    let epics: BTreeSet<(i64, &String)> = facts.epics.keys().map(|id| (id_number(id).unwrap_or_default(), id)).collect();
-    let links: Vec<String> = std::iter::once(id.to_string()).chain(epics.into_iter().map(|(_, id)| id.clone())).take(20).collect();
+    let links: Vec<String> = std::iter::once(id).chain(facts.epics.keys().map(String::as_str)).take(20).map(str::to_string).collect();
     let (subject, body) = (format!("Weekly: {}", facts.roadmap.title), render_weekly(&facts, narrative.as_ref()));
     let memo = office.send(NewMemo { from: author, to: CEO_SEAT_ID, subject, body, links: &links }, "weekly report")?;
     let latest = load(office, id)?;

@@ -19,6 +19,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::sync::Mutex;
 
 struct Setup {
+    home: GlobalDir,
     dir: TempDir,
     editor: Arc<FakeEditor>,
     window: Arc<Window>,
@@ -48,11 +49,11 @@ fn setup(name: &str, text: &str, selected: Range) -> Setup {
 }
 
 fn setup_with(name: &str, editor: FakeEditor) -> Setup {
-    let dir = TempDir::new(name);
+    let (home, dir) = (GlobalDir::new(), TempDir::new(name));
     let editor = Arc::new(FakeEditor { folders: vec![dir.path().to_owned()], ..editor });
     let shared = Arc::new(Shared::new(dir.path().join("storage"), editor.clone()));
     let (window, events) = open_window(&shared, &editor);
-    Setup { dir, editor, window, events }
+    Setup { home, dir, editor, window, events }
 }
 
 impl Setup {
@@ -345,7 +346,6 @@ async fn a_bundle_is_exported_and_imported_elsewhere() {
 
 #[tokio::test]
 async fn an_agent_is_created_once_and_opened_from_the_list() {
-    let global = GlobalDir::new();
     let setup = setup("agents", "", Range::default());
     setup.run("knox.agents.list", Vec::new()).await;
     assert_eq!(setup.toasts(), ["No custom agents in .knoxcoder/agents (or ~/.knoxcoder/agents). Use Knox: Create Custom Agent."]);
@@ -363,11 +363,11 @@ async fn an_agent_is_created_once_and_opened_from_the_list() {
     setup.run("knox.agents.create", Vec::new()).await;
     assert!(setup.toasts()[0].ends_with("security.md already exists") && std::fs::read_to_string(&file).unwrap().contains("Mine."));
 
-    std::fs::create_dir(global.path().join("agents")).unwrap();
-    std::fs::write(global.path().join("agents/planner.md"), "---\ndescription: Plans\nreadonly: true\n---\nPlan.\n").unwrap();
+    std::fs::create_dir(setup.home.path().join("agents")).unwrap();
+    std::fs::write(setup.home.path().join("agents/planner.md"), "---\ndescription: Plans\nreadonly: true\n---\nPlan.\n").unwrap();
     setup.answer(&[Some("planner")]);
     setup.run("knox.agents.list", Vec::new()).await;
-    assert_eq!(setup.shown(), [uri::editor_uri(&global.path().join("agents/planner.md"))]);
+    assert_eq!(setup.shown(), [uri::editor_uri(&setup.home.path().join("agents/planner.md"))]);
 }
 
 #[tokio::test]

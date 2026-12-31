@@ -69,7 +69,7 @@ impl Site<'_> {
         }
         let paths: Vec<String> = recipe.steps.iter().filter_map(|step| step.file()).map(str::to_string).collect();
         let before = trees.versions(tree, &paths).await?;
-        let writes = match self.writes_of(recipe, &before)? {
+        let writes = match self.writes_of(recipe, &before).await? {
             Ok(writes) => writes,
             Err(problem) => return skipped(problem),
         };
@@ -113,7 +113,7 @@ impl Site<'_> {
     }
 
     /// The files of a recipe, or why it does not fit the checkout.
-    fn writes_of(&self, recipe: &Recipe, before: &FileVersions) -> Result<Result<Writes, String>> {
+    async fn writes_of(&self, recipe: &Recipe, before: &FileVersions) -> Result<Result<Writes, String>> {
         let (mut writes, mut drifted) = (Writes::default(), Vec::new());
         for step in &recipe.steps {
             let Some(path) = step.file() else { continue };
@@ -123,7 +123,7 @@ impl Site<'_> {
             }
             let bytes = match (step.kind, &self.recipes, &step.blob_hash) {
                 (StepKind::DeleteFile, ..) => None,
-                (_, Some(recipes), Some(hash)) => match recipes.read_blob(hash)?.filter(|bytes| sha256_hex(bytes) == *hash) {
+                (_, Some(recipes), Some(hash)) => match recipes.read_blob(hash).await?.filter(|bytes| sha256_hex(bytes) == *hash) {
                     Some(bytes) => Some(bytes),
                     None => return Ok(Err(format!("the bytes of {path} are no longer kept"))),
                 },
@@ -157,6 +157,7 @@ mod tests {
     use crate::landing::RecipeUse;
     use crate::recipes::{Captured, OrgRecipes, RecipeCapture};
     use crate::testing::{TestDepartment, UserTree, strings, ticket};
+    use async_trait::async_trait;
     use knox_brain::recipes::{Oracle, OracleKind, Status, Step};
     use parking_lot::Mutex;
     use std::collections::HashMap;
@@ -168,8 +169,17 @@ mod tests {
         replays: Mutex<Vec<ReplayOutcome>>,
     }
 
+    #[async_trait]
     impl OrgRecipes for Blobs {
-        fn capture(&self, _landing: &RecipeCapture) -> Result<Captured> {
+        fn find(&self, _message: &str, _paths: &[String]) -> Result<Option<Match>> {
+            Ok(None)
+        }
+
+        fn get(&self, _id: &str) -> Result<Option<Recipe>> {
+            Ok(None)
+        }
+
+        async fn capture(&self, _landing: &RecipeCapture<'_>) -> Result<Captured> {
             Ok(Captured::Skipped("not here".into()))
         }
 
@@ -177,7 +187,7 @@ mod tests {
             Ok(())
         }
 
-        fn read_blob(&self, hash: &str) -> Result<Option<Vec<u8>>> {
+        async fn read_blob(&self, hash: &str) -> Result<Option<Vec<u8>>> {
             Ok(self.kept.lock().get(hash).cloned())
         }
 

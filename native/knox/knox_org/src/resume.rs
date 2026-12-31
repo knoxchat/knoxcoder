@@ -5,7 +5,6 @@ use crate::department::Office;
 use crate::types::*;
 use anyhow::Result;
 use knox_types::protocol::org::{OrgActionResult, OrgCeoAction};
-use std::collections::BTreeSet;
 
 /// Whether only a person or the planning moves such a ticket on, so that a run of its epic leaves it alone (`NOT_RESUMED`).
 pub fn is_waiting(state: TicketState) -> bool {
@@ -43,12 +42,17 @@ pub fn epics_to_continue(office: &Office, action: &OrgCeoAction, result: &OrgAct
     movable_epics(office, Some(epics))
 }
 
-/// Those of `epics`, or of all, that are open and have a ticket which can move now.
+/// Those of `epics`, or of all, that are open and have a ticket which can move now. One whose tickets are all done or cancelled moves, too:
+/// only its report is missing, because the run ended before it.
 pub fn movable_epics(office: &Office, epics: Option<Vec<String>>) -> Result<Vec<String>> {
     let tickets = office.store.all::<Ticket>()?;
-    let can_move: BTreeSet<&String> = tickets.iter().filter(|ticket| !is_waiting(ticket.state)).filter_map(|ticket| ticket.epic_id.as_ref()).collect();
+    let can_move = |epic: &str| {
+        let states: Vec<TicketState> = tickets.iter().filter(|ticket| ticket.epic_id.as_deref() == Some(epic)).map(|ticket| ticket.state).collect();
+        let is_finished = || states.iter().all(|state| matches!(state, TicketState::Done | TicketState::Cancelled));
+        states.iter().any(|state| !is_waiting(*state)) || (states.contains(&TicketState::Done) && is_finished())
+    };
     let mut open: Vec<String> = office.store.in_states::<Epic>(&["open"])?.into_iter().map(|epic| epic.id).collect();
-    open.retain(|id| can_move.contains(id) && epics.as_ref().is_none_or(|epics| epics.contains(id)));
+    open.retain(|id| can_move(id) && epics.as_ref().is_none_or(|epics| epics.contains(id)));
     open.sort_by(|a, b| compare_ids(a, b));
     Ok(open)
 }
@@ -119,6 +123,9 @@ mod tests {
         store.put(&Ticket { state: TicketState::Ready, ..office.ticket("KX-1").unwrap() }, PM).unwrap();
         assert!(epics_to_continue(&office, &accept, &result(true, &["KX-1"])).unwrap().is_empty());
         assert!(epics_to_continue(&office, &resume, &result(false, &["EP-1"])).unwrap().is_empty());
+        assert_eq!(movable_epics(&office, None).unwrap(), ["EP-1"]);
+        // The run ended before the report of the epic.
+        store.put(&Ticket { state: TicketState::Done, ..office.ticket("KX-1").unwrap() }, PM).unwrap();
         assert_eq!(movable_epics(&office, None).unwrap(), ["EP-1"]);
         store.put(&ticket(2), PM).unwrap();
         assert_eq!(backlog_tickets(&office).unwrap(), ["KX-2"]);

@@ -4,10 +4,11 @@
 
 use super::*;
 use crate::chart::OrgPreset;
-use crate::charter::{CharterSet, CustomAgent};
+use crate::charter::CharterSet;
 use crate::testing::{chart, strings};
 use crate::types::{OrgRole, TicketType};
 use knox_config::policy::{self, PolicyInput};
+use knox_tools::subagent::agents::CustomAgent;
 use knox_types::PolicyAction;
 use knox_util::testing::TempDir;
 use serde_json::json;

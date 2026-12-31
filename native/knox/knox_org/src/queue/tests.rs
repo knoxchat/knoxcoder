@@ -237,7 +237,8 @@ async fn a_ticket_behind_culprits_is_tried_alone_at_last() {
 #[tokio::test]
 async fn a_hook_can_stop_a_landing() {
     let mut world = world(4);
-    world.department.hooks = Some(Arc::new(Hooks::parse(&json!({"PreLand": [{"command": "echo 'license scan failed' >&2; exit 2"}]}), None)));
+    let hooks = Arc::new(Hooks::parse(&json!({"PreLand": [{"command": "echo 'license scan failed' >&2; exit 2"}]}), None));
+    world.department.hooks = Some(Arc::new(move || Box::pin(std::future::ready(Some(hooks.clone())))));
     world.queued(ticket(1), &[("src/a.ts", "a\n")]).await;
     let land = world.land_one().await;
     assert_eq!(land.outcome, Bounced);
@@ -284,7 +285,7 @@ async fn a_risky_change_gets_every_check() {
     for (check, expected) in [
         (
             Box::new(|_: &_, target: &VerifyTarget| (target.purpose != VerifyPurpose::Tests).then_some(true)) as Box<_>,
-            "ok\n\nCanary (full tests): not verified. no answer",
+            "1 passing\n\nCanary (full tests): not verified. no answer",
         ),
         (
             Box::new(|_: &_, target: &VerifyTarget| Some(target.purpose != VerifyPurpose::Tests)) as Box<dyn Fn(&_, &VerifyTarget) -> _ + Send + Sync>,

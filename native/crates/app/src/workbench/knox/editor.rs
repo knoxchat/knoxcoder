@@ -239,6 +239,10 @@ impl Editor for WorkbenchEditor {
         self.write_setting(Target::User, key, value).await
     }
 
+    fn has_workspace_value(&self, key: &str) -> bool {
+        self.settings.lock().unwrap().configuration.inspect(key, &Default::default()).workspace.value.is_some()
+    }
+
     async fn set_workspace_setting(&self, key: &str, value: Option<Value>) -> Result<()> {
         self.write_setting(Target::Workspace, key, value).await
     }

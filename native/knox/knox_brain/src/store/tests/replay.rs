@@ -169,7 +169,12 @@ fn run(db: &Db, name: &str, op: &Op) -> Result<Value> {
         "forget" => to(with_summaries_kept(db, || erase(db, op.kind(), &[op.id()], &Erase::new(FORGET, "forget")))?),
         "get" => to(semantic::get(db, op.id())?),
         "session?" => to(sessions::get(db, op.text("id"))?),
-        "sessions?" => to(sessions::list(db, 50, None)?),
+        "sessions?" => {
+            // Those of one second have no order.
+            let mut sessions = sessions::list(db, 50, None)?;
+            sessions.sort_by(|a, b| a.id.cmp(&b.id));
+            to(sessions)
+        }
         "searchSemantic" => to(ids(semantic::search(db, op.text("query"), op.opt("category"), op.opt("limit").unwrap_or(10))?, |fact| fact.id)),
         "searchEpisodic" => to(ids(episodic::search(db, op.text("query"), op.0["session"].as_str(), 20)?, |turn| turn.id)),
         "history" => to(episodic::of_session(db, op.session(), 100)?),
@@ -283,7 +288,11 @@ fn the_same_work_gives_the_same_results_and_rows() {
         let op = Op(input);
         let result = run(&db, &name, &op).unwrap_or_else(|error| panic!("{name} {}: {error:#}", op.0));
         // Only the rows have the signature: nothing outside the store reads it.
-        assert_same(&masked(result), &without_signature(expected.clone()), &format!("{name} {}", op.0));
+        let mut expected = without_signature(expected.clone());
+        if name == "sessions?" {
+            expected.as_array_mut().unwrap().sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+        }
+        assert_same(&masked(result), &expected, &format!("{name} {}", op.0));
     }
 
     // 2.x never takes a word out of the frozen index again; fact 9 was archived and restored.

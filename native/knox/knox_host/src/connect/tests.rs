@@ -2,6 +2,7 @@
 //! A window with its core: the settings, the files, and whole turns from the view of the chat to a model on this machine.
 
 mod memory;
+mod org;
 
 use super::*;
 use crate::testing::{FakeEditor, eventually};

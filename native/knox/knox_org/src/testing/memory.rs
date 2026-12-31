@@ -2,7 +2,7 @@
 //! Trees that are only in memory: the user's, the copies that the queue verifies in, and the checkouts of tickets.
 
 use crate::changes::CapturedChange;
-use crate::patch::diff_hash;
+use crate::patch::{diff_hash, diffstat};
 use crate::ports::*;
 use crate::store::OrgStore;
 use crate::trees::{FileVersion, FileVersions, TicketTree, TicketTrees};
@@ -10,7 +10,7 @@ use crate::types::*;
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use parking_lot::Mutex;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
@@ -26,6 +26,33 @@ fn put(files: &mut Files, writes: &Writes) {
     }
 }
 
+/// A unified diff that takes every line of a changed file away and puts the new ones in, as the evaluation of 2.x makes it.
+pub fn whole_file_patch(before: &Files, after: &Files) -> String {
+    let mut patch = String::new();
+    for path in before.keys().chain(after.keys()).collect::<std::collections::BTreeSet<_>>() {
+        let (old, new) = (before.get(path), after.get(path));
+        if old == new {
+            continue;
+        }
+        let mode = match (old, new) {
+            (None, _) => "new file mode 100644\n",
+            (_, None) => "deleted file mode 100644\n",
+            _ => "",
+        };
+        let side = |text: Option<&String>, side: char| text.map_or("/dev/null".into(), |_| format!("{side}/{path}"));
+        let lines = |text: Option<&String>| -> Vec<String> {
+            let text = text.map(String::as_str).unwrap_or_default();
+            if text.is_empty() { Vec::new() } else { text.strip_suffix('\n').unwrap_or(text).split('\n').map(str::to_string).collect() }
+        };
+        let (gone, added) = (lines(old), lines(new));
+        patch += &format!("diff --git a/{path} b/{path}\n{mode}--- {}\n+++ {}\n", side(old, 'a'), side(new, 'b'));
+        patch += &format!("@@ -1,{} +1,{} @@\n", gone.len(), added.len());
+        gone.iter().for_each(|line| patch += &format!("-{line}\n"));
+        added.iter().for_each(|line| patch += &format!("+{line}\n"));
+    }
+    patch
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Saved {
     pub files: Files,
@@ -33,6 +60,7 @@ pub struct Saved {
     pub tags: Vec<String>,
 }
 
+type Checkouts = Arc<Mutex<BTreeMap<String, Checkout>>>;
 type Copies = Arc<Mutex<BTreeMap<PathBuf, Files>>>;
 type Check = Box<dyn Fn(&Files, &VerifyTarget) -> Option<bool> + Send + Sync>;
 type OnVerify = Box<dyn Fn(&UserTree, usize) + Send + Sync>;
@@ -42,6 +70,7 @@ type OnVerify = Box<dyn Fn(&UserTree, usize) + Send + Sync>;
 pub struct UserTree {
     pub files: Mutex<Files>,
     pub is_full: AtomicBool,
+    pub has_no_checkpoints: AtomicBool,
     /// By their place: the first is `cp-1`.
     pub checkpoints: Mutex<Vec<Saved>>,
     pub restores: Mutex<Vec<String>>,
@@ -49,9 +78,12 @@ pub struct UserTree {
     pub queue_trees: Mutex<Vec<String>>,
     /// Those that are there.
     copies: Copies,
+    checkouts: Checkouts,
     /// Each verification, and what it said.
     pub verifies: Mutex<Vec<(VerifyPurpose, Option<bool>)>>,
     pub check: Mutex<Option<Check>>,
+    /// What the user changes when the queue makes the copy with this number, from 1.
+    pub edit: Mutex<Option<(usize, BTreeMap<String, Option<String>>)>>,
     /// Called before each verification, with its number from 1.
     pub on_verify: Mutex<Option<OnVerify>>,
 }
@@ -103,6 +135,9 @@ impl QueueTree for Copy {
 #[async_trait]
 impl OrgLander for UserTree {
     async fn checkpoint(&self, description: &str, _paths: &[String], tags: &[String]) -> std::result::Result<String, NotWritten> {
+        if self.has_no_checkpoints.load(Ordering::Relaxed) {
+            return Err(NotWritten("no space".into()));
+        }
         let mut checkpoints = self.checkpoints.lock();
         checkpoints.push(Saved { files: self.files.lock().clone(), description: description.into(), tags: tags.to_vec() });
         Ok(format!("cp-{}", checkpoints.len()))
@@ -123,6 +158,9 @@ impl OrgLander for UserTree {
     async fn queue_tree(&self, label: &str) -> Result<Arc<dyn QueueTree>> {
         let mut labels = self.queue_trees.lock();
         labels.push(label.into());
+        if let Some((_, files)) = self.edit.lock().take_if(|(at, _)| *at == labels.len()) {
+            files.iter().for_each(|(path, text)| self.set(path, text.as_deref()));
+        }
         let root = PathBuf::from(format!("/tmp/knox-fixture/queue/{}", labels.len()));
         self.copies.lock().insert(root.clone(), self.files.lock().clone());
         Ok(Arc::new(Copy { root, copies: self.copies.clone() }))
@@ -150,13 +188,15 @@ impl OrgVerifier for UserTree {
         if let Some(on_verify) = &*self.on_verify.lock() {
             on_verify(self, count);
         }
-        let files = self.copies.lock().get(&target.root).cloned().unwrap_or_else(|| self.files.lock().clone());
+        let checkout = self.checkouts.lock().values().find(|checkout| checkout.tree.path == target.root).map(|checkout| checkout.files.clone());
+        let copy = checkout.or_else(|| self.copies.lock().get(&target.root).cloned());
+        let files = copy.unwrap_or_else(|| self.files.lock().clone());
         let verdict = self.check.lock().as_ref().map_or(Some(true), |check| check(&files, target));
         self.verifies.lock().push((target.purpose, verdict));
         let command = Some("npm test".to_string());
         let oracle = verdict.map(|passed| SoulOracle { kind: OracleKind::Test, passed, command: command.clone(), signature: None });
         let output = match verdict {
-            Some(true) => "ok",
+            Some(true) => "1 passing",
             Some(false) => "1 failing",
             None => "no answer",
         };
@@ -175,13 +215,15 @@ struct Checkout {
 #[derive(Default)]
 pub struct MemoryTrees {
     user: Weak<UserTree>,
-    checkouts: Mutex<BTreeMap<String, Checkout>>,
+    checkouts: Checkouts,
     pub rebases: Mutex<Vec<String>>,
+    /// Every patch that was captured, with its ticket.
+    pub captured: Mutex<Vec<(String, String)>>,
 }
 
 impl MemoryTrees {
     pub fn new(user: &Arc<UserTree>) -> Self {
-        Self { user: Arc::downgrade(user), ..Self::default() }
+        Self { user: Arc::downgrade(user), checkouts: user.checkouts.clone(), ..Self::default() }
     }
 
     pub fn get(&self, ticket_id: &str, path: &str) -> Option<String> {
@@ -191,6 +233,11 @@ impl MemoryTrees {
     pub fn set(&self, ticket_id: &str, path: &str, text: Option<&str>) {
         let writes = Writes::from(FileContents::from([(path.to_string(), text.map(str::to_string))]));
         put(&mut self.checkouts.lock().get_mut(ticket_id).unwrap().files, &writes);
+    }
+
+    /// The tickets that have a checkout.
+    pub fn open_checkouts(&self) -> BTreeSet<String> {
+        self.checkouts.lock().keys().cloned().collect()
     }
 
     fn user_files(&self) -> Files {
@@ -222,15 +269,15 @@ impl TicketTrees for MemoryTrees {
     }
 
     async fn capture(&self, tree: &TicketTree) -> Result<CapturedChange> {
-        self.with(tree, |checkout| {
+        let change = self.with(tree, |checkout| {
             let Checkout { base, files, .. } = checkout;
-            let mut paths: Vec<String> = base.keys().chain(files.keys()).filter(|path| base.get(*path) != files.get(*path)).cloned().collect();
-            paths.sort();
-            paths.dedup();
-            let patch: String = paths.iter().map(|path| format!("{path}: {:?} -> {:?}\n", base.get(path), files.get(path))).collect();
-            let diffstat = paths.iter().map(|path| (path.clone(), Diffstat { added: 1, removed: 0 })).collect();
+            let patch = whole_file_patch(base, files);
+            let diffstat = diffstat(&patch);
+            let paths = diffstat.keys().cloned().collect();
             CapturedChange { diff_hash: diff_hash(&patch), patch, files: paths, diffstat }
-        })
+        })?;
+        self.captured.lock().push((tree.ticket_id.clone(), change.patch.clone()));
+        Ok(change)
     }
 
     async fn versions(&self, tree: &TicketTree, paths: &[String]) -> Result<FileVersions> {

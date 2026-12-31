@@ -103,7 +103,7 @@ fn a_roadmap_waits_for_the_ceo_then_runs_in_order_and_closes() {
     let last = tick_once(&office, &epics, &Seats::answering([SeatOutput::StatusReport(report)]));
     assert!(last.closed);
     let memo = store.get::<Memo>(&last.report.unwrap()).unwrap().unwrap();
-    assert_eq!((memo.subject.as_str(), memo.links), ("Weekly: Rename the exports", strings(&["RM-1", "EP-1", "EP-2"])));
+    assert_eq!((memo.subject.as_str(), memo.links), ("Weekly: Rename the exports", strings(&["RM-1", "EP-2", "EP-1"])));
     for part in ["On track.", "Progress: 2/2 items;", "## Risks\n- none known\n", "- it-1 Rename A — EP-1 done\n", "total 1200\n"] {
         assert!(memo.body.contains(part), "{part} in {}", memo.body);
     }

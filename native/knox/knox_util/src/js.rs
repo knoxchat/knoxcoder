@@ -138,6 +138,18 @@ pub fn truncate(text: &str, max: usize) -> &str {
     &text[..byte_index(text, max)]
 }
 
+/// `number.toString(36)`
+pub fn base36(mut number: u64) -> String {
+    let mut digits = Vec::new();
+    loop {
+        digits.extend(char::from_digit((number % 36) as u32, 36));
+        number /= 36;
+        if number == 0 {
+            return digits.into_iter().rev().collect();
+        }
+    }
+}
+
 /// JavaScript's white space: `char::is_whitespace` without U+0085, with U+FEFF.
 pub fn is_space(c: char) -> bool {
     c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
@@ -315,6 +327,11 @@ pub fn decode_uri_component(text: &str) -> Option<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn numbers_in_base_36() {
+        assert_eq!([0, 35, 36, 1_764_000_000_000].map(base36), ["0", "z", "10", "midc1z40"]);
+    }
 
     #[test]
     fn dates() {

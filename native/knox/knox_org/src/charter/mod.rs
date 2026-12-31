@@ -23,19 +23,18 @@
 //! engineer land or a reviewer write code (contract I-4, I-5). There is no action for changing `org.yaml` or a charter: only the
 //! CEO does that.
 
-pub(crate) mod custom_agent;
+pub(crate) mod head;
 #[cfg(test)]
 mod tests;
-
-pub use custom_agent::{CustomAgent, split_front_matter};
 
 use crate::chart::OrgPreset;
 use crate::shape::{self, Shape, defaulted, integer, list, object, optional, required, text};
 use crate::types::{CEO_SEAT_ID, OrgRole, SeatTier, scope_path};
 use crate::workflow::ActorRole;
 use anyhow::Context;
-use custom_agent::{file_stem, is_name, split_commas};
+use head::{file_stem, is_name, split_commas};
 use indexmap::IndexMap;
+use knox_tools::subagent::agents::{self, CustomAgent, split_front_matter};
 use knox_types::ide::Ide;
 use knox_util::{js, paths, uri};
 use serde::Deserialize;
@@ -466,7 +465,7 @@ impl CharterSet {
     }
 
     /// Those of the workspace, then of `~/.knoxcoder/org/roles`, then the shipped ones, then custom agents.
-    pub async fn load(ide: &dyn Ide, agents: Vec<CustomAgent>) -> Self {
+    pub async fn load(ide: &dyn Ide) -> Self {
         let mut set = Self::default();
         // Without a readable workspace there are still the others.
         for dir in ide.workspace_dirs().await.unwrap_or_default() {
@@ -474,7 +473,7 @@ impl CharterSet {
         }
         set.load_dir(ide, &paths::global().join("org/roles"), CharterOrigin::Global).await;
         set.extend(Self::builtin());
-        agents.into_iter().for_each(|agent| set.insert(agent.into()));
+        agents::load(ide).await.into_iter().for_each(|agent| set.insert(agent.into()));
         set
     }
 

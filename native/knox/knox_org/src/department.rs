@@ -4,6 +4,7 @@
 //! The running half gives the ports and drives the seats. What needs only records takes the [`Office`].
 
 use crate::chart::{ChartEnv, OrgChart, StaffedSeat};
+use crate::hooks::HookSource;
 use crate::landing::revert::OnCall;
 use crate::memory::OrgMemory;
 use crate::ownership::OwnershipMap;
@@ -16,7 +17,6 @@ use crate::trees::TicketTrees;
 use crate::types::*;
 use crate::workflow::{OrgActor, Step, WorkflowEnv, transition_ticket};
 use anyhow::{Context, Result, bail};
-use knox_config::hooks::Hooks;
 use knox_util::js;
 use knox_util::log::Logger;
 use parking_lot::Mutex;
@@ -36,6 +36,25 @@ pub struct NewMemo<'a> {
     pub subject: String,
     pub body: String,
     pub links: &'a [String],
+}
+
+/// A ticket for the backlog that code files from what a seat proposed.
+#[derive(Clone, Debug)]
+pub struct NewTicket<'a> {
+    pub kind: TicketType,
+    pub title: &'a str,
+    pub description: &'a str,
+    pub acceptance: &'a [String],
+    pub scope: &'a [String],
+    pub risk: RiskLevel,
+    pub reporter: &'a str,
+    pub repo: Option<String>,
+}
+
+/// Criteria that nobody has met yet.
+pub(crate) fn open_criteria<'a>(texts: impl IntoIterator<Item = &'a String>) -> Vec<AcceptanceCriterion> {
+    let criterion = |(text, n): (&String, i64)| AcceptanceCriterion { id: format!("ac-{n}"), text: js::truncate(text, 500).into(), met: false, evidence: None };
+    texts.into_iter().zip(1..).map(criterion).collect()
 }
 
 /// A yes-or-no question to the CEO, and what code does on a yes.
@@ -83,6 +102,11 @@ impl Office {
         transition_ticket(&self.store, &*self.env, &Step { reason: Some(js::truncate(reason, 1_000)), ..Step::new(ticket, to, actor) })
     }
 
+    /// Takes a step that needs no words in the log.
+    pub fn advance(&self, ticket: &str, to: TicketState, actor: &OrgActor) -> Result<Ticket> {
+        transition_ticket(&self.store, &*self.env, &Step::new(ticket, to, actor))
+    }
+
     pub fn ticket(&self, id: &str) -> Result<Ticket> {
         self.store.get(id)?.with_context(|| format!("no ticket {id}"))
     }
@@ -111,6 +135,36 @@ impl Office {
             created_at: self.store.now(),
         };
         self.store.put(&memo, By::because(from, reason))
+    }
+
+    /// Files a ticket that waits for a manager, outside of every epic, and cuts what is too long. Only the CEO and the managers set a higher
+    /// priority.
+    pub fn file_backlog(&self, ticket: NewTicket, reason: &str) -> Result<Ticket> {
+        let NewTicket { kind, title, description, acceptance, scope, risk, reporter, repo } = ticket;
+        let now = self.store.now();
+        let row = Ticket {
+            schema_version: SCHEMA_VERSION,
+            id: self.store.next_id(RowKind::Ticket)?,
+            epic_id: None,
+            kind,
+            title: js::truncate(title, 200).into(),
+            description: js::truncate(description, 16_000).into(),
+            acceptance: open_criteria(acceptance.iter().take(10)),
+            scope: scope.iter().take(20).cloned().collect(),
+            priority: Priority::P2,
+            risk,
+            estimate: None,
+            state: TicketState::Triaged,
+            reporter: reporter.into(),
+            assignee: None,
+            deps: Vec::new(),
+            blocked_by: None,
+            repo,
+            linked: None,
+            created_at: now,
+            updated_at: now,
+        };
+        self.store.put(&row, By::because(reporter, reason))
     }
 
     /// Files a question about an effect, and cuts what is too long.
@@ -184,7 +238,7 @@ pub struct Department {
     pub recipes: Option<Arc<dyn OrgRecipes>>,
     /// Without it, no round is kept.
     pub rounds: Option<Rounds>,
-    pub hooks: Option<Arc<Hooks>>,
+    pub hooks: Option<HookSource>,
     pub queue: QueueOptions,
     /// Without it, a tree that is red after a landing is only recorded.
     pub on_call: Option<Arc<dyn OnCall>>,

@@ -523,24 +523,13 @@ impl Trees {
         let label: String = re!(r"[^a-zA-Z0-9_-]").replace_all(label, "_").chars().take(40).collect();
         let count = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
         let kind = if self.source() == TreeSource::Checkpoint { "ckqueue" } else { "queue" };
-        let name = format!("{kind}-{label}-{}-{}", base36(clock::now_ms().unsigned_abs()), base36(count as u64));
+        let name = format!("{kind}-{label}-{}-{}", js::base36(clock::now_ms().unsigned_abs()), js::base36(count as u64));
         let mut tree = queue_tree::Tree::new(&self.options, &self.checkouts, &name);
         match self.source() {
             TreeSource::Git => tree.check_out_git().await,
             TreeSource::Checkpoint => tree.check_out_copy().await,
         }?;
         Ok(Arc::new(tree))
-    }
-}
-
-fn base36(mut number: u64) -> String {
-    let mut digits = Vec::new();
-    loop {
-        digits.extend(char::from_digit((number % 36) as u32, 36));
-        number /= 36;
-        if number == 0 {
-            return digits.into_iter().rev().collect();
-        }
     }
 }
 

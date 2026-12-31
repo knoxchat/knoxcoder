@@ -13,8 +13,10 @@ async-trait = "0.1"
 futures = "0.3"
 gethostname = "1"
 indexmap = { version = "2", features = ["serde"] }
+knox_agent = { path = "../knox_agent" }
 knox_brain = { path = "../knox_brain" }
 knox_config = { path = "../knox_config" }
+knox_llm = { path = "../knox_llm" }
 knox_shell = { path = "../knox_shell" }
 knox_tools = { path = "../knox_tools" }
 knox_types = { path = "../knox_types" }
@@ -27,7 +29,7 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 serde_with = { version = "3", default-features = false, features = ["macros"] }
 sha2 = "0.11"
 tempfile = "3"
-tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "macros", "sync"] }
 unicode-normalization = "0.1"
 
 [dev-dependencies]

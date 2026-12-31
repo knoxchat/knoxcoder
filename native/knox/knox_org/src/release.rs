@@ -10,7 +10,7 @@ use crate::department::{LOG, Office, Proposal};
 use crate::outputs::{OutputKind, ReleaseNotes, SeatOutput};
 use crate::patch::{ApiChanges, api_changes};
 use crate::runner::output_of;
-use crate::session::{SeatRequest, SeatRunner, Section};
+use crate::session::{SeatRequest, SeatRunner, Section, Stopped};
 use crate::trees::place;
 use crate::types::*;
 use anyhow::{Context, Result, bail, ensure};
@@ -234,6 +234,7 @@ pub async fn propose(office: &Office, runner: Option<&dyn SeatRunner>, workspace
                     SeatOutput::ReleaseNotes(notes) => Some(notes),
                     _ => None,
                 },
+                Err(error) if error.is::<Stopped>() => return Err(error),
                 Err(error) => {
                     LOG.warn(format_args!("no release notes for {version}: {error:#}"));
                     None

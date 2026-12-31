@@ -107,7 +107,7 @@ mod tests {
     use super::*;
     use crate::Shared;
     use crate::testing::{FakeEditor, eventually, open_window};
-    use knox_util::testing::TempDir;
+    use knox_util::testing::{GlobalDir, TempDir};
     use serde_json::json;
 
     fn methods(editor: &FakeEditor) -> Vec<&'static str> {
@@ -118,7 +118,7 @@ mod tests {
     async fn what_a_setting_enables_comes_and_goes_with_it() {
         const GHOST_TEXT: &str = "$registerInlineCompletionsSupport";
         const LENSES: &str = "$registerCodeLensSupport";
-        let dir = TempDir::new("providers");
+        let (_home, dir) = (GlobalDir::new(), TempDir::new("providers"));
         let editor = Arc::new(FakeEditor::default());
         let shared = Arc::new(Shared::new(dir.path().to_owned(), editor.clone()));
         let (window, _events) = open_window(&shared, &editor);

@@ -18,6 +18,8 @@ use knox_checkpoints::host::{Choice, Host, Level, MemoryPin, MemoryRewind, Progr
 use knox_config::policy::command::dangerous_command;
 use knox_core::memory::WindowMemory;
 use knox_types::ToastType;
+use knox_types::protocol::Request;
+use knox_types::protocol::core::OrgTreeRestored;
 use knox_types::protocol::events::{CheckpointRestored, UiEvent};
 use knox_util::log::Logger;
 use knox_util::messenger::Messenger;
@@ -142,6 +144,14 @@ impl EditorHost {
     /// The memory, while the user wants one.
     fn memory(&self) -> Option<&WindowMemory> {
         self.learning.as_ref().map(|learning| &*learning.memory).filter(|memory| memory.memory.is_enabled())
+    }
+
+    /// What landings of the Department recorded about the code follows the tree (ORG-185). The restore does not wait for it.
+    fn tell_department(&self) {
+        if self.messenger.handles(OrgTreeRestored::NAME) {
+            let messenger = self.messenger.clone();
+            tokio::spawn(async move { or_none(messenger.request(OrgTreeRestored {}).await) });
+        }
     }
 
     fn known(&self) -> std::sync::MutexGuard<'_, Known> {
@@ -319,6 +329,7 @@ impl Host for EditorHost {
             learning.recipes.revert(undone).await;
             learning.restored(restored, &memory, memory_checkpoint_id).await;
         }
+        self.tell_department();
         memory
     }
 }

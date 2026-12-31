@@ -194,6 +194,9 @@ impl Editor for FakeEditor {
     fn on_did_insert_text(&self, callback: InsertedText) {
         self.text_listeners.lock().unwrap().push(callback);
     }
+    fn has_workspace_value(&self, key: &str) -> bool {
+        self.workspace_settings.lock().unwrap().iter().any(|own| own == key)
+    }
     async fn has_extension(&self, id: &str) -> Result<bool> {
         Ok(self.extensions.contains(&id))
     }

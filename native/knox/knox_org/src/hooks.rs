@@ -6,11 +6,15 @@
 
 use crate::store::{Observing, OrgStore, PutEvent};
 use crate::types::*;
+use futures::future::BoxFuture;
 use knox_config::hooks::{HookEvent, HookInput, Hooks};
 use knox_util::{js, redact};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::sync::Arc;
+
+/// The hooks as they are now: a run takes hours, and the user may change them meanwhile.
+pub type HookSource = Arc<dyn Fn() -> BoxFuture<'static, Option<Arc<Hooks>>> + Send + Sync>;
 
 fn clip(text: &str, max: usize) -> Option<String> {
     (!text.is_empty()).then(|| js::truncate(&redact::redact_secrets(text), max).to_string())
@@ -86,15 +90,23 @@ pub fn events_for(event: &PutEvent) -> Vec<(HookEvent, HookInput)> {
     events.unwrap_or_default()
 }
 
-/// Sends every notification that has a hook to `spawn`, which runs it on its own, until the result is dropped.
-pub fn attach(store: &OrgStore, hooks: Arc<Hooks>, spawn: impl Fn(HookEvent, HookInput) + Send + Sync + 'static) -> Observing {
+/// Gives the notifications of each write to `spawn`, which runs their hooks with [`notify`] on its own, until the result is dropped.
+pub fn attach(store: &OrgStore, spawn: impl Fn(Vec<(HookEvent, HookInput)>) + Send + Sync + 'static) -> Observing {
     store.observe(move |event| {
-        for (event, input) in events_for(event) {
-            if hooks.has(event) {
-                spawn(event, input);
-            }
+        let events = events_for(event);
+        if !events.is_empty() {
+            spawn(events);
         }
     })
+}
+
+/// Runs the hooks for these notifications. What they say changes nothing.
+pub async fn notify(hooks: &Hooks, events: Vec<(HookEvent, HookInput)>) {
+    for (event, input) in events {
+        if hooks.has(event) {
+            hooks.run(event, input).await;
+        }
+    }
 }
 
 /// Asks the `PreLand` hooks about a change; the error says which one refused it and why.
@@ -177,10 +189,9 @@ mod tests {
     #[test]
     fn every_writer_notifies_once() {
         let store = TestStore::new();
-        let hooks = Arc::new(Hooks::parse(&json!({"TicketTransition": [{"command": "true"}]}), None));
         let calls = Arc::new(Mutex::new(Vec::new()));
         let seen = Arc::clone(&calls);
-        let attached = attach(&store, hooks, move |_, input| seen.lock().push(input.key.unwrap()));
+        let attached = attach(&store, move |events| seen.lock().extend(events.into_iter().map(|(_, input)| input.key.unwrap())));
         store.put(&ticket(1), PM).unwrap();
         store.put(&ticket(1), PM).unwrap();
         store.put(&Ticket { state: TicketState::InProgress, ..ticket(1) }, By::new("engineer-1")).unwrap();

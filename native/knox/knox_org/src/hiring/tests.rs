@@ -77,7 +77,7 @@ const GOOD: BenchTotals = BenchTotals {
 fn a_file_is_of_the_first_class_that_matches() {
     let classes = ["drivers/foo/Kconfig", "db/migrations/001.sql", "src/auth/login.tsx", "src/cli.ts"].map(|file| FailureClass::of(file).map(|class| class.id));
     assert_eq!(classes, [Some("kconfig"), Some("sql-migrations"), Some("auth"), None]);
-    assert!(FAILURE_CLASSES.iter().all(|class| crate::charter::custom_agent::is_name(&class.specialist())));
+    assert!(FAILURE_CLASSES.iter().all(|class| crate::charter::head::is_name(&class.specialist())));
 }
 
 #[test]

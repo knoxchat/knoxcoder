@@ -12,6 +12,7 @@
 //! of the small ones, which are held for a line or two. Nobody is told of a change while one is held.
 
 mod context;
+mod department;
 mod dispatch;
 mod events;
 mod facts;

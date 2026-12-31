@@ -121,7 +121,7 @@ extensions/knox/src/host/checkpoints/manager/workspaceScan.ts	276		knox_checkpoi
 extensions/knox/src/host/checkpoints/manager/workspaceScan.vitest.ts	51	2	knox_checkpoints::engine::scan::tests	ported	
 extensions/knox/src/host/checkpoints/manager/worktree.ts	188		knox_checkpoints::engine::worktree	ported	only empty folders and those of the engine are used and deleted; the same checkpoint replaces its worktree; it fails instead of leaving files out; it needs no git, as in 2.x
 extensions/knox/src/host/checkpoints/manager/worktree.vitest.ts	165	3	knox_checkpoints::engine::worktree	ported	
-extensions/knox/src/host/checkpoints/orgCheckpointPins.ts	8		knox_checkpoints::store::pins::Pins::register_checkpoints	ported	the app registers the provider of the Department before CheckpointManager::open
+extensions/knox/src/host/checkpoints/orgCheckpointPins.ts	8		knox_checkpoints::store::pins::Pins::register_checkpoints, knox_host::org::keep_landings	ported	
 extensions/knox/src/host/checkpoints/phase4.test.ts	470	14	knox_checkpoints::engine::tests::history, engine::list, manager::monitor	partial	the cases of retries and of the logs in memory are dropped with them
 extensions/knox/src/host/checkpoints/phase7.test.ts	233	10	knox_checkpoints::manager::tests, manager::auto	ported	
 extensions/knox/src/host/checkpoints/recipeBlobPins.ts	16		knox_checkpoints::store::pins::Pins::register_blobs	ported	knox_host registers the recipes of the brain before the stores open. While memory is off it only reads them from the file

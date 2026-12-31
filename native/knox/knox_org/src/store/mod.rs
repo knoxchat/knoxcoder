@@ -31,6 +31,15 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use tokio::runtime::{Handle, RuntimeFlavor};
+
+/// Runs work with a database, which may take a while. Where there are other threads, the tasks of this one move there.
+pub fn apart<T>(work: impl FnOnce() -> T) -> T {
+    match Handle::try_current().map(|runtime| runtime.runtime_flavor()) {
+        Ok(RuntimeFlavor::MultiThread) => tokio::task::block_in_place(work),
+        _ => work(),
+    }
+}
 
 const LOG: Logger = Logger("org");
 const MAX_LIST: usize = 1_000;

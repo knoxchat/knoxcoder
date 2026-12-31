@@ -3,6 +3,7 @@
 
 use crate::features::{Features, Host};
 use crate::memory::{MemoryParts, Switches, WindowMemory};
+use crate::org::Department;
 use crate::{Core, Parts, answer_for_missing_parts};
 use anyhow::{Result, bail};
 use async_trait::async_trait;
@@ -10,8 +11,10 @@ use knox_agent::ast::Grammars;
 use knox_llm::oauth::session::SessionKeys;
 use knox_llm::testing::{Received, Reply, Server};
 use knox_llm::{Jev, Models};
+use knox_org::jobs::SeatJobs;
 use knox_tools::layer::{IdeLayer, Layered};
 use knox_tools::testing::TestCheckpoints;
+use knox_types::ide::ToastType;
 use knox_types::protocol::Request;
 use knox_types::protocol::events::{ChatTurnEvent, UiEvent};
 use knox_types::protocol::turn::{CancelChatTurn, ChatTurnOutcome, RunChatTurn};
@@ -23,6 +26,7 @@ use knox_util::uri;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::runtime::Handle;
@@ -32,8 +36,19 @@ use tokio::task::JoinHandle;
 /// What the next reads of files fail with.
 type Failures = Arc<Mutex<VecDeque<String>>>;
 
+/// What the editor of the user is asked while the core runs.
+#[derive(Default)]
+pub struct Desk {
+    pub settings: Mutex<IdeSettings>,
+    pub has_no_folder: AtomicBool,
+    pub toasts: Mutex<Vec<String>>,
+    /// The button that the user presses on each question that has it.
+    pub pressed: Mutex<Option<String>>,
+}
+
 struct TestIde {
     files: Arc<dyn Ide>,
+    desk: Arc<Desk>,
     checkpoints: Arc<TestCheckpoints>,
     failures: Failures,
 }
@@ -61,6 +76,19 @@ impl IdeLayer for TestIde {
             Some(Problem { message: line.into(), severity: Some(severity), ..Default::default() })
         };
         Ok(text.lines().filter_map(problem).collect())
+    }
+
+    async fn ide_settings(&self) -> Result<IdeSettings> {
+        Ok(self.desk.settings.lock().unwrap().clone())
+    }
+
+    async fn workspace_dirs(&self) -> Result<Vec<String>> {
+        if self.desk.has_no_folder.load(Ordering::Relaxed) { Ok(Vec::new()) } else { self.files.workspace_dirs().await }
+    }
+
+    async fn show_toast(&self, _kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>> {
+        self.desk.toasts.lock().unwrap().push(message.into());
+        Ok(self.desk.pressed.lock().unwrap().clone().filter(|pressed| actions.contains(pressed)))
     }
 
     fn checkpoints(&self) -> Option<Arc<dyn WorkspaceCheckpoints>> {
@@ -124,6 +152,8 @@ static ONE_AT_A_TIME: AsyncMutex<()> = AsyncMutex::const_new(());
 
 pub struct World {
     pub core: Arc<Core>,
+    pub department: Arc<Department>,
+    pub desk: Arc<Desk>,
     pub events: Arc<Mutex<Vec<UiEvent>>>,
     pub checkpoints: Arc<TestCheckpoints>,
     pub failures: Failures,
@@ -174,10 +204,13 @@ impl World {
         std::fs::write(home.path().join("config.yaml"), config).unwrap();
 
         let (checkpoints, failures) = (Arc::new(TestCheckpoints::default()), Failures::default());
-        let files = FileSystemIde::new(uri::from_path(dir.path())).with_remote_name("local").with_settings(setup.settings);
-        let ide = Arc::new(Layered(TestIde { files: Arc::new(files), checkpoints: checkpoints.clone(), failures: failures.clone() }));
+        let files = FileSystemIde::new(uri::from_path(dir.path())).with_remote_name("local");
+        let desk = Arc::new(Desk { settings: Mutex::new(setup.settings), ..Desk::default() });
+        let ide = Arc::new(Layered(TestIde { files: Arc::new(files), desk: desk.clone(), checkpoints: checkpoints.clone(), failures: failures.clone() }));
         let events: Arc<Mutex<Vec<UiEvent>>> = Arc::default();
         let sink = events.clone();
+        let (seats, mut features) = (SeatJobs::default(), setup.features);
+        features.jobs.push(Box::new(seats.clone()));
         let models = Models::default();
         let memory = setup.memory.map(|switches| {
             WindowMemory::new(MemoryParts {
@@ -188,10 +221,9 @@ impl World {
                 switches,
             })
         });
-        let features = match &memory {
-            Some(memory) => memory.join(setup.features),
-            None => setup.features,
-        };
+        if let Some(memory) = &memory {
+            features = memory.join(features);
+        }
         let core = Core::new(Parts {
             ide,
             messenger: Arc::new(Messenger::new(Arc::new(move |event| sink.lock().unwrap().push(event)))),
@@ -205,8 +237,9 @@ impl World {
         if let Some(memory) = &memory {
             memory.serve(&core);
         }
+        let department = Department::open(&core, seats, memory.as_ref().map(|memory| memory.memory.clone()));
         answer_for_missing_parts(&core);
-        Self { core, events, checkpoints, failures, memory, server, dir, home, _alone }
+        Self { core, department, desk, events, checkpoints, failures, memory, server, dir, home, _alone }
     }
 
     /// Asks for something as the UI does.

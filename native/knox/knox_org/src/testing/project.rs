@@ -110,6 +110,14 @@ impl IdeLayer for Editor {
     }
 }
 
+/// An editor with checkpoints that has this folder open.
+pub async fn editor_of(root: &Path) -> Arc<Layered<Editor>> {
+    let manager = CheckpointManager::new(Arc::new(Window(root.to_string_lossy().into_owned())));
+    manager.open().await;
+    let disk = Arc::new(FileSystemIde::new(uri::from_path(root)));
+    Arc::new(Layered(Editor { disk, checkpoints: Mutex::new(Some(manager)), open: Mutex::default() }))
+}
+
 pub struct Project {
     pub editor: Arc<Layered<Editor>>,
     folder: TempDir,
@@ -122,11 +130,7 @@ impl Project {
         let (global, folder) = (GlobalDir::new(), TempDir::new("org-project"));
         let root = folder.path().join("repo");
         fs::create_dir(&root).unwrap();
-        let manager = CheckpointManager::new(Arc::new(Window(root.to_string_lossy().into_owned())));
-        manager.open().await;
-        let disk = Arc::new(FileSystemIde::new(uri::from_path(&root)));
-        let editor = Arc::new(Layered(Editor { disk, checkpoints: Mutex::new(Some(manager)), open: Mutex::default() }));
-        let project = Self { editor, folder, global };
+        let project = Self { editor: editor_of(&root).await, folder, global };
         files.iter().for_each(|(path, text)| project.write(path, text));
         project
     }

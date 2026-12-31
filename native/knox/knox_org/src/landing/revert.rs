@@ -158,7 +158,7 @@ impl RevertJournal {
 }
 
 /// Landings to take off the tree: the files that this changes, as they are and as they are without them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TakeBack {
     pub current: FileContents,
     pub files: FileContents,
