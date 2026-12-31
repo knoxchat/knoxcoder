@@ -7,6 +7,5 @@
   "ext.desktopOnly": "Knox is desktop-only and does not run in vscode-web (no browser entry; sqlite and PTY are Node addons).",
   "ext.remoteNativeMissing": "Knox native addons missing on this host ({{addons}}). Over Remote-SSH they must exist on the remote (sqlite3, ripgrep; node-pty is optional).",
   "ext.orgInboxBadge": "{{count}} Department items need you",
-  "ext.partOfKnoxCoder": "Knox is a part of KnoxCoder and cannot be disabled.",
   "secrets.notImported": "KnoxCoder could not read {{count}} saved sign-ins or keys of the previous version. Sign in again where you are asked to."
 }

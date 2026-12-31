@@ -45,6 +45,11 @@ fn open<'a>(name: &str, cx: &'a mut gpui::TestAppContext) -> (Fixture, &'a mut g
 
 /// The same with a folder of the fixture's as the workspace, and with the settings of Knox.
 fn open_folder<'a>(name: &str, folder: Option<&str>, cx: &'a mut gpui::TestAppContext) -> (Fixture, &'a mut gpui::VisualTestContext) {
+    open_with(name, folder, true, cx)
+}
+
+/// The same, where Knox starts with the window or waits for the test.
+fn open_with<'a>(name: &str, folder: Option<&str>, starts: bool, cx: &'a mut gpui::TestAppContext) -> (Fixture, &'a mut gpui::VisualTestContext) {
     // Knox works on its own threads.
     cx.executor().allow_parking();
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
@@ -65,7 +70,9 @@ fn open_folder<'a>(name: &str, folder: Option<&str>, cx: &'a mut gpui::TestAppCo
     let host = crate::host_sync::HostSync::new(std::sync::mpsc::channel().0);
     let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root, workspace, crate::languages::Languages::new(&[]), settings, host, cx));
     let editor = workbench.update_in(cx, |workbench, window, cx| {
-        workbench.start_knox(&dir, window, cx);
+        if starts {
+            workbench.start_knox(&dir, window, cx);
+        }
         let (editor, jobs) = editor::WorkbenchEditor::new(workbench, dir.clone());
         workbench.serve_knox(jobs, window, cx);
         editor
@@ -560,4 +567,83 @@ fn code_lenses_of_knox_are_asked_for_and_drawn_like_an_extensions(cx: &mut gpui:
     cx.run_until_parked();
     let is_offered = fixture.workbench.read_with(cx, |workbench, _| workbench.language_features.registration(handle).is_some());
     assert!(!is_offered);
+}
+
+fn knox_extension() -> ScannedExtension {
+    exthost::scan::scan_extension(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../extensions/builtin/knox"), true).unwrap()
+}
+
+#[gpui::test]
+fn a_window_without_knox_shows_nothing_of_it(cx: &mut gpui::TestAppContext) {
+    let (fixture, cx) = open_with("off", None, false, cx);
+    let knox = knox_extension();
+    fixture.workbench.update_in(cx, |workbench, window, cx| {
+        workbench.decide_on_knox(std::slice::from_ref(&knox), &[], true);
+        workbench.set_part_hidden(Part::AuxiliaryBar, false, cx);
+        workbench.open_knox(&fixture.dir, window, cx);
+    });
+    for command in [OPEN_CHAT, TOGGLE_CHAT, FIND_IN_CHAT, "workbench.action.knox.openSettings", "workbench.action.knox.titlebar.openMemory"] {
+        fixture.run(cx, command);
+    }
+    cx.run_until_parked();
+    fixture.workbench.update_in(cx, |workbench, window, _| {
+        assert!(!workbench.knox_has_started());
+        assert!(!workbench.is_part_visible(Part::AuxiliaryBar), "the place of the chat is closed");
+        assert!(workbench.part_tabs(Part::AuxiliaryBar).iter().all(|tab| tab.id != KNOX_CONTAINER));
+        assert_eq!(workbench.editors.editors.len(), 0, "no page opens");
+        assert!(workbench.knox_status_entry().is_none());
+        let mut context = KeyContext::default();
+        workbench.knox_context(window, &mut context);
+        assert_eq!(context.get("knoxEnabled"), Some(&json!(false)));
+        assert!(menus().iter().all(|item| item.when.as_ref().is_some_and(|when| !when.evaluate(&context))), "no button in the title bar");
+        assert!(workbench.knox_waits_for_reload(true) && !workbench.knox_waits_for_reload(false));
+    });
+}
+
+#[gpui::test]
+fn knox_is_there_when_its_extension_runs_or_the_editor_has_none(cx: &mut gpui::TestAppContext) {
+    let (fixture, cx) = open_with("decide", None, false, cx);
+    let knox = [knox_extension()];
+    let mut decide = |installed: &[ScannedExtension], extensions: &[ScannedExtension], is_trusted| {
+        fixture.workbench.update(cx, |workbench, _| {
+            workbench.decide_on_knox(installed, extensions, is_trusted);
+            workbench.knox.state
+        })
+    };
+    assert_eq!(decide(&knox, &knox, true), State::On);
+    assert_eq!(decide(&[], &[], true), State::On);
+    assert_eq!(decide(&knox, &[], true), State::Disabled);
+    assert_eq!(decide(&knox, &[], false), State::Untrusted);
+}
+
+/// The files of a folder that the user has not trusted could name programs for Knox to run.
+#[test]
+fn knox_does_not_run_in_a_folder_that_is_not_trusted_or_not_on_this_computer() {
+    use crate::extension_enablement::{VirtualWorkspaceSupport, virtual_workspace_support};
+    let knox = knox_extension();
+    assert!(crate::workspace_trust::disabled_when_untrusted(&knox, None, &Value::Null));
+    assert!(!crate::workspace_trust::disabled_when_untrusted(&knox, None, &json!({ "vscode.knox": { "supported": true } })));
+    assert_eq!(virtual_workspace_support(&knox.id, &knox.description, &Value::Null), VirtualWorkspaceSupport::Unsupported);
+}
+
+#[gpui::test]
+fn knox_starts_once_the_user_trusts_the_folder(cx: &mut gpui::TestAppContext) {
+    let (fixture, cx) = open_with("trust", None, false, cx);
+    let knox = knox_extension();
+    let shared = Arc::new(std::sync::Mutex::new(storage::Storage::in_memory()));
+    fixture.workbench.update_in(cx, |workbench, window, cx| {
+        let startup = crate::workspace_trust::Startup { enabled: true, workspace: None, empty_window_trusted: false, workspace_storage: &mut storage::Storage::in_memory(), user_data: &fixture.dir };
+        workbench.workspace_trust = crate::workspace_trust::WorkspaceTrust::new(shared, startup);
+        workbench.decide_on_knox(std::slice::from_ref(&knox), &[], workbench.workspace_trust.is_trusted());
+        workbench.open_knox(&fixture.dir, window, cx);
+        workbench.open_trusted_knox(window, cx);
+        assert!(!workbench.knox_has_started() && !workbench.knox_waits_for_reload(true));
+        workbench.set_workspace_trust(true, window, cx);
+        // The answer of the extension host to `$deltaExtensions`.
+        workbench.set_running_extensions(vec![knox.clone()], cx);
+        workbench.open_trusted_knox(window, cx);
+        assert!(workbench.knox_has_started() && workbench.knox_is_on());
+        assert_eq!(workbench.active_container_in(Part::AuxiliaryBar), Some(KNOX_CONTAINER));
+        assert!(workbench.is_part_visible(Part::AuxiliaryBar));
+    });
 }

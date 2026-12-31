@@ -468,6 +468,9 @@ impl Workbench {
                 if extension.restart_required && !extension.is_builtin() {
                     buttons.push(button(localize_key(Some("vs/workbench/contrib/extensions/browser/extensionsActions#restart extensions"), "Restart Extensions"), true, "workbench.action.restartExtensionHost", Vec::new()));
                 }
+                if super::knox::is_extension(&id) && self.knox_waits_for_reload(extension.enablement.is_enabled()) {
+                    buttons.push(button(localize_key(Some("vs/workbench/contrib/extensions/browser/extensionsActions#reload window"), "Reload Window"), true, "workbench.action.reloadWindow", Vec::new()));
+                }
                 if extension.outdated() && extension.enablement.is_enabled() {
                     let label = if in_editor { crate::nls::localize_args("vs/workbench/contrib/extensions/browser/extensionsActions#update to", "Update to v{0}", &[extension.latest_version()]) } else { localize_key(Some("vs/workbench/contrib/extensions/browser/extensionsActions#update"), "Update").into_owned() };
                     buttons.push(ButtonSpec { label, prominent: true, command: "extensions.update", args: vec![json!(id)], dropdown: Vec::new() });

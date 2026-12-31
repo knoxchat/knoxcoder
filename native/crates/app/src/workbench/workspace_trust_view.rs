@@ -281,8 +281,18 @@ impl Workbench {
             let running: Vec<String> = self.extensions.iter().map(|extension| extension.id.to_lowercase()).collect();
             let to_add: Vec<ScannedExtension> = self.extensions_to_run().into_iter().filter(|extension| !running.contains(&extension.id.to_lowercase())).collect();
             if !to_add.is_empty() {
-                drop(self.run_extension_jobs(vec![Job::Delta(to_add, Vec::new())], None, cx, |error| error));
+                let added = self.run_extension_jobs(vec![Job::Delta(to_add, Vec::new())], None, cx, |error| error);
+                cx.spawn_in(window, async move |workbench, cx| {
+                    if let Outcome::Pending(added) = added {
+                        let _ = added.await;
+                    }
+                    let _ = workbench.update_in(cx, |workbench, window, cx| workbench.open_trusted_knox(window, cx));
+                })
+                .detach();
             }
+        } else if self.knox_is_on() && self.knox_has_started() {
+            // Nothing of Knox may go on in the folder, and it ends with the window.
+            drop(self.execute_command("workbench.action.reloadWindow", Vec::new(), window, cx));
         } else {
             self.stop_rscode_components();
             self.restart_extension_host(

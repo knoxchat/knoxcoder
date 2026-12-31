@@ -12,6 +12,14 @@
 		"Other"
 	],
 	"icon": "media/icon.png",
+	"capabilities": {
+		"virtualWorkspaces": {
+			"supported": false
+		},
+		"untrustedWorkspaces": {
+			"supported": false
+		}
+	},
 	"contributes": {
 		"languages": [
 			{

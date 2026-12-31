@@ -84,6 +84,10 @@ impl WorkspaceTrust {
         trust
     }
 
+    pub fn user_data(&self) -> &Path {
+        &self.user_data
+    }
+
     pub fn is_trusted(&self) -> bool {
         self.trusted.load(Ordering::Relaxed)
     }
@@ -358,7 +362,8 @@ pub fn disabled_when_untrusted(extension: &ScannedExtension, workspace: Option<&
         return true;
     }
     let manifest = &extension.description;
-    if manifest["main"].is_null() && manifest["browser"].is_null() {
+    // Knox is a part of the editor, and its extension has no program of its own.
+    if manifest["main"].is_null() && manifest["browser"].is_null() && !crate::workbench::knox::is_extension(&extension.id) {
         return false;
     }
     let configured = configured.as_object().into_iter().flatten().find(|(id, _)| id.eq_ignore_ascii_case(&extension.id)).map(|(_, value)| value);

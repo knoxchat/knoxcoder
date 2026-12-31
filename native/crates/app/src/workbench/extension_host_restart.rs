@@ -19,6 +19,7 @@ use serde_json::Value;
 
 use super::Workbench;
 use super::host_requests::uri_parts;
+use super::knox::State;
 use crate::commands::Outcome;
 use crate::extension_host_start::HostStart;
 use crate::main_thread::{HostEvent, HostRequest};
@@ -202,7 +203,13 @@ impl Workbench {
                 virtual_workspace.as_ref(),
             )
         };
-        installed.retain(|extension| !disabled.contains(&extension.id));
+        // Knox starts and ends with the window.
+        let is_disabled = |id: &String| match self.knox.state {
+            State::On if super::knox::is_extension(id) => false,
+            State::Disabled if super::knox::is_extension(id) => true,
+            _ => disabled.contains(id),
+        };
+        installed.retain(|extension| !is_disabled(&extension.id));
         if !self.workspace_trust.is_trusted() {
             let configured = self.settings.lock().unwrap().get_value(Some("extensions.supportUntrustedWorkspaces"), &Overrides::default()).unwrap_or_default();
             let workspace = self.workspace().cloned();

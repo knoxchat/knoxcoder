@@ -976,6 +976,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     }
     workbench.restore_profile_state(storage.profile.clone(), application_storage);
     workbench.start_kwin_blur(cx);
+    workbench.decide_on_knox(&builtins, &extensions, workspace_trust.is_trusted());
     workbench.restore_workspace_state(storage.workspace.clone());
     workbench.workspace_trust = workspace_trust;
     workbench.shared_storage = shared_storage;
@@ -984,9 +985,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     workbench.watch_window_close(window, cx);
     workbench.set_installed_extensions(builtins.clone(), user_extensions.clone_for_profile(), developed.clone(), cx);
     let user_data = cx.global::<AppState>().user_data.clone();
-    workbench.start_knox(&user_data, window, cx);
-    workbench.load_knox_config();
-    workbench.start_knox_services(&user_data, window, cx);
+    workbench.open_knox(&user_data, window, cx);
     workbench.import_electron_secrets(user_data.clone(), cx);
     workbench.start_extensions_watcher(cx);
     workbench.set_user_data_profiles(profile, cx);

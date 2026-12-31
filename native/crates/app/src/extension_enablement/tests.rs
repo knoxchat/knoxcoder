@@ -159,18 +159,6 @@ fn language_packs_cannot_change_enablement() {
 }
 
 #[test]
-fn knox_is_always_enabled() {
-    let mut fixture = Fixture::new();
-    let mut enablement = fixture.enablement();
-    // As a user of 2.x may have left it.
-    enablement.set_user_state(&id("vscode.knox"), EnablementState::DisabledGlobally);
-    let manifest = json!({});
-    let extensions = [EnablementInput { disabled_in_env: true, ..input("vscode.knox", &manifest) }];
-    assert_eq!(enablement.state(&extensions, 0), EnablementState::EnabledGlobally);
-    assert!(enablement.set_enablement(&extensions, 0, EnablementState::DisabledGlobally).is_err());
-}
-
-#[test]
 fn uninstall_resets_the_lists() {
     let mut fixture = Fixture::new();
     let mut enablement = fixture.enablement();

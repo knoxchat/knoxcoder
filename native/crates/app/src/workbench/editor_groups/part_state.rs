@@ -239,7 +239,7 @@ impl Workbench {
                 // Its text comes from its backup (backup_tracker.rs `restore_backups`).
                 (Some(UNTITLED_EDITOR_INPUT), Some(path)) => crate::editor::TextDocument::untitled(&path, "", value["modeId"].as_str(), &self.languages, &self.settings.lock().unwrap()),
                 (Some(PLAYGROUND_INPUT), _) => self.new_playground_document(),
-                (Some(input), _) if let Some(page) = crate::workbench::knox::Page::of_input(input) => self.new_knox_document(page),
+                (Some(input), _) if self.knox_is_on() && let Some(page) = crate::workbench::knox::Page::of_input(input) => self.new_knox_document(page),
                 (Some(TERMINAL_EDITOR_INPUT), _) => match self.revive_terminal_editor(&value) {
                     Some(document) => document,
                     None => continue,

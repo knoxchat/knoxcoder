@@ -1353,7 +1353,8 @@ impl Workbench {
 
     /// Starts what is enabled and not running, stops what runs and is disabled.
     fn apply_enablement(&mut self, cx: &mut Context<Self>) -> Outcome {
-        let local = self.local_extensions();
+        // Knox starts and ends with the window.
+        let local = self.local_extensions_where(|extension| !super::knox::is_extension(&extension.id));
         let to_add: Vec<ScannedExtension> = local.iter().filter(|extension| extension.enablement.is_enabled() && !extension.running).filter_map(|extension| extension.local.clone()).collect();
         let to_remove: Vec<String> = local.iter().filter(|extension| !extension.enablement.is_enabled() && extension.running).map(|extension| extension.identifier().id).collect();
         self.refresh_extensions_views(cx);

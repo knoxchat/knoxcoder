@@ -307,7 +307,8 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
     let category = Some(crate::product::name_short().to_owned());
     items.push(MenuItem { id: crate::workbench::update_modal::SHOW_UPDATE_MODAL.into(), title: crate::workbench::update_modal::command_title(), category, description: None, when: None, precondition: None, source: None });
     for (id, category, title) in crate::workbench::knox::PALETTE_COMMANDS {
-        items.push(MenuItem { id: id.into(), title: title.into(), category: category.map(str::to_owned), description: None, when: None, precondition: None, source: None });
+        let when = if id == crate::workbench::knox::TOGGLE_COLOR_THEME { None } else { Expr::deserialize("knoxEnabled") };
+        items.push(MenuItem { id: id.into(), title: title.into(), category: category.map(str::to_owned), description: None, when, precondition: None, source: None });
     }
     items.push(MenuItem { id: crate::workbench::manage_stores::MANAGE_STORES.into(), title: "Manage Stores...".into(), category: Some(crate::nls::localize_key(Some("vs/workbench/contrib/extensions/common/extensions#extensions"), "Extensions").into_owned()), description: None, when: None, precondition: None, source: None });
     // layoutActions.ts `ToggleMenubarAction` (f1), registered on Windows and Linux only, so the reference's dump, made on

@@ -18,6 +18,7 @@ use knox_host::{Features, PromptLogger, Shared, language};
 use knox_util::i18n::Language;
 use knox_util::links::{self, Link};
 use knox_view::Scope;
+use exthost::scan::ScannedExtension;
 use serde_json::{Value, json};
 
 use super::Workbench;
@@ -55,7 +56,7 @@ pub(super) const KNOX_VIEW: &str = "knoxchat.knoxGUIView";
 /// gui/controller/helpers.ts `LANGUAGE_KEY`, in profile storage.
 const LANGUAGE_KEY: &str = "knox.gui.language";
 const TOGGLE_LANGUAGE: &str = "workbench.action.knox.toggleGuiLanguage";
-const TOGGLE_COLOR_THEME: &str = "workbench.action.knox.toggleColorTheme";
+pub const TOGGLE_COLOR_THEME: &str = "workbench.action.knox.toggleColorTheme";
 /// workbenchThemeService.ts `ThemeSettingDefaults`: the themes of extensions/builtin/knoxcoder-theme.
 pub(super) const DARK_THEME: &str = "Dark";
 pub(super) const LIGHT_THEME: &str = "Light";
@@ -200,6 +201,21 @@ impl Page {
     }
 }
 
+/// Whether this is the extension that holds the commands, settings and menus of Knox. Disabling it turns Knox off.
+pub fn is_extension(id: &str) -> bool {
+    id.eq_ignore_ascii_case(editor::EXTENSION_ID)
+}
+
+/// Whether the window has Knox, which follows the extension with its commands, settings and menus.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum State {
+    On,
+    /// The extension cannot run here, most often because the user has disabled it. A reload of the window applies a change.
+    Disabled,
+    /// The user has not trusted the folder. Knox starts when they do.
+    Untrusted,
+}
+
 /// What Knox keeps in a window.
 pub struct Knox {
     pub(super) chat_focus: FocusHandle,
@@ -210,6 +226,7 @@ pub struct Knox {
     inbox: usize,
     /// knoxAuxiliaryBar.ts: the chat is locked to the secondary side bar and alone there. Set at start by `pin_knox`.
     pub(super) pinned: bool,
+    pub(super) state: State,
     /// Who hears of another active text editor.
     active_file: Arc<editor::ActiveFile>,
     setting_listeners: editor::SettingListeners,
@@ -246,7 +263,7 @@ impl Drop for Knox {
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, state: State::On, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
     }
 
     fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
@@ -285,7 +302,7 @@ pub fn menus() -> Vec<MenuItem> {
         .map(|(order, (id, pane, title))| {
             let toggled = crate::menus::Toggled::when(Expr::deserialize(&format!("activeEditor == '{pane}'")));
             let entry = crate::menus::Entry::Command { id: id.into(), precondition: None, toggled, alt: None };
-            MenuItem { menu: MenuId::TitleBar, entry, title, group: super::title_bar_actions::TITLE_BAR_LEADING_GROUP.into(), order: order as f64, when: Expr::deserialize("!isAuxiliaryWindow") }
+            MenuItem { menu: MenuId::TitleBar, entry, title, group: super::title_bar_actions::TITLE_BAR_LEADING_GROUP.into(), order: order as f64, when: Expr::deserialize("knoxEnabled && !isAuxiliaryWindow") }
         })
         .collect()
 }
@@ -389,7 +406,7 @@ impl Workbench {
             open: |workbench, window, cx| workbench.open_knox_chat(window, cx),
             render: |workbench, _, cx| workbench.knox_chat_body(cx),
             actions: |_, _, _| div().into_any_element(),
-            visible: |_| true,
+            visible: |workbench| workbench.knox_is_on(),
             badge: |workbench| workbench.knox_inbox_badge(),
         });
     }
@@ -431,14 +448,17 @@ impl Workbench {
 
     /// `IKnoxService.openChat`: shows the chat and puts the focus in it.
     fn open_knox_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.knox_is_on() {
+            return;
+        }
         self.open_panel_view(KNOX_CONTAINER, cx);
         self.sync_knox_views(window, cx);
         self.focus_knox_view(None, window, cx);
     }
 
     /// knoxStatusBar.ts `KnoxStatusBarContribution`: the entry that shows and hides the chat.
-    pub(super) fn knox_status_entry(&self) -> StatusEntry {
-        StatusEntry {
+    pub(super) fn knox_status_entry(&self) -> Option<StatusEntry> {
+        self.knox_is_on().then(|| StatusEntry {
             entry_id: "status.knox".into(),
             extension_id: None,
             id: "status.knox".into(),
@@ -453,6 +473,65 @@ impl Workbench {
             priority: 0.,
             secondary: 0,
             show_progress: false,
+        })
+    }
+
+    pub(super) fn knox_is_on(&self) -> bool {
+        self.knox.state == State::On
+    }
+
+    pub(super) fn knox_has_started(&self) -> bool {
+        self.knox.window.is_some()
+    }
+
+    /// The user has turned Knox on or off since the window opened.
+    pub(super) fn knox_waits_for_reload(&self, is_enabled: bool) -> bool {
+        match self.knox.state {
+            State::On => !is_enabled,
+            State::Disabled => is_enabled,
+            State::Untrusted => false,
+        }
+    }
+
+    /// Before the window's state is restored: `extensions` are those of `installed` that run in it.
+    pub fn decide_on_knox(&mut self, installed: &[ScannedExtension], extensions: &[ScannedExtension], is_trusted: bool) {
+        let has_knox = |extensions: &[ScannedExtension]| extensions.iter().any(|extension| is_extension(&extension.id));
+        self.knox.state = match () {
+            () if has_knox(extensions) || !has_knox(installed) => State::On,
+            () if is_trusted => State::Disabled,
+            () => State::Untrusted,
+        };
+    }
+
+    /// Knox starts with the window, unless it is off there.
+    pub fn open_knox(&mut self, user_data: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.knox_is_on() {
+            self.apply_knox_language();
+            self.hide_place_of_knox(cx);
+            return;
+        }
+        self.start_knox(user_data, window, cx);
+        self.load_knox_config();
+        self.start_knox_services(user_data, window, cx);
+    }
+
+    /// The user has trusted the folder, and the extensions which that enables run.
+    pub(super) fn open_trusted_knox(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.knox.state != State::Untrusted || !self.workspace_trust.is_trusted() {
+            return;
+        }
+        let runs = self.extensions.iter().any(|extension| is_extension(&extension.id));
+        self.knox.state = if runs { State::On } else { State::Disabled };
+        if runs {
+            let user_data = self.workspace_trust.user_data().to_owned();
+            self.open_knox(&user_data, window, cx);
+        }
+    }
+
+    /// Nothing else is in the place of the chat, where it was open the last time.
+    fn hide_place_of_knox(&mut self, cx: &mut Context<Self>) {
+        if self.active_container_in(Part::AuxiliaryBar).is_none_or(|container| container == KNOX_CONTAINER) {
+            self.set_part_hidden(Part::AuxiliaryBar, true, cx);
         }
     }
 
@@ -492,7 +571,7 @@ impl Workbench {
     }
 
     /// Reads the user's profiles, which tests do not.
-    pub fn load_knox_config(&self) {
+    fn load_knox_config(&self) {
         let Some(window) = self.knox.window.clone() else { return };
         window.fetch_models();
         knox_host::runtime().spawn(async move {
@@ -502,7 +581,7 @@ impl Workbench {
     }
 
     /// Knox's log, the stores of the checkpoints and the notice about a second Knox. Tests do without them.
-    pub fn start_knox_services(&mut self, user_data: &Path, window: &mut Window, cx: &mut Context<Self>) {
+    fn start_knox_services(&mut self, user_data: &Path, window: &mut Window, cx: &mut Context<Self>) {
         let channels = output::Channels::new(user_data);
         channels.log_here();
         if let Some(channel) = channels.add(knox_host::output::LOG_CHANNEL) {
@@ -607,6 +686,7 @@ impl Workbench {
     }
 
     pub(super) fn knox_context(&self, window: &Window, context: &mut KeyContext) {
+        context.insert("knoxEnabled".into(), json!(self.knox_is_on()));
         context.insert("knoxGuiLanguage".into(), json!(self.knox_language()));
         if knox_gui::field::has_focus(window) {
             context.insert("inputFocus".into(), json!(true));
@@ -615,6 +695,9 @@ impl Workbench {
 
     /// `openEditor(new Knox…EditorInput(), { pinned: true })`: the page's tab in the active group, or the one there.
     pub(super) fn open_knox_page(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.knox_is_on() {
+            return;
+        }
         let path = PathBuf::from(page.info().path);
         self.leave_locked_group(KNOX_SCHEME, &path);
         match self.editors.editors.iter().position(|editor| editor.document().is(KNOX_SCHEME, &path)) {
