@@ -466,11 +466,10 @@ async fn a_background_agent_starts_and_is_merged_once_it_is_done() {
     assert!(setup.toasts()[0].starts_with("Background job bg2 is running"));
     setup.run("knox.bg.merge", Vec::new()).await;
     assert_eq!(setup.toasts(), ["Merged bg1"]);
-    let asked = asked.lock().unwrap();
-    assert_eq!(asked[0], (JobAction::Start, Some("Fix it".into()), None));
-    assert_eq!(asked[2], (JobAction::Merge, None, Some("bg1".into())));
-    drop(asked);
     setup.answer(&[Some("bg1")]);
     setup.run("knox.bg.list", Vec::new()).await;
     assert_eq!(setup.toasts(), ["bg1 done: Fix it"]);
+    let asked = asked.lock().unwrap();
+    assert_eq!(asked[0], (JobAction::Start, Some("Fix it".into()), None));
+    assert_eq!(asked[2], (JobAction::Merge, None, Some("bg1".into())));
 }
