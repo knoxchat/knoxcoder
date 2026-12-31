@@ -68,6 +68,11 @@ impl Dictionary {
         interpolate(self.text(language, key).unwrap_or(key), args)
     }
 
+    /// The dictionary's own copy of `key`, which lives as long as it does. `None` when it has no such text.
+    pub fn key(&self, key: &str) -> Option<&str> {
+        self.en.get_key_value(key).map(|(key, _)| key.as_str())
+    }
+
     pub fn t(&self, key: &str) -> String {
         self.translate(language(), key, &[])
     }

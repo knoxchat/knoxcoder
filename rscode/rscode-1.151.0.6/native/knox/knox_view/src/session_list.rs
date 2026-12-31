@@ -37,10 +37,15 @@ impl Section {
 
 /// When a session was created, in milliseconds: 1.x saved a date, 2.x saves the number.
 fn created(session: &HistorySession) -> Option<i64> {
-    js::parse_date(&session.date).or_else(|| js::trim(&session.date).parse().ok())
+    parse_time(&session.date)
 }
 
-fn local(time: i64) -> Option<NaiveDateTime> {
+/// A date, or the milliseconds since 1970.
+pub(crate) fn parse_time(text: &str) -> Option<i64> {
+    js::parse_date(text).or_else(|| js::trim(text).parse().ok())
+}
+
+pub(crate) fn local(time: i64) -> Option<NaiveDateTime> {
     Some(DateTime::from_timestamp_millis(time)?.with_timezone(&Local).naive_local())
 }
 
@@ -56,16 +61,20 @@ fn section(time: Option<i64>, now: i64) -> Section {
     }
 }
 
+pub(crate) fn date_text(time: i64, language: Language, is_compact: bool) -> String {
+    let format = match (language, is_compact) {
+        (Language::English, false) => "%m/%d/%Y, %H:%M",
+        (Language::English, true) => "%m/%d/%y, %H:%M",
+        (Language::Chinese, false) => "%Y/%m/%d %H:%M",
+        (Language::Chinese, true) => "%y/%m/%d %H:%M",
+    };
+    local(time).map(|time| time.format(format).to_string()).unwrap_or_default()
+}
+
 impl HistorySession {
     /// `12/31/2026, 14:05`; empty when the date is damaged. `is_compact` shortens the year.
     pub fn date_label(&self, language: Language, is_compact: bool) -> String {
-        let format = match (language, is_compact) {
-            (Language::English, false) => "%m/%d/%Y, %H:%M",
-            (Language::English, true) => "%m/%d/%y, %H:%M",
-            (Language::Chinese, false) => "%Y/%m/%d %H:%M",
-            (Language::Chinese, true) => "%y/%m/%d %H:%M",
-        };
-        created(self).and_then(local).map(|time| time.format(format).to_string()).unwrap_or_default()
+        created(self).map(|time| date_text(time, language, is_compact)).unwrap_or_default()
     }
 
     /// The name of its folder.
@@ -87,7 +96,7 @@ fn words(text: &str) -> Vec<String> {
 }
 
 /// One word of the query starts a word of the text, or is one with a typo in ten letters (as MiniSearch found them).
-fn matches_text(text: &str, query: &str) -> bool {
+pub(crate) fn matches_text(text: &str, query: &str) -> bool {
     let words_of_text = words(text);
     words(query).iter().any(|term| {
         let typos = ((term.chars().count() as f64 * 0.1).round() as usize).min(6);

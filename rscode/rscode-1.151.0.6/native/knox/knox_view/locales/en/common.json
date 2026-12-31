@@ -153,6 +153,7 @@
 	"checkpointDashboard.lastDays": "{{count}} days",
 	"checkpointDashboard.createdInRange": "{{count}} created in this range",
 	"checkpointDashboard.noData": "No data available",
+	"checkpointDashboard.blobs": "{{count}} blobs",
 	"checkpointDashboard.loading": "Loading dashboard…",
 	"checkpointDashboard.restorations": "Restoration History",
 	"checkpointDashboard.successRate": "success rate",

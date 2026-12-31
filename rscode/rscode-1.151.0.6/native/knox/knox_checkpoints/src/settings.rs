@@ -190,10 +190,12 @@ pub fn page_config(host: &dyn Host, file: &Path) -> Map<String, Value> {
     config
 }
 
-/// Saves what the settings page sends, in the file and in the settings of the editor.
+/// Saves what the settings page sends, in the file and in the settings of the editor. What else the file has stays.
 pub async fn save_page_config(host: &dyn Host, file: &Path, config: &Map<String, Value>) -> anyhow::Result<()> {
     // The settings alone are enough to go on.
-    if let Err(error) = js::stringify_pretty(config).map_err(anyhow::Error::from).and_then(|text| Ok(fs::write(file, text)?)) {
+    let mut saved = read_file(file);
+    saved.extend(config.clone());
+    if let Err(error) = js::stringify_pretty(&saved).map_err(anyhow::Error::from).and_then(|text| Ok(fs::write(file, text)?)) {
         LOG.error(format!("Cannot save {}: {error}", file.display()));
     }
     for key in default_config().keys() {

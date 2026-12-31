@@ -6,12 +6,10 @@ use super::{Engine, LOG};
 use crate::model::{Branch, CaptureMode, Checkpoint, Detached, FileSnapshot};
 use indexmap::IndexMap;
 use knox_types::protocol::host::{
-    BisectInProgress, CheckpointGraph, CheckpointGraphGet, CheckpointPage, CheckpointTimeline, CompareCatalogEntry, DetachedHead, FileChangeCounts,
-    GraphBranch, GraphNode, ListCheckpoints, MergeInProgress, TimelineBranch, TimelineCheckpoint, TimelineMetadata,
+    BisectInProgress, CheckpointFileStats, CheckpointGraph, CheckpointGraphGet, CheckpointPage, CheckpointRow, CheckpointTimeline, CompareCatalogEntry,
+    DetachedHead, FileChangeCounts, GraphBranch, GraphNode, ListCheckpoints, MergeInProgress, TimelineBranch, TimelineCheckpoint, TimelineMetadata,
 };
 use knox_util::js;
-use serde::Serialize;
-use serde_with::skip_serializing_none;
 use std::collections::HashSet;
 
 pub const PAGE_SIZE: usize = 50;
@@ -242,34 +240,8 @@ pub fn timeline(history: &[Checkpoint], branches: &[Branch], active_branch: Opti
     }
 }
 
-/// A row of the list, as the pages of 2.x read it.
-#[skip_serializing_none]
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Row<'a> {
-    id: &'a str,
-    description: &'a str,
-    date_created: String,
-    workspace_path: Option<&'a str>,
-    message_id: Option<&'a str>,
-    session_id: Option<&'a str>,
-    conversation_context: Option<&'a crate::model::ConversationContext>,
-    pinned: bool,
-    tags: &'a [String],
-    changed_paths: &'a [String],
-    file_stats: Stats,
-}
-
-#[derive(Serialize)]
-struct Stats {
-    total: usize,
-    created: usize,
-    deleted: usize,
-    modified: usize,
-}
-
 /// A page of the list. `workspace_folders` and `active_workspace_path` are left to the caller.
-pub fn page(history: &[Checkpoint], query: &ListCheckpoints) -> anyhow::Result<CheckpointPage> {
+pub fn page(history: &[Checkpoint], query: &ListCheckpoints) -> CheckpointPage {
     let listed = listed(history);
     let session = query.session_id.as_deref().filter(|_| query.this_session_only == Some(true)).unwrap_or_default();
     let is_found = |checkpoint: &&&Checkpoint| matches_session(checkpoint, session) && matches_query(checkpoint, query.query.as_deref().unwrap_or_default());
@@ -277,27 +249,32 @@ pub fn page(history: &[Checkpoint], query: &ListCheckpoints) -> anyhow::Result<C
     let (offset, limit) = (query.offset.unwrap_or(0), query.limit.filter(|limit| *limit > 0).unwrap_or(PAGE_SIZE));
     let row = |checkpoint: &&&Checkpoint| {
         let stats = checkpoint.file_stats.unwrap_or_default();
-        serde_json::to_value(Row {
-            id: &checkpoint.id,
-            description: &checkpoint.description,
+        CheckpointRow {
+            id: checkpoint.id.clone(),
+            description: checkpoint.description.clone(),
             date_created: checkpoint.created.to_string(),
-            workspace_path: checkpoint.workspace_path.as_deref(),
-            message_id: checkpoint.message_id.as_deref(),
-            session_id: session_id(checkpoint),
-            conversation_context: checkpoint.conversation_context.as_ref(),
+            workspace_path: checkpoint.workspace_path.clone(),
+            message_id: checkpoint.message_id.clone(),
+            session_id: session_id(checkpoint).map(String::from),
+            conversation_context: checkpoint.conversation_context.as_ref().map(Into::into),
             pinned: checkpoint.is_pinned(),
-            tags: checkpoint.tags.as_deref().unwrap_or_default(),
-            changed_paths: searchable_paths(checkpoint),
-            file_stats: Stats { total: stats.total, created: stats.created, deleted: stats.deleted, modified: stats.modified },
-        })
+            tags: checkpoint.tags.clone().unwrap_or_default(),
+            changed_paths: searchable_paths(checkpoint).to_vec(),
+            file_stats: CheckpointFileStats {
+                total: count(stats.total),
+                created: count(stats.created),
+                deleted: count(stats.deleted),
+                modified: count(stats.modified),
+            },
+        }
     };
-    let checkpoints = found.iter().skip(offset).take(limit).map(row).collect::<Result<Vec<_>, _>>()?;
+    let checkpoints: Vec<CheckpointRow> = found.iter().skip(offset).take(limit).map(row).collect();
     let entry = |checkpoint: &&Checkpoint| CompareCatalogEntry {
         id: checkpoint.id.clone(),
         description: checkpoint.description.clone(),
         date_created: checkpoint.created.to_string(),
     };
-    Ok(CheckpointPage {
+    CheckpointPage {
         has_more: offset + checkpoints.len() < found.len(),
         checkpoints,
         total: count(found.len()),
@@ -305,7 +282,7 @@ pub fn page(history: &[Checkpoint], query: &ListCheckpoints) -> anyhow::Result<C
         limit: count(limit),
         compare_catalog: listed.iter().take(COMPARE_CATALOG_LIMIT).map(entry).collect(),
         ..CheckpointPage::default()
-    })
+    }
 }
 
 impl Engine {
@@ -433,15 +410,12 @@ mod tests {
         let history: Vec<Checkpoint> = (0..500)
             .map(|n| checkpoint(json!({"id": format!("cp_{n:03}"), "description": if n % 2 == 0 { "even" } else { "odd" }, "created": format!("2026-08-17T00:00:00.{n:03}Z")})))
             .collect();
-        let ask = |query: ListCheckpoints| page(&history, &query).unwrap();
+        let ask = |query: ListCheckpoints| page(&history, &query);
         let first = ask(ListCheckpoints::default());
         assert_eq!((first.checkpoints.len(), first.total, first.limit, first.has_more, first.compare_catalog.len()), (50, 500, 50, true, 500));
-        assert_eq!(
-            (&first.checkpoints[0]["id"], &first.checkpoints[0]["fileStats"]["total"], &first.checkpoints[0]["tags"]),
-            (&json!("cp_499"), &json!(0), &json!([]))
-        );
+        assert_eq!((first.checkpoints[0].id.as_str(), first.checkpoints[0].file_stats.total, first.checkpoints[0].tags.len()), ("cp_499", 0, 0));
         let last = ask(ListCheckpoints { offset: Some(450), limit: Some(0), ..ListCheckpoints::default() });
-        assert_eq!((last.checkpoints.len(), last.has_more, &last.checkpoints[49]["id"]), (50, false, &json!("cp_000")));
+        assert_eq!((last.checkpoints.len(), last.has_more, last.checkpoints[49].id.as_str()), (50, false, "cp_000"));
         let found = ask(ListCheckpoints { query: Some(" EVEN ".into()), limit: Some(3), ..ListCheckpoints::default() });
         assert_eq!((found.checkpoints.len(), found.total, found.compare_catalog.len()), (3, 250, 500));
         assert_eq!(ask(ListCheckpoints { offset: Some(900), ..ListCheckpoints::default() }).checkpoints.len(), 0);

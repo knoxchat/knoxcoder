@@ -153,6 +153,7 @@
 	"checkpointDashboard.lastDays": "{{count}} 天",
 	"checkpointDashboard.createdInRange": "该区间共创建 {{count}} 个",
 	"checkpointDashboard.noData": "暂无数据",
+	"checkpointDashboard.blobs": "{{count}} 个数据块",
 	"checkpointDashboard.loading": "正在加载仪表盘…",
 	"checkpointDashboard.restorations": "恢复历史",
 	"checkpointDashboard.successRate": "成功率",

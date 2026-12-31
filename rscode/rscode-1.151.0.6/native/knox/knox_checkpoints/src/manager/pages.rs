@@ -18,9 +18,7 @@ use knox_types::checkpoint::{ApplyResult, WorktreeResult};
 use knox_types::protocol::SuccessMessage;
 use knox_types::protocol::host::*;
 use knox_util::js;
-use serde::Serialize;
-use serde_json::{Value, json};
-use serde_with::skip_serializing_none;
+use serde_json::Value;
 use std::path::Path;
 
 const TAG_LENGTH: usize = 80;
@@ -54,37 +52,37 @@ fn or_default<T: Default>(result: anyhow::Result<T>, what: &str) -> T {
 }
 
 /// A checkpoint with its files (`getCheckpointDetails`).
-fn details(engine: &Engine, id: &str) -> anyhow::Result<Value> {
-    #[skip_serializing_none]
-    #[derive(Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Details<'a> {
-        #[serde(flatten)]
-        context: Value,
-        id: &'a str,
-        description: &'a str,
-        created: String,
-        workspace_path: Option<&'a str>,
-        message_id: Option<&'a str>,
-        file_snapshots: &'a [FileSnapshot],
-    }
+fn details(engine: &Engine, id: &str) -> anyhow::Result<CheckpointContent> {
     let manifest = engine.load(id)?;
     let info = &manifest.info;
-    Ok(serde_json::to_value(Details {
-        context: info.conversation_context.as_ref().map_or_else(|| json!({}), |context| json!({ "conversationContext": context })),
-        id: &info.id,
-        description: &info.description,
+    let snapshot = |file: &FileSnapshot| CheckpointSnapshot {
+        relative_path: file.relative_path.clone(),
+        content: file.content.clone(),
+        encoding: Some(file.encoding.clone()),
+        size: Some(file.size),
+        last_modified: Some(file.last_modified.to_string()),
+        hash: file.hash.clone(),
+        deleted: file.deleted.then_some(true),
+        change_type: file.change_type.map(|change| change.as_str().into()),
+        renamed_from: file.renamed_from.clone(),
+        copied_from: file.copied_from.clone(),
+    };
+    Ok(CheckpointContent {
+        id: info.id.clone(),
+        description: info.description.clone(),
         created: info.created.to_string(),
-        workspace_path: info.workspace_path.as_deref(),
-        message_id: info.message_id.as_deref(),
-        file_snapshots: &manifest.file_snapshots,
-    })?)
+        workspace_path: info.workspace_path.clone(),
+        message_id: info.message_id.clone(),
+        conversation_context: info.conversation_context.as_ref().map(Into::into),
+        file_snapshots: manifest.file_snapshots.iter().map(snapshot).collect(),
+    })
 }
 
 fn content_diff(diff: Diff) -> ContentDiff {
     let file = |file: crate::engine::diff::FileDiff| ContentDiffFile {
         relative_path: file.path,
         status: file.status.as_str().into(),
+        old_path: file.old_path,
         old_content: file.old_content,
         new_content: file.new_content,
         old_encoding: file.old_encoding,
@@ -173,7 +171,7 @@ impl Pages<'_> {
         self.0.ready().await;
         let page = match self.0.active() {
             Some(folder) => {
-                let page = folder.read(move |engine| crate::engine::list::page(&engine.history(), &query)).await.and_then(|page| page);
+                let page = folder.read(move |engine| crate::engine::list::page(&engine.history(), &query)).await;
                 or_default(page, "list the checkpoints")
             }
             None => CheckpointPage::default(),
@@ -275,7 +273,7 @@ impl Pages<'_> {
         for id in ids {
             let deleted = or_default(self.0.delete(id).await, "delete the checkpoint");
             success &= deleted;
-            results.push(json!({ "checkpointId": id, "success": deleted }));
+            results.push(DeletedCheckpoint { checkpoint_id: id.clone(), success: deleted });
         }
         DeletedCheckpoints { success, results: Some(results) }
     }
@@ -370,15 +368,16 @@ impl Pages<'_> {
 
     pub fn config(&self) -> CheckpointConfigResponse {
         let shared = &self.0.shared;
-        CheckpointConfigResponse { status: "success".into(), config: Some(Value::Object(settings::page_config(&*shared.host, shared.config_file()))) }
+        let config = serde_json::from_value(settings::page_config(&*shared.host, shared.config_file()).into()).unwrap_or_default();
+        CheckpointConfigResponse { status: "success".into(), config: Some(config) }
     }
 
     /// Saves the settings page. The new settings count at once.
-    pub async fn save_config(&self, config: &Value) -> CheckpointConfigResponse {
+    pub async fn save_config(&self, config: &CheckpointConfig) -> CheckpointConfigResponse {
         let shared = self.0.shared.clone();
-        let saved = match config.as_object() {
-            Some(config) => settings::save_page_config(&*shared.host, shared.config_file(), config).await,
-            None => Err(anyhow::anyhow!("the settings are not an object")),
+        let saved = match serde_json::to_value(config) {
+            Ok(Value::Object(config)) => settings::save_page_config(&*shared.host, shared.config_file(), &config).await,
+            _ => Err(anyhow::anyhow!("the settings are not an object")),
         };
         let applied = match saved {
             Ok(()) => tokio::task::spawn_blocking(move || shared.reload_settings()).await.map_err(anyhow::Error::from),

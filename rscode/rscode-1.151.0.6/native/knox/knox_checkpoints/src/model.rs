@@ -24,6 +24,16 @@ pub enum ChangeType {
     Deleted,
 }
 
+impl ChangeType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Created => "created",
+            Self::Modified => "modified",
+            Self::Deleted => "deleted",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SkipReason {
@@ -116,6 +126,17 @@ pub struct ConversationContext {
     pub index: i64,
     pub session_id: Option<String>,
     pub allow_empty: Option<bool>,
+}
+
+impl From<&ConversationContext> for knox_types::protocol::host::ConversationContext {
+    fn from(context: &ConversationContext) -> Self {
+        Self {
+            message_content: context.message_content.clone(),
+            role: context.role.clone(),
+            timestamp: context.timestamp.clone(),
+            index: u32::try_from(context.index).unwrap_or_default(),
+        }
+    }
 }
 
 #[skip_serializing_none]

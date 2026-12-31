@@ -1,0 +1,18 @@
+[
+{"old":"const foo = 1","new":"const bar = 1","before":[[6,9]],"after":[[6,9]]},
+{"old":"hello world","new":"hello there","before":[[6,11]],"after":[[6,11]]},
+{"old":"","new":"x","before":[],"after":[[0,1]]},
+{"old":"a","new":"","before":[[0,1]],"after":[]},
+{"old":"same","new":"same","before":[],"after":[]},
+{"old":"  indent","new":"indent","before":[],"after":[]},
+{"old":"a b c d e","new":"a x c y e","before":[[2,3],[6,7]],"after":[[2,3],[6,7]]},
+{"old":"foo(a, b)","new":"foo(b, a, c)","before":[[7,8]],"after":[[4,7],[10,11]]},
+{"old":"x  =  y;","new":"x = z;","before":[[6,7]],"after":[[4,5]]},
+{"old":"aa bb  cc","new":"dd  ee ff","before":[[0,9]],"after":[[0,9]]},
+{"old":"if (a && b) {","new":"if (a || b && c) {","before":[[9,10]],"after":[[6,10],[14,15]]},
+{"old":"let naïve = \"é\";","new":"let naive = \"e\";","before":[[4,9],[13,14]],"after":[[4,9],[13,14]]},
+{"old":"a a a b","new":"b a a","before":[[0,1],[6,7]],"after":[[0,1]]},
+{"old":"one two three four","new":"one 2 3 four","before":[[4,13]],"after":[[4,7]]},
+{"old":"x","new":"y z","before":[[0,1]],"after":[[0,3]]},
+{"old":"\tfoo","new":"    foo  ","before":[],"after":[]}
+]

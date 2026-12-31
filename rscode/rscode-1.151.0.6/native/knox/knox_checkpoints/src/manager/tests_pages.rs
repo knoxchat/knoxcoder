@@ -4,7 +4,7 @@
 use crate::manager::SessionKind;
 use crate::testing::Window;
 use knox_types::protocol::host::*;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::fs;
 
 async fn window() -> Window {
@@ -47,12 +47,12 @@ async fn pages_show_checkpoints_and_what_they_changed() {
     let second = window.checkpoint("two").await;
 
     let page = pages.list(ListCheckpoints { query: Some("x.ts".into()), ..ListCheckpoints::default() }).await;
-    assert_eq!(page.checkpoints[0]["id"], json!(second));
+    assert_eq!(page.checkpoints[0].id, second);
     let details = pages.details(&first).await.details.unwrap();
-    assert_eq!((&details["id"], &details["description"]), (&json!(first), &json!("Manual: one")));
-    assert_eq!(details["fileSnapshots"].as_array().unwrap().len(), 2);
-    assert_eq!(details["workspacePath"], json!(window.path("a")));
-    assert_eq!(pages.previous(&second).await.details.unwrap()["id"], json!(first));
+    assert_eq!((&details.id, details.description.as_str()), (&first, "Manual: one"));
+    assert_eq!(details.file_snapshots.len(), 2);
+    assert_eq!(details.workspace_path, Some(window.path("a")));
+    assert_eq!(pages.previous(&second).await.details.unwrap().id, first);
     assert!(!pages.previous(&first).await.success && !pages.details("cp_none").await.success);
     let sessions = window.manager.workspace_sessions();
     assert_eq!((sessions.len(), sessions[0].kind.as_str()), (1, SessionKind::Manual.as_str()));
@@ -117,7 +117,7 @@ async fn pages_restore_tag_and_delete() {
 
     let deleted = pages.delete(&[second.clone(), "cp_none".into()]).await;
     let results = deleted.results.unwrap();
-    assert_eq!((deleted.success, &results[0]["success"], &results[1]["success"]), (false, &json!(true), &json!(false)));
+    assert_eq!((deleted.success, results[0].success, results[1].success), (false, true, false));
     assert!(engine.find(&second).is_none());
 }
 
@@ -179,11 +179,10 @@ async fn the_settings_page_saves_what_counts_at_once() {
     let window = window().await;
     let pages = window.manager.pages();
     let mut config = pages.config().config.unwrap();
-    assert_eq!(config["maxCheckpoints"], json!(1000));
-    config["maxCheckpoints"] = json!(12);
+    assert_eq!(config.max_checkpoints, 1000);
+    config.max_checkpoints = 12;
     assert_eq!(pages.save_config(&config).await.status, "success");
-    assert_eq!((window.manager.shared.settings().max_checkpoints, &pages.config().config.unwrap()["maxCheckpoints"]), (12, &json!(12)));
-    assert_eq!(pages.save_config(&Value::Null).await.status, "error");
+    assert_eq!((window.manager.shared.settings().max_checkpoints, pages.config().config.unwrap().max_checkpoints), (12, 12));
     window.host.set("knox.checkpoints.auto.minIntervalMs", json!(15_000));
     assert_eq!(window.manager.auto_settings().min_interval_ms, 15_000);
 }

@@ -15,6 +15,7 @@ macro_rules! re {
 
 pub mod activity;
 pub mod agent_request;
+pub mod checkpoints;
 pub mod chrome;
 pub mod code_block;
 pub mod code_diff;
@@ -30,6 +31,7 @@ pub mod links;
 pub mod markdown;
 pub mod memory;
 pub mod models;
+pub mod org;
 pub mod panels;
 pub mod persist;
 pub mod queue;

@@ -1,9 +1,11 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! A window without an editor: it keeps what the views store and ask, and answers as a test says.
 
+mod checkpoints;
 mod composer;
 mod config;
 mod memory;
+mod org;
 mod panels;
 mod recipes;
 mod sessions;
@@ -36,7 +38,8 @@ struct Window {
     ide: Arc<FileSystemIde>,
     stored: Mutex<HashMap<(Scope, String), String>>,
     listeners: Mutex<Vec<Listener>>,
-    commands: Mutex<Vec<String>>,
+    /// Commands of the editor, with their arguments.
+    commands: Mutex<Vec<(String, Vec<Value>)>>,
     copied: Mutex<Vec<String>>,
     chat_session: Mutex<Option<String>>,
     /// Every request, in order.
@@ -78,8 +81,8 @@ impl ViewHost for Window {
         "en".into()
     }
 
-    async fn execute_command(&self, id: &str, _args: Vec<Value>) -> Result<Value> {
-        locked(&self.commands).push(id.into());
+    async fn execute_command(&self, id: &str, args: Vec<Value>) -> Result<Value> {
+        locked(&self.commands).push((id.into(), args));
         Ok(Value::Null)
     }
 
@@ -128,23 +131,29 @@ impl Window {
             ($($request:ident)*) => { $(window.answer::<$request>(&messenger);)* };
         }
         answer!(
-            BrainArchiveMemories BrainArchiveMemory BrainConsolidate BrainDashboardGet BrainDeleteMemories BrainExploreGraph BrainExport
-            BrainGetEbbinghausStats BrainGetEffectiveContext BrainGetMetricsTrend BrainGetPhaseStatus BrainGetReviewDue BrainGetSessionHistory
-            BrainGraphStats BrainHeal BrainImport BrainLastInject BrainListEntities BrainListSessions BrainOptimize BrainPinMemories
-            BrainSearchBacklogs BrainSearchEntities BrainSearchMemories BrainUnpinMemories BrainUpdateConfig BrainUpdateMemory
-            BrainUseSessionAsContext GetMemoryViewUiState MemoryBrainSettingsGet MemoryBrainSettingsSet RecipeListGet RecipePatch RecipePreviewGet
-            RecipePromoteSkill RecipeRefuse RecipeSave RecipeSetStatus RecipeSettingsSet SaveMemoryViewUiState
-            Abort AcceptDiff AgentHooks AgentJobs AgentReview AgentWorktree ApplyToFile BatchAcceptAll BatchAcceptSelected BatchGetPendingFiles
-            BatchRejectAll BatchRejectSelected BrainCancelAutonomousLoop BrainDeleteMemory BrainDispatch BrainGetConfig BrainMismatchMemory
-            BrainPinMemory BrainRecordSoulEvent BrainResolveAutonomousTool BrainRunAutonomousLoop BrainStoreMemory BrainTrackSession BrainUnpinMemory
-            BuildAgentRequest CancelChatTurn ConfigAddModel ConfigAddPrompt ConfigDeleteModel ConfigGetSerializedProfileInfo ConfigListProfiles
-            ConfigNewPromptFile ConfigRefreshProfiles ConfigUpdateSelectedModel ConfigUpdateSharedConfig CreateCheckpointForMessage DescribeChat
-            DidChangeSelectedProfile EditExit EditSendPrompt EvaluateToolPolicy FinishTurn GetAutoContext GetCheckpointForMessage
-            GetCheckpointForStableId GetContextItems GetReasoningEffortPrefs GetSymbolsForFiles HistoryDelete HistoryList HistoryLoad HistorySave
-            HistorySearch HydrateAssistant KnoxListModels KnoxOAuthCancel KnoxOAuthSignOut KnoxOAuthStart KnoxOAuthStatusGet LoadSubmenuItems
-            MemoryBuildContext OpenGitChange OpenRouterListModels OpenRouterOAuthCancel OpenRouterOAuthSignOut OpenRouterOAuthStart
-            OpenRouterOAuthStatusGet OrgBoard OrgRun RecipeReplay RecipeSettingsGet RejectDiff RestoreCheckpoint RunChatTurn SearchFiles
-            SetActiveChatSession SetAgentMode SetGuiLanguage ShowStagedDiff StartTurn ToolsCancel UpdateReasoningEffortPrefs UpdateTurnPermissions
+            Abort AcceptDiff AgentHooks AgentJobs AgentReview AgentWorktree AnalyzeCheckpoint ApplyToFile BatchAcceptAll BatchAcceptSelected
+            BatchGetPendingFiles BatchRejectAll BatchRejectSelected BrainArchiveMemories BrainArchiveMemory BrainCancelAutonomousLoop BrainConsolidate
+            BrainDashboardGet BrainDeleteMemories BrainDeleteMemory BrainDispatch BrainExploreGraph BrainExport BrainGetConfig BrainGetEbbinghausStats
+            BrainGetEffectiveContext BrainGetMetricsTrend BrainGetPhaseStatus BrainGetReviewDue BrainGetSessionHistory BrainGraphStats BrainHeal BrainImport
+            BrainLastInject BrainListEntities BrainListSessions BrainMismatchMemory BrainOptimize BrainPinMemories BrainPinMemory BrainRecordSoulEvent
+            BrainResolveAutonomousTool BrainRunAutonomousLoop BrainSearchBacklogs BrainSearchEntities BrainSearchMemories BrainStoreMemory BrainTrackSession
+            BrainUnpinMemories BrainUnpinMemory BrainUpdateConfig BrainUpdateMemory BrainUseSessionAsContext BuildAgentRequest CancelChatTurn CheckoutCheckpoint
+            CheckpointGraphGet CheckpointWorkingTree CherryPickCheckpoint ComputeCheckpointDiff ConfigAddModel ConfigAddPrompt ConfigDeleteModel
+            ConfigGetSerializedProfileInfo ConfigListProfiles ConfigNewPromptFile ConfigRefreshProfiles ConfigUpdateSelectedModel ConfigUpdateSharedConfig
+            CopyCheckpointFilePath CreateCheckpointBranch CreateCheckpointForMessage DeleteCheckpointBranch DeleteCheckpoints DescribeChat
+            DidChangeSelectedProfile EditExit EditSendPrompt EvaluateToolPolicy ExportCheckpoint ExportPatch FinishTurn GetAutoContext GetCheckpointConfig
+            GetCheckpointDetails GetCheckpointForMessage GetCheckpointForStableId GetCheckpointGraphShell GetCheckpointGraphUiState GetCheckpointTimeline
+            GetContextItems GetMemoryViewUiState GetPerformanceDashboard GetPreviousCheckpoint GetReasoningEffortPrefs GetSharedCheckpointBundles
+            GetSymbolsForFiles HistoryDelete HistoryList HistoryLoad HistorySave HistorySearch HydrateAssistant ImportSharedBundle KnoxListModels
+            KnoxOAuthCancel KnoxOAuthSignOut KnoxOAuthStart KnoxOAuthStatusGet ListCheckpoints LoadSubmenuItems MaterializeWorktree MemoryBrainSettingsGet
+            MemoryBrainSettingsSet MemoryBuildContext MergeCheckpointBranches OpenCheckpointFileAtRevision OpenCheckpointFileDiff OpenCheckpointWorkingFile
+            OpenGitChange OpenRouterListModels OpenRouterOAuthCancel OpenRouterOAuthSignOut OpenRouterOAuthStart OpenRouterOAuthStatusGet OrgAction OrgArtifact
+            OrgAuditExport OrgBoard OrgCharterCustomize OrgConfig OrgConfigSet OrgInsightsGet OrgLedger OrgRun OrgSettingsGet OrgSettingsSet OrgTicketDiffGet
+            PinCheckpoint PreviewRestore RecipeListGet RecipePatch RecipePreviewGet RecipePromoteSkill RecipeRefuse RecipeReplay RecipeSave RecipeSetStatus
+            RecipeSettingsGet RecipeSettingsSet RejectDiff RenameCheckpointBranch RestoreCheckpoint RestoreCheckpointFiles RevealSharedBundle RevertCheckpoint
+            RunChatTurn RunCheckpointGraphAction SaveCheckpointConfig SaveCheckpointGraphUiState SaveMemoryViewUiState SearchFiles SetActiveChatSession
+            SetActiveCheckpointWorkspace SetAgentMode SetCheckpointTag SetGuiLanguage ShareCheckpoints ShowStagedDiff StartTurn SuggestCheckpointGroups
+            SwitchCheckpointBranch ToolsCancel UpdateReasoningEffortPrefs UpdateTurnPermissions
         );
         _ = window.messenger.set(messenger);
         window
@@ -203,7 +212,7 @@ impl Window {
     }
 
     fn commands(&self) -> Vec<String> {
-        locked(&self.commands).clone()
+        locked(&self.commands).iter().map(|(id, _)| id.clone()).collect()
     }
 
     fn saved(&self, scope: Scope, key: &str) -> Value {

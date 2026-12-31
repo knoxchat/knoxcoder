@@ -11,12 +11,27 @@ pub enum Key {
     Tab,
     Escape,
     Backspace,
+    Delete,
     Up,
     Down,
     Left,
+    Right,
     Home,
     End,
     Char(char),
+}
+
+impl Key {
+    /// Where an arrow, Home or End goes from a tab in a row of `count`.
+    pub(crate) fn next_tab(self, index: usize, count: usize) -> Option<usize> {
+        match self {
+            Self::Right => Some((index + 1) % count),
+            Self::Left => Some((index + count - 1) % count),
+            Self::Home => Some(0),
+            Self::End => Some(count - 1),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

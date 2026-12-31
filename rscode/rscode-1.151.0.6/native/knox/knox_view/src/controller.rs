@@ -61,6 +61,11 @@ enum Timer {
     MemoryNotice,
     MemorySaved,
     MemoryResult,
+    CheckpointSearch,
+    CheckpointRestored,
+    CheckpointFileRestored,
+    CheckpointCopied,
+    CheckpointConfigSaved,
 }
 
 /// What the areas remember between their operations.
@@ -69,11 +74,13 @@ struct Work {
     timers: HashMap<Timer, AbortHandle>,
     /// `knox.gui.uiState` as this view wrote it last.
     own_ui: Option<String>,
+    checkpoints: checkpoints::Work,
     composer: composer::Work,
     config: config::Work,
     events: events::Work,
     memory: memory::Work,
     models: models::Work,
+    org: org::Work,
     panels: panels::Work,
     recipes: recipes::Work,
     sessions: sessions::Work,
