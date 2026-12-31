@@ -65,7 +65,13 @@ async function draft(name: string, commit: string) {
 }
 const release = () => JSON.parse(readFileSync(join(dir, 'gh/release.json'), 'utf8'));
 const assets = () => readdirSync(join(dir, 'gh/assets')).sort();
-const sums = () => readFileSync(join(dir, 'gh/assets/SHA256SUMS'), 'utf8').trim().split('\n').map(line => line.split('  ')[1]);
+/** The files in the draft's SHA256SUMS, after the check that its readers make: one sum and one name per line, as in 2.x. */
+function sums() {
+	const cwd = join(dir, 'gh/assets');
+	const check = Bun.spawnSync([...process.platform === 'darwin' ? ['shasum', '-a', '256'] : ['sha256sum'], '-c', 'SHA256SUMS'], { cwd });
+	expect(check.exitCode, check.stderr.toString()).toBe(0);
+	return readFileSync(join(cwd, 'SHA256SUMS'), 'utf8').trim().split('\n').map(line => line.split('  ')[1]);
+}
 const packages = (...platforms: string[]) => platforms.flatMap(platform => expected(version, platform).packages).sort();
 
 const x64 = ['linux-x64', 'win32-x64'];

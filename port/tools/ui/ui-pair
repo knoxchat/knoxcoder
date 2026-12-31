@@ -5,7 +5,7 @@
 // default ~/Developer/vscode-ref-1.151.0; env FOLDER = folder to open, default a copy of port/fixtures/workspace, empty for an empty window;
 // env FILE = file to open, relative to the folder; env ONLY = "reference" or "port" to run one of them; env ARGS = more arguments for both, space separated;
 // env SETTINGS = a JSON object of user settings for both; env USER_TASKS = a tasks.json file both get as their user tasks)
-// env PORT_LANGUAGE_PACK = unpacked extension folder for the port's first launch, e.g. extensions/builtin/language-pack-nb.
+// env PORT_LANGUAGE_PACK = unpacked extension folder for the port's first launch, e.g. MS-CEINTL.vscode-language-pack-de from Open VSX.
 // A restart step with "locale": "en" switches back to English using the same profile.
 // Steps, in window points (both windows are 1024x768):
 //   {"click": [x, y]}  {"click": [x, y], "modifier": ["cmd"]}  {"click": [x, y], "foreground": true}  {"doubleClick": [x, y]}  {"rightClick": [x, y], "foreground": true}  {"key": "return"}  {"key": "escape", "foreground": true} (the window brought to front and left there; also on hotkey)

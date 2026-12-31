@@ -69,30 +69,27 @@ Left out on purpose: AI features, Microsoft services, telemetry, remote and tunn
 ## Translation
 
 <!-- translation:start -->
-![RSCode checks the language pack at 7309 of 7866 detected UI sites.](../port/assets/translation.svg)
+![RSCode checks the language pack at 7326 of 7921 detected UI sites.](../port/assets/translation.svg)
 
-A command in the palette and the same command in a menu count separately. Of 5669 distinct English messages, 5481 have at least one lookup. A pack entry can keep the English wording.
+A command in the palette and the same command in a menu count separately. Of 5688 distinct English messages, 5491 have at least one lookup. A pack entry can keep the English wording.
 
 <details><summary>Language packs and counting method</summary>
 
-The [offline inventory](../port/tools/translation/readme-translation.ts) compares the core UI with VS Code 1.151.0. It skips extension text and parts marked removed or inapplicable. It flags 557 possible missing lookups and excludes 2363 unmatched strings pending review. Run `bun port/tools/translation/readme-translation.ts --inventory` to see each use.
+The [offline inventory](../port/tools/translation/readme-translation.ts) compares the core UI with VS Code 1.151.0. It skips extension text and parts marked removed or inapplicable. It flags 595 possible missing lookups and excludes 2676 unmatched strings pending review. Run `bun port/tools/translation/readme-translation.ts --inventory` to see each use.
 
-- 中文(繁體) (`zh-tw`, v1.148.0) · 7217 of 7309 sites
-- 中文(简体) (`zh-cn`, v1.148.0) · 7217 of 7309 sites
-- 日本語 (`ja`, v1.148.0) · 7217 of 7309 sites
-- 한국어 (`ko`, v1.148.0) · 7217 of 7309 sites
-- Deutsch (`de`, v1.148.0) · 7217 of 7309 sites
-- français (`fr`, v1.148.0) · 7217 of 7309 sites
-- español (`es`, v1.148.0) · 7217 of 7309 sites
-- русский (`ru`, v1.148.0) · 7217 of 7309 sites
-- italiano (`it`, v1.148.0) · 7217 of 7309 sites
-- português (Brasil) (`pt-br`, v1.148.0) · 7217 of 7309 sites
-- Türkçe (`tr`, v1.148.0) · 7217 of 7309 sites
-- čeština (`cs`, v1.148.0) · 7217 of 7309 sites
-- polski (`pl`, v1.148.0) · 7217 of 7309 sites
-- Bahasa Indonesia (`id`, v1.0.0) · 7281 of 7309 sites
-- norsk bokmål (`nb`, v1.0.0) · 7283 of 7309 sites
-- Tiếng Việt (`vi`, v1.0.0) · 7283 of 7309 sites
+- 中文(繁體) (`zh-tw`, v1.148.0) · 7234 of 7326 sites
+- 中文(简体) (`zh-cn`, v1.148.0) · 7234 of 7326 sites
+- 日本語 (`ja`, v1.148.0) · 7234 of 7326 sites
+- 한국어 (`ko`, v1.148.0) · 7234 of 7326 sites
+- Deutsch (`de`, v1.148.0) · 7234 of 7326 sites
+- français (`fr`, v1.148.0) · 7234 of 7326 sites
+- español (`es`, v1.148.0) · 7234 of 7326 sites
+- русский (`ru`, v1.148.0) · 7234 of 7326 sites
+- italiano (`it`, v1.148.0) · 7234 of 7326 sites
+- português (Brasil) (`pt-br`, v1.148.0) · 7234 of 7326 sites
+- Türkçe (`tr`, v1.148.0) · 7234 of 7326 sites
+- čeština (`cs`, v1.148.0) · 7234 of 7326 sites
+- polski (`pl`, v1.148.0) · 7234 of 7326 sites
 
 </details>
 <!-- translation:end -->

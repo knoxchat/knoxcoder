@@ -1481,7 +1481,7 @@ fn the_only_color_themes_are_knoxcoders_own() {
 #[test]
 fn a_checkout_run_scans_the_port_extensions() {
     let ids: Vec<String> = scan_system_extensions(Path::new(env!("VSCODE_SRC"))).unwrap().into_iter().map(|extension| extension.id).collect();
-    for port_extension in ["rscode.apache", "rscode.blood", "rscode.dotenv-intellisense", "rokartur.intl-peek"] {
+    for port_extension in ["vscode.knox", "knoxcoder.knoxcoder-theme", "rscode.zed-support"] {
         assert!(ids.iter().any(|id| id == port_extension), "{port_extension} in {ids:?}");
     }
 }

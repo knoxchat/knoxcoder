@@ -1,8 +1,7 @@
 #!/usr/bin/env bun
 // Writes the translation block of docs/coverage.md (between the `translation` markers): how many of the port's UI strings
 // reach the display language, and how many of those each VS Code language pack translates.
-// Needs upstream/ and the network (Open VSX); run after a change to the strings that go through app/src/nls.rs or to
-// a pack of extensions/builtin/language-pack-*:
+// Needs upstream/ and the network (Open VSX); run after a change to the strings that go through app/src/nls.rs:
 // bun port/tools/translation/readme-translation.ts
 // Offline inventory (JSON Lines on stdout, counts on stderr, no README edits or downloads):
 // bun port/tools/translation/readme-translation.ts --inventory [--pack path/to/main.i18n.json]
@@ -49,10 +48,7 @@ if (import.meta.main) {
 	const { matched, routed, review } = coverage(sites);
 	const distinct = distinctStrings(sites);
 	const lookedUp = [...distinct.values()].filter(string => string.routed).length;
-	const ownPacks = ownLanguagePacks();
-	checkPlaceholders(ownPacks, index);
-	writeMessageWhitespace(ownPacks, index);
-	const packs = [...(await Promise.all(packIds.map(languagePack))), ...ownPacks];
+	const packs = await Promise.all(packIds.map(languagePack));
 
 	const rows = packs.map(pack => ({
 		label: pack.name,
@@ -113,32 +109,6 @@ export function indexMessages(sources: Iterable<readonly [string, string]>) {
 	return messages;
 }
 
-// VS Code concatenates some strings directly with a link, shortcut or Markdown line.
-// Match their exact boundary whitespace without allowing arbitrary padding on other labels.
-// The CI checks job has no upstream checkout. Save the original separators for
-// bundled keys when rebuilding the report, independently of the translated values.
-function writeMessageWhitespace(packs: { contents: Record<string, Record<string, string>> }[], index: ReturnType<typeof upstreamIndex>) {
-	const entries = new Map<string, [string, string]>();
-	for (const [message, keys] of index) {
-		if (message === message.trim()) continue;
-		for (const { module, key } of keys) {
-			if (packs.some(pack => Object.hasOwn(pack.contents[module] ?? {}, key))) {
-				entries.set(module + '#' + key, [message.slice(0, message.length - message.trimStart().length), message.slice(message.trimEnd().length)]);
-			}
-		}
-	}
-	const lines = [...entries.keys()].sort().map(id => '\t' + JSON.stringify(id) + ': ' + JSON.stringify(entries.get(id)));
-	writeFileSync(join(import.meta.dir, 'translation-whitespace.json'), '{\n' + lines.join(',\n') + '\n}\n');
-}
-
-let messageWhitespace: Record<string, [string, string]> | undefined;
-export function validTranslation(id: string, text: string) {
-	if (typeof text !== 'string' || !text.trim() || text.split('&&').length > 2) return false;
-	messageWhitespace ??= JSON.parse(readFileSync(join(import.meta.dir, 'translation-whitespace.json'), 'utf8'));
-	const [prefix, suffix] = messageWhitespace![id] ?? ['', ''];
-	return prefix + text.trim() + suffix === text;
-}
-
 // Keep each lookup tied to its own keys even when another surface uses the same English default.
 export function coverage(sites: ReturnType<typeof inventory>, pack?: Record<string, Record<string, string>>) {
 	const routed = sites.filter(site => site.status === 'lookup' || site.status === 'missing pack entry');
@@ -177,43 +147,6 @@ async function languagePack(id: string) {
 	const main = localization.translations.find((translation: { id: string }) => translation.id === 'vscode').path.replace(/^\.\//, '');
 	const contents: Record<string, Record<string, string>> = JSON.parse(unzip(vsix, `extension/${main}`)).contents;
 	return { name: localization.localizedLanguageName, locale: localization.languageId, version: manifest.version, contents };
-}
-
-// The packs the port ships as built-in extensions: languages VS Code has no pack for (port/notes.md "Built-in extensions").
-function ownLanguagePacks() {
-	const extensions = join(root, 'extensions/builtin');
-	return readdirSync(extensions)
-		.filter(name => name.startsWith('language-pack-'))
-		.sort()
-		.map(name => {
-			const manifest = JSON.parse(readFileSync(join(extensions, name, 'package.json'), 'utf8'));
-			const localization = manifest.contributes.localizations[0];
-			const main = localization.translations.find((translation: { id: string }) => translation.id === 'vscode').path;
-			const contents: Record<string, Record<string, string>> = JSON.parse(readFileSync(join(extensions, name, main), 'utf8')).contents;
-			return { name: localization.localizedLanguageName, locale: localization.languageId, version: manifest.version, contents };
-		});
-}
-
-// A translation takes the arguments of upstream's message for its key: one written from a formatted title ("Show
-// References" for "Show {0}") would replace every title the key gives.
-function checkPlaceholders(packs: { locale: string; contents: Record<string, Record<string, string>> }[], index: ReturnType<typeof upstreamIndex>) {
-	const placeholders = (text: string) => [...new Set(text.match(/\{\d+\}/g))].sort().join();
-	const upstream = new Map<string, string[]>();
-	for (const [message, keys] of index) {
-		for (const { module, key } of keys) {
-			upstream.set(`${module}#${key}`, [...(upstream.get(`${module}#${key}`) ?? []), message]);
-		}
-	}
-	const wrong = packs.flatMap(pack =>
-		Object.entries(pack.contents).flatMap(([module, keys]) =>
-			Object.entries(keys)
-				.filter(([key, text]) => upstream.get(`${module}#${key}`)?.every(message => placeholders(message) !== placeholders(text)))
-				.map(([key, text]) => `${pack.locale} ${module}#${key}: "${text}" for "${upstream.get(`${module}#${key}`)![0]}"`),
-		),
-	);
-	if (wrong.length) {
-		throw new Error(`translations whose {n} arguments differ from upstream's message:\n${wrong.join('\n')}`);
-	}
 }
 
 async function openVsx(url: string) {

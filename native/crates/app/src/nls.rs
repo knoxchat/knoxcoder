@@ -35,10 +35,7 @@ pub fn init(nls: &Nls) {
     let main = nls.translations.get("vscode").and_then(Value::as_str);
     let Some(text) = main.and_then(|path| std::fs::read_to_string(path).ok()) else { return };
     let Ok(mut pack) = serde_json::from_str::<Value>(&with_own_name(&text)) else { return };
-    // The product's own packs already say what KnoxCoder's texts say.
-    if pack["product"] != "KnoxCoder" {
-        put_own_texts(&mut pack["contents"], language());
-    }
+    put_own_texts(&mut pack["contents"], language());
     let _ = TRANSLATIONS.set(translations_from(INDEX, &pack["contents"]));
     let _ = CONTENTS.set(pack["contents"].take());
 }

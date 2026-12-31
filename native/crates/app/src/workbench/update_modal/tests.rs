@@ -221,10 +221,9 @@ fn a_link_of_the_notes_never_runs_a_command(cx: &mut TestAppContext) {
     }
 }
 
-/// Every text of the window is in the packs the product ships and in the Chinese texts, with the same places for
-/// arguments.
+/// Every text of the window is in KnoxCoder's own Chinese texts, with the same places for arguments.
 #[test]
-fn the_texts_exist_in_each_language() {
+fn the_texts_exist_in_chinese() {
     let source = include_str!("../update_modal.rs");
     let texts = regex::Regex::new(r#"text(?:_with)?\(\s*"((?:updateModal\.|showUpdateModal)[\w.]*)",\s*"((?:[^"\\]|\\.)*)""#).unwrap();
     let english: Vec<(&str, &str)> = texts.captures_iter(source).map(|found| (found.get(1).unwrap().as_str(), found.get(2).unwrap().as_str())).collect();
@@ -235,13 +234,5 @@ fn the_texts_exist_in_each_language() {
     for (key, text) in &english {
         let translated = chinese["zh-cn"][format!("{module}#{key}")].as_str().unwrap_or_else(|| panic!("{key} in Chinese"));
         assert_eq!(arguments(translated), arguments(text), "{key}");
-    }
-    for language in ["nb", "vi", "id"] {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../../extensions/builtin/language-pack-{language}/translations/main.i18n.json"));
-        let pack: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-        for (key, text) in &english {
-            let translated = pack["contents"][module][key].as_str().unwrap_or_else(|| panic!("{key} in {language}"));
-            assert_eq!(arguments(translated), arguments(text), "{key} in {language}");
-        }
     }
 }

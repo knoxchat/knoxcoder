@@ -301,8 +301,12 @@ fn linux_lists_paste_selection() {
 /// pack it keeps its argument, and no row shows a bare `{0}`.
 #[test]
 fn a_language_pack_fills_the_arguments_of_formatted_titles() {
-    let pack: Value = serde_json::from_str(include_str!("../../../../../extensions/builtin/language-pack-nb/translations/main.i18n.json")).unwrap();
-    let _pack = crate::nls::test_pack::set(pack["contents"].clone());
+    let _pack = crate::nls::test_pack::set(serde_json::json!({
+        "vs/platform/action/common/actionCommonCategories": { "view": "Vis" },
+        "vs/workbench/contrib/debug/browser/debugCommands": { "openLaunchJson": "Åpne '{0}'" },
+        "vs/workbench/contrib/files/browser/explorerViewlet": { "explore": "Utforsker" },
+        "vs/workbench/services/views/browser/viewsService": { "focus view": "Fokuser på visningen {0}", "show view": "Vis {0}" }
+    }));
     let menu = menu(&[]);
     let label = |id: &str| menu.iter().find(|item| item.id == id).unwrap_or_else(|| panic!("{id}")).label();
     assert_eq!(label("workbench.view.extension.references-view"), "Vis: Vis References");
