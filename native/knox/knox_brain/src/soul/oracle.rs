@@ -115,7 +115,8 @@ pub fn classify(tool: &str, output: &str, parse: impl FnOnce(&str) -> BuildLog) 
         Some(BuildEvent { kind, signature, summary })
     };
     if tool == "builtin_git_bisect" {
-        static FIRST_BAD: LazyLock<Regex> = LazyLock::new(|| js::regex(r"(?i)([0-9a-f]{7,40})\s+is the first bad commit"));
+        // Newer versions of git put the word in quotes.
+        static FIRST_BAD: LazyLock<Regex> = LazyLock::new(|| js::regex(r"(?i)([0-9a-f]{7,40})\s+is the first '?bad'? commit"));
         static LEFT: LazyLock<Regex> = LazyLock::new(|| js::regex(r"(?i)(\d+)\s+revisions?\s+left"));
         let found = FIRST_BAD.captures(output).or_else(|| LEFT.captures(output));
         return event(EventKind::BisectStep, found.map_or_else(|| "bisect".into(), |found| found[1].into()), output);
@@ -246,11 +247,13 @@ mod tests {
         assert_eq!((panic.kind, panic.signature.as_str()), (EventKind::QemuPanic, "copy_to_user+0x10/0x20"));
         assert_eq!(panic.summary, format!("qemu:panic\n{text}"));
 
-        let bisect = |output| classify("builtin_git_bisect", output, |_| unreachable!("no build log")).unwrap();
+        let bisect = |output: &str| classify("builtin_git_bisect", output, |_| unreachable!("no build log")).unwrap();
         let step = bisect("Bisecting: 3 revisions left to test after this (roughly 2 steps)");
         assert_eq!((step.kind, step.signature.as_str()), (EventKind::BisectStep, "3"));
         assert_eq!(step.summary, "bisect:step\nBisecting: 3 revisions left to test after this (roughly 2 steps)");
-        assert_eq!(bisect("0123456789abcdef is the first bad commit").signature, "0123456789abcdef");
+        for word in ["bad", "'bad'"] {
+            assert_eq!(bisect(&format!("0123456789abcdef is the first {word} commit")).signature, "0123456789abcdef");
+        }
         assert_eq!(bisect("").signature, "bisect");
         assert_eq!(js::len(&bisect(&"x".repeat(2000)).summary), 800);
     }

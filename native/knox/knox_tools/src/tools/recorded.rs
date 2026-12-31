@@ -73,7 +73,7 @@ fn normal(text: &str, home: &str) -> String {
         (re!(r"(fatal: invalid regex: ).*"), "${1}unmatched"),
         // How git shows a commit depends on its version.
         (re!(r"(?m)^(\^?[0-9a-f]{7})[0-9a-f]? \("), "$1 ("),
-        (re!(r"(is the first bad commit)\n[\s\S]*?\n\n(first_bad:)"), "$1\n\n$2"),
+        (re!(r"is the first '?bad'? commit\n[\s\S]*?\n\n(first_bad:)"), "is the first bad commit\n\n$1"),
         (re!(r"finished in \d+\.\d+s"), "finished in 0.00s"),
     ] {
         text = pattern.replace_all(&text, fixed).into_owned();

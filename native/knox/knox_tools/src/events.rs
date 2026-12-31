@@ -113,7 +113,8 @@ pub fn outcome(tool_name: &str, output: &str) -> Option<Outcome> {
     let event = |kind: EventKind, signature: String, summary: String| Some(Outcome { kind, signature, summary: js::truncate(&summary, MAX_SUMMARY).into() });
     if tool_name == names::GIT_BISECT {
         let first = |pattern: &regex::Regex| pattern.captures(output).map(|found| found[1].to_string());
-        let signature = first(re!(r"(?i)([0-9a-f]{7,40})\s+is the first bad commit"))
+        // Newer versions of git put the word in quotes.
+        let signature = first(re!(r"(?i)([0-9a-f]{7,40})\s+is the first '?bad'? commit"))
             .or_else(|| first(re!(r"(?i)(\d+)\s+revisions?\s+left")))
             .unwrap_or_else(|| "bisect".into());
         return event(EventKind::BisectStep, signature, format!("bisect:step\n{output}"));
@@ -231,6 +232,7 @@ mod tests {
         for (output, signature) in [
             ("Bisecting: 3 revisions left to test after this (roughly 2 steps)", "3"),
             ("0123456789abcdef is the first bad commit", "0123456789abcdef"),
+            ("0123456789abcdef is the first 'bad' commit", "0123456789abcdef"),
             ("started", "bisect"),
         ] {
             let event = outcome(names::GIT_BISECT, output).unwrap();
