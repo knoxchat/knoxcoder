@@ -899,6 +899,7 @@ fn decided(case: &Value) -> Value {
 /// cases the port was compared with.
 #[test]
 fn typescript_decides_the_same() {
+    let has_capitals = |text: &Value| text.as_str().is_some_and(|text| text.contains(|letter: char| letter.is_ascii_uppercase()));
     let cases = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/policy.jsonl")).unwrap();
     let mut different = Vec::new();
     for line in cases.lines() {
@@ -922,6 +923,13 @@ fn typescript_decides_the_same() {
                 (Some(decided), Some(expected)) if cfg!(windows) && ["split", "targets"].contains(&key.as_str()) => decided.starts_with(expected),
                 // Of two dangers the other one may be named.
                 _ if cfg!(windows) && key == "danger" => decided.is_string(),
+                // Unlike 2.x, a rule does not see the case of a path where the system does not. The recording has such paths in capitals.
+                _ if knox_util::paths::IGNORES_CASE
+                    && ["matches", "glob_matches"].contains(&key.as_str())
+                    && ["path", "glob"].iter().any(|key| has_capitals(&case[key])) =>
+                {
+                    true
+                }
                 _ => decided == expected,
             };
             if !is_same {
