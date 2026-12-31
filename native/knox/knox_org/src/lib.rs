@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The Knox Department (`core/org`): standing agent roles that work through tickets, reviews and a merge queue. This half holds
 //! its records, rules and planning, all that works without a running seat; the traits are for the running half. The invariants
-//! are in `extensions/knox/docs/org/contract.md`.
+//! are in `docs/knox/department-contract.md`.
 #![forbid(unsafe_code)]
 
 use knox_util::i18n::Dictionary;

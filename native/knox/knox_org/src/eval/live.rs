@@ -10,7 +10,7 @@
 //!
 //! `KNOX_EVAL_PROVIDER=… KNOX_EVAL_MODEL=… KNOX_EVAL_API_KEY=… cargo test -p knox_org --lib -- --ignored --nocapture live_bench`
 //!
-//! `KNOX_EVAL_API_BASE`, `KNOX_EVAL_OUT` (the folder of the report, whose table belongs into `docs/org/bench.md`) and `KNOX_ORG_LIVE_EPICS`
+//! `KNOX_EVAL_API_BASE`, `KNOX_EVAL_OUT` (the folder of the report) and `KNOX_ORG_LIVE_EPICS`
 //! (`feature,bug`) are optional. No seat and no agent may run commands.
 
 use super::*;
@@ -180,7 +180,7 @@ fn verdict(rows: &[EpicRow]) -> Verdict {
     Verdict { ok: reasons.is_empty(), reasons, department, single, sod_violations }
 }
 
-/// For `docs/org/bench.md`: a row for each epic, then the totals and the verdict (`liveBenchMarkdown`).
+/// The report: a row for each epic, then the totals and the verdict (`liveBenchMarkdown`).
 fn markdown(model: &str, rows: &[EpicRow], date: &str) -> String {
     let verdict = verdict(rows);
     let seconds = |ms: i64| js::round(ms as f64 / 1_000.0);

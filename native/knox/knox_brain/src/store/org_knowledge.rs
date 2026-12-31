@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What a Department landing does to the brain, and what undoing it takes back (ORG-184, ORG-185). Knowledge is corrected row
-//! by row with the validity columns, never rolled back (`docs/org/memory-checkpoint.md`, section 4).
+//! by row with the validity columns, never rolled back (`docs/knox/department-contract.md`, I-13).
 //!
 //! Every statement touches only rows that the Department's own session wrote: never a user's fact, a row of another project,
 //! or an id that was used again after a wipe.

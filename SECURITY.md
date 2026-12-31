@@ -20,11 +20,11 @@ Email **security@knoxstudio.ai** (or open a private advisory on
 
 Threat model and network destinations:
 
-- [extensions/knox/docs/security/threat-model.md](extensions/knox/docs/security/threat-model.md)
-- [extensions/knox/docs/network.md](extensions/knox/docs/network.md)
-- [extensions/knox/docs/privacy.md](extensions/knox/docs/privacy.md)
+- Version 3, not released yet: [threat model](docs/knox/threat-model.md), [network](docs/knox/network.md), [privacy](docs/knox/privacy.md)
+- Version 2.3: [threat model](knoxcoder/extensions/knox/docs/security/threat-model.md), [network](knoxcoder/extensions/knox/docs/network.md), [privacy](knoxcoder/extensions/knox/docs/privacy.md)
 
 This repository includes Visual Studio Code source from Microsoft. Microsoft's
 own reporting process for *upstream* VS Code issues remains
 [https://aka.ms/SECURITY.md](https://aka.ms/SECURITY.md). Prefer the KnoxStudio
-address for anything in `extensions/knox` or `src/vs/workbench/contrib/knox`.
+address for anything in `native`, `extensions/builtin/knox`, `knoxcoder/extensions/knox` or
+`knoxcoder/src/vs/workbench/contrib/knox`.

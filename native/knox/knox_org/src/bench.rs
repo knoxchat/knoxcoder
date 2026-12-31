@@ -234,7 +234,7 @@ impl BenchTotals {
     }
 }
 
-/// The table of `docs/org/bench.md`.
+/// The results of the bench as a Markdown table.
 pub fn table(runs: &[(&str, BenchTotals)]) -> String {
     let head = "| Run | Epics | Landed green | Reopen | Seeded-bug catch | SoD violations | Tokens / epic | Cost / epic | Wall (median) | CEO interrupts / epic |\n\
                 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |";

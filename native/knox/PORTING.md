@@ -25,7 +25,7 @@ The TypeScript is in `knoxcoder/` at the root of the repository; paths such as `
 | `knox_eval` | tasks for the whole agent with a scripted or a real model, its budgets; nothing uses it (`publish = false`) | `knox_core`, and `knox_host` in tests |
 | `crates/app` | the window's side of the `Ide`, commands, settings, branding | all above |
 
-Only `knox_gui` uses GPUI. `knox_brain` and `knox_checkpoints` do not know each other: the id they share goes through `knox_types` (`extensions/knox/docs/knox-memory-checkpoint.md`).
+Only `knox_gui` uses GPUI. `knox_brain` and `knox_checkpoints` do not know each other: the id they share goes through `knox_types` ([how the two belong together](../../docs/knox/memory-and-checkpoints.md#how-the-two-belong-together)).
 
 ## What must not change
 
@@ -33,7 +33,7 @@ Only `knox_gui` uses GPUI. `knox_brain` and `knox_checkpoints` do not know each 
 - **Data of 2.x.** Files, database schemas, JSON shapes, hashes and signatures under `~/.knoxcoder` and in workspaces are read and written in the same format. A 2.x window may be open on the same data.
 - **Names people and models see.** Tool names and schemas, prompts, setting ids, command ids, secret names, environment variables, `knoxcoder://` links.
 - **Never embeddings, vector databases, or neural or LLM reranking** of memories, recipes or code hits. Retrieval is SQLite FTS, BM25, trigrams, synonym rules and graph walks.
-- **The Department's invariants** in `extensions/knox/docs/org/contract.md`.
+- **The Department's invariants** in its [contract](../../docs/knox/department-contract.md).
 
 ## How to write it
 

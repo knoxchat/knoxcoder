@@ -194,6 +194,12 @@ A release is made by hand. `desktop-rust.yml` in `.github/workflows` builds and 
 - `port/rscode/github/workflows/linux.yml` builds the Linux packages (`.tar.gz`, AppImage, `.AppImage.zsync`, `.deb`, `.rpm`, `.pacman`, `.flatpak`, `.snap`) as artifacts. The `appimage-x64` and `appimage-arm64` jobs use Ubuntu 22.04 and `LINUX_FORMAT=appimage` for the bundled build. The `linux-x64` and `linux-arm64` jobs keep Ubuntu 24.04 for the other formats. Local builds without `LINUX_FORMAT` still use system libraries. Upload each AppImage and its matching `.zsync` to the same GitHub release without renaming either file: an AppImage updates from GitHub's latest release by that name. Publishing a release starts `port/rscode/github/workflows/update-flake.yml` and `port/rscode/github/workflows/update-issue-release-options.yml`, which commit to the default branch.
 - `nix/release.json` names a release with both Linux archives. Until 3.0.0 is published it has placeholder hashes, and `nix build` fails.
 
+### Take a release back
+
+1. Make the GitHub release a draft, or mark the one before it as latest. The stable feed is a file of the latest release, so it is the earlier one again.
+2. Upload the earlier `latest-<target>-prerelease.json` files to the release `pre-release` when the bad build wrote them.
+3. Keep the tag, and publish a fix with a higher version. The feed never offers a lower version (`app/src/update.rs::parse_feed`), so who has the bad build stays on it until then, or installs the earlier package by hand.
+
 ### Release notes
 
 Use RSCode's [1.151.0.3](https://github.com/rokartur/rscode/releases/tag/v1.151.0.3) as the example. Copy [the release template](../port/tools/release/RELEASE_TEMPLATE.md) to a local draft.

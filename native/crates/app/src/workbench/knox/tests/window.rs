@@ -2,7 +2,7 @@
 //! What the checkpoints, the tips and the start-up notices of Knox do in the window.
 
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{TestAppContext, VisualTestContext};
 use knox_host::editor::{Marks, Pick, PickItem, ShowDiff, ShowDocument, Sign, StatusItem, WindowEvent};
@@ -16,7 +16,8 @@ const URI_SCHEME: &str = knox_host::checkpoints::SCHEME;
 impl Fixture {
     /// Runs the window until `is_true`: something comes from another thread.
     pub(super) fn wait(&self, cx: &mut VisualTestContext, what: &str, is_true: impl Fn(&Workbench) -> bool) {
-        for _ in 0..500 {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
             cx.run_until_parked();
             if self.workbench.read_with(cx, |workbench, _| is_true(workbench)) {
                 return;

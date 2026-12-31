@@ -7,6 +7,7 @@ KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes
 | `native/crates` | the editor (`app`, `exthost`, …) |
 | `native/knox` | Knox: agent, Memory Brain, checkpoints, tools, Department, chat. Read `native/knox/PORTING.md` before a change; its ledgers say what is ported |
 | `extensions/builtin` | data and VS Code extensions that ship with the editor; `knox` holds only commands, settings and keybindings |
+| `docs/knox` | the documents of Knox for users and security reviewers. Each sentence is true of the Rust code: change them with it |
 | `port`, `docs` | tools, ledger, notes and documents of the editor's port. `port/rscode` keeps RSCode's own project files, which are not about this repository |
 | `knoxcoder` | KnoxCoder 2.x, the Electron edition in TypeScript: what the port is compared with, and the source of 2.3.x fixes. It has its own `AGENTS.md`. A part is deleted once its Rust version passes the ported tests |
 
@@ -15,7 +16,7 @@ KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes
 ## Knox
 
 - Memory, recipes and code search stay local lexical retrieval: SQLite FTS, BM25, trigrams, rule-based synonyms, graph walk. Never add embeddings, a vector database, or neural or LLM reranking.
-- The Department keeps the invariants in `knoxcoder/extensions/knox/docs/org/contract.md`.
+- The Department keeps the invariants in `docs/knox/department-contract.md`.
 - Files, databases, setting ids, command ids and secret names of 2.x keep working.
 - New Knox code is Rust. JavaScript stays only in the extension host, which runs VS Code extensions.
 

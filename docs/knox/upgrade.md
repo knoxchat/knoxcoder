@@ -1,0 +1,46 @@
+# Upgrade from 2.x to 3
+
+KnoxCoder 3 is not released yet. The changes for users are in the [changelog](../../CHANGELOG.md). This page says what happens to your data.
+
+## Install
+
+Install 3 over 2.x. [Packages](../packaging.md#upgrade-from-2x) has the steps for each system. macOS needs version 13 or later.
+
+Make a copy of `~/.knoxcoder` first if its chats and memories matter to you.
+
+## What stays
+
+| What | Where |
+|---|---|
+| Settings, keybindings, profiles, open windows | The same folder: `~/.config/KnoxCoder`, `~/Library/Application Support/KnoxCoder` or `%APPDATA%\KnoxCoder` |
+| Extensions | `~/.knoxcoder/extensions` |
+| Chats, memory, checkpoints, recipes, models, rules, skills, the Department | `~/.knoxcoder` |
+| Files in your projects | `.knoxcoder/`, `.knoxrules`, `.knoxignore` and `AGENTS.md` are read as before |
+
+Settings and commands keep their ids. Only four commands are gone: `knoxchat.acceptSuggestion`, `knoxchat.rejectSuggestion`, `knoxchat.acceptAllSuggestions` and `knoxchat.rejectAllSuggestions`.
+
+**Sign-ins and keys** are copied once, at the first start, from 2.x into the secret store of your system. macOS can ask you to allow it. If some cannot be read, Knox says how many, and you sign in again. Passwords that the editor itself saved, such as the one of a proxy, are asked for again.
+
+## What changes
+
+- **Remote tunnels are gone.** The installer removes a tunnel service of 2.x on Windows.
+- **The built-in sign-in to GitHub is gone.** An extension that needs it does not get one.
+- **Workspace Trust counts.** With `security.workspace.trust.enabled`, Knox does not run in a folder that you do not trust.
+- **Other extensions** reach fewer parts of Knox, and a tool that one of them asks for needs your yes.
+- **Agents that Knox starts, and seats of the Department, follow the mode of the chat.** What would ask you is refused.
+- **`@database` checks the certificate of a SQL Server**, and for MySQL also the name in it. For a certificate of your own, name its authority in the connection, or turn the check off there. TLS older than 1.2 does not work.
+- **Pictures from the web are not loaded** in answers.
+- **Report Issue** opens the browser.
+- What the editor leaves out of VS Code or has not finished is in [coverage](../coverage.md).
+- These settings do nothing: `knoxchat.sandbox`, `knoxchat.sharedLoop`, `knoxchat.trustedGitRemotes`, `knox.checkpoints.smart.maxCheckpoints`.
+
+## Go back
+
+Install 2.3 again. It reads the same data:
+
+- Version 3 adds to the memory database and removes nothing from it.
+- Chats and checkpoints have the same format.
+- `config.yaml` is not rewritten by the upgrade. When you change a model in the settings, a copy of the old file stays as `config.yaml.vpre-edit.bak`.
+- The sign-ins of 2.x stay where they were. A sign-in that you made in version 3 is not in 2.x.
+
+A file that Knox cannot read as its own format is copied before it is written again: a chat to `<file>.v<version>.bak`, the memory to `~/.knoxcoder/memory/backups`.
