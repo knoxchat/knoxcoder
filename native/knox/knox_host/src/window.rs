@@ -9,7 +9,7 @@ use crate::commands::edit;
 use crate::completion::InlineCompletions;
 use crate::connect::Connection;
 use crate::secrets::SecretStorage;
-use crate::{Editor, EditorIde};
+use crate::{Editor, EditorIde, TEXTS};
 use anyhow::{Context, Result};
 use knox_agent::ast::Grammars;
 use knox_agent::edit::assist::NextEditState;
@@ -23,13 +23,17 @@ use knox_types::protocol::host::{
     AcceptDiff, BatchAcceptAll, BatchAcceptSelected, BatchGetPendingFiles, BatchRejectAll, BatchRejectSelected, BatchResult, KnoxListModels,
     OpenRouterListModels, PendingFile, RejectDiff,
 };
-use knox_types::{Llm, ModelDescription};
+use knox_types::{Llm, ModelDescription, ToastType};
+use knox_util::log::Logger;
 use knox_util::messenger::Messenger;
 use knox_util::uri;
 use serde_json::json;
 use std::collections::BTreeMap;
+use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+
+const LOG: Logger = Logger("Window");
 
 /// What the windows of the app share.
 pub struct Shared {
@@ -183,25 +187,11 @@ impl Window {
         });
     }
 
-    /// Accepts or rejects the changes of `files`, or of every file. One that fails does not stop the others.
     fn on_batch<R: Request<Response = BatchResult>>(&self, accept: bool, files: fn(R) -> Option<Vec<String>>) {
         let editor = self.editor.clone();
         self.messenger.on(move |request: R| {
             let (editor, files) = (editor.clone(), files(request));
-            async move {
-                let files = match files {
-                    Some(files) => files,
-                    None => editor.pending_diffs().await?.into_iter().map(|(uri, _)| uri).collect(),
-                };
-                let mut result = BatchResult { total_files: files.len() as u32, ..Default::default() };
-                for file in files {
-                    match settle(&*editor, &file, accept).await {
-                        Ok(()) => result.success_files += 1,
-                        Err(_) => result.failed_files.push(file),
-                    }
-                }
-                Ok(result)
-            }
+            async move { settle_files(&*editor, files, accept).await }
         });
     }
 }
@@ -209,6 +199,36 @@ impl Window {
 /// The chat names a file by its path or its URI.
 pub(crate) fn resource(file: &str) -> String {
     if file.contains("://") { file.to_owned() } else { uri::editor_uri(Path::new(file)) }
+}
+
+/// Accepts or rejects the changes of `files`, or of every file. One that fails does not stop the others.
+pub(crate) async fn settle_files(editor: &dyn Editor, files: Option<Vec<String>>, accept: bool) -> Result<BatchResult> {
+    let files = match files {
+        Some(files) => files,
+        None => editor.pending_diffs().await?.into_iter().map(|(uri, _)| uri).collect(),
+    };
+    let mut result = BatchResult { total_files: files.len() as u32, ..Default::default() };
+    for file in files {
+        match settle(editor, &file, accept).await {
+            Ok(()) => result.success_files += 1,
+            Err(error) => {
+                LOG.warn(format_args!("The changes of {file} are not settled: {error:#}"));
+                result.failed_files.push(file);
+            }
+        }
+    }
+    if !result.failed_files.is_empty() {
+        let action = if accept { "accept" } else { "reject" };
+        let said = batch_failure(action, &result);
+        editor.notify(ToastType::Warning, &said, &[]).await?;
+    }
+    Ok(result)
+}
+
+fn batch_failure(action: &str, result: &BatchResult) -> String {
+    let failed = result.failed_files.len();
+    let numbers: [(&str, &dyn Display); 4] = [("action", &action), ("success", &result.success_files), ("total", &result.total_files), ("failed", &failed)];
+    TEXTS.t_with("diff.batchPartialFailure", &numbers)
 }
 
 async fn settle(editor: &dyn Editor, file: &str, accept: bool) -> Result<()> {
@@ -254,6 +274,18 @@ mod tests {
         assert_eq!((result.total_files, result.success_files), (2, 2));
         let documents = editor.documents.lock().unwrap().clone();
         assert_eq!([&documents["file:///a"], &documents["file:///b"], &documents["file:///c"]], ["new", "old", "new"]);
+    }
+
+    #[tokio::test]
+    async fn the_commands_settle_the_files_they_are_given_or_all() {
+        let (_dir, editor, window, _events) = window("batch-commands", &["file:///a", "file:///b", "file:///c"]).await;
+        let settled = |files: u32| json!({ "totalFiles": files, "successFiles": files, "failedFiles": [] });
+        assert_eq!(window.run("knox.batch.acceptSelected", vec![json!(["file:///b"])]).await, settled(1));
+        assert_eq!(window.run("knox.batch.rejectSelected", Vec::new()).await, settled(0));
+        assert_eq!(window.run("knox.batch.rejectAll", Vec::new()).await, settled(2));
+        let documents = editor.documents.lock().unwrap().clone();
+        assert_eq!([&documents["file:///a"], &documents["file:///b"], &documents["file:///c"]], ["old", "new", "old"]);
+        assert!(editor.toasts.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

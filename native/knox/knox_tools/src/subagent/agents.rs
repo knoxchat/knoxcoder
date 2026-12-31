@@ -25,7 +25,13 @@ use serde_json::{Map, Value};
 use std::path::Path;
 
 const LOG: Logger = Logger("Agents");
-const WORKSPACE_FOLDER: &str = ".knoxcoder/agents";
+/// The folder of the agents of a workspace folder.
+pub const WORKSPACE_FOLDER: &str = ".knoxcoder/agents";
+
+/// Whether an agent can have this name: letters, digits, `_` and `-`.
+pub fn is_name(name: &str) -> bool {
+    re!(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$").is_match(name)
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CustomAgent {
@@ -60,7 +66,7 @@ impl CustomAgent {
         let file_name = source.rsplit(['/', '\\']).next().unwrap_or(source);
         let name = text_of("name").unwrap_or_else(|| re!(r"(?i)\.md$").replace(file_name, "").into_owned());
         let prompt = js::trim(body);
-        if !re!(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$").is_match(&name) || prompt.is_empty() {
+        if !is_name(&name) || prompt.is_empty() {
             return None;
         }
         let tools: Vec<String> = match meta.get("tools") {

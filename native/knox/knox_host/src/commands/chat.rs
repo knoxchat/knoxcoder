@@ -27,7 +27,7 @@ impl Window {
         self.editor.run_command(OPEN_CHAT, Vec::new()).await.map(drop)
     }
 
-    async fn show_chat_with(&self, event: UiEvent) -> Result<Value> {
+    pub(super) async fn show_chat_with(&self, event: UiEvent) -> Result<Value> {
         self.show_chat().await?;
         self.messenger.send(event);
         NONE

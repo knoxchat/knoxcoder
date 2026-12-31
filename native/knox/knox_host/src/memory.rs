@@ -4,6 +4,7 @@
 
 use crate::connect::Later;
 use crate::editor::MIN_INSERTED_TEXT;
+use crate::recipes::WindowRecipes;
 use crate::{Editor, Window};
 use anyhow::Result;
 use knox_config::hooks::log::{self, Ran};
@@ -94,6 +95,10 @@ impl Window {
 
     pub(crate) fn memory(&self) -> Option<&Arc<WindowMemory>> {
         self.connection.as_ref().map(|connection| &connection.memory)
+    }
+
+    pub(crate) fn recipes(&self) -> Option<&Arc<WindowRecipes>> {
+        self.connection.as_ref().map(|connection| &connection.recipes)
     }
 }
 

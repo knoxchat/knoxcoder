@@ -137,17 +137,6 @@ impl Workbench {
                 Outcome::done()
             });
         }
-        for (command, accept) in [("knox.batch.acceptAll", true), ("knox.batch.rejectAll", false)] {
-            self.commands.register(command, move |workbench, _, _, cx| {
-                for (uri, _) in workbench.pending_diffs() {
-                    workbench.settle_diff(&uri, accept, cx);
-                    if accept {
-                        workbench.save_settled(&uri, cx);
-                    }
-                }
-                Outcome::done()
-            });
-        }
     }
 
     /// `knoxchat.diffVisible` and `knoxchat.streamingDiff`, of the active editor: Undo rejects the change while it is there.

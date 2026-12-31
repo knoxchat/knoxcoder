@@ -7,13 +7,16 @@ use super::{LOG, Project, WindowRecipes};
 use crate::editor::DiffEvent;
 use anyhow::Result;
 use knox_brain::recipes::bundle::{receive, share};
+use knox_brain::recipes::skill::Proposal;
 use knox_brain::recipes::store::{Query, Reach};
 use knox_brain::recipes::{Recipe, Scope, Status, feedback, metrics, promotion, store};
 use knox_brain::soul::{Event, EventKind};
 use knox_checkpoints::TEXTS;
 use knox_checkpoints::engine::transfer::OnRecipes;
+use knox_config::team_bundle::BundleFile;
 use knox_types::ToastType;
-use knox_util::clock;
+use knox_util::redact::contains_secret;
+use knox_util::{clock, js};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -129,6 +132,20 @@ impl WindowRecipes {
 
     /// MC-63: the verified recipes of the project without a command, for a bundle that the user shares.
     pub(crate) async fn shareable(&self) -> Result<Vec<Value>> {
+        self.verified().await?.iter().filter_map(share).map(|recipe| Ok(serde_json::to_value(recipe)?)).collect()
+    }
+
+    /// ORG-144: the recipes of the project that proved themselves, as skill files for a team bundle, in the order of their ids.
+    pub(crate) async fn skills(&self) -> Result<Vec<BundleFile>> {
+        let mut recipes = self.verified().await?;
+        recipes.sort_by(|a, b| js::locale_compare(&a.id, &b.id));
+        let mut names = HashSet::new();
+        let skills = recipes.iter().filter_map(Proposal::new);
+        let skills = skills.filter(|skill| !contains_secret(skill.content()) && names.insert(skill.name().to_owned()));
+        Ok(skills.map(|skill| BundleFile { path: format!("skills/{}/SKILL.md", skill.name()), content: skill.content().into() }).collect())
+    }
+
+    async fn verified(&self) -> Result<Vec<Recipe>> {
         if !self.is_on() {
             return Ok(Vec::new());
         }
@@ -137,7 +154,7 @@ impl WindowRecipes {
             let query = Query { reach: Reach::Project(&project.id), statuses: Some(&[Status::Verified]), ..Query::default() };
             store::list_all(db, &query)
         });
-        recipes.await?.iter().filter_map(share).map(|recipe| Ok(serde_json::to_value(recipe)?)).collect()
+        recipes.await
     }
 
     /// Takes the recipes of a bundle as candidates of this project. It is called on a worker thread.

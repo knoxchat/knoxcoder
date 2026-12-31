@@ -2,6 +2,9 @@
 //! The Memory Brain and recipes in whole windows, from the chat to the requests of the model.
 
 use super::*;
+use knox_brain::project;
+use knox_brain::recipes::{NewRecipe, Oracle, OracleKind, Status, Step, StepKind, store};
+use knox_brain::store::outcomes::ReplayOutcome;
 use knox_types::protocol::core::*;
 use knox_types::protocol::host::{GetMemoryViewUiState, MemoryViewUiState, RestoreCheckpoint, SaveMemoryViewUiState};
 use knox_types::protocol::turn::*;
@@ -180,6 +183,31 @@ async fn verified_work_is_replayed_and_a_restore_takes_it_back() {
     let recipe = world.recipe().await.unwrap();
     // The memory of before the replay does not know it, but the user did not want it.
     assert_eq!((recipe.uses, recipe.reverted), (0, 1));
+}
+
+/// ORG-144.
+#[tokio::test]
+async fn a_team_bundle_has_the_proven_recipes_when_the_user_says_so() {
+    let world = World::of_chats(Vec::new(), &[("knoxchat.recipes.enabled", json!(true))]).await;
+    {
+        let db = world.window.memory().unwrap().brain().db().unwrap();
+        let project_id = project::resolve_id(&db, &uri::editor_uri(world.dir.path())).unwrap();
+        let steps = vec![Step { kind: StepKind::Command, command: Some("make".into()), ..Step::default() }];
+        let oracle = Oracle { kind: OracleKind::Build, passed_at: "2026-01-01T00:00:00.000Z".into(), command: Some("make".into()) };
+        let new =
+            NewRecipe { project_id, title: "Build it".into(), intent_fingerprint: "build it".into(), steps, oracle: Some(oracle), ..NewRecipe::default() };
+        let id = store::create(&db, &new).unwrap().0.id;
+        store::transition(&db, &id, Status::Verified).unwrap();
+        (0..3).for_each(|_| drop(store::record_replay(&db, &id, ReplayOutcome::Ok).unwrap()));
+    }
+    let file = world.dir.path().join("bundle.json");
+    let include = "Include 1 verified recipe(s) as skills";
+    for (answer, paths) in [("Leave recipes out", vec![]), (include, vec!["skills/build-it/SKILL.md"])] {
+        world.editor.answers.lock().unwrap().extend([file.to_str(), Some(answer), Some("Export unsigned")].map(|answer| answer.map(str::to_owned)));
+        world.window.run("knox.team.export", Vec::new()).await;
+        let bundle: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(bundle["files"].as_array().unwrap().iter().map(|file| file["path"].as_str().unwrap()).collect::<Vec<_>>(), paths);
+    }
 }
 
 /// The three cases of `memoryEvents.test.ts`.

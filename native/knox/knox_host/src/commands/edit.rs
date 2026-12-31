@@ -4,7 +4,7 @@
 
 use super::{Arguments, range_text};
 use crate::editor::{DiffEvent, StartDiff, StartedDiff};
-use crate::window::resource;
+use crate::window::{resource, settle_files};
 use crate::{TEXTS, Window};
 use anyhow::{Context, Result};
 use futures::StreamExt;
@@ -352,6 +352,32 @@ impl Window {
         let shown = if from_line_start { Range { start: line_start.start, end: range.end } } else { range };
         Ok(Some(RangeInFileWithContents { filepath: selection.uri, contents: range_text(&text, &shown), range }))
     }
+}
+
+/// KN-344: the page for the changes of several files.
+pub(super) async fn show_batch(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
+    window.show_chat_with(UiEvent::Navigate { path: "/batch-diff".into(), toggle: false }).await
+}
+
+async fn settle(window: &Window, files: Option<Vec<String>>, accept: bool) -> Result<Value> {
+    Ok(serde_json::to_value(settle_files(&*window.editor, files, accept).await?)?)
+}
+
+pub(super) async fn accept_all(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
+    settle(&window, None, true).await
+}
+
+pub(super) async fn reject_all(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
+    settle(&window, None, false).await
+}
+
+/// The argument is the URIs of the files.
+pub(super) async fn accept_selected(window: Arc<Window>, args: Vec<Value>) -> Result<Value> {
+    settle(&window, Some(args.parse(0).unwrap_or_default()), true).await
+}
+
+pub(super) async fn reject_selected(window: Arc<Window>, args: Vec<Value>) -> Result<Value> {
+    settle(&window, Some(args.parse(0).unwrap_or_default()), false).await
 }
 
 /// The text before `lines`, theirs without the last line break, and the text after them.

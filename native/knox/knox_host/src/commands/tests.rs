@@ -5,13 +5,14 @@ use super::*;
 use crate::editor::{ChatState, DiffEvent, Selection};
 use crate::testing::{FakeEditor, FakeModel, open_window};
 use crate::{Editor, Shared};
+use knox_tools::subagent::agents::CustomAgent;
 use knox_types::protocol::core::*;
 use knox_types::protocol::events::{ApplyState, EditStatus, UiEvent};
 use knox_types::protocol::host::{ApplyToFile, InsertAtCursor, OverwriteFile};
 use knox_types::protocol::jobs::{BackgroundJob, JobAction, JobKind, JobStatus, JobsResponse};
 use knox_types::protocol::org::{OrgActionResult, OrgBoardEpic, OrgBoardSnapshot, OrgCeoAction};
 use knox_types::{CurrentFile, Position, RangeInFileWithContents};
-use knox_util::testing::TempDir;
+use knox_util::testing::{GlobalDir, TempDir};
 use knox_util::{links, uri};
 use serde_json::json;
 use std::collections::{BTreeSet, HashSet};
@@ -68,6 +69,11 @@ impl Setup {
         self.editor.toasts.lock().unwrap().drain(..).map(|(_, message, _)| message).collect()
     }
 
+    /// The documents that were opened.
+    fn shown(&self) -> Vec<String> {
+        self.editor.shown.lock().unwrap().drain(..).map(|document| document.uri).collect()
+    }
+
     fn commands(&self) -> Vec<String> {
         self.editor.commands.lock().unwrap().drain(..).map(|(id, _)| id).collect()
     }
@@ -108,6 +114,7 @@ fn the_manifest_has_the_commands_of_the_chat_and_the_palette() {
         "knoxchat.focusKnoxSessionId",
         "knox.editAssist.run",
         "knoxchat.hideInlineTip",
+        "knox.toggleAgentModeCommand",
     ];
     // `checkpoints::tests` compares those of the checkpoints.
     let is_checkpoint = |id: &str| ["knox.checkpoints.", "knox.checkpoint.", "knoxchat.checkpoints."].iter().any(|start| id.starts_with(start));
@@ -334,6 +341,33 @@ async fn a_bundle_is_exported_and_imported_elsewhere() {
     to.answer(&[bundle.to_str(), Some("Continue"), Some("Import (keep existing files)")]);
     to.run("knox.team.import", Vec::new()).await;
     assert_eq!((to.toasts(), copy.exists()), (vec!["Wrote 1 files (0 skipped)".to_owned()], true));
+}
+
+#[tokio::test]
+async fn an_agent_is_created_once_and_opened_from_the_list() {
+    let global = GlobalDir::new();
+    let setup = setup("agents", "", Range::default());
+    setup.run("knox.agents.list", Vec::new()).await;
+    assert_eq!(setup.toasts(), ["No custom agents in .knoxcoder/agents (or ~/.knoxcoder/agents). Use Knox: Create Custom Agent."]);
+
+    setup.answer(&[Some("../bad"), Some(" security ")]);
+    setup.run("knox.agents.create", Vec::new()).await;
+    let file = setup.dir.path().join(".knoxcoder/agents/security.md");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let agent = CustomAgent::parse(&text, "security.md").unwrap();
+    assert_eq!((agent.name.as_str(), agent.readonly, agent.tools.unwrap().len()), ("security", true, 2));
+    assert_eq!((setup.toasts(), setup.shown()), (Vec::<String>::new(), vec![uri::editor_uri(&file)]));
+
+    std::fs::write(&file, "---\nname: security\n---\nMine.\n").unwrap();
+    setup.answer(&[Some("security")]);
+    setup.run("knox.agents.create", Vec::new()).await;
+    assert!(setup.toasts()[0].ends_with("security.md already exists") && std::fs::read_to_string(&file).unwrap().contains("Mine."));
+
+    std::fs::create_dir(global.path().join("agents")).unwrap();
+    std::fs::write(global.path().join("agents/planner.md"), "---\ndescription: Plans\nreadonly: true\n---\nPlan.\n").unwrap();
+    setup.answer(&[Some("planner")]);
+    setup.run("knox.agents.list", Vec::new()).await;
+    assert_eq!(setup.shown(), [uri::editor_uri(&global.path().join("agents/planner.md"))]);
 }
 
 #[tokio::test]

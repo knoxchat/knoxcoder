@@ -203,7 +203,7 @@ extensions/knox/src/host/agent/screenshot.ts	130		knox_host::agent::screenshot	p
 extensions/knox/src/host/agent/shadowWorkspace.test.ts	334	12	knox_host::agent::{shadow, tests}	ported	the routes without a waiting apply are gone; a file outside is refused
 extensions/knox/src/host/agent/shadowWorkspace.ts	324		knox_host::agent::shadow	ported	
 extensions/knox/src/host/extension/ConfigYamlDocumentLinkProvider.ts	34		knox_host::language	ported	
-extensions/knox/src/host/extension/VsCodeExtension.ts	751		knox_host::{window, connect}	partial	the app still has to call Window::open and to pass its window events on (document_saved, files_changed, folders_changed). Dropped: knox.sendToWebview, callToolDirect, llmComplete, getCurrentViewReadModel and getCurrentRealTimeSearchModel, whose callers are functions now
+extensions/knox/src/host/extension/VsCodeExtension.ts	751		knox_host::{window, connect, memory}, app workbench::knox	ported	Dropped: knox.sendToWebview, callToolDirect, llmComplete, getCurrentViewReadModel and getCurrentRealTimeSearchModel, whose callers are functions now
 extensions/knox/src/host/extension/VsCodeMessenger.ts	1436		knox_core::{turns, request, lifecycle, tools}, knox_host::{connect, window, memory, recipes}	ported	issuesNeedFixing is Core::error_in. The app has to call Editor::on_did_insert_text for what the user types
 extensions/knox/src/host/extension/configYaml.test.ts	80	4	knox_host::{connect, language}	ported	the constants are not tested
 extensions/knox/src/host/extension/configYaml.ts	98		knox_host::{connect, language}	ported	isKnoxConfigYamlPath had no caller

@@ -3,7 +3,7 @@ extensions/knox/src/host/KnoxGUIWebviewViewProvider.ts	287			dropped	the webview
 extensions/knox/src/host/VsCodeIde.ts	1821		knox_host::ide, app workbench::knox::editor	partial	the window answers an Editor trait and EditorIde builds the Ide on it; no goto cache; file_stats skips missing files; closed notebooks are read from their JSON; only file: is read from disk; errors carry the codes of Node; a virtual document reuses its tab by title; "Show Log" opens the logs picker. To do: showing and streaming diffs (with diff/)
 extensions/knox/src/host/activation/InlineTipManager.ts	390		knox_host::tips, app workbench::knox::tips	ported	text in a frame instead of an SVG, without the shadow; a selection that is emptied also ends the timer; the tip of an empty file is only in that file; "Hide hint" works (its command was never registered) and both texts are translated
 extensions/knox/src/host/activation/KnoxExtensionImpl.ts	61			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
-extensions/knox/src/host/activation/activate.ts	129		knox_host::output, app workbench::knox (start_knox_services)	partial	the tips, links and the notice about a second Knox are ported; Agent mode and the alias knox.toggleAgentModeCommand follow with the agent; the API object it returns is of api.ts; the quick fixes are of the lenses; no native modules to install
+extensions/knox/src/host/activation/activate.ts	129		knox_host::output, app workbench::knox (start_knox_services)	partial	left: the API object it returns, which is of api.ts; the quick fixes are of the lenses; no native modules to install
 extensions/knox/src/host/activation/api.ts	84			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
 extensions/knox/src/host/activation/copyBuffer.test.ts	48	3	knox_host::{ide::tests, connect::tests}, app workbench::knox::tests	ported	
 extensions/knox/src/host/activation/copyBuffer.ts	55		knox_host::{ide, connect}, app workbench::knox	ported	
@@ -38,7 +38,7 @@ extensions/knox/src/host/checkpoints/notifyRestore.ts	129		knox_host::checkpoint
 extensions/knox/src/host/checkpoints/openFileDiff.ts	157		knox_host::checkpoints::documents, app workbench::knox::editor	ported	the left side of a renamed file has its old name; tabs of 2.x have their text again
 extensions/knox/src/host/checkpoints/registerCommands.ts	918		knox_host::commands::{checkpoints, checkpoint_config, checkpoint_files}	ported	stash and merge refresh the graph; a comparison without a file opens the graph, for knoxchat.openRestorePage was never registered
 extensions/knox/src/host/checkpoints/shareCommands.ts	202		knox_host::commands::checkpoint_files	ported	
-extensions/knox/src/host/commands.ts	1067		knox_host::commands::{edit, chat, product}	partial	the commands of the chat, of edits, of accounts and of the files. Left: the logs, the agents and the checkpoints, whose parts are not ported (NOT_PORTED in knox/tests.rs of the app). Selecting files for the chat also adds files, not only folders
+extensions/knox/src/host/commands.ts	1067		knox_host::commands::{edit, chat, product}, knox_host::memory	ported	every contributed command has a handler (a test of the app compares them with the manifest). Selecting files for the chat also adds files, not only folders. Dropped, because nothing calls them and the manifest never had them: knoxchat.selectRange, knoxchat.foldAndUnfold
 extensions/knox/src/host/debug/debug.ts	80		knox_host::debug	ported	
 extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::{debug::tests, connect::tests}	ported	the threads are the workbench's to track
 extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::{debug, connect}, app workbench::debug_service	ported	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter
@@ -55,7 +55,7 @@ extensions/knox/src/host/diff/vertical/handler.ts	569		knox_host::inline_diff, a
 extensions/knox/src/host/diff/vertical/lineRanges.test.ts	81	4	knox_host::inline_diff	ported	covered by the tests of whole changes
 extensions/knox/src/host/diff/vertical/lineRanges.ts	120		knox_host::inline_diff	ported	
 extensions/knox/src/host/diff/vertical/manager.ts	524		knox_host::commands::edit, knox_host::inline_diff	ported	a failed edit sends the status that nothing started. The recipes hear of what was accepted or rejected in knox_host::recipes::feedback
-extensions/knox/src/host/extension.ts	100		app workbench::knox (start_knox, start_knox_services), app workbench::knox::output	partial	the channel Knox has what knox_util::log writes, of every window of the process; ending the background jobs with the window follows with the agent; no activation that can fail, no web host
+extensions/knox/src/host/extension.ts	100		app workbench::knox (start_knox, start_knox_services), app workbench::knox::output	ported	the channel Knox has what knox_util::log writes, of every window of the process; the background jobs end with the window (Window::end); no activation that can fail, no web host
 extensions/knox/src/host/history/HistoryView.ts	11		app workbench::knox (PAGE_COMMANDS)	ported	
 extensions/knox/src/host/i18n/guiLanguage.ts	56		app: workbench/knox.rs (language), workbench/knox/views.rs	ported	kept in the storage of the profile under the key of 2.x; every window follows
 extensions/knox/src/host/i18n/hostI18n.test.ts	46	2	knox_host::tests, knox_util::i18n::tests	ported	that both languages have every key; ext.desktopOnly and ext.remoteNativeMissing are not used any more
@@ -74,7 +74,7 @@ extensions/knox/src/host/i18n/locales/zh/diff.json	14		knox_host/locales/zh/diff
 extensions/knox/src/host/i18n/locales/zh/extension.json	9		knox_host/locales/zh/extension.json	ported	
 extensions/knox/src/host/i18n/locales/zh/history.json	20		knox_checkpoints/locales/zh/checkpoints.json	ported	
 extensions/knox/src/host/i18n/locales/zh/ui.json	57		knox_host/locales/zh/ui.json	ported	with inlineTip.*
-extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	partial	knox.agents.create and list follow with the agent; the trusted key of a share is a pick list
+extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	ported	the trusted key of a share is a pick list; a new agent is never written over a file that is there
 extensions/knox/src/host/lang-server/codeActions.ts	103		knox_host::language	ported	the setting is read at each request instead of registering again
 extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.test.ts	94	4	knox_host::language	ported	the case of the suggestions is dropped with them
 extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.ts	194		knox_host::language	ported	without the suggestions, which nothing adds
@@ -87,7 +87,7 @@ extensions/knox/src/host/lang-server/codeLens/providers/index.ts	4		knox_host::p
 extensions/knox/src/host/lang-server/codeLens/registerAllCodeLensProviders.ts	122		knox_host::providers	ported	
 extensions/knox/src/host/lang-server/promptFileAtMentions.test.ts	37	3	knox_host::language	ported	
 extensions/knox/src/host/lang-server/promptFileAtMentions.ts	56		knox_host::language	ported	
-extensions/knox/src/host/lang-server/promptFileCompletions.ts	275		knox_host::language, app workbench::knox	partial	the search for files behind "@" is given by the caller: the one of the chat (searchWorkspaceMentions.ts) once it is ported
+extensions/knox/src/host/lang-server/promptFileCompletions.ts	275		knox_host::language, app workbench::knox	ported	"@" searches with the file search of Quick Open instead of an index of its own
 extensions/knox/src/host/lang-server/promptFileDocumentLinks.ts	57		knox_host::language	ported	
 extensions/knox/src/host/lang-server/quickFix.test.ts	93	3	knox_host::language, knox_host::commands::tests	ported	
 extensions/knox/src/host/lang-server/quickFix.ts	109		knox_host::language, knox_host::commands::chat	ported	

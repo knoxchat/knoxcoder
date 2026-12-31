@@ -70,6 +70,20 @@ async fn the_list_has_the_recipes_of_this_project() {
     assert_eq!(place.ask(RecipePromoteSkill { recipe_id: mine.id, scope: "project".into() }).await.reason.as_deref(), Some("exists"));
 }
 
+/// ORG-144.
+#[tokio::test]
+async fn proven_recipes_are_skills_for_a_team() {
+    let place = Place::new().await;
+    let (proven, _new) = (place.here("a").await.id, place.here("b").await.id);
+    let elsewhere = place.store("there", "c", written("c")).await.id;
+    let proof =
+        move |db: &Db| [&proven, &elsewhere].iter().try_for_each(|id| (0..3).try_for_each(|_| store::record_replay(db, id, ReplayOutcome::Ok).map(drop)));
+    place.recipes.db(proof).await.unwrap();
+    let skills = place.recipes.skills().await.unwrap();
+    assert_eq!(skills.iter().map(|skill| skill.path.as_str()).collect::<Vec<_>>(), ["skills/a/SKILL.md"]);
+    assert!(skills[0].content.starts_with("---\nname: a\n"));
+}
+
 #[tokio::test]
 async fn a_status_moves_as_the_user_says() {
     let place = Place::new().await;

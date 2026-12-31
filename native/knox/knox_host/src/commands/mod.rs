@@ -62,6 +62,11 @@ commands! {
     "knoxchat.optimizeCode" => edit::optimize_code,
     "knoxchat.fixGrammar" => edit::fix_grammar,
 
+    "knox.batch.show" => edit::show_batch,
+    "knox.batch.acceptAll" => edit::accept_all,
+    "knox.batch.rejectAll" => edit::reject_all,
+    "knox.batch.acceptSelected" => edit::accept_selected,
+    "knox.batch.rejectSelected" => edit::reject_selected,
     "knoxchat.hideInlineTip" => tips::hide,
     "knoxchat.viewLogs" => output::show_log,
     "knoxchat.showJevLog" => output::show_judgments_log,
@@ -70,6 +75,8 @@ commands! {
     "knox.openSettings" => product::open_settings,
     "knox.team.export" => product::export_team,
     "knox.team.import" => product::import_team,
+    "knox.agents.list" => product::list_agents,
+    "knox.agents.create" => product::create_agent,
     "knox.hooks.test" => product::test_hook,
     "knox.org.pause" => product::pause_department,
     "knox.org.continue" => product::continue_department,
@@ -86,6 +93,8 @@ commands! {
     "knox.bg.discard" => product::discard_job,
 
     "knox.toggleAgentMode" => mode::toggle,
+    // An older id, which keybindings may name.
+    "knox.toggleAgentModeCommand" => mode::toggle,
     "knox.undoLastOperation" => mode::undo,
     "knox.redoLastOperation" => mode::redo,
     "knox.enhancedUndo" => mode::undo,

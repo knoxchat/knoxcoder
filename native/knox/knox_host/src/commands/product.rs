@@ -4,27 +4,48 @@
 
 use super::folder;
 use crate::Window;
-use crate::editor::{FileDialog, Input, Pick, PickItem};
+use crate::editor::{FileDialog, Input, Pick, PickItem, ShowDocument};
 use anyhow::{Context, Result, anyhow, bail};
 use knox_config::settings;
-use knox_config::team_bundle::{self, ImportOptions, Trust};
+use knox_config::team_bundle::{self, BundleFile, ImportOptions, Trust};
+use knox_tools::subagent::agents;
 use knox_types::PermissionMode;
 use knox_types::protocol::core::*;
 use knox_types::protocol::jobs::{BackgroundJob, JobAction, JobKind, JobStatus};
 use knox_types::protocol::org::{OrgActionResult, OrgCeoAction};
-use knox_util::{atomic, js, paths};
+use knox_util::log::Logger;
+use knox_util::{atomic, js, paths, uri};
 use serde_json::{Value, json};
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+const LOG: Logger = Logger("Commands");
 const NONE: Result<Value> = Ok(Value::Null);
 /// The manifest of the built-in extension, which has Knox's settings.
 const MANIFEST: &str = include_str!("../../../../../extensions/builtin/knox/package.json");
 
+const AGENT_TEMPLATE: &str = "---
+name: reviewer
+description: Reviews diffs for risk
+readonly: true
+tools: [builtin_read_file, builtin_exact_search]
+---
+You review code changes. Be concise. Flag bugs, security issues, and missing tests.
+";
+
 impl Window {
     async fn choose(&self, placeholder: &str, items: impl IntoIterator<Item = PickItem>) -> Result<Option<usize>> {
         self.editor.pick(Pick { title: None, placeholder: placeholder.into(), items: items.into_iter().collect() }).await
+    }
+
+    async fn verified_skills(&self) -> Vec<BundleFile> {
+        let Some(recipes) = self.recipes() else { return Vec::new() };
+        recipes.skills().await.unwrap_or_else(|error| {
+            LOG.warn(format_args!("The recipes are not offered for the bundle: {error:#}"));
+            Vec::new()
+        })
     }
 
     /// Asks until `check` has nothing to say about the answer.
@@ -93,7 +114,18 @@ pub(super) async fn export_team(window: Arc<Window>, _: Vec<Value>) -> Result<Va
     let folder = folder(&window).await?;
     let dialog = FileDialog { default_path: Some(folder.join("knox-team-bundle.json")), ..FileDialog::of("JSON", &["json"]) };
     let Some(file) = window.editor.save_dialog(dialog).await? else { return NONE };
-    let (mut bundle, skipped) = team_bundle::export(&folder, None, Vec::new());
+    let mut skills = window.verified_skills().await;
+    if !skills.is_empty() {
+        let paths = skills.iter().map(|skill| skill.path.as_str()).collect::<Vec<_>>().join(", ");
+        let include = PickItem::new(format!("Include {} verified recipe(s) as skills", skills.len())).detail(js::truncate(&paths, 300));
+        let question = "Recipes are exported as step lists (paths and commands, redacted), never file contents";
+        match window.choose(question, [include, PickItem::new("Leave recipes out")]).await? {
+            Some(0) => {}
+            Some(_) => skills.clear(),
+            None => return NONE,
+        }
+    }
+    let (mut bundle, skipped) = team_bundle::export(&folder, None, skills);
     let sign = PickItem::new("Sign the bundle").detail("Importers see your key id and can tell if the files were changed.");
     let Some(picked) = window.choose("Team bundle export", [sign, PickItem::new("Export unsigned")]).await? else { return NONE };
     let mut note = String::new();
@@ -146,6 +178,36 @@ pub(super) async fn import_team(window: Arc<Window>, _: Vec<Value>) -> Result<Va
     let charters = if result.candidates.is_empty() { String::new() } else { format!("; {} charter(s) as candidates", result.candidates.len()) };
     let done = if dry_run { "Would write" } else { "Wrote" };
     window.tell(format!("{done} {} files ({} skipped){charters}", result.written.len(), result.skipped.len())).await
+}
+
+/// K-025.
+pub(super) async fn list_agents(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
+    let mut agents = agents::load(&*window.ide).await;
+    if agents.is_empty() {
+        return window.tell("No custom agents in .knoxcoder/agents (or ~/.knoxcoder/agents). Use Knox: Create Custom Agent.").await;
+    }
+    let items = agents.iter().map(|agent| {
+        let detail = if agent.description.is_empty() { &agent.source } else { &agent.description };
+        PickItem::new(&agent.name).description(if agent.readonly { "readonly" } else { "" }).detail(detail)
+    });
+    let Some(picked) = window.choose("Custom agents", items).await? else { return NONE };
+    window.editor.show_document(ShowDocument { uri: agents.swap_remove(picked).source, ..Default::default() }).await.map(|()| Value::Null)
+}
+
+pub(super) async fn create_agent(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
+    let folder = folder(&window).await?.join(agents::WORKSPACE_FOLDER);
+    let name = Input { prompt: "Agent name (letters, numbers, _-)".into(), value: "reviewer".into(), ..Default::default() };
+    let Some(name) = window.ask(name, |name| (!agents::is_name(js::trim(name))).then_some("Use a short identifier")).await? else { return NONE };
+    let name = js::trim(&name);
+    let file = folder.join(format!("{name}.md"));
+    fs::create_dir_all(&folder).with_context(|| format!("Could not create {}", folder.display()))?;
+    // Never over a file that is there.
+    let mut new = match File::create_new(&file) {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => bail!("{} already exists", file.display()),
+        opened => opened.with_context(|| format!("Could not write {}", file.display()))?,
+    };
+    new.write_all(AGENT_TEMPLATE.replacen("name: reviewer", &format!("name: {name}"), 1).as_bytes())?;
+    window.editor.show_document(ShowDocument { uri: uri::editor_uri(&file), ..Default::default() }).await.map(|()| Value::Null)
 }
 
 pub(super) async fn test_hook(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {

@@ -120,10 +120,6 @@ fn the_chat_opens_at_the_start_and_keeps_the_secondary_side_bar(cx: &mut gpui::T
     assert_eq!((containers(Part::AuxiliaryBar, cx), containers(Part::Panel, cx)), (vec![KNOX_CONTAINER], in_panel));
 }
 
-/// The commands that wait for the parts of Knox that answer them. The list only gets shorter.
-const NOT_PORTED: [&str; 1] = ["knox.agents."];
-const NOT_PORTED_OF_BATCH_DIFF: [&str; 3] = ["knox.batch.acceptSelected", "knox.batch.rejectSelected", "knox.batch.show"];
-
 #[gpui::test]
 fn every_contributed_command_has_a_handler(cx: &mut gpui::TestAppContext) {
     let (fixture, cx) = open("commands", cx);
@@ -131,9 +127,7 @@ fn every_contributed_command_has_a_handler(cx: &mut gpui::TestAppContext) {
     let commands = manifest["contributes"]["commands"].as_array().unwrap().iter().map(|command| command["command"].as_str().unwrap());
     let is_handled = |id: &str, cx: &mut gpui::VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.commands.get(id).is_some());
     let missing: Vec<&str> = commands.filter(|id| !is_handled(id, cx)).collect();
-    let is_known = |id: &&&str| !NOT_PORTED.iter().any(|prefix| id.starts_with(prefix)) && !NOT_PORTED_OF_BATCH_DIFF.contains(id);
-    assert_eq!(missing.iter().filter(is_known).collect::<Vec<_>>(), Vec::<&&str>::new());
-    assert!(NOT_PORTED_OF_BATCH_DIFF.iter().all(|id| missing.contains(id)), "take what is ported off the list");
+    assert_eq!(missing, Vec::<&str>::new());
 }
 
 #[gpui::test]
