@@ -36,6 +36,8 @@ Lock files and build output are left out unless your request names them. Of a tu
 
 The **Recipes** tab of the Memory page says why the last turn was not saved.
 
+What you changed yourself before the message is not part of the recipe. The [Department](department.md) saves each change that it lands as a candidate, also when **Remember verified work** is off.
+
 A candidate is never applied. It becomes **verified** when you accept the result (**Save as recipe**, **Verify**, or accepting the change), or when the same work passed a check a second time.
 
 After two similar successes, such as "create a Button component" and "create a Card component", Knox keeps one recipe with a **slot** for what differs.

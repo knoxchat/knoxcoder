@@ -145,6 +145,9 @@ async fn verified_work_is_replayed_and_a_restore_takes_it_back() {
     fs::write(world.dir.path().join("make.bat"), "@findstr hi greeting.txt >nul\n").unwrap();
     let greeting = world.dir.path().join("greeting.txt");
     world.window.open_checkpoints().await;
+    // What the user does between a checkpoint and the turn is no part of the recipe.
+    world.window.checkpoints.manager.create_ai_checkpoint(None).await.unwrap();
+    fs::write(world.dir.path().join("mine.txt"), "mine\n").unwrap();
     let chat = world.chat().await;
     chat.set_permission_mode(PermissionMode::FullAuto);
     world.talk(&chat, ASK, "Added.").await;

@@ -112,7 +112,7 @@ pub struct Turn<'a> {
     pub events: &'a [Recorded],
     /// The id of the last event before the turn, 0 when there was none; `None` when nobody looked.
     pub mark: Option<i64>,
-    /// The checkpoint that was current when the turn started.
+    /// The checkpoint that was current when the turn started, for a turn that made none itself.
     pub start_checkpoint_id: Option<&'a str>,
     pub tools: &'a [ToolCall],
     /// The user allows recipes that only run commands.
@@ -133,6 +133,8 @@ pub enum Outcome {
     },
     Skipped(Skip),
 }
+
+const RUN_COMMAND: &str = "builtin_run_terminal_command";
 
 type Danger<'a> = &'a dyn Fn(&str) -> Option<String>;
 
@@ -167,9 +169,7 @@ fn events_of(turn: &Turn<'_>, mark: i64, source: &dyn Source) -> Vec<Recorded> {
 fn commands(events: &[Recorded], mark: i64, check: Option<&str>, danger: Danger<'_>) -> Vec<String> {
     static SUMMARY: LazyLock<Regex> = LazyLock::new(|| js::regex(r"(?m)(?:exited \d+|killed):\s+(.+)$"));
     let check = check.map(js::trim);
-    let is_run = |event: &&Recorded| {
-        event.episodic_id > mark && event.kind == EventKind::ToolSuccess && event.tool_name.as_deref() == Some("builtin_run_terminal_command")
-    };
+    let is_run = |event: &&Recorded| event.episodic_id > mark && event.kind == EventKind::ToolSuccess && event.tool_name.as_deref() == Some(RUN_COMMAND);
     let command = |event: &Recorded| {
         let named = event.metadata.get("command").and_then(Value::as_str).map(js::trim).filter(|command| !command.is_empty());
         let command = named.or_else(|| SUMMARY.captures(&event.summary)?.get(1).map(|found| js::trim(found.as_str())))?;
@@ -199,14 +199,26 @@ fn evidence(turn: &Turn<'_>, events: &[Recorded], mark: i64, writes_files: &dyn 
     if !has_written && !(turn.allows_commands && has_commands()) {
         return Err(Skip::NoMutation);
     }
-    let start = turn.start_checkpoint_id.filter(|id| !id.is_empty());
-    // The start of the turn is gone from the kept events, and with it the first checkpoint, unless the caller noted one.
-    if start.is_none() && events.len() >= journal::MAX_HISTORY && events[0].episodic_id > mark {
-        return Err(Skip::HistoryTruncated);
-    }
-    let first = || own().find_map(|event| event.workspace_checkpoint_id.as_deref().filter(|id| !id.is_empty()));
-    let base = start.or_else(first).ok_or(Skip::NoCheckpoint)?;
+    let missing = if is_cut(events, mark) { Skip::HistoryTruncated } else { Skip::NoCheckpoint };
+    let base = checkpoint_before(events, mark, turn.start_checkpoint_id, writes_files).ok_or(missing)?;
     Ok((base.into(), verdict))
+}
+
+/// The start of the turn is gone from the kept events, and with it its first checkpoint.
+fn is_cut(events: &[Recorded], mark: i64) -> bool {
+    events.len() >= journal::MAX_HISTORY && events[0].episodic_id > mark
+}
+
+/// The checkpoint with the files as the turn found them. A turn makes one before its first tool that changes something. `start`, which
+/// was current when the turn began, lacks what the user has changed since: 2.x preferred it, and put that into the recipe.
+pub fn checkpoint_before<'a>(events: &'a [Recorded], mark: i64, start: Option<&'a str>, writes_files: &dyn Fn(&str) -> bool) -> Option<&'a str> {
+    fn id(event: &Recorded) -> Option<&str> {
+        event.event.workspace_checkpoint_id.as_deref().filter(|id| !id.is_empty())
+    }
+    let changes = |event: &Recorded| event.event.tool_name.as_deref().is_some_and(|tool| tool == RUN_COMMAND || writes_files(tool));
+    let own: Vec<&Recorded> = if is_cut(events, mark) { Vec::new() } else { events.iter().filter(|event| event.episodic_id > mark).collect() };
+    let first = own.iter().find(|event| id(event).is_some() || changes(event)).and_then(|event| id(event));
+    first.or(start.filter(|id| !id.is_empty())).or_else(|| own.iter().find_map(|event| id(event)))
 }
 
 /// Lockfiles, build output and generated bundles. They fill the recipe and never fit elsewhere.
@@ -465,6 +477,15 @@ mod tests {
             assert_eq!(found(turn(&events)), Err(skip));
         }
         assert!(found(turn(&[edit(11, failed()), edit(12, passed())])).is_ok());
+    }
+
+    #[test]
+    fn what_the_user_changed_before_the_turn_is_not_part_of_it() {
+        let after = |events: &[Recorded]| found(Turn { start_checkpoint_id: Some("cp_start"), ..turn(events) }).unwrap().0;
+        assert_eq!(after(&[at(None, event(11, "builtin_read_file", None)), at(Some("cp_own"), edit(12, passed()))]), "cp_own");
+        // The first change has no checkpoint: a later one would leave it out.
+        assert_eq!(after(&[at(None, edit(11, None)), at(Some("cp_later"), edit(12, passed()))]), "cp_start");
+        assert_eq!(after(&[at(None, run(11, "npm run gen", None)), at(Some("cp_later"), edit(12, passed()))]), "cp_start");
     }
 
     #[test]

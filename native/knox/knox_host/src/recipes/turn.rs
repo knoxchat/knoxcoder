@@ -11,7 +11,7 @@ use knox_agent::compaction::{RecipeMode, recipe_line};
 use knox_agent::turn::decision::AutoReplay;
 use knox_agent::turn::recipes::{RecipeTurn, decide};
 use knox_brain::project;
-use knox_brain::recipes::capture::{Outcome, ToolCall, Turn, capture};
+use knox_brain::recipes::capture::{Outcome, Source as _, ToolCall, Turn, capture, checkpoint_before};
 use knox_brain::recipes::matcher::{self, Match, Request};
 use knox_brain::recipes::replay::Outcome as Replayed;
 use knox_brain::recipes::slots::Around;
@@ -306,7 +306,7 @@ impl WindowRecipes {
             .iter()
             .map(|tool| ToolCall { name: tool.name.clone(), args: tool.args.clone().unwrap_or_default(), is_done: tool.status == "done" })
             .collect();
-        let (mark, mut checkpoint) = (start.as_ref().map(|start| start.mark), start.and_then(|start| start.checkpoint_id));
+        let (mark, checkpoint) = (start.as_ref().map(|start| start.mark), start.and_then(|start| start.checkpoint_id));
         let verify_command = self.verify_command();
         let outcome = self
             .capture(
@@ -325,11 +325,8 @@ impl WindowRecipes {
                 },
             )
             .await?;
-        if checkpoint.is_none() {
-            // The first edit of a turn makes one when there is none.
-            let own = events.iter().filter(|event| mark.is_some_and(|mark| event.episodic_id > mark));
-            checkpoint = own.filter_map(|event| event.workspace_checkpoint_id.clone()).find(|id| !id.is_empty());
-        }
+        let before = mark.and_then(|mark| checkpoint_before(&events, mark, checkpoint.as_deref(), &|tool| site.writes_files(tool)));
+        let checkpoint = before.map(str::to_owned).or(checkpoint);
         self.state().last_turn = Some(LastTurn { session_id: turn.session_id.clone(), message: turn.user_message.clone(), checkpoint_id: checkpoint });
         Ok(outcome)
     }
