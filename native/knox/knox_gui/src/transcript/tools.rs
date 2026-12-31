@@ -26,7 +26,7 @@ use knox_view::tools::args::display_args;
 use knox_view::tools::collapse::is_collapsed;
 use knox_view::tools::names::{ToolKind, find_tool, kind};
 use knox_view::tools::output;
-use knox_view::tools::status::{self, StatusIcon, fallback_key, intro_key, is_live, sentence, shows_body, title};
+use knox_view::tools::status::{self, Sentence, StatusIcon, fallback_key, intro_key, is_live, sentence, shows_body, title};
 
 pub use self::ask_user::Answers;
 use super::rows::Made;
@@ -79,7 +79,7 @@ const NARROW: f32 = 400.;
 /// What the head of a card says.
 struct Head {
     text: SharedString,
-    /// The name of a tool for which the catalog has no words.
+    /// The path that the sentence names, or the name of a tool for which the catalog has no words.
     name: Option<SharedString>,
     /// After the name.
     end: Option<SharedString>,
@@ -99,9 +99,12 @@ impl Head {
             words.push(ui.text("knox").to_string());
         }
         words.extend(intro_key(call.status).map(|key| ui.text(key).to_string()));
-        match sentence(call, tool).filter(|sentence| !sentence.is_empty()) {
-            Some(sentence) if call.status == ToolStatus::Done => words.push(as_done(&sentence)),
-            Some(sentence) => words.push(sentence),
+        match sentence(call, tool).filter(|sentence| *sentence != Sentence::default()) {
+            Some(sentence) => {
+                words.push(if call.status == ToolStatus::Done { as_done(&sentence.text) } else { sentence.text });
+                head.name = sentence.badge.map(SharedString::from);
+                head.end = Some(sentence.end).filter(|end| !end.is_empty()).map(SharedString::from);
+            }
             None => {
                 words.push(ui.text(fallback_key(call.status)).to_string());
                 head.name = Some(title(&call.name, tool).into());
@@ -111,7 +114,8 @@ impl Head {
         head.text = words.join(" ").into();
         // What the sentence says is not said again.
         let summary = output::summary(call);
-        let parts: Vec<_> = summary.split(" · ").filter(|part| !head.text.contains(part)).collect();
+        let said = head.full();
+        let parts: Vec<_> = summary.split(" · ").filter(|part| !said.contains(part)).collect();
         head.summary = parts.join(" · ").into();
         head
     }

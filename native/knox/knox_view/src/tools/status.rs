@@ -76,15 +76,31 @@ fn fill(template: &str, args: &Map<String, Value>) -> String {
     js::trim(&filled).to_string()
 }
 
+/// What a call does. The catalogs mark a path with `<code class="filepath-badge">`, which 2.x's page drew as a badge.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sentence {
+    pub text: String,
+    pub badge: Option<String>,
+    /// The words after the badge.
+    pub end: String,
+}
+
 /// What the call does, in the catalog's words: `Read src/a.ts`. `None` when the catalog has no words for this state.
-pub fn sentence(call: &ToolCall, tool: Option<&Tool>) -> Option<String> {
+pub fn sentence(call: &ToolCall, tool: Option<&Tool>) -> Option<Sentence> {
     let tool = tool?;
     let template = match call.status {
         ToolStatus::Done => tool.has_already.as_ref(),
         ToolStatus::Calling => tool.is_currently.as_ref().or(tool.would_like_to.as_ref()),
         _ => tool.would_like_to.as_ref(),
     };
-    template.filter(|template| !template.is_empty()).map(|template| fill(template, &display_args(call)))
+    let template = template.filter(|template| !template.is_empty())?;
+    let args = display_args(call);
+    // Split before it is filled: an argument may hold such a mark, too.
+    let Some(marked) = re!(r"(?s)^(.*?)<code\b[^>]*>(.*?)</code>(.*)$").captures(template) else {
+        return Some(Sentence { text: fill(template, &args), ..Sentence::default() });
+    };
+    let [text, badge, end] = [1, 2, 3].map(|part| fill(&marked[part], &args));
+    Some(Sentence { text, badge: Some(badge).filter(|badge| !badge.is_empty()), end })
 }
 
 /// The words between "Knox" and the sentence: `Knox wants to …`. Running and finished calls have none.
@@ -138,12 +154,35 @@ mod tests {
             "function": {"name": "builtin_view_subdirectory"}, "displayTitle": "Folder", "readonly": true, "group": "Built-In",
             "wouldLikeTo": "View \"{{{ directory_path }}}\"", "isCurrently": "Getting \"{{ directory_path }}\"", "hasAlready": "Viewed \"{{{directory_path}}}\"",
         }));
+        let says = |call: &ToolCall| sentence(call, Some(&folder)).unwrap().text;
         let mut call = ToolCall::new("a", "builtin_view_subdirectory", r#"{"directory_path": "a<b"#, ToolStatus::Generating);
-        assert_eq!(sentence(&call, Some(&folder)).as_deref(), Some("View \"a<b\""));
+        assert_eq!(says(&call), "View \"a<b\"");
         (call.arguments, call.status) = ("{}".into(), ToolStatus::Calling);
-        assert_eq!(sentence(&call, Some(&folder)).as_deref(), Some("Getting \".\""));
+        assert_eq!(says(&call), "Getting \".\"");
         call.status = ToolStatus::Done;
-        assert_eq!(sentence(&call, Some(&folder)).as_deref(), Some("Viewed \".\""));
+        assert_eq!(says(&call), "Viewed \".\"");
         assert_eq!((sentence(&call, None), title("x", Some(&folder)).as_str()), (None, "Folder"));
+    }
+
+    /// Every text that the tools have, in both languages: none shows its markup.
+    #[test]
+    fn a_path_is_a_badge_and_no_markup_is_shown() {
+        let mut badges = 0;
+        for catalog in [include_str!("../../../knox_util/locales/core/en/tools.json"), include_str!("../../../knox_util/locales/core/zh/tools.json")] {
+            let texts: Map<String, Value> = serde_json::from_str(catalog).unwrap();
+            for text in texts.values().filter_map(Value::as_str) {
+                let tool = Tool { has_already: Some(text.into()), ..Tool::default() };
+                let mut call = ToolCall::new("a", "x", r#"{"filepath": "src/a.rs"}"#, ToolStatus::Done);
+                let said = sentence(&call, Some(&tool)).unwrap();
+                assert!(!said.text.contains('<') && !said.end.contains('<'), "{said:?}");
+                if text.contains("<code") {
+                    assert_eq!(said.badge.as_deref(), Some("src/a.rs"));
+                    call.arguments = r#"{"filepath": "<code>a</code>"}"#.into();
+                    assert_eq!(sentence(&call, Some(&tool)).unwrap().badge.as_deref(), Some("<code>a</code>"));
+                    badges += 1;
+                }
+            }
+        }
+        assert_eq!(badges, 24);
     }
 }

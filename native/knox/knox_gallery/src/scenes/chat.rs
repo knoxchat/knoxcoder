@@ -45,7 +45,13 @@ fn show(state: &mut State, history: Vec<HistoryItem>) {
     };
     let tools = [
         tool("builtin_read_file", "Read File", "read {{{ filepath }}}", "Reading {{{ filepath }}}", "has read {{{ filepath }}}"),
-        tool("builtin_edit_file", "Edit File", "edit {{{ filepath }}}", "Editing {{{ filepath }}}", "has edited {{{ filepath }}}"),
+        tool(
+            "builtin_edit_file",
+            "Edit File",
+            "edit <code class=\"filepath-badge\">{{{ filepath }}}</code>",
+            "Editing <code class=\"filepath-badge\">{{{ filepath }}}</code>",
+            "edited <code class=\"filepath-badge\">{{{ filepath }}}</code>",
+        ),
         tool("builtin_run_terminal_command", "Terminal", "run {{{ command }}}", "Running {{{ command }}}", "has run {{{ command }}}"),
     ];
     state.tools.tools = tools.iter().map(|tool| (**tool).clone()).collect();
