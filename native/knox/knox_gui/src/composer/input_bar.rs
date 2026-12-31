@@ -7,9 +7,8 @@ use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, ClickEvent, InteractiveElement, IntoElement, ParentElement, PathBuilder, Rgba, Role, StatefulInteractiveElement, Styled, canvas, div, point, px,
 };
-use knox_view::chrome::{send_key, turn_is_active};
+use knox_view::chrome::send_key;
 use knox_view::context_meter::{ContextLevel, ContextUsage, format_tokens};
-use knox_view::input::submit::is_send_disabled;
 use knox_view::models::add::effort_label_key;
 use knox_view::models::names::{short_title, title};
 use knox_view::state::{ChatMode, Target};
@@ -17,9 +16,9 @@ use knox_view::text::Text;
 
 use super::palette::Palette;
 use crate::icons::Icon;
-use crate::look::{fade, tooltip};
+use crate::look::{fade, show, tooltip};
 use crate::ui::Ui;
-use crate::widgets::{Button, Choice, MenuItem, label, menu, row, spacer};
+use crate::widgets::{Button, Choice, MenuItem, menu, row, spacer};
 
 /// Below these widths of the view, some buttons and words hide.
 pub const NARROW: f32 = 250.;
@@ -98,7 +97,7 @@ pub fn draw(ui: &Ui, palette: &Palette, target: Target, width: f32) -> AnyElemen
 }
 
 fn send(ui: &Ui, palette: &Palette, target: Target, size: f32) -> Button {
-    if target == Target::Composer && turn_is_active(&ui.state) {
+    if target == Target::Composer && ui.busy().is_active {
         let icon = div().size(px(18.)).flex().items_center().justify_center().rounded(px(4.)).bg(palette.stop_fill).child(Icon::Cancel.draw(12., palette.stop));
         return Button::new(ui, "cancel")
             .color(palette.stop)
@@ -113,7 +112,7 @@ fn send(ui: &Ui, palette: &Palette, target: Target, size: f32) -> Button {
         .label(ui.text(send_key(&ui.state)))
         .title(ui.text("sendMessage"))
         .text_size(size)
-        .disabled(target == Target::Composer && is_send_disabled(&ui.state))
+        .disabled(target == Target::Composer && ui.busy().is_send_disabled)
         .on_click(move |event: &ClickEvent, _, _| {
             let alt = event.modifiers().alt;
             match target {
@@ -221,15 +220,13 @@ fn meter(ui: &Ui, usage: &ContextUsage) -> AnyElement {
     };
     let guess = if usage.estimated { " (~)" } else { "" };
     let title = format!("{} {percent}%: {} / {}{guess}", ui.text("contextMeterTitle"), format_tokens(usage.used), format_tokens(usage.limit));
-    row(4.)
+    div()
         .id("context-meter")
         .role(Role::Label)
         .aria_label(title.clone())
         .flex_none()
-        .text_color(fade(ui.foreground(), 0.85))
         .tooltip(tooltip(title))
         .child(ring(ratio as f32, color))
-        .child(label(format!("{percent}%")))
         .into_any_element()
 }
 
@@ -261,7 +258,7 @@ fn ring(part: f32, color: Rgba) -> AnyElement {
 pub fn remember_notice(ui: &Ui) -> Option<AnyElement> {
     let browser = &ui.state.memory.browser;
     let notice = browser.notice.as_ref().or(browser.error.as_ref()).filter(|text| matches!(text, Text::Key("memoryCreated" | "memoryCreateFailed", _)))?;
-    let text = gpui::SharedString::from(notice.show(ui.language));
+    let text = show(ui, notice);
     let notice = div()
         .id("remember-notice")
         .role(Role::Status)

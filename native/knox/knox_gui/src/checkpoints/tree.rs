@@ -6,9 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{
-    AnyElement, App, Div, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Role, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
-};
+use gpui::{AnyElement, App, Div, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Role, StatefulInteractiveElement, Styled, Window, div, px};
 use knox_view::checkpoints::details::DetailsTab;
 use knox_view::checkpoints::diff::DiffFile;
 use knox_view::checkpoints::diff_view::{DiffPlace, DiffView};
@@ -20,7 +18,7 @@ use super::kit::{Hue, Rows, chip, file_icon};
 use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
-use crate::widgets::{focus_ring, label, row};
+use crate::widgets::{Reveals, ScrollArea, focus_ring, label, row};
 
 const INDENT: f32 = 12.;
 const ROW_HEIGHT: f32 = 24.;
@@ -98,7 +96,7 @@ impl Default for TreeList {
 
 impl TreeList {
     /// Fills the room that is left in a column. `is_other`: the files are of another checkpoint than before.
-    pub(super) fn draw(&mut self, ui: &Ui, of: TreeOf, is_other: bool) -> Stateful<Div> {
+    pub(super) fn draw(&mut self, ui: &Ui, of: TreeOf, is_other: bool) -> Reveals<ScrollArea> {
         let state = &ui.state.checkpoints;
         if is_other {
             self.at.set(None);

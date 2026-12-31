@@ -6,8 +6,7 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Axis, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    AnyElement, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px,
 };
 use knox_view::org::ledger::{COLUMNS, Ledger, Session, Table};
 
@@ -15,13 +14,13 @@ use super::kit::{MONO, SIZE, edge, empty, mono, note, open_link, section, show, 
 use super::stack::{Heights, Stack};
 use crate::look::Look;
 use crate::ui::Ui;
-use crate::widgets::{Scroll, column, label, row};
+use crate::widgets::{Scroll, ScrollArea, column, label, row, scrolls};
 
 /// Of the numbers in a table.
 const NUMBER: f32 = 76.;
 const FIRST: f32 = 120.;
 
-pub(super) fn draw(ui: &Ui, heights: &Heights, scroll: &Scroll, window: &mut Window, cx: &mut App) -> Div {
+pub(super) fn draw(ui: &Ui, heights: &Heights, scroll: &Scroll) -> Div {
     let Some(ledger) = ui.state.org.ledger.clone() else {
         return empty(ui, None, None).child(status(ui, ui.text("orgLoading")));
     };
@@ -35,28 +34,28 @@ pub(super) fn draw(ui: &Ui, heights: &Heights, scroll: &Scroll, window: &mut Win
     let page = if ledger.is_empty {
         page.child(note(ui, "empty", ui.text("orgLedgerEmpty")))
     } else {
-        let tables: Vec<_> = (0..ledger.tables.len()).map(|index| draw_table(ui, heights, &ledger, index, window, cx)).collect();
+        let tables: Vec<_> = (0..ledger.tables.len()).map(|index| draw_table(ui, heights, &ledger, index)).collect();
         let of = ledger.clone();
         let count = ledger.recent.len();
         let recent = (count > 0).then(|| {
-            let rows = Stack::numbered(ui, heights, "recent", count, 21., move |index, ui| draw_session(ui, index, &of.recent[index]));
+            let rows = Stack::new(ui, heights, "recent", count, 21., move |index, ui| draw_session(ui, index, &of.recent[index]));
             section("recent", ui.text("orgRecentSessions")).child(div().id("sessions").role(Role::List).w_full().child(rows))
         });
         page.children(tables).children(recent)
     };
-    scroll.draw(ui, "ledger", page).size_full()
+    div().size_full().child(scroll.area(ui, "ledger").size_full().child(page))
 }
 
 /// The table `index` of the ledger. It goes on to the side where the page is narrow.
-fn draw_table(ui: &Ui, heights: &Heights, ledger: &Arc<Ledger>, index: usize, window: &mut Window, cx: &mut App) -> impl IntoElement + use<> {
+fn draw_table(ui: &Ui, heights: &Heights, ledger: &Arc<Ledger>, index: usize) -> impl IntoElement + use<> {
     let table = &ledger.tables[index];
     let title = ui.text(table.title_key);
     let names = std::iter::once(table.key_label).chain(COLUMNS).map(|key| ui.text(key)).collect();
     let longest = table.rows.iter().map(|row| row.key.chars().count()).max().unwrap_or(0);
     let sheet = Sheet::new(table.title_key, title.clone(), names, FIRST.max(longest as f32 * 7.5 + 12.));
     let (of, widths) = (ledger.clone(), sheet.widths.clone());
-    let rows = Stack::numbered(ui, heights, table.title_key, table.rows.len(), 22., move |row, ui| draw_row(ui, &of.tables[index], &widths, row));
-    section(table.title_key, title).child(sheet.draw(ui, rows, window, cx))
+    let rows = Stack::new(ui, heights, table.title_key, table.rows.len(), 22., move |row, ui| draw_row(ui, &of.tables[index], &widths, row));
+    section(table.title_key, title).child(sheet.draw(ui, rows))
 }
 
 /// A table of numbers. `rows` are of [`Widths::row`], in `widths`.
@@ -72,7 +71,7 @@ impl Sheet {
         Self { widths: Widths::of(&columns, first), id, name, columns }
     }
 
-    pub fn draw(self, ui: &Ui, rows: impl IntoElement, window: &mut Window, cx: &mut App) -> Div {
+    pub fn draw(self, ui: &Ui, rows: impl IntoElement) -> ScrollArea {
         let head = self.columns.into_iter().enumerate().map(|(index, name)| {
             let cell = self.widths.cell(index).id(("column", index)).role(Role::ColumnHeader).aria_label(name.clone());
             cell.font_weight(FontWeight::BOLD).child(label(name))
@@ -80,9 +79,7 @@ impl Sheet {
         let head = table_row(ui).id("head").role(Role::Row).children(head);
         let least = self.widths.0.iter().sum::<f32>();
         let table = column(0.).id("table").role(Role::Table).aria_label(self.name).w_full().min_w(px(least)).text_size(px(MONO)).child(head).child(rows);
-        let scroll = window.use_keyed_state(self.id, cx, |_, _| Scroll::default()).read(cx).clone();
-        let area = scroll.area("across", Axis::Horizontal).w_full().pb(px(8.)).child(table).child(scroll.follow());
-        div().relative().w_full().child(area).child(scroll.bar(ui, Axis::Horizontal))
+        scrolls(ui, self.id).sideways().w_full().pb(px(8.)).child(table)
     }
 }
 

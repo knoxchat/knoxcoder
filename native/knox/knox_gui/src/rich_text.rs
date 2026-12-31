@@ -6,15 +6,17 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, AvailableSpace, Bounds, ClickEvent, CursorStyle, Element, ElementId, Font, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
-    InteractiveElement, IntoElement, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Rgba, Role, SharedString, Size,
-    StatefulInteractiveElement, Style, Styled, TextRun, Window, accesskit, canvas, div, fill, point, px, size,
+    AnyElement, App, AvailableSpace, Bounds, ClickEvent, CursorStyle, Element, ElementId, Font, GlobalElementId, Hitbox, HitboxBehavior, Hsla,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Rgba, Role,
+    SharedString, Size, StatefulInteractiveElement, Style, Styled, TextRun, Window, accesskit, canvas, div, fill, point, px, size,
 };
 
 use crate::field::buffer::word_at;
 use crate::look::tooltip;
 use crate::text_lines::{Place, TextLines};
+use crate::widgets::reveals;
 
 /// Where a text stands in its view, which is the order in which it is selected and copied: the row, then the place in it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -61,8 +63,12 @@ pub struct Link {
 /// Draws a picture of the given size in the place of some spaces.
 type Picture = Rc<dyn Fn(f32, &App) -> AnyElement>;
 
-/// Spaces that make room for a picture as wide as a row is high. A line does not break at them, so the picture stays with its name.
+/// Spaces that make room for a picture. How wide they are is up to the font. A line does not break at them, so the picture stays with its
+/// name.
 pub const PICTURE_SPACE: &str = "\u{2007}\u{2007}";
+
+/// Between a picture and the text after it.
+const PICTURE_GAP: f32 = 2.;
 
 pub struct RichText {
     text: String,
@@ -120,10 +126,20 @@ impl RichText {
         }
     }
 
-    pub fn push_picture(&mut self, font: Font, picture: Picture) {
+    /// `style` is of the text that it belongs to.
+    pub fn push_picture(&mut self, style: TextRun, picture: Picture) {
         let start = self.text.len();
-        self.push(PICTURE_SPACE, font, Rgba::default());
+        self.push_run(PICTURE_SPACE, TextRun { underline: None, ..style });
         self.pictures.push((start..self.text.len(), picture));
+    }
+
+    fn color_at(&self, offset: usize) -> Hsla {
+        let mut end = 0;
+        let run = self.runs.iter().find(|run| {
+            end += run.len;
+            offset < end
+        });
+        run.map(|run| run.color).unwrap_or_default()
     }
 
     /// Draws it as a part of the view that `selection` is of.
@@ -415,15 +431,19 @@ impl Element for SelectableText {
         let lines = lines.borrow();
         let text = self.content.text.as_str();
         let links = self.content.links.iter().enumerate().flat_map(|(index, link)| {
+            let color = self.content.color_at(link.range.end - 1);
             let draw = move |(row, bounds): (usize, Bounds<Pixels>)| {
                 let open = link.open.clone();
-                let area = div()
-                    .id(("link", index * 1000 + row))
+                let area = reveals(div().id(("link", index * 1000 + row)))
+                    // It is one stop for Tab, however many rows it goes over.
+                    .when(row == 0, |area| area.tab_index(0))
+                    .rounded(px(2.))
+                    .focus_visible(move |style| style.border_1().border_color(color))
                     .w(bounds.size.width)
                     .h(bounds.size.height)
                     .cursor_pointer()
                     .role(Role::Link)
-                    .aria_label(text[link.range.clone()].to_owned())
+                    .aria_label(text[link.range.clone()].replace(PICTURE_SPACE, ""))
                     .on_click(move |event, window, cx| {
                         // A drag that began here selected something.
                         let is_drag = matches!(event, ClickEvent::Mouse(mouse) if mouse.down.position != mouse.up.position);
@@ -437,8 +457,10 @@ impl Element for SelectableText {
             lines.boxes(&link.range).into_iter().enumerate().map(draw).collect::<Vec<_>>()
         });
         let pictures = self.content.pictures.iter().filter_map(|(range, picture)| {
-            let place = lines.boxes(range).into_iter().next()?;
-            Some((picture(self.content.row_height, cx), place))
+            let room = lines.boxes(range).into_iter().next()?;
+            let side = (f32::from(room.size.width) - PICTURE_GAP).min(self.content.row_height);
+            let above = (room.size.height - px(side)) / 2.;
+            Some((picture(side, cx), Bounds::new(room.origin + point(px(0.), above), size(px(side), px(side)))))
         });
         let mut over = Vec::new();
         for (mut element, place) in links.chain(pictures).collect::<Vec<_>>() {

@@ -6,6 +6,8 @@
 
 mod scenes;
 mod shell;
+#[cfg(test)]
+mod tests;
 
 use std::path::Path;
 use std::rc::Rc;

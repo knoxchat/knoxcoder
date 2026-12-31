@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, Focusable, Font, IntoElement, KeyUpEvent, Keystroke, Modifiers, Pixels, Point, Rgba, SharedString, Styled,
-    TestAppContext, VisualTestContext, Window, div, point, px, rgb, size,
+    AnyElement, App, Bounds, Context, Entity, FocusHandle, Focusable, Font, IntoElement, KeyUpEvent, Keystroke, Modifiers, ParentElement, Pixels, Point, Rgba,
+    SharedString, Styled, TestAppContext, VisualTestContext, Window, canvas, div, point, px, rgb, size,
 };
 use knox_util::i18n::Language;
 use knox_view::State;
@@ -31,6 +31,8 @@ pub const SELECT_ALL: &str = if cfg!(target_os = "macos") { "cmd-a" } else { "ct
 #[derive(Default)]
 pub struct TestShell {
     pub links: RefCell<Vec<String>>,
+    /// Where the icons of files are, since the test looked last.
+    pub icons: Rc<RefCell<Vec<Bounds<Pixels>>>>,
 }
 
 impl Shell for TestShell {
@@ -39,7 +41,9 @@ impl Shell for TestShell {
     }
 
     fn file_icon(&self, _: &str, size: f32, _: &App) -> Option<AnyElement> {
-        Some(div().size(px(size)).into_any_element())
+        let icons = self.icons.clone();
+        let note = canvas(move |bounds, _, _| icons.borrow_mut().push(bounds), |_, (), _, _| ()).size_full();
+        Some(div().size(px(size)).child(note).into_any_element())
     }
 
     fn folder_icon(&self, _: &str, _: bool, _: f32, _: &App) -> Option<AnyElement> {
@@ -90,10 +94,16 @@ pub struct Stage {
 impl Stage {
     /// The chat for `None`, else a page in a tab of its own. It is 400 pixels wide and 800 high.
     pub fn open(cx: &mut TestAppContext, route: Option<Route>) -> Self {
+        Self::open_with(cx, route, |_| {})
+    }
+
+    /// `answer`: what the host has for the first page.
+    pub fn open_with(cx: &mut TestAppContext, route: Option<Route>, answer: impl FnOnce(&Host)) -> Self {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().start_paused(true).build().expect("a runtime");
         let host = Host::new("/tmp/knox-gui-stage");
         // Without an answer, the panel of the review shows an error.
         host.reply("agent/review", serde_json::json!({ "enabled": false }));
+        answer(&host);
         let messenger = host.messenger.get().expect("a messenger").clone();
         let controller = Controller::start(route, host.clone(), messenger, runtime.handle().clone());
         let shell = Rc::new(TestShell::default());
@@ -144,6 +154,13 @@ impl Stage {
     pub fn draw(&mut self) {
         self.view.update(self.cx, |_, cx| cx.notify());
         self.settle();
+    }
+
+    pub fn resize(&mut self, width: f32, height: f32) {
+        self.cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+        self.draw();
+        // The chat knows its new width after the first frame.
+        self.draw();
     }
 
     pub fn state<T>(&self, read: impl FnOnce(&State) -> T) -> T {
@@ -204,6 +221,64 @@ impl Stage {
             self.press("tab");
         }
         panic!("Tab does not reach it");
+    }
+
+    /// Goes with Tab through everything that takes the keyboard, and back. Each comes once, and comes into view. Returns their labels.
+    #[track_caller]
+    pub fn walk(&mut self) -> Vec<String> {
+        let there = self.walk_there();
+        let mut back = self.walk_one_way(true, Some(there.len()));
+        back.reverse();
+        let same = there.iter().zip(&back).take_while(|(there, back)| there == back).count();
+        let next = |labels: &[String]| labels[same..].iter().take(4).cloned().collect::<Vec<_>>();
+        assert!(there == back, "after {:?} there is {:?}, but on the way back {:?}", there[..same].last(), next(&there), next(&back));
+        there
+    }
+
+    /// The first half of [`Self::walk`].
+    #[track_caller]
+    pub fn walk_there(&mut self) -> Vec<String> {
+        self.walk_one_way(false, None)
+    }
+
+    /// From the last one to the first.
+    #[track_caller]
+    pub fn walk_back(&mut self) -> Vec<String> {
+        self.walk_one_way(true, None)
+    }
+
+    /// Until it comes to the first one again, or so many.
+    #[track_caller]
+    fn walk_one_way(&mut self, is_back: bool, count: Option<usize>) -> Vec<String> {
+        let mut stops: Vec<(FocusHandle, String)> = Vec::new();
+        self.cx.update(|window, cx| window.blur(cx));
+        loop {
+            // As the keys do. Shift+Tab has another meaning in the chat.
+            self.cx.simulate_keystrokes("f13");
+            self.view.update_in(self.cx, |_, window, cx| crate::widgets::tab(is_back, window, cx));
+            self.settle();
+            let Some(focus) = self.cx.update(|window, cx| window.focused(cx)) else { return Vec::new() };
+            let Some(Node { role, label, bounds, .. }) = self.focused() else { panic!("something without a name comes after {:?}", stops.last()) };
+            let label = format!("{role} {label}");
+            if let Some(first) = stops.iter().position(|(known, _)| *known == focus) {
+                let mut labels: Vec<String> = stops.into_iter().map(|(_, label)| label).collect();
+                // The first ones have another handle now if they are in a row that was not drawn for a while.
+                let again = labels.split_off(labels.len() - first);
+                assert_eq!(again, labels[..first], "{label} comes twice, after {:?}", labels.last());
+                return labels;
+            }
+            // In a list that is less high than its row, not all of the row is in view.
+            let window = self.cx.update(|window, _| window.viewport_size());
+            let room = self.cx.update(|window, cx| crate::widgets::room_of_keyboard(window, cx)).unwrap_or(window.height);
+            let (above, below) = (bounds.top() < px(-1.), bounds.bottom() > window.height + px(1.));
+            assert!(!above && !below || bounds.size.height > room, "{label} is out of view, at {bounds:?}");
+            assert!(bounds.right() > px(0.) && bounds.left() < window.width, "{label} is beside the view, at {bounds:?}");
+            stops.push((focus, label));
+            if Some(stops.len()) == count {
+                return stops.into_iter().map(|(_, label)| label).collect();
+            }
+            assert!(stops.len() < 2_000, "it does not end: {:?}", &stops[1_990..]);
+        }
     }
 
     pub fn press(&mut self, keys: &str) {

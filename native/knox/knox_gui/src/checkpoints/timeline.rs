@@ -17,7 +17,7 @@ use crate::icons::Icon;
 use crate::look::{fade, mix, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, column, dialog, focus_ring, input_box, row, select};
+use crate::widgets::{Button, ButtonKind, Said, column, dialog, focus_ring, input_box, row, scrolls, select};
 
 /// Between the days.
 const DAY_GAP: f32 = 20.;
@@ -62,7 +62,7 @@ impl Checkpoints {
             .gap(px(8.))
             .map(|bar| if is_narrow { bar.flex_col() } else { bar.items_center() })
             .child(search)
-            .child(div().flex_none().child(select_box(ui, kinds)));
+            .child(div().flex_none().child(select_box(ui, 6., kinds)));
         let pick = state.pick.as_ref().map(|id| {
             let text = format!("{} {}", ui.text("selectCheckpointToCompare"), short(id));
             row(8.)
@@ -194,14 +194,13 @@ fn branch_chips(ui: &Ui, view: &TimelineView) -> impl IntoElement + use<> {
         }));
         div().flex_none().max_w(px(160.)).child(chip)
     });
-    div()
-        .id("branches")
+    scrolls(ui, "branches")
+        .sideways()
         .flex()
         .flex_none()
         .gap(px(8.))
         .w_full()
         .p(px(8.))
-        .overflow_x_scroll()
         .border_b_1()
         .border_color(ui.border())
         .bg(fade(input_color(ui), 0.3))

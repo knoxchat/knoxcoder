@@ -5,16 +5,17 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hash, Hasher, RandomState};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, Div, Font, FontStyle, FontWeight, IntoElement, ParentElement, Rgba, SharedString, StrikethroughStyle, Styled, TextRun, UnderlineStyle,
-    div, px, relative,
+    div, px,
 };
 use knox_view::input::OpenAction;
 use knox_view::links::{CodeLink, ContextTarget, KnownCode};
 use knox_view::markdown::{Block, Fence, blocks, heal, paragraphs};
+use knox_view::state::State;
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, Options, Parser, Tag, TagEnd, TextMergeStream};
 
 use crate::code::{Code, draw_code};
@@ -280,8 +281,8 @@ impl Builder<'_> {
                 let start = self.text().text().len();
                 let (shell, path) = (self.ui.shell.clone(), file.uri.clone());
                 let picture = move |size: f32, cx: &App| shell.file_icon(&path, size.min(20.), cx).unwrap_or_else(|| div().into_any_element());
-                self.text().push_picture(font.clone(), Rc::new(picture));
                 let color = self.ui.first(&["textLink.foreground"], 0x159994);
+                self.text().push_picture(plain(font.clone(), color), Rc::new(picture));
                 let underline = Some(UnderlineStyle { thickness: px(1.), color: None, wavy: false });
                 self.text().push_run(&name, TextRun { underline, ..plain(font, color) });
                 let lines = Some((file.range.start + 1, file.range.end + 1));
@@ -439,12 +440,13 @@ impl Builder<'_> {
     }
 }
 
-/// Each column gets a part of the width by its longest text, but a long one does not take everything.
+/// Beside its padding, each column gets a part of the width by its longest text, but a long one does not take everything.
 fn columns(alignments: &[Alignment], rows: &[Vec<Rc<RichText>>]) -> Vec<(Alignment, f32)> {
-    let longest = |column: usize| rows.iter().filter_map(|row| row.get(column)).map(|cell| cell.text().chars().count()).max().unwrap_or(0);
-    let weights: Vec<f32> = (0..alignments.len()).map(|column| longest(column).clamp(4, 40) as f32).collect();
-    let sum: f32 = weights.iter().sum();
-    alignments.iter().copied().zip(weights.into_iter().map(|weight| weight / sum)).collect()
+    // Chinese letters are twice as wide as Latin ones.
+    let width = |text: &str| text.chars().map(|letter| if letter >= '\u{2e80}' { 2 } else { 1 }).sum::<usize>();
+    let longest = |column: usize| rows.iter().filter_map(|row| row.get(column)).map(|cell| width(cell.text())).max().unwrap_or(0);
+    // One more, because a short text can be of wide letters only.
+    alignments.iter().copied().enumerate().map(|(column, alignment)| (alignment, (longest(column) + 1).clamp(5, 40) as f32)).collect()
 }
 
 fn parse(ui: &Ui, markdown: &Markdown, source: &str) -> Vec<Node> {
@@ -539,8 +541,9 @@ impl Drawing<'_, '_> {
                         let text = cells.get(column).map(|cell| cell.draw(self.keys.next(), &ui.selection));
                         div()
                             .flex()
-                            .w(relative(*width))
-                            .min_w_0()
+                            .flex_basis(px(size + 1.))
+                            .flex_grow(*width)
+                            .flex_shrink_0()
                             .p(px(0.5 * size))
                             .when(*alignment == Alignment::Center, |cell| cell.justify_center())
                             .when(*alignment == Alignment::Right, |cell| cell.justify_end())
@@ -611,13 +614,27 @@ pub struct KnownCodes(Rc<RefCell<KnownByMessage>>);
 
 #[derive(Default)]
 struct KnownByMessage {
+    /// Every reply in view asks in every frame, and the answer takes a look through the whole chat.
+    state: Weak<State>,
     /// Of the messages with context, and the symbols: what the answers depend on.
     made_of: u64,
     known: HashMap<usize, Rc<KnownCode>>,
 }
 
 impl KnownCodes {
-    pub fn until(&self, state: &Arc<knox_view::state::State>, index: usize) -> Rc<KnownCode> {
+    pub fn until(&self, state: &Arc<State>, index: usize) -> Rc<KnownCode> {
+        let chat = &state.chat;
+        let mut own = self.0.borrow_mut();
+        if !std::ptr::eq(own.state.as_ptr(), Arc::as_ptr(state)) {
+            own.state = Arc::downgrade(state);
+            own.see(state);
+        }
+        own.known.entry(index).or_insert_with(|| Rc::new(KnownCode::until(&chat.history, index, &chat.file_symbols))).clone()
+    }
+}
+
+impl KnownByMessage {
+    fn see(&mut self, state: &State) {
         let chat = &state.chat;
         let mut hasher = std::hash::DefaultHasher::new();
         for (index, item) in chat.history.iter().enumerate().filter(|(_, item)| !item.context_items.is_empty() || item.input_doc.is_some()) {
@@ -627,11 +644,9 @@ impl KnownCodes {
             (uri, symbols.len()).hash(&mut hasher);
         }
         let made_of = hasher.finish();
-        let mut own = self.0.borrow_mut();
-        if own.made_of != made_of {
-            *own = KnownByMessage { made_of, known: HashMap::new() };
+        if std::mem::replace(&mut self.made_of, made_of) != made_of {
+            self.known.clear();
         }
-        own.known.entry(index).or_insert_with(|| Rc::new(KnownCode::until(&chat.history, index, &chat.file_symbols))).clone()
     }
 }
 
@@ -713,7 +728,57 @@ mod tests {
             state.chat.history.set(vec![HistoryItem { context_items: vec![attached.unwrap()], ..user("u", "look") }]);
         });
         let links: Vec<_> = stage.nodes().into_iter().filter(|node| node.role == "Link").map(|node| node.label).collect();
-        assert_eq!(links.len(), 1, "{links:?}");
-        assert!(links[0].ends_with("stream.ts"));
+        assert_eq!(links, ["stream.ts"]);
+    }
+
+    #[gpui::test]
+    fn the_icon_of_a_file_is_beside_its_name(cx: &mut TestAppContext) {
+        let source = "# See `a.ts`\n\nIn `a.ts` and `a.ts`\n\n- `a.ts`\n\n看 `a.ts` 吧\n\n| Step | Result |\n|---|---|\n| Read `a.ts` | 读取 `a.ts` |";
+        let mut stage = open(cx, source, false);
+        stage.update(|state| {
+            let attached = serde_json::json!({ "name": "a.ts (3-8)", "description": "", "content": "", "uri": "file:///w/src/a.ts" });
+            state.chat.history.set(vec![HistoryItem { context_items: vec![serde_json::from_value(attached).unwrap()], ..user("u", "look") }]);
+        });
+        stage.shell.icons.borrow_mut().clear();
+        stage.draw();
+        let links: Vec<_> = stage.nodes().into_iter().filter(|node| node.role == "Link").collect();
+        let icons = std::mem::take(&mut *stage.shell.icons.borrow_mut());
+        assert_eq!((links.len(), icons.len()), (7, 7));
+        for (link, icon) in links.iter().zip(&icons) {
+            // All letters are as wide, and the icon has the room of two.
+            let name = link.bounds.right() - link.bounds.size.width / 6. * 4.;
+            assert!(icon.right() < name && icon.right() > name - px(4.), "{icon:?} is not just before {name:?}, in {:?}", link.bounds);
+            assert!((icon.left() - link.bounds.left()).abs() < px(0.1), "no gap before it");
+            assert!((icon.center().y - link.bounds.center().y).abs() < px(0.1) && icon.size.height > px(8.), "{icon:?}");
+        }
+    }
+
+    /// The texts of a cell stay inside its padding, also in Chinese, whose letters are twice as wide.
+    #[gpui::test]
+    fn a_short_column_has_room_for_its_text(cx: &mut TestAppContext) {
+        let mut stage =
+            open(cx, "| Tool | Asks | Time |\n|---|:-:|--:|\n| run_terminal_command | yes | 12 ms |\n| 运行一个终端里的命令 | 每一次 | 十二毫秒 |", false);
+        stage.resize(400., 600.);
+        let nodes = stage.nodes();
+        let of = |text: &str| nodes.iter().find(|node| node.value == text).unwrap_or_else(|| panic!("no {text}")).bounds;
+        for row in [["Tool", "Asks", "Time"], ["run_terminal_command", "yes", "12 ms"], ["运行一个终端里的命令", "每一次", "十二毫秒"]] {
+            let [first, second, third] = row.map(of);
+            assert!(second.left() - first.right() >= px(14.) && third.left() - second.right() >= px(14.), "{row:?}: {first:?} {second:?} {third:?}");
+            assert!([first, second, third].iter().all(|cell| cell.size.height == first.size.height), "one line: {row:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn tab_goes_from_link_to_link(cx: &mut TestAppContext) {
+        let mut stage = open(
+            cx,
+            "[one](https://example.com/1), [two and more words that go on to the next line of the page](https://example.com/2)\n\n[three](https://example.com/3)",
+            false,
+        );
+        let walked = stage.walk();
+        assert_eq!(walked.iter().filter(|label| label.starts_with("Link")).count(), 3, "{walked:?}");
+        stage.tab_to(|node| node.label.starts_with("two"));
+        stage.press("enter");
+        assert_eq!(*stage.shell.links.borrow(), ["https://example.com/2"]);
     }
 }

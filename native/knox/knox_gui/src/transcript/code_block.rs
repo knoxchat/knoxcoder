@@ -26,7 +26,7 @@ use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::rich_text::Keys;
 use crate::ui::Ui;
-use crate::widgets::{Button, Said, chevron, copy_button, focus_ring, row, shrinks_first, spinner};
+use crate::widgets::{Button, Control, Said, chevron, copy_button, focus_ring, row, shrinks_first, spinner};
 
 /// A block and where it comes from.
 #[derive(Default)]
@@ -94,8 +94,8 @@ pub fn stats(ui: &Ui, stats: DiffStats) -> Stateful<Div> {
     row(4.).id("stats").role(Role::Label).aria_label(names.join(", ")).flex_none().font_weight(FontWeight::SEMIBOLD).children(parts)
 }
 
-/// The path of a file, which a click opens. `lines` are 1-based.
-pub fn path_button(ui: &Ui, id: impl Into<ElementId>, path: &str, range: Option<&str>, has_icon: bool, cx: &App) -> Stateful<Div> {
+/// The path of a file, which a click opens. The lines (`range`) show where the chat has room for them.
+pub fn path_button(ui: &Ui, id: impl Into<ElementId>, path: &str, range: Option<&str>, has_icon: bool, cx: &App) -> Control {
     let (folder, name) = split_path(path);
     let lines = range.and_then(parse_range).map(|lines| (lines.start + 1, lines.end + 1));
     let icon = has_icon.then(|| ui.shell.file_icon(path, 14., cx)).flatten();
@@ -104,12 +104,22 @@ pub fn path_button(ui: &Ui, id: impl Into<ElementId>, path: &str, range: Option<
         ui.act(move |controller| controller.show_file(&path, lines))
     };
     let link = ui.first(&["textLink.foreground"], 0x159994);
+    let line = (ui.size() * 1.4).round();
+    let hint = range.map_or_else(|| path.to_owned(), |range| format!("{path} {range}"));
+    let name = div()
+        .debug_selector(|| "path-name".into())
+        .min_w_0()
+        .truncate()
+        .text_color(link)
+        .group_hover("path", |style| style.underline())
+        .child(SharedString::from(name));
+    let range = range.map(|range| div().debug_selector(|| "path-lines".into()).flex_none().ml(px(4.)).opacity(0.7).child(SharedString::from(range.to_owned())));
     focus_ring(&ui.look, div().id(id))
         .group("path")
         .role(Role::Button)
         .aria_label(SharedString::from(path.to_owned()))
         .tab_index(0)
-        .tooltip(tooltip(path.to_owned()))
+        .tooltip(tooltip(hint))
         .flex()
         .items_center()
         .min_w_0()
@@ -121,8 +131,10 @@ pub fn path_button(ui: &Ui, id: impl Into<ElementId>, path: &str, range: Option<
         .on_click(open)
         .children(icon.map(|icon| div().flex_none().mr(px(6.)).child(icon)))
         .when(!folder.is_empty(), |button| button.child(shrinks_first(folder).opacity(0.7).text_color(ui.accent())))
-        .child(div().min_w_0().truncate().text_color(link).group_hover("path", |style| style.underline()).child(SharedString::from(name)))
-        .children(range.map(|range| div().flex_none().ml(px(4.)).opacity(0.7).child(SharedString::from(range.to_owned()))))
+        .child(
+            // Lines without room for them go to a second row, which does not show.
+            div().flex().flex_wrap().min_w_0().h(px(line)).line_height(px(line)).overflow_hidden().child(name).children(range),
+        )
 }
 
 /// How much has arrived of a block that is being written.
@@ -283,7 +295,8 @@ impl Blocks<'_> {
     fn apply_action(&self, block: &Block, path: Option<&str>, key: &str) -> Button {
         let ui = self.ui;
         let button = Button::new(ui, "apply").icon(Icon::ListPlus, 14.).title(ui.text(key)).text_size(11.).on_click(self.post_apply(block, path));
-        if self.width < 250. { button } else { button.label(ui.text(key)) }
+        // The name of the file needs the room more.
+        if self.width < 300. { button } else { button.label(ui.text(key)) }
     }
 
     fn post_apply(&self, block: &Block, path: Option<&str>) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static {

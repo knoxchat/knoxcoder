@@ -4,19 +4,19 @@
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Pixels, Role, StatefulInteractiveElement, Styled, div, px};
 use knox_view::controller::Controller;
 use knox_view::panels::memories::{MemoriesPanel, MemoryIcon, MemoryLine};
 
 use super::parts;
 use crate::icons::Icon;
-use crate::look::fade;
+use crate::look::{fade, show};
 use crate::ui::Ui;
 use crate::widgets::{Button, Said, column, label, row};
 
 pub fn draw(ui: &Ui, room: Pixels) -> Option<AnyElement> {
     let panel = MemoriesPanel::new(&ui.state)?;
-    let title = SharedString::from(panel.title.show(ui.language));
+    let title = show(ui, &panel.title);
     let inside = [Icon::Brain.draw(12., parts::icon_color(ui)).into_any_element(), parts::title(ui, title.clone()).into_any_element()];
     let head = parts::head(ui, panel.is_open, title.clone(), inside, |controller, is_open| controller.set_memories_open(is_open));
     let dismiss = parts::dismiss(ui, "memoryInjectDismiss").on_click(ui.act(|controller| controller.dismiss_injected_memories()));
@@ -36,8 +36,7 @@ pub fn draw(ui: &Ui, room: Pixels) -> Option<AnyElement> {
 }
 
 fn draw_line(ui: &Ui, index: usize, line: &MemoryLine) -> AnyElement {
-    let show = |text: &knox_view::text::Text| SharedString::from(text.show(ui.language));
-    let (title, reason) = (show(&line.title), show(&line.reason));
+    let (title, reason) = (show(ui, &line.title), show(ui, &line.reason));
     let small = |text: &String| div().flex_none().text_size(px(parts::HEAD)).text_color(ui.muted()).child(text.clone());
     let icon = line.icon.map(|icon| if icon == MemoryIcon::Goal { Icon::Target } else { Icon::Pin }.draw(10., parts::icon_color(ui)));
     let head = row(4.)

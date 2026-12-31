@@ -17,14 +17,14 @@ use knox_view::state::State;
 use knox_view::text::Text;
 
 use super::fields::{FieldId, Fields, Shown};
-use super::kit::{Banner, MONO, SIZE, banner, button, chip, edge, empty, hint, icon, line, mono, note, show, status, text};
+use super::kit::{Banner, MONO, SIZE, banner, button, chip, edge, empty, hint, line, mono, note, show, status, text};
 use super::ledger::Sheet;
 use crate::field::FieldOptions;
 use crate::icons::Icon;
 use crate::overlays::parts::{heading, hover_fill};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, column, focus_ring, reveals, row, select, switch};
+use crate::widgets::{Button, column, focus_ring, row, select, switch};
 
 /// Of a setting: its name at the left and its control at the right, or below it when there is no room.
 const NAME: f32 = 240.;
@@ -254,7 +254,7 @@ impl Form<'_, '_> {
                 let field = shown.field;
                 let name = ui.text_with("orgSetAddTo", &[("name", &name)]);
                 let add = button(ui, "add", Look::Plain).icon(Icon::Plus, 12.).label(ui.text("orgSetAdd")).name(name);
-                reveals(add.on_click(ui.act(move |controller| controller.enter_org_setting(field))))
+                add.on_click(ui.act(move |controller| controller.enter_org_setting(field)))
             });
             let control = self.control(shown, adder);
             return field.child(names).children(entries).child(line().w_full().max_w(px(640.)).child(control).children(add)).children(error);
@@ -272,13 +272,13 @@ impl Form<'_, '_> {
         match control {
             Control::Switch(is_on) => {
                 let switch = switch(ui, "switch", name, *is_on, 16.);
-                reveals(switch.on_click(ui.act(move |controller| controller.toggle_org_setting(field)))).into_any_element()
+                switch.on_click(ui.act(move |controller| controller.toggle_org_setting(field))).into_any_element()
             }
             Control::Select { choices, value, is_enabled } => {
                 let choices = choices.iter().map(|choice| (choice.value.clone(), show(ui, &choice.label))).collect();
                 let controller = ui.controller.clone();
                 let list = select(ui, id_of(&field), name, choices, value, move |value, _, _| controller.choose_org_setting(field, &value));
-                reveals(div().flex().min_w_0().child(list.disabled(!is_enabled))).into_any_element()
+                div().flex().min_w_0().child(list.disabled(!is_enabled)).into_any_element()
             }
             Control::Input { text, placeholder, .. } => {
                 let placeholder = placeholder.as_ref().map(|words| show(ui, words)).unwrap_or_default();
@@ -336,7 +336,7 @@ impl Form<'_, '_> {
             let rows = self.rows(&shown.rows, |_| voice);
             column(12.).w_full().pt(px(8.)).pr(px(12.)).pb(px(12.)).pl(px(28.)).children(rows)
         });
-        div().id(id_of(&shown.item)).w_full().rounded(px(4.)).border_1().border_color(edge(ui)).child(reveals(focus_ring(ui, head))).children(body)
+        div().id(id_of(&shown.item)).w_full().rounded(px(4.)).border_1().border_color(edge(ui)).child(focus_ring(ui, head)).children(body)
     }
 
     fn scores(&mut self, name: SharedString, scores: &[&[String; SCORE_COLUMNS.len()]]) -> Div {
@@ -346,7 +346,7 @@ impl Form<'_, '_> {
         let sheet = Sheet::new("scores", name, columns, SEAT);
         let rows = scores.iter().enumerate().map(|(index, [seat, numbers @ ..])| sheet.widths.row(ui, index, seat, numbers, false));
         let rows = column(0.).w_full().children(rows);
-        sheet.draw(ui, rows, self.window, self.cx)
+        div().w_full().child(sheet.draw(ui, rows))
     }
 }
 
@@ -371,10 +371,10 @@ fn draw_button(ui: &Ui, index: usize, shown: &settings::Button) -> impl IntoElem
     let action = shown.action.clone();
     let label = show(ui, &shown.label);
     let button: Button = button(ui, ("action", index), shown.look);
-    let button = shown.icon.and_then(icon).into_iter().fold(button, |button, icon| button.icon(icon, 12.));
+    let button = shown.icon.and_then(Icon::lucide).into_iter().fold(button, |button, icon| button.icon(icon, 12.));
     let button = shown.hint_key.into_iter().fold(button, |button, key| button.title(ui.text(key)));
     let button = button.name(label.clone()).label(label).shrinks().disabled(!shown.is_enabled);
-    reveals(button.on_click(ui.act(move |controller| controller.press_org_setting(action.clone()))))
+    button.on_click(ui.act(move |controller| controller.press_org_setting(action.clone())))
 }
 
 /// What is in a list, each with a button that takes it out.
@@ -398,7 +398,7 @@ fn draw_entries(ui: &Ui, field: Field, name: SharedString, entries: &[(String, O
             .border_color(edge(ui))
             .child(mono(ui, "value", entry.clone()))
             .children(problem)
-            .child(reveals(remove.on_click(ui.act(move |controller| controller.remove_org_entry(field, index)))))
+            .child(remove.on_click(ui.act(move |controller| controller.remove_org_entry(field, index))))
     };
     line().id("entries").role(Role::List).aria_label(name).children(entries.iter().enumerate().map(entry))
 }

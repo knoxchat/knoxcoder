@@ -15,7 +15,7 @@ use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, column, focus_ring, label, row};
+use crate::widgets::{Button, ButtonKind, Said, column, focus_ring, label, row, scrolls};
 
 impl Checkpoints {
     pub(super) fn draw_share(&mut self, ui: &Ui, window: &mut Window, cx: &mut Context<KnoxView>) -> AnyElement {
@@ -69,7 +69,7 @@ fn bundles(ui: &Ui, bundles: &[Bundle]) -> AnyElement {
     let share = Button::new(ui, "share-new").kind(ButtonKind::Filled).label(ui.text("checkpointShare.shareNew"));
     let share = share.on_click(ui.act(|controller| _ = controller.run(|this| async move { this.share_checkpoints().await })));
     let head = row(8.).flex_none().justify_between().child(title(ui, Icon::Share2, "checkpointShare.sharedBundles")).child(share);
-    let page = column(8.).id("bundles").flex_1().min_h_0().w_full().overflow_y_scroll().child(head);
+    let page = scrolls(ui, "bundles").flex().flex_col().gap(px(8.)).flex_1().min_h_0().w_full().child(head);
     if bundles.is_empty() {
         let hint = Some(ui.text("checkpointShare.shareHint"));
         return page.child(card(ui).child(empty(ui, "no-bundles", Icon::Share2, 32., ui.text("checkpointShare.noBundles"), hint))).into_any_element();

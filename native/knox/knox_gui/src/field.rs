@@ -23,6 +23,7 @@ use knox_view::input::{CodeBlock, Inline};
 
 use crate::rich_text::PICTURE_SPACE;
 use crate::text_lines::Place;
+use crate::widgets::reveals;
 use buffer::{Motion, from_utf16, to_utf16};
 use draw::{FieldText, Layout};
 
@@ -649,8 +650,7 @@ impl Render for TextField {
             Role::TextInput
         };
         let field = cx.weak_entity();
-        div()
-            .id("knox-field")
+        reveals(div().id("knox-field"))
             .role(role)
             .aria_label(self.options.label.clone())
             .aria_placeholder(self.placeholder.clone())

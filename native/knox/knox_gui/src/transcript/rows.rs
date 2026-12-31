@@ -10,15 +10,15 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui::ListState;
 use knox_types::{ChatRole, ToolStatus};
 use knox_util::js;
-use knox_view::state::{ChatMode, HistoryItem, State};
+use knox_view::state::{ChatMode, History, HistoryItem, State};
 use knox_view::tools::names::{ToolKind, kind};
 use knox_view::transcript::{floats_last_user, has_progress, last_user, reply_text, shows_thinking_placeholder};
 use knox_view::{activity, org};
 
 use super::context_peek;
+use crate::widgets::LongList;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
@@ -153,6 +153,8 @@ struct Given {
 pub struct Rows {
     session: Option<String>,
     given: Given,
+    /// Of the chat that the rows were made for.
+    revision: u64,
     messages: Vec<Message>,
     /// The first row of each message in the list.
     first: Vec<usize>,
@@ -228,12 +230,14 @@ impl Rows {
     }
 
     /// Follows the state, and tells the list what changed. `true`: another session is open.
-    pub fn update(&mut self, state: &State, list: &ListState) -> bool {
+    pub fn update(&mut self, state: &State, list: &LongList) -> bool {
         let chat = &state.chat;
         let is_other = self.session.as_deref() != Some(&chat.session_id);
         if is_other {
             *self = Self { session: Some(chat.session_id.clone()), ..Self::default() };
         }
+        // A chat of thousands of messages is looked through only when it changed.
+        let is_same = !is_other && self.is_of(&chat.history);
         let given = Given {
             mode: chat.mode,
             is_streaming: chat.is_streaming,
@@ -245,9 +249,8 @@ impl Rows {
             floats: floats_last_user(chat, true),
             language: state.language,
         };
-        let same = self.messages.iter().zip(chat.history.iter()).take_while(|(old, new)| Arc::ptr_eq(&old.item, new)).count();
-        let is_same = same == self.messages.len() && same == chat.history.len();
         if !is_same || given != self.given {
+            let same = self.messages.iter().zip(chat.history.iter()).take_while(|(old, new)| Arc::ptr_eq(&old.item, new)).count();
             // The last message also depends on whether another one follows it.
             let mut from = same.min(self.messages.len().saturating_sub(1));
             if given != self.given {
@@ -259,6 +262,7 @@ impl Rows {
             from = chat.history.iter().take(from + 1).rposition(|item| item.role == ChatRole::User).unwrap_or(0).min(from);
             self.given = given;
             self.replace(state, from, list);
+            self.revision = chat.history.revision();
         }
         let tail = tail(state);
         if tail != self.tail || is_other {
@@ -275,8 +279,14 @@ impl Rows {
         is_other
     }
 
+    /// A chat that was loaded anew can have the same revision, but not the same messages.
+    fn is_of(&self, history: &History) -> bool {
+        let last = self.messages.last().map(|message| Arc::as_ptr(&message.item));
+        self.revision == history.revision() && self.messages.len() == history.len() && last == history.last().map(Arc::as_ptr)
+    }
+
     /// Makes the messages from `from` on anew where they changed.
-    fn replace(&mut self, state: &State, from: usize, list: &ListState) {
+    fn replace(&mut self, state: &State, from: usize, list: &LongList) {
         let history = &state.chat.history;
         let mut old = self.messages.split_off(from.min(self.messages.len()));
         let start = self.first.get(from).copied().unwrap_or_else(|| self.end());

@@ -7,6 +7,7 @@ use gpui::{
     AnyView, App, AppContext, Context, Font, Global, InteractiveElement, IntoElement, ParentElement, Render, Rgba, SharedString, Styled, Window, div, px, rgb,
 };
 use knox_util::i18n::Language;
+use knox_view::text::Text;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -154,6 +155,16 @@ impl Render for Tooltip {
             .line_height(px(17.))
             .child(self.0.clone())
     }
+}
+
+/// What `knox_view` says, in the user's language.
+pub(crate) fn show(look: &Look, text: &Text) -> SharedString {
+    text.show(look.language).into()
+}
+
+/// The edge of a card on a page, and the lines between the parts of one.
+pub(crate) fn edge(look: &Look) -> Rgba {
+    look.contrast_border().unwrap_or_else(|| look.first(&["panel.border", "widget.border"], 0x454545))
 }
 
 /// For `.tooltip(…)` of an element with an id.

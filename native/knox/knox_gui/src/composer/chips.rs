@@ -141,7 +141,7 @@ pub fn push(text: &mut RichText, ui: &Ui, palette: &Palette, chip: &Inline, labe
         let icon = describe(&icons, &own, &value, cx).map(|chip| chip.icon);
         div().h(px(height)).flex().items_center().children(icon).into_any_element()
     };
-    text.push_picture(font.clone(), Rc::new(icon));
+    text.push_picture(chip_run(palette, font), Rc::new(icon));
     text.push_run(label.trim_start_matches(PICTURE_SPACE), chip_run(palette, font));
     if let Inline::Mention(mention) = chip
         && let Some(uri) = mention.open_uri()

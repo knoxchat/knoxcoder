@@ -4,11 +4,11 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, Rgba, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, accesskit::Toggled, div, px, relative,
+    AnyElement, App, ClickEvent, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement,
+    Styled, Window, accesskit::Toggled, div, px, relative,
 };
 
-use super::focus_ring;
+use super::{Control, focus_ring, reveals};
 use crate::icons::Icon;
 use crate::look::{Look, fade, mix, tooltip};
 use crate::ui::Ui;
@@ -237,7 +237,7 @@ impl RenderOnce for Button {
             .when_some(title, |button, title| button.tooltip(tooltip(title)))
             .when(is_wide, |button| button.flex_1().min_h(px(30.)).rounded_full());
         if is_disabled {
-            return button.aria_disabled(true).opacity(0.5).cursor_not_allowed();
+            return reveals(button.aria_disabled(true).opacity(0.5).cursor_not_allowed());
         }
         focus_ring(&look, button).tab_index(0).cursor_pointer().hover(move |style| style.bg(hover)).when_some(on_click, |button, on_click| {
             button.on_click(move |event, window, cx| {
@@ -249,10 +249,9 @@ impl RenderOnce for Button {
 }
 
 /// Text that acts like a button, underlined under the mouse.
-pub fn link(ui: &Ui, id: impl Into<ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
+pub fn link(ui: &Ui, id: impl Into<ElementId>, text: impl Into<SharedString>) -> Control {
     let text = text.into();
-    div()
-        .id(id)
+    reveals(div().id(id))
         .role(Role::Button)
         .aria_label(text.clone())
         .tab_index(0)
@@ -272,8 +271,8 @@ pub fn chevron(ui: &Ui, id: impl Into<ElementId>, is_open: bool) -> Button {
 }
 
 /// `size` is the height; 2.x has 12 in rows and 16 in forms.
-pub fn switch(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_on: bool, size: f32) -> Stateful<Div> {
-    let track = if is_on { ui.primary() } else { ui.first(&["input.background"], 0x787878) };
+pub fn switch(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_on: bool, size: f32) -> Control {
+    let track = if is_on { ui.primary() } else { (ui.theme)("input.background").unwrap_or(fade(gpui::rgb(0x787878), 0.3)) };
     let thumb = if is_on { gpui::rgb(0xffffff) } else { gpui::rgb(0x6e6e77) };
     let edge = ui.contrast_border().unwrap_or(fade(ui.foreground(), 0.2));
     focus_ring(&ui.look, div().id(id))
@@ -294,16 +293,16 @@ pub fn switch(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, 
 }
 
 /// A line with a box to tick, or with a round one where only one of several can be chosen.
-pub fn check(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_on: bool, is_round: bool) -> Stateful<Div> {
+pub fn check(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_on: bool, is_round: bool) -> Control {
     draw_check(ui, id.into(), name.into(), Toggled::from(is_on), is_round)
 }
 
 /// A box for all the rows of a list. `Toggled::Mixed`: some of them are ticked.
-pub fn check_all(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, state: Toggled) -> Stateful<Div> {
+pub fn check_all(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, state: Toggled) -> Control {
     draw_check(ui, id.into(), name.into(), state, false)
 }
 
-fn draw_check(ui: &Ui, id: ElementId, name: SharedString, state: Toggled, is_round: bool) -> Stateful<Div> {
+fn draw_check(ui: &Ui, id: ElementId, name: SharedString, state: Toggled, is_round: bool) -> Control {
     let border = ui.contrast_border().unwrap_or(fade(ui.foreground(), 0.4));
     let color = ui.on_fill();
     let is_on = state == Toggled::True;

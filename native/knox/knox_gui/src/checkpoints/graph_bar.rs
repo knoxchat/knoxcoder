@@ -15,7 +15,7 @@ use super::kit::{note, select_box, show};
 use crate::icons::Icon;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Said, check, column, input_box, label, link, row, select};
+use crate::widgets::{Button, Said, check, column, input_box, label, link, row, scrolls, select};
 
 /// A button of the bar: its text in the colour of the page.
 fn bar_button(ui: &Ui, id: &'static str, text: impl Into<SharedString>) -> Button {
@@ -164,8 +164,8 @@ impl Checkpoints {
             .w(px(256.))
             .max_w(px(self.width - 16.))
             .p(px(8.))
-            .child(line("checkpointGraph.detailsLocation", select_box(ui, place).into_any_element()))
-            .child(line("checkpointGraph.dateStyle", select_box(ui, dates).into_any_element()))
+            .child(line("checkpointGraph.detailsLocation", select_box(ui, 6., place).into_any_element()))
+            .child(line("checkpointGraph.dateStyle", select_box(ui, 6., dates).into_any_element()))
             .child(
                 check(ui, "settings-mute", mute.clone(), mutes, false)
                     .on_click(ui.act(move |controller| controller.change_graph_ui(|ui| ui.mutes = !mutes)))
@@ -179,7 +179,7 @@ impl Checkpoints {
 }
 
 /// A box above the page.
-fn popup(ui: &Ui, content: Div) -> Div {
+fn popup<E: Styled + InteractiveElement>(ui: &Ui, content: E) -> E {
     content
         .absolute()
         .occlude()
@@ -200,7 +200,7 @@ pub(super) fn workspace_select(ui: &Ui) -> Div {
     let select = select(ui, "workspace", ui.text("checkpointGraph.workspace"), folders, &current, move |path, _, _| {
         controller.run(|this| async move { this.set_checkpoint_folder(&path).await });
     });
-    select_box(ui, select)
+    select_box(ui, 6., select)
 }
 
 /// The button that opens the list of branches, and the list. It stays open while several are ticked.
@@ -229,15 +229,13 @@ fn branch_list(ui: &Ui) -> Div {
                 controller.run(|this| async move { this.tick_graph_branch(&id, !is_ticked).await });
             }))
         });
-        let list = popup(ui, column(4.))
-            .id("branch-list")
+        let list = popup(ui, scrolls(ui, "branch-list").flex().flex_col().gap(px(4.)))
             .role(Role::Group)
             .aria_label(ui.text("checkpointGraph.branches"))
             .top(px(24.))
             .left_0()
             .w(px(192.))
             .max_h(px(260.))
-            .overflow_y_scroll()
             .p(px(6.))
             .child(choose("all-branches", BranchFilter::All, *filter == BranchFilter::All))
             .child(choose("active-branch", BranchFilter::Active, *filter == BranchFilter::Active))

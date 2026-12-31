@@ -11,7 +11,7 @@ use knox_view::task_plan::{Step, StepStatus};
 
 use super::parts;
 use crate::icons::Icon;
-use crate::look::{fade, tooltip};
+use crate::look::{fade, show, tooltip};
 use crate::rich_text::{Keys, RichText, selectable};
 use crate::ui::Ui;
 use crate::widgets::{Button, ButtonKind, Said, label, row, spinner};
@@ -28,7 +28,7 @@ pub fn compaction(ui: &Ui, room: Pixels, keys: &mut Keys) -> Option<AnyElement> 
         let summary = match panel.summary {
             Some(summary) => {
                 let text = selectable(keys.next(), summary, gpui::font(ui.font.clone()), parts::HEAD, 16., ui.muted(), &ui.selection);
-                parts::text_box(ui).mt(px(6.)).child(text).into_any_element()
+                parts::text_box(ui, div()).mt(px(6.)).child(text).into_any_element()
             }
             None => {
                 let none = ui.text("compactionNoSummary");
@@ -44,7 +44,7 @@ pub fn compaction(ui: &Ui, room: Pixels, keys: &mut Keys) -> Option<AnyElement> 
 /// The configured hooks and their log (K-023).
 pub fn hooks(ui: &Ui, room: Pixels, keys: &mut Keys) -> Option<AnyElement> {
     let panel = HooksPanel::new(&ui.state)?;
-    let title = SharedString::from(panel.title.show(ui.language));
+    let title = show(ui, &panel.title);
     let count = panel.lines.len();
     let inside = [
         Icon::ListChecks.draw(12., parts::icon_color(ui)).into_any_element(),
@@ -66,7 +66,7 @@ pub fn hooks(ui: &Ui, room: Pixels, keys: &mut Keys) -> Option<AnyElement> {
         if log.is_empty() {
             log.push(&ui.text("hooksEmptyLog"), font, ui.muted());
         }
-        parts::body(ui, room).child(parts::text_box(ui).child(Rc::new(log).draw(keys.next(), &ui.selection)))
+        parts::body(ui, room).child(parts::text_box(ui, div()).child(Rc::new(log).draw(keys.next(), &ui.selection)))
     });
     Some(parts::panel(ui, "hooks").child(parts::head_row(head, buttons.into_iter().flatten())).children(body).into_any_element())
 }
@@ -74,7 +74,7 @@ pub fn hooks(ui: &Ui, room: Pixels, keys: &mut Keys) -> Option<AnyElement> {
 pub fn plan(ui: &Ui, room: Pixels) -> Option<AnyElement> {
     let panel = PlanPanel::new(&ui.state)?;
     let title = ui.text("taskPlanTitle");
-    let summary = SharedString::from(panel.summary.show(ui.language));
+    let summary = show(ui, &panel.summary);
     let current = panel.current.and_then(|current| panel.steps.get(current)).map(|step| SharedString::from(step.title.clone()));
     let name = [Some(&title), Some(&summary), current.as_ref()].into_iter().flatten().map(SharedString::as_ref).collect::<Vec<_>>().join(", ");
     let icon = if panel.is_updating { spinner(ui, "updating", 12.) } else { Icon::ListChecks.draw(12., parts::icon_color(ui)).into_any_element() };

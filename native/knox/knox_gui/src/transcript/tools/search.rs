@@ -189,7 +189,7 @@ impl Drawing<'_, '_> {
         let lines: Vec<_> = shown.into_iter().map(|line| self.found_line(slot, found, line, line_height)).collect();
         // Placed by hand, so that the height is right whatever is drawn.
         let content = div().relative().w_full().h(px(whole)).child(column(0.).absolute().top(px(top)).left_0().right_0().children(lines));
-        div().id("found").w_full().h(px(height)).overflow_y_scroll().track_scroll(&scroll).child(content).into_any_element()
+        scroll.area(ui, "found").w_full().h(px(height)).child(content).into_any_element()
     }
 
     fn found_line(&self, slot: usize, found: &Found, line: Line, height: f32) -> AnyElement {

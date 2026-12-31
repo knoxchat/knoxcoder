@@ -72,10 +72,10 @@ impl KnoxView {
                 if changes_mode {
                     controller.cycle_permission_mode();
                 } else {
-                    window.focus_prev(cx);
+                    crate::widgets::tab(true, window, cx);
                 }
             }
-            "tab" if !main => window.focus_next(cx),
+            "tab" if !main => crate::widgets::tab(false, window, cx),
             "a" if main && !shift && field::focused(window, cx).is_none() && self.selects_memories() => controller.select_all_memories(),
             "f" if main && !shift => controller.update_find(|find| find.open = true),
             "'" | "\"" if main => controller.cycle_model(!shift),

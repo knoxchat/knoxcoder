@@ -6,8 +6,7 @@ use std::ops::Range;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     Anchor, AnyElement, App, AppContext, Bounds, Context, Div, Entity, Focusable, HighlightStyle, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, StyledText, UnderlineStyle, Window, accesskit::Toggled, anchored, deferred,
-    div, point, px,
+    Pixels, Role, SharedString, StatefulInteractiveElement, Styled, StyledText, UnderlineStyle, Window, accesskit::Toggled, anchored, deferred, div, point, px,
 };
 use knox_types::ContextProviderType;
 use knox_util::clock;
@@ -25,7 +24,7 @@ use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, input_box, label, row, spinner};
+use crate::widgets::{Button, Scroll, input_box, label, row, spinner};
 
 const ROW: f32 = 26.;
 const HEADER: f32 = 28.;
@@ -36,7 +35,7 @@ const FRAME: f32 = 10.;
 /// What the list keeps while it is open.
 #[derive(Default)]
 pub struct PickerView {
-    scroll: ScrollHandle,
+    scroll: Scroll,
     /// The keyboard went to another row, which may be out of view.
     pub reveals_choice: bool,
     /// The text box of a provider that asks for a query, with the id of the provider.
@@ -149,16 +148,14 @@ impl PickerView {
                     div().flex_none().px(px(8.)).pt(px(4.)).pb(px(6.)).text_size(px(11.)).text_color(fade(ui.foreground(), 0.7)).child(note).into_any_element(),
                 );
             }
-            div()
-                .id("rows")
+            self.scroll
+                .area(ui, "rows")
                 .role(Role::ListBox)
                 .aria_label(ui.text(if is_slash { "slashListbox" } else { "mentionListbox" }))
                 .flex()
                 .flex_col()
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
-                .track_scroll(&self.scroll)
                 .children(children)
                 .into_any_element()
         };

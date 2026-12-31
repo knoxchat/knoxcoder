@@ -138,8 +138,9 @@ impl ToolsView {
                 .cursor_pointer()
                 .hover(move |style| style.bg(hover))
                 .on_click(ui.act(move |controller| controller.cycle_tool_permission(&tool)))
+                .into_any_element()
         } else {
-            main.role(Role::Label).aria_label(name).px(px(4.)).py(px(3.))
+            main.role(Role::Label).aria_label(name).px(px(4.)).py(px(3.)).into_any_element()
         };
         let row = column(4.).id(("row", index)).relative().text_size(px(11.)).child(main);
         let Some(call) = call else { return row };
@@ -149,7 +150,7 @@ impl ToolsView {
 
     /// Scrolls to the box that it is a child of, once for each call.
     fn reveal(&self, ui: &Ui, call: &str) -> impl IntoElement + use<> {
-        let (call, revealed, scroll, view) = (call.to_owned(), self.revealed.clone(), self.scroll.handle().clone(), ui.view.clone());
+        let (call, revealed, scroll, view) = (call.to_owned(), self.revealed.clone(), self.scroll.clone(), ui.view.clone());
         let reveal = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| {
             if revealed.borrow().as_ref() == Some(&call) {
                 return;

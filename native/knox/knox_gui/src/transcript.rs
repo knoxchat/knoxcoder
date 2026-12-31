@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, ElementId, FocusHandle, FollowMode, InteractiveElement, IntoElement, KeyDownEvent, Keystroke, ListAlignment,
-    ListOffset, ListState, ParentElement, Pixels, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, list, px,
+    ListOffset, ListState, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window, canvas, div, px,
 };
 use knox_types::ChatRole;
 use knox_util::i18n::Language;
@@ -40,7 +40,7 @@ use crate::recipe_card::Slots;
 use crate::rich_text::{Keys, Selection, TEXTS_OF_PART, TextKey};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Choice, context_menu, label, row, scrollbar};
+use crate::widgets::{Button, Choice, LongList, Scroll as PartScroll, context_menu, label, row};
 
 /// Pixels that an arrow key scrolls.
 const LINE: f32 = 40.;
@@ -60,7 +60,6 @@ struct Scroll {
     pinned: Cell<f32>,
     /// The width of the list, which cannot be asked while it draws its rows.
     width: Cell<f32>,
-    grabbed: Rc<Cell<Option<Pixels>>>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -72,7 +71,7 @@ struct DrawnWith {
 }
 
 pub struct Transcript {
-    list: ListState,
+    list: LongList,
     rows: Rows,
     scroll: Rc<Scroll>,
     focus: Option<FocusHandle>,
@@ -92,7 +91,7 @@ pub struct Transcript {
     /// Since when a call is seen to run.
     running: HashMap<String, i64>,
     /// Where the parts that scroll by themselves are scrolled to.
-    scrolls: HashMap<String, ScrollHandle>,
+    scrolls: HashMap<String, PartScroll>,
     /// The fields of a recipe's values.
     slots: Slots,
     /// The question that stands over the top of the list.
@@ -122,7 +121,7 @@ impl Default for Transcript {
             }
         });
         Self {
-            list,
+            list: LongList::new(list),
             rows: Rows::default(),
             scroll,
             focus: None,
@@ -217,7 +216,8 @@ impl Transcript {
             cx.processor(move |view: &mut KnoxView, index: usize, window, cx| view.draw_row(&ui, index, window, cx))
         };
         let height = f64::from(f32::from(self.list.viewport_bounds().size.height));
-        let bar = shows_chat_scrollbar(&ui.state, height).then(|| scrollbar(ui, &self.list, &self.scroll.grabbed));
+        let rows = self.list.draw(ui, "rows", row).size_full();
+        let rows = if shows_chat_scrollbar(&ui.state, height) { rows } else { rows.without_bars() };
         let press = cx.listener(|view, event: &KeyDownEvent, window, cx| view.press_in_chat(event, window, cx));
         let pinned = self.draw_pinned(ui, composer, window, cx);
         let log = div()
@@ -229,9 +229,8 @@ impl Transcript {
             .relative()
             .size_full()
             .on_key_down(press)
-            .child(list(self.list.clone(), row).size_full())
-            .child(self.watch(ui))
-            .children(bar);
+            .child(rows)
+            .child(self.watch(ui));
         let log = context_menu(ui, "transcript-menu", log, {
             let ui = ui.clone();
             move || {

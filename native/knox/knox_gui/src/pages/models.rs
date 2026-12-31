@@ -3,8 +3,8 @@
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
-    Window, div, px, relative,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    relative,
 };
 use indexmap::IndexMap;
 use knox_view::models::add::{Field, PROVIDERS, Provider, provider};
@@ -21,7 +21,7 @@ use crate::overlays::parts::{Input, Width, heading};
 use crate::rich_text::Keys;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Said, column, focus_ring, input_box, link, row};
+use crate::widgets::{Button, Said, Scroll, column, focus_ring, input_box, link, row};
 
 /// Its text can be selected; no other text of the view has this number.
 const ROW: usize = usize::MAX / 2 - 3;
@@ -40,13 +40,13 @@ pub struct ModelsView {
     catalogs: [CatalogView; 2],
     width: Width,
     /// Of the page, that starts at its top for each provider.
-    scroll: ScrollHandle,
+    scroll: Scroll,
 }
 
 impl Default for ModelsView {
     fn default() -> Self {
         let catalogs = [CatalogProvider::KnoxChat, CatalogProvider::OpenRouter].map(CatalogView::new);
-        Self { by_model: false, form: None, catalogs, width: Width::default(), scroll: ScrollHandle::new() }
+        Self { by_model: false, form: None, catalogs, width: Width::default(), scroll: Scroll::default() }
     }
 }
 
@@ -71,7 +71,10 @@ impl ModelsView {
                 None => {
                     let name = SharedString::from(id.to_owned());
                     let unknown = div().said("unknown", name.clone()).opacity(0.8).child(name);
-                    page("provider").child(header(ui, "configureProvider", Route::AddModel)).child(body().child(unknown)).into_any_element()
+                    page("provider")
+                        .child(header(ui, "configureProvider", Route::AddModel))
+                        .child(body(self.scroll.area(ui, "body")).child(unknown))
+                        .into_any_element()
                 }
             },
             None => self.choose(ui),
@@ -105,7 +108,8 @@ impl ModelsView {
         let ways = row(0.).flex_none().justify_center().child(segments(ui, "ways", ui.text("addNewModel"), ways));
         let (title, hint) = if self.by_model { ("models", "selectModelBelow") } else { ("provider", "selectProviderBelow") };
         let intro = column(4.).pb(px(8.)).text_center().child(heading("intro", ui.text(title), 2).text_size(px(18.))).child(line(hint));
-        let body = body().text_size(px(13.)).relative().child(self.width.measure(ui, &COLUMNS)).child(help).child(ways).child(intro);
+        let body =
+            body(self.scroll.area(ui, "body")).text_size(px(13.)).relative().child(self.width.measure(ui, &COLUMNS)).child(help).child(ways).child(intro);
         let body = if self.by_model { body.children(self.models(ui)) } else { body.child(self.providers(ui)) };
         page("add-model").child(header(ui, "addNewModel", Route::Chat)).child(body).into_any_element()
     }
@@ -126,7 +130,7 @@ impl ModelsView {
                 ui,
                 ui.change(move |view, _, _| {
                     view.pages.models.start(provider, &ui_of_click);
-                    view.pages.models.scroll = ScrollHandle::new();
+                    view.pages.models.scroll = Scroll::default();
                     view.controller().store.update(|state| state.navigate(&format!("{}/provider/{}", Route::AddModel.path(), provider.id), false));
                 }),
             )
@@ -240,8 +244,7 @@ impl ModelsView {
                 grid(width).children(cards.collect::<Vec<_>>()).into_any_element()
             }
         };
-        let body = body()
-            .track_scroll(&self.scroll)
+        let body = body(self.scroll.area(ui, "body"))
             .text_size(px(13.))
             .relative()
             .child(self.width.measure(ui, &COLUMNS))

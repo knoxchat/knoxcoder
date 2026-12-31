@@ -13,7 +13,7 @@ use crate::look::{fade, tooltip};
 use crate::rich_text::Keys;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{column, focus_ring};
+use crate::widgets::{column, focus_ring, scrolls};
 
 /// Its own texts are not those of the message in the list.
 const ROW: usize = usize::MAX / 4;
@@ -55,12 +55,16 @@ impl Transcript {
     /// Two lines of the question that is being answered. A click makes it its editor, which shows all of it.
     fn draw_floating(&mut self, ui: &Ui, index: usize, composer: &mut Composer, window: &mut Window, cx: &mut Context<KnoxView>) -> AnyElement {
         let is_open = ui.state.chat.editing_user == Some(index);
-        let question = composer.draw_message(ui, index, &mut Keys::of_row(ROW), window, cx);
-        let height = if is_open { (f32::from(window.viewport_size().height) * 0.4).min(320.) } else { (ui.size() * 1.6).round() * 2. + 28. };
+        let question = composer.draw_start(ui, index, 2, &mut Keys::of_row(ROW), window, cx);
         let scroll = self.scroll.clone();
         let measure = canvas(move |bounds, _, _| scroll.pinned.set(f32::from(bounds.size.height)), |_, (), _, _| ()).absolute().size_full();
-        let content = div().id("floating").w_full().max_h(px(height)).child(question);
-        let content = if is_open { content.overflow_y_scroll() } else { content.overflow_hidden().tooltip(tooltip(ui.text("expandFloatingSent"))) };
+        let content = if is_open {
+            let height = (f32::from(window.viewport_size().height) * 0.4).min(320.);
+            scrolls(ui, "floating").w_full().max_h(px(height)).child(question).into_any_element()
+        } else {
+            let content = div().id("floating").w_full().child(question);
+            content.tooltip(tooltip(ui.text("expandFloatingSent"))).into_any_element()
+        };
         let frame = div().w_full().px(px(8.)).pt(px(8.)).bg(ui.color("sideBar.background")).child(content);
         // The list is drawn after this one, and the shade is above it.
         div().relative().flex_none().w_full().child(frame).child(measure).child(gpui::deferred(shade(ui))).into_any_element()
@@ -75,7 +79,7 @@ impl Transcript {
             let mut keys = Keys::of_row(ROW);
             let height = (f32::from(window.viewport_size().height) * 0.6).min(420.);
             let editor = composer.draw_message(ui, index, &mut keys, window, cx);
-            return frame.child(div().id("editor").max_h(px(height)).overflow_y_scroll().child(editor)).into_any_element();
+            return frame.child(scrolls(ui, "editor").max_h(px(height)).child(editor)).into_any_element();
         }
         let text = self.rows.message(index).map(|message| message.made.get(0, "pinned", || first_lines(&message.item.content))).unwrap_or_default();
         let title = ui.text("expandFloatingSent");

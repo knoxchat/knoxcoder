@@ -7,8 +7,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Div, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement, PathBuilder, Pixels, Role, ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, canvas, div,
-    point, px, relative,
+    MouseUpEvent, ParentElement, PathBuilder, Pixels, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, canvas, div, point, px,
+    relative,
 };
 use knox_util::clock;
 use knox_view::checkpoints::graph::{Column, GraphUi, Line, ROW_HEIGHT, VERTEX_RADIUS, Vertex, visible_rows};
@@ -21,14 +21,14 @@ use super::kit::{Rows, kind_chip, lane_color, note, show};
 use crate::look::{Look, fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Choice, MenuItem, Said, dialog, focus_ring, input_box, label, menu_at, row};
+use crate::widgets::{Button, ButtonKind, Choice, MenuItem, Said, Scroll, dialog, focus_ring, input_box, label, menu_at, row, scrolls};
 
 /// The description keeps this much room. Columns that would take it do not show.
 const LEAST_DESCRIPTION: f32 = 140.;
 
 #[derive(Default)]
 pub(super) struct GraphPage {
-    pub scroll: ScrollHandle,
+    pub scroll: Scroll,
     /// The scroll position and the height that `knox_view` knows.
     reported: Rc<Cell<(f32, f32)>>,
     /// The column whose edge is dragged, where that began, and how wide it was.
@@ -191,8 +191,8 @@ impl Checkpoints {
             .child(lanes)
             .children(spots.collect::<Vec<_>>())
             .children(details);
-        let list = div()
-            .id("graph")
+        let list = scroll
+            .area(ui, "graph")
             .role(Role::Grid)
             .aria_label(ui.text("checkpointGraph.title"))
             .aria_row_count(graph.nodes().len())
@@ -200,8 +200,6 @@ impl Checkpoints {
             .flex()
             .flex_col()
             .size_full()
-            .overflow_y_scroll()
-            .track_scroll(&scroll)
             .on_key_down(self.table_keys(ui))
             .border_1()
             .border_color(fade(ui.border(), 0.))
@@ -267,7 +265,7 @@ impl Checkpoints {
             let paths = paths.iter().enumerate().map(|(index, path)| {
                 div().said(("conflict", index), path.clone()).font(ui.code_font.clone()).text_size(px(12.)).child(SharedString::from(path.clone()))
             });
-            card = card.child(div().id("conflicts").max_h(px(160.)).overflow_y_scroll().children(paths));
+            card = card.child(scrolls(ui, "conflicts").max_h(px(160.)).children(paths));
         }
         if prompt.has_input() {
             let field = self.fields.show(ui, FieldId::Prompt, title, &graph.prompt_value, window, cx);

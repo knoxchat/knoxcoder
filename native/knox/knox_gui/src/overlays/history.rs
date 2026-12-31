@@ -1,14 +1,12 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The saved sessions: search, days, a selection to delete, and what can be done with each. There can be thousands.
 
-use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, KeyboardButton, Keystroke,
-    ListAlignment, ListSizingBehavior, ListState, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window, deferred, div, list,
-    px, rgba,
+    ListAlignment, ListState, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, deferred, div, px, rgba,
 };
 use indexmap::IndexMap;
 use knox_view::session_list::{Section, today};
@@ -20,7 +18,7 @@ use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, badge, check, column, dialog, focus_ring, input_box, keys, label, row, scrollbar};
+use crate::widgets::{Button, ButtonKind, LongList, Said, badge, check, column, dialog, focus_ring, input_box, keys, label, row};
 
 const ROW_HEIGHT: f32 = 56.;
 /// Drawn above and below what shows.
@@ -57,8 +55,7 @@ pub struct HistoryView {
     rows: Rc<Vec<Row>>,
     /// Of the sessions among the rows.
     count: usize,
-    list: ListState,
-    grabbed: Rc<Cell<Option<Pixels>>>,
+    list: LongList,
     search: Option<Input>,
     /// The session that the arrows go on from.
     at: Option<String>,
@@ -73,8 +70,7 @@ impl Default for HistoryView {
             shown: None,
             rows: Rc::default(),
             count: 0,
-            list: ListState::new(0, ListAlignment::Top, px(MARGIN)).with_uniform_item_height(px(ROW_HEIGHT)),
-            grabbed: Rc::default(),
+            list: LongList::new(ListState::new(0, ListAlignment::Top, px(MARGIN)).with_uniform_item_height(px(ROW_HEIGHT))),
             search: None,
             at: None,
             focus: None,
@@ -110,7 +106,7 @@ impl HistoryView {
         let results = if self.count == 0 {
             div().flex_1().child(empty(ui)).child(footer(ui)).into_any_element()
         } else {
-            let list = self.list(ui, is_page, cx);
+            let list = self.list(ui, is_page, window, cx);
             column(4.).min_h_0().when(is_page, |results| results.flex_1()).child(self.actions(ui)).child(list).into_any_element()
         };
         let history = column(8.).id("history").relative().w_full().min_h_0().child(self.width.measure(ui, &WIDTHS)).child(head).child(search).child(results);
@@ -222,7 +218,7 @@ impl HistoryView {
         row(6.).py(px(4.)).flex_none().justify_between().child(div().children(count)).child(row(6.).flex_wrap().justify_end().children(buttons))
     }
 
-    fn list(&mut self, ui: &Ui, is_page: bool, cx: &mut Context<KnoxView>) -> impl IntoElement + use<> {
+    fn list(&mut self, ui: &Ui, is_page: bool, window: &Window, cx: &mut Context<KnoxView>) -> impl IntoElement + use<> {
         let focus = self.focus.get_or_insert_with(|| cx.focus_handle().tab_stop(true)).clone();
         // Tab comes to the first row until the user goes to another one.
         let first = || self.rows.iter().find_map(|row| if let Row::Session(session) = row { Some(session.id.clone()) } else { None });
@@ -234,23 +230,22 @@ impl HistoryView {
             has_full_dates: self.width.get() >= WIDTHS[3],
         };
         let rows = self.rows.clone();
-        let draw = move |index: usize, window: &mut Window, cx: &mut App| match rows.get(index) {
-            Some(Row::Day(section, count)) => draw_day(&look.ui, *section, *count, index == 0),
-            Some(Row::Session(session)) => draw_session(&look, index, session, window, cx),
-            Some(Row::Footer) => footer(&look.ui).into_any_element(),
-            None => div().into_any_element(),
+        // The bar is beside the rows, in the edge of the page.
+        let edge = px(8.);
+        let draw = move |index: usize, window: &mut Window, cx: &mut App| {
+            let row = match rows.get(index) {
+                Some(Row::Day(section, count)) => draw_day(&look.ui, *section, *count, index == 0),
+                Some(Row::Session(session)) => draw_session(&look, index, session, window, cx),
+                Some(Row::Footer) => footer(&look.ui).into_any_element(),
+                None => div().into_any_element(),
+            };
+            div().w_full().pr(edge).child(row).into_any_element()
         };
-        let list = list(self.list.clone(), draw);
-        let list = if is_page { list.size_full() } else { list.with_sizing_behavior(ListSizingBehavior::Infer).w_full().min_h_0() };
-        div()
-            .id("sessions")
-            .role(Role::ListBox)
+        let list = if is_page { self.list.draw(ui, "sessions", draw) } else { self.list.draw_up_to(ui, "sessions", window.viewport_size().height, draw) };
+        list.role(Role::ListBox)
             .aria_label(ui.text("conversationHistory"))
-            .relative()
-            .w_full()
+            .mr(-edge)
             .map(|sessions| if is_page { sessions.flex_1().min_h_0() } else { sessions.flex().flex_col().min_h(px(80.)) })
-            .child(list)
-            .child(scrollbar(ui, &self.list, &self.grabbed))
     }
 
     fn index_of(&self, id: &str) -> Option<usize> {
@@ -300,6 +295,7 @@ fn footer(ui: &Ui) -> impl IntoElement + use<> {
     let text = ui.text("conversationsDataStoredAt");
     row(6.)
         .said("stored", text.clone())
+        .w_full()
         .items_start()
         // A list leaves margins out of the height of a row.
         .pt(px(12.))
@@ -381,6 +377,7 @@ fn draw_session(look: &RowLook, index: usize, session: &HistorySession, window: 
 
     let hover = fade(ui.primary(), 0.08);
     let edge = match () {
+        () if (is_selected || is_current) && ui.contrast_border().is_some() => ui.primary(),
         () if is_selected => fade(ui.primary(), 0.45),
         () if is_current => fade(ui.primary(), 0.22),
         () => ui.contrast_border().unwrap_or(fade(hover, 0.)),

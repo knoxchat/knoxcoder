@@ -10,11 +10,12 @@ mod plan;
 #[cfg(test)]
 mod tests;
 
-use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Role, StatefulInteractiveElement, Styled, Window, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Role, StatefulInteractiveElement, Styled, Window, px};
 
 use crate::rich_text::Keys;
 use crate::ui::Ui;
 use crate::view::KnoxView;
+use crate::widgets::scrolls;
 
 /// The texts of the panels come after those of the transcript, and before those of the composer.
 const ROW: usize = usize::MAX / 2 - 1;
@@ -49,10 +50,8 @@ impl Panels {
         panels.peek()?;
         let panels: Vec<_> = panels.collect();
         Some(
-            div()
-                .id("panels")
+            scrolls(ui, "panels")
                 .min_h_0()
-                .overflow_y_scroll()
                 .role(Role::Region)
                 .aria_label(ui.text("attachedPanelsLabel"))
                 .w_full()

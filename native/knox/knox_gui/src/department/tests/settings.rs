@@ -7,8 +7,8 @@ use knox_view::org::settings::{Item, Page, Row};
 use knox_view::state::{Route, SettingsTab};
 use serde_json::{Value, json};
 
-use super::super::kit::icon;
 use super::{assert_named, board, of_role, press};
+use crate::icons::Icon;
 use crate::testing::{Node, SELECT_ALL, Stage};
 
 fn config() -> Value {
@@ -126,7 +126,7 @@ fn every_icon_of_a_button_exists(cx: &mut TestAppContext) {
     let Page::Ready { cards, .. } = stage.state(State::org_settings_page) else { panic!("no page") };
     let names: Vec<_> = cards.iter().flat_map(|card| icons(&card.rows)).collect();
     assert!(names.len() > 4, "{names:?}");
-    names.into_iter().for_each(|name| assert!(icon(name).is_some(), "{name}"));
+    names.into_iter().for_each(|name| assert!(Icon::lucide(name).is_some(), "{name}"));
 }
 
 #[gpui::test]

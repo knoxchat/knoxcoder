@@ -16,7 +16,7 @@ use knox_view::text::{Text, Tone};
 use super::Department;
 use super::fields::{FieldId, Shown};
 use super::kit::{
-    SIZE, button, chip, edge, framed, hint, line, lines, marked, mono, name, note, open_link, press_button, section, show, status, text, tone_color,
+    SIZE, button, chip, edge, hint, line, lines, marked, mono, name, note, open_link, press_button, section, select_box, show, status, text, tone_color,
 };
 use super::patch::{code_lines, draw_change};
 use crate::field::FieldOptions;
@@ -24,7 +24,7 @@ use crate::icons::Icon;
 use crate::overlays::parts::heading;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{column, reveals, row, select, spacer};
+use crate::widgets::{column, row, select, spacer};
 
 /// It never gets wider, and never more than this part of the page.
 const WIDTH: f32 = 560.;
@@ -67,7 +67,7 @@ impl Department {
                 }
             })
             .child(bar)
-            .child(self.drawer.draw(ui, "detail-parts", div().w_full().pr(px(8.)).child(content)).flex_1())
+            .child(self.drawer.area(ui, "detail-parts").w_full().flex_1().min_h_0().child(div().w_full().pr(px(8.)).child(content)))
     }
 
     fn draw_timeline(&self, ui: &Ui, detail: &Arc<Detail>, count: usize) -> impl IntoElement + use<> {
@@ -150,7 +150,7 @@ impl Department {
         let field = self.fields.draw(ui, &id, shown, window, cx);
         let send = button(ui, "comment", Look::Plain).label(ui.text("orgComment")).disabled(ui.state.org.is_busy);
         let send = send.on_click(ui.change(move |view, _, cx| view.send_department_text(&id, cx)));
-        row(6.).items_start().w_full().child(div().flex_1().min_w_0().child(field)).child(reveals(send))
+        row(6.).items_start().w_full().child(div().flex_1().min_w_0().child(field)).child(send)
     }
 }
 
@@ -173,7 +173,7 @@ fn draw_actions(ui: &Ui, ticket: &Ticket) -> Div {
                 choose.press_org_button(Press::Act(actions[index].clone()));
             }
         });
-        framed(ui, list.disabled(is_busy))
+        select_box(ui, 3., list.disabled(is_busy))
     });
     let priorities = Priority::ALL.map(|priority| (priority, priority.name().into())).to_vec();
     let actions = Priority::ALL.map(|priority| (priority, ticket.prioritise(priority)));
@@ -183,7 +183,7 @@ fn draw_actions(ui: &Ui, ticket: &Ticket) -> Div {
             choose.press_org_button(Press::Act(action.clone()));
         }
     });
-    line().children(moves).children(more).child(framed(ui, priority.disabled(is_busy)))
+    line().children(moves).children(more).child(select_box(ui, 3., priority.disabled(is_busy)))
 }
 
 fn draw_criterion(ui: &Ui, index: usize, criterion: &Criterion) -> impl IntoElement + use<> {

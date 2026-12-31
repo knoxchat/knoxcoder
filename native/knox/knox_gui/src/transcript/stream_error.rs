@@ -1,14 +1,14 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The dialog that says why a turn failed, and what the user can do.
 
-use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, px};
 use knox_view::state::Overlay;
 use knox_view::stream_error::ErrorKind;
 
 use super::Transcript;
 use crate::rich_text::{Keys, selectable};
 use crate::ui::Ui;
-use crate::widgets::{Button, ButtonKind, Said, dialog};
+use crate::widgets::{Button, ButtonKind, Said, dialog, scrolls};
 
 /// After all messages, so that a selection in the dialog is not one in the chat.
 const ROW: usize = usize::MAX / 2;
@@ -27,7 +27,7 @@ impl Transcript {
             let size = ui.size() * 0.9;
             let font = ui.code_font.clone();
             let text = selectable(Keys::of_row(ROW).next(), &error.message, font, size, (size * 1.4).round(), ui.foreground(), &ui.selection);
-            let text = div().id("message").max_h(px(160.)).overflow_y_scroll().p(px(8.)).child(text);
+            let text = scrolls(ui, "message").max_h(px(160.)).p(px(8.)).child(text);
             card = card.child(div().w_full().border_1().border_color(ui.border()).rounded(px(8.)).child(text));
         }
         let paragraph = |id: &'static str, text: SharedString| div().mt(px(8.)).text_size(px(12.)).child(text.clone()).said(id, text);

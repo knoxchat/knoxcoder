@@ -16,7 +16,7 @@ use crate::field::{FieldEvent, FieldOptions, FieldStyle, TextField};
 use crate::icons::Icon;
 use crate::look::{fade, mix};
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, check, column, input_box, keys, progress, row};
+use crate::widgets::{Button, ButtonKind, Said, check, column, input_box, keys, progress, reveals, row};
 
 /// What the user chose and typed so far. It stays when the card scrolls away.
 #[derive(Default)]
@@ -187,8 +187,7 @@ impl Drawing<'_, '_> {
 
         let press = self.cx.listener(move |view, event: &KeyDownEvent, window, cx| view.press_in_question(&id, event, window, cx));
         let ring = ui.first(&["focusBorder"], 0x159994);
-        self.ask_box()
-            .id("question")
+        reveals(self.ask_box().id("question"))
             .role(Role::Form)
             .aria_label(SharedString::from(question.prompt.clone()))
             .track_focus(&focus.0)

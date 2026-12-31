@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    Animation, AnimationExt, AnyElement, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, ScrollHandle, SharedString,
-    Stateful, StatefulInteractiveElement, Styled, div, linear_color_stop, linear_gradient, px, rgb,
+    Animation, AnimationExt, AnyElement, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString,
+    StatefulInteractiveElement, Styled, div, linear_color_stop, linear_gradient, px, rgb,
 };
 use knox_types::ChatRole;
 use knox_types::protocol::events::Hold;
@@ -25,7 +25,7 @@ use crate::images;
 use crate::look::{Look, fade};
 use crate::rich_text::RichText;
 use crate::ui::Ui;
-use crate::widgets::{Button, Said, column, copy_button, focus_ring, link, loading, row, spinner};
+use crate::widgets::{Button, Control, Said, Scroll, column, copy_button, focus_ring, link, loading, row, spinner};
 
 /// Between a reply and what is above it: a line that ends in nothing.
 pub fn line_above(ui: &Ui) -> AnyElement {
@@ -45,7 +45,7 @@ pub fn dots(look: &Look, id: &'static str) -> AnyElement {
 }
 
 /// Something that opens with a click, Enter and Space.
-pub fn opener(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_open: bool) -> Stateful<Div> {
+pub fn opener(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_open: bool) -> Control {
     let name = name.into();
     focus_ring(&ui.look, div().id(id))
         .role(Role::Button)
@@ -73,7 +73,7 @@ impl Drawing<'_, '_> {
     }
 
     /// Where a part of a card is scrolled to. With `follows` it stays at its end, unless the user went up.
-    pub(super) fn scroll_of(&mut self, name: String, follows: bool) -> ScrollHandle {
+    pub(super) fn scroll_of(&mut self, name: String, follows: bool) -> Scroll {
         let handle = self.chat.scrolls.entry(name).or_default().clone();
         let left = f32::from(handle.max_offset().y) + f32::from(handle.offset().y);
         if follows && left < 2. {
@@ -155,7 +155,7 @@ impl Drawing<'_, '_> {
         let size = ui.size();
         let scroll = self.scroll_of(format!("thoughts:{}", item.id), item.thinking_active);
         let content = self.thought_text(&item, js::trim(item.thinking.as_deref().unwrap_or_default()), item.thinking_active);
-        let body = div().id("thoughts-body").max_h(px(size * 4.5)).overflow_y_scroll().track_scroll(&scroll);
+        let body = scroll.area(ui, "thoughts-body").max_h(px(size * 4.5));
         frame.child(body.child(div().px(px(6.)).pt(px(2.)).pb(px(4.)).child(content))).into_any_element()
     }
 
@@ -211,7 +211,7 @@ impl Drawing<'_, '_> {
         let source = if js::trim(&item.content).is_empty() { item.thinking.as_deref().unwrap_or_default() } else { &item.content };
         let scroll = self.scroll_of(format!("thoughts:{}", item.id), is_live);
         let content = self.thought_text(&item, js::trim(source), is_live);
-        let body = div().id("thoughts-body").max_h(px(ui.size() * 4.5)).overflow_y_scroll().track_scroll(&scroll);
+        let body = scroll.area(ui, "thoughts-body").max_h(px(ui.size() * 4.5));
         let border = ui.first(&["input.border"], 0x606060);
         frame.child(body.ml(px(8.)).my(px(4.)).pl(px(8.)).border_l_2().border_color(border).child(content)).into_any_element()
     }

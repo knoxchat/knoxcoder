@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What was attached to a message, and what tools gave to the model: a line that opens a list.
 
-use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px};
 use knox_util::js;
 use knox_view::state::{AttachedContext, HistoryItem};
 use knox_view::task_plan::shows_output;
@@ -9,7 +9,7 @@ use knox_view::task_plan::shows_output;
 use super::Drawing;
 use super::message::{arrow, opener};
 use crate::attached;
-use crate::widgets::column;
+use crate::widgets::{column, scrolls};
 
 /// The outputs in a message of the tools, without the plan, which has its own panel.
 pub fn results(item: &HistoryItem) -> Vec<AttachedContext> {
@@ -58,6 +58,6 @@ impl Drawing<'_, '_> {
         }
         let list = attached::draw(ui, &items, self.cx);
         let height = self.window.viewport_size().height * 0.5;
-        frame.child(div().id("items").max_h(height).overflow_y_scroll().children(list)).into_any_element()
+        frame.child(scrolls(ui, "items").max_h(height).children(list)).into_any_element()
     }
 }

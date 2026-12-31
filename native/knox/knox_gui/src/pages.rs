@@ -16,7 +16,7 @@ use knox_view::state::Route;
 use crate::icons::Icon;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Said, column, row};
+use crate::widgets::{Said, column, row, scrolls};
 
 #[derive(Default)]
 pub struct Pages {
@@ -45,7 +45,7 @@ impl Pages {
 fn stats(ui: &Ui) -> AnyElement {
     let text = ui.text("tokenUsageKnoxChatBilling");
     let text = div().said("billing", text.clone()).w_full().max_w(px(576.)).mx_auto().p(px(24.)).text_size(px(13.)).opacity(0.8).child(text);
-    parts::page("stats").child(parts::header(ui, "tokenUsageDashboard", Route::Chat)).child(parts::body().child(text)).into_any_element()
+    parts::page("stats").child(parts::header(ui, "tokenUsageDashboard", Route::Chat)).child(parts::body(scrolls(ui, "body")).child(text)).into_any_element()
 }
 
 fn errors(ui: &Ui) -> AnyElement {
@@ -68,6 +68,6 @@ fn errors(ui: &Ui) -> AnyElement {
         errors.iter().enumerate().map(error).collect()
     };
     let hint = (!errors.is_empty()).then(|| div().said("hint", hint.clone()).child(hint));
-    let body = parts::body().text_size(px(13.)).children(hint).child(column(8.).children(cards));
+    let body = parts::body(scrolls(ui, "body")).text_size(px(13.)).children(hint).child(column(8.).children(cards));
     parts::page("config-errors").child(parts::header(ui, "configErrors", Route::Chat)).child(body).into_any_element()
 }

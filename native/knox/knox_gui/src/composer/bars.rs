@@ -2,7 +2,7 @@
 //! The rows around the composer: the tool that waits for permission, the messages that wait for the turn, what goes with the message, and
 //! Accept and Reject.
 
-use gpui::{AnyElement, App, InteractiveElement, IntoElement, ParentElement, Role, Stateful, StatefulInteractiveElement, Styled, div, px};
+use gpui::{AnyElement, App, InteractiveElement, IntoElement, ParentElement, Role, StatefulInteractiveElement, Styled, div, px};
 use knox_view::chrome::{PendingDiffs, accept_reject_keys_for_width, accept_reject_shortcut, asks_permission, pending_diffs};
 use knox_view::code_block::pending;
 use knox_view::queue::of_session;
@@ -15,7 +15,7 @@ use crate::attached;
 use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
-use crate::widgets::{Button, column, label, row};
+use crate::widgets::{Button, Control, column, label, reveals, row, scrolls};
 
 /// Deny, Always and Approve for the call that waits. It stays when the composer is hidden.
 pub fn permission(ui: &Ui) -> Option<AnyElement> {
@@ -23,11 +23,10 @@ pub fn permission(ui: &Ui) -> Option<AnyElement> {
     let call = current_tool_call(&state.chat.history).filter(|call| asks_permission(state, call))?;
     let title = categorized_title(&call.name, find_tool(&state.tools.tools, &call.name));
     let hint = ui.text_with("permissionForTool", &[("name", &title)]);
-    let button = |id: &'static str, text: &str| -> Stateful<gpui::Div> {
+    let button = |id: &'static str, text: &str| -> Control {
         let line = ui.contrast_border().unwrap_or(fade(ui.foreground(), 0.2));
         let text = ui.text(text);
-        div()
-            .id(id)
+        reveals(div().id(id))
             .role(Role::Button)
             .aria_label(text.clone())
             .tab_index(0)
@@ -181,7 +180,6 @@ pub fn context_peek(ui: &Ui, is_open: bool, cx: &App) -> Option<AnyElement> {
         .text_size(11.)
         .expanded(is_open)
         .on_click(ui.change(move |view, _, _| view.composer.shows_context = !is_open));
-    let list = is_open
-        .then(|| column(0.).id("context-list").max_h(px(320.)).overflow_y_scroll().mt(px(4.)).text_size(px(12.)).children(attached::draw(ui, &items, cx)));
+    let list = is_open.then(|| scrolls(ui, "context-list").max_h(px(320.)).mt(px(4.)).text_size(px(12.)).children(attached::draw(ui, &items, cx)));
     Some(column(0.).py(px(4.)).items_start().child(toggle).children(list.map(|list| list.w_full())).into_any_element())
 }

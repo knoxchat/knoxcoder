@@ -27,12 +27,13 @@ use gpui::{
     AnyElement, App, Context, Div, DragMoveEvent, ExternalPaths, InteractiveElement, IntoElement, ParentElement, Role, StatefulInteractiveElement, Styled,
     Window, div, px,
 };
-use knox_view::chrome::{COMPOSER_SLOTS, ComposerSlot, shows_agent_meter, shows_composer, turn_is_active};
+use knox_view::chrome::{COMPOSER_SLOTS, ComposerSlot, shows_agent_meter, shows_composer};
 use knox_view::controller::Controller;
 use knox_view::input::Doc;
 use knox_view::state::{ChatMode, Overlay, Target};
 
 use self::cards::Cards;
+pub(crate) use self::chips::path_icon;
 use self::code_to_edit::CodeToEdit;
 use self::editor::Editor;
 pub(crate) use self::editor::key_press;
@@ -247,7 +248,7 @@ impl Composer {
     /// What the state asks for: the keyboard, or that a hidden composer shows because there is something in it to do.
     fn follow_focus(&mut self, ui: &Ui, window: &mut Window, cx: &mut Context<KnoxView>) {
         let state = &ui.state;
-        let is_active = turn_is_active(state);
+        let is_active = ui.busy().is_active;
         let now = (state.composer.focused, state.overlay, is_active);
         let (had_focus, overlay, was_active) = std::mem::replace(&mut self.was, now);
         let is_asked = state.composer.focused && !had_focus;

@@ -1,19 +1,16 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Lines of code that are drawn one by one, for files that are too long to be one text.
 
-use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui::{
-    AnyElement, App, Bounds, Div, EntityId, HighlightStyle, Hitbox, HitboxBehavior, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Rgba, ScrollEvent, Stateful, Styled, Window, canvas, div, fill, point, px, size,
-};
+use gpui::{App, Bounds, Div, HighlightStyle, IntoElement, ParentElement, Pixels, Rgba, Styled, Window, canvas, div, px};
 
 use crate::code::code_style;
-use crate::look::{Look, fade};
+use crate::look::Look;
 use crate::rich_text::RichText;
 use crate::shell::Highlighter;
+use crate::widgets::{ScrollArea, Shift};
 
 /// Space after a line that is longer than its room.
 pub(super) const PADDING: f32 = 8.;
@@ -86,98 +83,36 @@ pub(super) fn letters(line: &str) -> usize {
     line.chars().map(|letter| if letter == '\t' { 4 } else { 1 + usize::from(letter as u32 >= 0x1100) }).sum()
 }
 
-/// Scrolls lines that do not wrap to the side, all of them together.
+/// Moves lines that do not wrap to the side, all of them together.
 #[derive(Clone, Default)]
-pub(super) struct SideScroll {
-    /// Where it is, and the most that it can be.
-    at: Rc<Cell<(f32, f32)>>,
-    grabbed: Rc<Cell<Option<Pixels>>>,
-}
+pub(super) struct SideScroll(Shift);
 
 impl SideScroll {
     pub(super) fn reset(&self) {
-        self.at.set((0., 0.));
+        self.0.set_most(px(0.));
     }
 
     pub(super) fn draw_line(&self, text: impl IntoElement) -> Div {
-        div().flex_1().min_w_0().overflow_hidden().child(div().relative().left(px(-self.at.get().0)).child(text))
+        div().flex_1().min_w_0().overflow_hidden().child(div().relative().left(-self.0.at()).child(text))
     }
 
-    /// The wheel, with Shift or on a touchpad to the side.
-    pub(super) fn on_wheel(&self, list: Stateful<Div>, view: EntityId) -> Stateful<Div> {
-        let at = self.at.clone();
-        list.on_scroll(move |event: &ScrollEvent, window, cx| {
-            let delta = event.delta.pixel_delta(window.line_height());
-            let by = if event.modifiers.shift && delta.x == px(0.) { delta.y } else { delta.x };
-            if event.modifiers.shift || by.abs() > delta.y.abs() {
-                let (now, most) = at.get();
-                at.set(((now - f32::from(by)).clamp(0., most), most));
-                cx.notify(view);
-            }
-        })
-    }
-
-    /// The scrollbar below the lines. Nothing shows when all of them fit: the longest one has `longest` letters, and `room` is what is
-    /// left for a line of the whole width.
-    pub(super) fn bar(&self, look: &Look, longest: usize, room: impl Fn(f32) -> f32 + 'static) -> AnyElement {
-        const HEIGHT: f32 = 6.;
-        let color = (look.theme)("scrollbarSlider.background").unwrap_or_else(|| fade(look.muted(), 0.4));
-        let Self { at, grabbed } = self.clone();
-        let (font, code_size) = (look.code_font.clone(), look.code_size);
-        let shown = at.clone();
+    /// Lets the list of the lines scroll to the side, too. The longest line has `longest` letters, and `room` is what is left for a line
+    /// of the whole width.
+    pub(super) fn moves(&self, list: ScrollArea, look: &Look, longest: usize, room: impl Fn(f32) -> f32 + 'static) -> ScrollArea {
+        let (shift, font, code_size) = (self.0.clone(), look.code_font.clone(), look.code_size);
         let measure = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
             let system = window.text_system();
             let letter = system.advance(system.resolve_font(&font), px(code_size), 'm');
             let letter = letter.map_or(code_size * 0.6, |size| size.width.into());
-            let most = (longest as f32 * letter + PADDING - room(bounds.size.width.into())).max(0.);
-            let now = shown.get().0;
-            shown.set((now.min(most), most));
-            if now > most {
+            let most = longest as f32 * letter + PADDING - room(bounds.size.width.into());
+            let before = shift.at();
+            shift.set_most(px(if most < 1. { 0. } else { most }));
+            if shift.at() != before {
                 // The lines of this frame are still where there was less room.
                 let view = window.current_view();
                 window.defer(cx, move |_, cx| cx.notify(view));
             }
-            window.insert_hitbox(bounds, HitboxBehavior::Normal)
         };
-        let paint = move |bounds: Bounds<Pixels>, hitbox: Hitbox, window: &mut Window, _: &mut App| {
-            let ((now, most), width) = (at.get(), f32::from(bounds.size.width));
-            if most < 1. || width <= 0. {
-                return;
-            }
-            let length = (width * width / (width + most)).max(24.).min(width);
-            let ratio = most / (width - length).max(1.);
-            let thumb = Bounds::new(bounds.origin + point(px(now / ratio), px(0.)), size(px(length), px(HEIGHT)));
-            window.paint_quad(fill(thumb, color).corner_radii(px(HEIGHT / 2.)));
-            let (view, left) = (window.current_view(), bounds.origin.x);
-            window.on_mouse_event({
-                let grabbed = grabbed.clone();
-                move |event: &MouseDownEvent, phase, window, cx| {
-                    if phase.bubble() && event.button == MouseButton::Left && hitbox.is_hovered(window) {
-                        cx.stop_propagation();
-                        let is_on_thumb = thumb.contains(&event.position);
-                        grabbed.set(Some(if is_on_thumb { event.position.x - thumb.origin.x } else { px(length / 2.) }));
-                    }
-                }
-            });
-            window.on_mouse_event({
-                let grabbed = grabbed.clone();
-                move |event: &MouseMoveEvent, phase, _, cx| {
-                    let Some(held) = grabbed.get().filter(|_| phase.capture()) else { return };
-                    if event.dragging() {
-                        at.set(((f32::from(event.position.x - held - left) * ratio).clamp(0., most), most));
-                    } else {
-                        grabbed.set(None);
-                    }
-                    cx.stop_propagation();
-                    cx.notify(view);
-                }
-            });
-            window.on_mouse_event(move |_: &MouseUpEvent, phase, _, _| {
-                if phase.capture() {
-                    grabbed.set(None);
-                }
-            });
-        };
-        canvas(measure, paint).flex_none().w_full().h(px(HEIGHT)).into_any_element()
+        list.shifts(&self.0).child(canvas(measure, |_, (), _, _| ()).absolute().top_0().left_0().w_full().h_0())
     }
 }

@@ -4,7 +4,7 @@
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui::{AnyElement, FontWeight, InteractiveElement, IntoElement, ParentElement, Rgba, SharedString, StatefulInteractiveElement, Styled, div, px, rgb};
+use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Rgba, SharedString, Styled, div, px, rgb};
 use knox_view::tools::ansi::{DARK, LIGHT, Painted};
 
 use super::super::Drawing;
@@ -85,16 +85,8 @@ impl Drawing<'_, '_> {
         };
         let space = |rows: usize| div().h(px(rows as f32 * row_height));
         let below = lines.count().saturating_sub(shown.end * BLOCK);
-        let content =
-            div().flex_none().px(px(12.)).py(px(8.)).child(space(shown.start * BLOCK)).children(shown.map(block).collect::<Vec<_>>()).child(space(below));
-        div()
-            .id(SharedString::from(name))
-            .w_full()
-            .h(px(height))
-            .overflow_scroll()
-            .track_scroll(&scroll)
-            .child(div().flex().min_w_full().child(content))
-            .into_any_element()
+        let content = div().px(px(12.)).py(px(8.)).child(space(shown.start * BLOCK)).children(shown.map(block).collect::<Vec<_>>()).child(space(below));
+        scroll.area(ui, SharedString::from(name)).both_ways().w_full().h(px(height)).wide(content).into_any_element()
     }
 }
 

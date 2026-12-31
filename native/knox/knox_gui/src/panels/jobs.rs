@@ -1,23 +1,26 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Commands, subagents and seats of the Department that work in the background, and what they print.
 
+use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Pixels, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
-    Task, Window, div, px, rgb,
+    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Task, Window,
+    div, px, rgb,
 };
 use knox_types::protocol::jobs::JobAction;
 use knox_util::clock::now_ms;
 use knox_view::panels::jobs::{JobIcon, JobRow, JobsPanel, action_texts};
+use knox_view::state::State;
 
 use super::parts::{self, Follow};
 use crate::icons::Icon;
-use crate::look::tooltip;
+use crate::look::{show, tooltip};
 use crate::rich_text::{Keys, selectable};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, column, focus_ring, label, row, shrinks_first, spinner};
+use crate::widgets::{Button, Scroll, column, focus_ring, label, row, shrinks_first, spinner};
 
 const LOG_HEIGHT: f32 = 128.;
 
@@ -26,8 +29,17 @@ const LOG_HEIGHT: f32 = 128.;
 pub struct Logs {
     /// The job that it is of.
     of: String,
-    scroll: ScrollHandle,
+    scroll: Scroll,
     follow: Follow,
+    kept: Option<Kept>,
+}
+
+/// To find the subagents takes a look through the whole chat.
+struct Kept {
+    of: Arc<State>,
+    /// The texts tell how long something runs.
+    second: i64,
+    panel: Option<Rc<JobsPanel>>,
 }
 
 /// Draws the view again each second, as long as what calls this is drawn.
@@ -45,14 +57,25 @@ fn tick(window: &mut Window, cx: &mut App) {
 }
 
 impl Logs {
+    fn panel(&mut self, ui: &Ui) -> Option<Rc<JobsPanel>> {
+        let state = &ui.state;
+        // Subagents are jobs only while they run.
+        if state.panels.jobs.is_empty() && ui.busy().running_jobs == 0 {
+            return None;
+        }
+        let now = now_ms();
+        let kept = self.kept.take().filter(|kept| Arc::ptr_eq(&kept.of, state) && kept.second == now / 1000);
+        let kept = kept.unwrap_or_else(|| Kept { of: state.clone(), second: now / 1000, panel: JobsPanel::new(state, now).map(Rc::new) });
+        self.kept.insert(kept).panel.clone()
+    }
+
     pub fn draw(&mut self, ui: &Ui, room: Pixels, keys: &mut Keys, window: &mut Window, cx: &mut Context<KnoxView>) -> Option<AnyElement> {
-        let panel = JobsPanel::new(&ui.state, now_ms())?;
+        let panel = self.panel(ui)?;
         if panel.has_clock && panel.is_open {
             tick(window, cx);
         }
-        let show = |text: &knox_view::text::Text| SharedString::from(text.show(ui.language));
-        let title = show(&panel.title);
-        let (running, failed) = (panel.running.as_ref().map(show), panel.failed.as_ref().map(show));
+        let title = show(ui, &panel.title);
+        let (running, failed) = (panel.running.as_ref().map(|text| show(ui, text)), panel.failed.as_ref().map(|text| show(ui, text)));
         let name = [Some(&title), running.as_ref(), failed.as_ref()].into_iter().flatten().map(SharedString::as_ref).collect::<Vec<_>>().join(", ");
         let stats = parts::stats()
             .flex_none()
@@ -110,21 +133,18 @@ impl Logs {
 
     fn log(&mut self, ui: &Ui, job: &JobRow, keys: &mut Keys) -> impl IntoElement + use<> {
         if self.of != job.id {
-            (self.of, self.scroll) = (job.id.clone(), ScrollHandle::new());
+            (self.of, self.scroll) = (job.id.clone(), Scroll::default());
             self.follow.restart();
         }
         if self.follow.follows(&self.scroll) {
             self.scroll.scroll_to_bottom();
         }
         let text = if job.log.is_empty() { ui.text("jobsNoOutput").to_string() } else { job.log.clone() };
-        parts::text_box(ui)
+        parts::text_box(ui, self.scroll.area(ui, "log"))
             .w_auto()
             .mx(px(8.))
             .mb(px(4.))
-            .id("log")
             .max_h(px(LOG_HEIGHT))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
             .on_scroll(self.follow.on_wheel())
             .child(selectable(keys.next(), text, ui.code_font.clone(), 10., 14., ui.muted(), &ui.selection))
     }

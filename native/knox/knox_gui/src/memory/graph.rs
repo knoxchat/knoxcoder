@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, FocusHandle, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, Window, div, px, rgb,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    rgb,
 };
 use knox_types::protocol::brain::{GraphExploration, MemoryEntity, MemoryGraphStats};
 use knox_util::js;
@@ -22,7 +22,7 @@ use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Rows, WhenContrast, column, focus_ring, label, row, spinner};
+use crate::widgets::{Button, ButtonKind, Control, Rows, WhenContrast, column, focus_ring, label, reveals, row, scrolls, spinner};
 
 /// Of an entity, as far as the scrollbar knows.
 const ROW_HEIGHT: f32 = 72.;
@@ -48,13 +48,12 @@ pub(super) struct GraphTab {
     explored: Kept<Option<Exploration>>,
     rows: Rows,
     /// Of what is above the entities, for its fields.
-    focus: Option<FocusHandle>,
     pub drawing: Drawing,
 }
 
 impl Default for GraphTab {
     fn default() -> Self {
-        Self { list: Kept::default(), explored: Kept::default(), rows: Rows::of_height(ROW_HEIGHT), focus: None, drawing: Drawing::default() }
+        Self { list: Kept::default(), explored: Kept::default(), rows: Rows::of_height(ROW_HEIGHT), drawing: Drawing::default() }
     }
 }
 
@@ -86,18 +85,15 @@ impl Memory {
     pub(super) fn draw_graph(&mut self, ui: &Ui, cx: &mut Context<KnoxView>) -> AnyElement {
         let graph = &ui.state.memory.graph;
         let list = self.graph.list.get(ui, is_same, |_| List::new(&ui.state));
-        let focus = self.graph.focus.get_or_insert_with(|| cx.focus_handle()).clone();
         let has_more = graph.has_more && list.lines.len() > 1;
-        if self.graph.rows.set(&list.lines, usize::from(has_more), false) {
-            self.graph.rows.keep(0, &focus);
-        }
+        self.graph.rows.set(&list.lines, usize::from(has_more), false);
         let ui_of_row = ui.clone();
         let draw = cx.processor(move |view: &mut KnoxView, index: usize, window, cx| {
             let ui = &ui_of_row;
             let content = match list.lines.get(index) {
                 Some(Line::Head) => {
                     let head = view.memory.graph_head(ui, &list, window, cx);
-                    return div().track_focus(&focus).w_full().px(px(16.)).pt(px(16.)).pb(px(8.)).child(head).into_any_element();
+                    return div().w_full().px(px(16.)).pt(px(16.)).pb(px(8.)).child(head).into_any_element();
                 }
                 Some(Line::Entity(place)) => match ui.state.memory.graph.entities.get(*place) {
                     Some(entity) => draw_entity(ui, entity).into_any_element(),
@@ -168,7 +164,7 @@ impl Memory {
             note(ui, "no-relations", ui.text("memoryGraphNoRelationships")).into_any_element()
         } else {
             let rows = explored.relations.iter().enumerate().map(|(index, relation)| draw_relation(ui, index, relation));
-            let rows = column(4.).id("relations").role(Role::List).max_h(px(256.)).overflow_y_scroll().pr(px(4.)).children(rows);
+            let rows = scrolls(ui, "relations").flex().flex_col().gap(px(4.)).role(Role::List).max_h(px(256.)).pr(px(4.)).children(rows);
             // The padding and the edges of the page and of the panel.
             let drawing = self.draw_surroundings(ui, found, (self.width.get() - 58.).max(100.), cx);
             column(12.).w_full().child(drawing).child(rows).into_any_element()
@@ -271,7 +267,7 @@ fn draw_relation(ui: &Ui, index: usize, relation: &Relation) -> impl IntoElement
         .child(entity_chip(ui, "to", &relation.to))
 }
 
-fn entity_chip(ui: &Ui, place: &'static str, chip: &Chip) -> Stateful<gpui::Div> {
+fn entity_chip(ui: &Ui, place: &'static str, chip: &Chip) -> Control {
     let ground = rgb(chip.color);
     let id = chip.id;
     let drawn = div()
@@ -286,7 +282,7 @@ fn entity_chip(ui: &Ui, place: &'static str, chip: &Chip) -> Stateful<gpui::Div>
         .child(label(chip.name.clone()));
     if chip.is_center {
         let ground = crate::look::mix(ground, rgb(0x000000), 0.7);
-        return drawn.role(Role::Label).border_color(ground).bg(ground).text_color(gpui::white()).font_weight(FontWeight::BOLD);
+        return reveals(drawn.role(Role::Label).border_color(ground).bg(ground).text_color(gpui::white()).font_weight(FontWeight::BOLD));
     }
     focus_ring(ui, drawn.border_color(ui.contrast_border().unwrap_or(fade(ground, 0.3))))
         .role(Role::Button)
@@ -326,6 +322,8 @@ fn draw_entity(ui: &Ui, entity: &MemoryEntity) -> impl IntoElement + use<> {
     let about = about.map(|text| label(text.replace('\n', " ")).mt(px(2.)).text_size(px(SMALL)).text_color(pale(ui, 0.6)));
     let number = |id: &'static str, key: &'static str, count: u64| said(id, format!("{}: {count}", ui.text(key))).flex_none();
     let numbers = row(12.)
+        .flex_wrap()
+        .gap_y(px(0.))
         .mt(px(2.))
         .text_size(px(SMALL))
         .text_color(pale(ui, 0.55))

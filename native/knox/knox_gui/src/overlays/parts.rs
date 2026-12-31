@@ -19,19 +19,32 @@ pub struct Width(Rc<Cell<f32>>);
 
 impl Default for Width {
     fn default() -> Self {
-        Self(Rc::new(Cell::new(400.)))
+        Self::of(400.)
     }
 }
 
 impl Width {
+    /// `width` is a guess for the first frame.
+    pub fn of(width: f32) -> Self {
+        Self(Rc::new(Cell::new(width)))
+    }
+
     pub fn get(&self) -> f32 {
         self.0.get()
     }
 
     /// Measures the box that it is a child of, which is `relative`. The view draws again when the width goes past one of `limits`.
     pub fn measure(&self, ui: &Ui, limits: &'static [f32]) -> impl IntoElement + use<> {
+        self.measure_by(ui, |width| limits.partition_point(|limit| *limit <= width))
+    }
+
+    /// [`Self::measure`], but the view draws again for each pixel.
+    pub fn measure_pixels(&self, ui: &Ui) -> impl IntoElement + use<> {
+        self.measure_by(ui, |width| width.round() as usize)
+    }
+
+    fn measure_by<F: Fn(f32) -> usize + 'static>(&self, ui: &Ui, class: F) -> impl IntoElement + use<F> {
         let (width, view) = (self.0.clone(), ui.view.clone());
-        let class = move |width: f32| limits.partition_point(|limit| *limit <= width);
         let measure = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| {
             let now = f32::from(bounds.size.width);
             if class(width.replace(now)) != class(now) {
@@ -39,7 +52,8 @@ impl Width {
                 window.defer(cx, move |_, cx| _ = view.update(cx, |_, cx| cx.notify()));
             }
         };
-        canvas(measure, |_, (), _, _| ()).absolute().inset_0()
+        // Without a height, because a part that scrolls counts it as its content.
+        canvas(measure, |_, (), _, _| ()).absolute().top_0().left_0().right_0().h_0()
     }
 }
 

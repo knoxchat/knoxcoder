@@ -1,13 +1,12 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Edits that wait in several files: the user keeps or rejects all of them, or those that they select.
 
-use std::ops::Range;
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListSizingBehavior, ParentElement, Role, ScrollStrategy,
-    SharedString, StatefulInteractiveElement, Styled, UniformListScrollHandle, Window, accesskit::Toggled, div, px, uniform_list,
+    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Role, SharedString, StatefulInteractiveElement,
+    Styled, Window, accesskit::Toggled, div, px,
 };
 use knox_types::protocol::host::PendingFile;
 use knox_util::uri;
@@ -21,11 +20,11 @@ use crate::look::{fade, tooltip};
 use crate::overlays::parts::{heading, hover_fill};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, badge, column, focus_ring, label, row, shrinks_first};
+use crate::widgets::{Button, ButtonKind, Rows, badge, column, focus_ring, label, row, scrolls, shrinks_first};
 
 #[derive(Default)]
 pub struct BatchView {
-    scroll: UniformListScrollHandle,
+    rows: Rows,
     /// The row for Tab, from which the arrows go on.
     at: usize,
     focus: Option<FocusHandle>,
@@ -70,7 +69,7 @@ impl BatchView {
         if files.is_empty() {
             let text = ui.text("noPendingDiffs");
             let text = div().id("none").role(Role::Status).aria_label(text.clone()).opacity(0.8).child(text);
-            return page.child(body().text_size(px(13.)).child(text)).into_any_element();
+            return page.child(body(scrolls(ui, "body")).text_size(px(13.)).child(text)).into_any_element();
         }
         let is_busy = ui.state.panels.batch_busy;
         let selected = files.iter().filter(|file| file.selected).count();
@@ -108,7 +107,7 @@ impl BatchView {
         );
         let list = self.list(ui, files.clone(), cx);
         let panel = column(0.).flex_none().border_1().border_color(ui.border()).rounded(px(6.)).bg(ui.color("editor.background")).overflow_hidden();
-        page.child(body().text_size(px(13.)).child(panel.child(head).child(list).child(foot))).into_any_element()
+        page.child(body(scrolls(ui, "body")).text_size(px(13.)).child(panel.child(head).child(list).child(foot))).into_any_element()
     }
 
     fn list(&mut self, ui: &Ui, files: Vec<PendingFile>, cx: &mut Context<KnoxView>) -> impl IntoElement + use<> {
@@ -117,8 +116,9 @@ impl BatchView {
         let (at, focus) = (self.at, self.focus.get_or_insert_with(|| cx.focus_handle().tab_stop(true)).clone());
         let rows = {
             let (ui, focus, folders) = (ui.clone(), focus.clone(), vec![ui.controller.workspace()]);
-            move |range: Range<usize>, _: &mut Window, _: &mut App| {
-                range.filter_map(|index| Some(draw_file(&ui, &folders, index, files.get(index)?, (index == at).then_some(&focus)))).collect::<Vec<_>>()
+            move |index: usize, _: &mut Window, _: &mut App| match files.get(index) {
+                Some(file) => draw_file(&ui, &folders, index, file, (index == at).then_some(&focus)).into_any_element(),
+                None => div().into_any_element(),
             }
         };
         let press = cx.listener(move |view, event: &KeyDownEvent, window, cx| {
@@ -131,13 +131,13 @@ impl BatchView {
                 _ => return,
             };
             batch.at = next.min(count.saturating_sub(1));
-            batch.scroll.scroll_to_item(batch.at, ScrollStrategy::Nearest);
+            batch.rows.list.scroll_to_reveal_item(batch.at);
             window.focus(&focus, cx);
             cx.stop_propagation();
             cx.notify();
         });
-        let list = uniform_list("rows", count, rows).with_sizing_behavior(ListSizingBehavior::Infer).track_scroll(&self.scroll).max_h(px(300.));
-        div().id("files").role(Role::List).aria_label(ui.text("files")).on_key_down(press).child(list)
+        self.rows.set_count(count, false);
+        self.rows.list.draw_up_to(ui, "files", px(300.), rows).role(Role::List).aria_label(ui.text("files")).on_key_down(press)
     }
 }
 

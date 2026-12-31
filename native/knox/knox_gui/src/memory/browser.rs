@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, Window, accesskit::Toggled, div, px, relative,
+    AnyElement, App, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    accesskit::Toggled, div, px, relative,
 };
 use knox_types::protocol::brain::{MemoryRow, MemoryTier};
 use knox_view::controller::Controller;
@@ -28,7 +28,7 @@ use crate::look::fade;
 use crate::rich_text::{Keys, selectable};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Rows, check, check_all, column, input_color, label, row, spinner};
+use crate::widgets::{Button, ButtonKind, Control, Rows, check, check_all, column, input_color, label, reveals, row, spinner};
 
 /// Letters of a memory that a closed row shows.
 const SNIPPET: usize = 96;
@@ -309,7 +309,7 @@ fn row_actions(ui: &Ui, memory: &MemoryRow) -> Vec<Button> {
     buttons
 }
 
-fn draw_row(ui: &Ui, index: usize, memory: &MemoryRow, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+fn draw_row(ui: &Ui, index: usize, memory: &MemoryRow, window: &mut Window, cx: &mut App) -> Control {
     let state = &ui.state.memory.browser;
     let id = memory.id;
     let is_selecting = state.selection.is_some();
@@ -370,8 +370,7 @@ fn draw_row(ui: &Ui, index: usize, memory: &MemoryRow, window: &mut Window, cx: 
     });
     let (hover, ring) = (fade(ui.foreground(), 0.03), ui.first(&["focusBorder"], 0x159994));
     let clicked = controller;
-    div()
-        .id(("memory", id as u64))
+    reveals(div().id(("memory", id as u64)))
         .group("memory")
         .role(Role::ListItem)
         .aria_label(title)

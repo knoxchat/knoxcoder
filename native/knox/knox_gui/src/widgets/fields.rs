@@ -47,13 +47,13 @@ pub fn input_box(look: &Look, field: &Entity<TextField>, window: &Window, cx: &A
         .child(field.clone())
 }
 
-/// A select with an edge, as wide as what it shows.
-pub fn select_box(look: &Look, select: impl IntoElement) -> Div {
+/// A select with an edge, as wide as what it shows. `radius`: of its corners, which are those of the fields beside it.
+pub fn select_box(look: &Look, radius: f32, select: impl IntoElement) -> Div {
     let edge = look.first(&["dropdown.border", "input.border"], 0x3c3c3c);
     let framed = div().min_w_0().overflow_hidden().child(select);
     // In high contrast it has the edge of every button.
     let has_edge = look.contrast_border().is_some();
-    let framed = if has_edge { framed } else { framed.rounded(px(6.)).border_1().border_color(edge).bg(input_color(look)) };
+    let framed = if has_edge { framed } else { framed.rounded(px(radius)).border_1().border_color(edge).bg(input_color(look)) };
     div().flex().min_w_0().max_w_full().child(framed)
 }
 

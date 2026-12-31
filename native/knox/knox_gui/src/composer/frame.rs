@@ -15,7 +15,7 @@ use crate::icons::Icon;
 use crate::look::tooltip;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, column, dialog, label, row};
+use crate::widgets::{Button, column, dialog, label, reveals, row, scrolls};
 
 /// Below each of these widths some of the labels go.
 const WIDTHS: [f32; 4] = [170., 250., 330., 460.];
@@ -89,8 +89,7 @@ impl KnoxView {
 /// For the keyboard only: past the transcript to the composer.
 fn skip_link(ui: &Ui) -> impl IntoElement + use<> {
     let text = ui.text("skipToComposer");
-    div()
-        .id("skip")
+    reveals(div().id("skip"))
         .role(Role::Button)
         .aria_label(text.clone())
         .tab_index(0)
@@ -146,8 +145,7 @@ fn tabs(ui: &Ui) -> AnyElement {
             controller.run(|this| async move { this.close_tab(&id).await });
         }));
         let close = div().flex_none().when(!is_active, |close| close.invisible().group_hover("tab", |style| style.visible())).child(close);
-        row(0.)
-            .id(SharedString::from(format!("tab:{}", tab.id)))
+        reveals(row(0.).id(SharedString::from(format!("tab:{}", tab.id))))
             .group("tab")
             .role(Role::Tab)
             .aria_label(title.clone())
@@ -178,13 +176,15 @@ fn tabs(ui: &Ui) -> AnyElement {
             .child(label(title).flex_1())
             .child(close)
     };
-    row(0.)
-        .id("tabs")
+    scrolls(ui, "tabs")
+        .sideways()
+        .with_thin_bars()
+        .flex()
+        .items_center()
         .role(Role::TabList)
         .aria_label(ui.text("knoxGuiRegion"))
         .flex_none()
         .w_full()
-        .overflow_x_scroll()
         .bg(ui.color("tab.inactiveBackground"))
         .children(shown.tabs.iter().map(tab).collect::<Vec<_>>())
         .into_any_element()
@@ -192,8 +192,7 @@ fn tabs(ui: &Ui) -> AnyElement {
 
 fn fatal_banner(ui: &Ui) -> AnyElement {
     let (bold, text, more) = (ui.text("errorExclamation"), ui.text("failedToLoadConfiguration"), ui.text("learnMore"));
-    div()
-        .id("fatal")
+    reveals(div().id("fatal"))
         .role(Role::Alert)
         .aria_label(format!("{bold} {text} {more}"))
         .tab_index(0)

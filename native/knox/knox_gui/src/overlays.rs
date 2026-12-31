@@ -47,7 +47,7 @@ impl Overlays {
             Overlay::Settings => settings::draw_general(ui, true),
         };
         let room = window.viewport_size().height * 0.7;
-        let overlay = column(8.).id("overlay").w_full().max_h(room).overflow_y_scroll().track_scroll(self.tools.scroll.handle());
+        let overlay = self.tools.scroll.area(ui, "overlay").flex().flex_col().gap(px(8.)).w_full().max_h(room);
         overlay.px(px(8.)).pt(px(4.)).pb(px(8.)).child(parts).into_any_element()
     }
 

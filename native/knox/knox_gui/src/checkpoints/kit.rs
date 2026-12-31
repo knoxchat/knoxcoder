@@ -7,13 +7,16 @@ use gpui::{
 };
 use knox_view::checkpoints::graph::LaneColor;
 use knox_view::checkpoints::{Kind, Tab};
-use knox_view::text::{Text, Tone};
+use knox_view::text::Tone;
 
+use crate::composer::path_icon;
 use crate::icons::Icon;
+pub(super) use crate::look::show;
 use crate::look::{Look, fade};
+use crate::overlays::parts;
 use crate::ui::Ui;
-pub(super) use crate::widgets::{Rows, TabItem, TabStyle, Tabs, input_color, search_box, select_box, tabs};
-use crate::widgets::{Said, WhenContrast, column, label, row, spinner};
+pub(super) use crate::widgets::{Rows, TabItem, TabStyle, Tabs, count, input_color, note, search_box, select_box, tabs};
+use crate::widgets::{column, label, row, spinner};
 
 /// The colours of One Dark Pro, which these pages have in every theme.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,39 +84,9 @@ pub(super) fn lane_color(look: &Look, color: LaneColor) -> Rgba {
     }
 }
 
-/// The icon that `knox_view` names. A name that has none is a mistake, which the tests find.
-pub(super) fn icon(name: &str) -> Option<Icon> {
-    Some(match name {
-        "activity" => Icon::Activity,
-        "alert-triangle" => Icon::AlertTriangle,
-        "bar-chart-3" => Icon::BarChart3,
-        "bot" => Icon::Bot,
-        "clock" => Icon::Clock,
-        "database" => Icon::Database,
-        "file-text" => Icon::FileText,
-        "git-branch" => Icon::GitBranch,
-        "hard-drive" => Icon::HardDrive,
-        "history" => Icon::History,
-        "info" => Icon::Info,
-        "rotate-ccw" => Icon::RotateCcw,
-        "settings" => Icon::Settings,
-        "share-2" => Icon::Share2,
-        "shield" => Icon::Shield,
-        "shield-alert" => Icon::ShieldAlert,
-        "shield-check" => Icon::ShieldCheck,
-        "trending-up" => Icon::TrendingUp,
-        "zap" => Icon::Zap,
-        _ => return None,
-    })
-}
-
 /// Of the theme for this kind of file, or a plain one.
 pub(super) fn file_icon(ui: &Ui, path: &str, size: f32, cx: &App) -> AnyElement {
-    ui.shell.file_icon(path, size, cx).unwrap_or_else(|| Icon::File.draw(size, ui.muted()).into_any_element())
-}
-
-pub(super) fn show(look: &Look, text: &Text) -> SharedString {
-    text.show(look.language).into()
+    path_icon(ui, path, false, size, cx)
 }
 
 pub(super) fn card_color(look: &Look) -> Rgba {
@@ -147,39 +120,9 @@ pub(super) fn kind_chip(look: &Look, kind: Kind) -> Div {
     chip(look, look.text(kind.label_key()), kind.into())
 }
 
-/// A number beside a title or a tab.
-pub(super) fn count(look: &Look, text: impl Into<SharedString>) -> Div {
-    div()
-        .flex_none()
-        .px(px(6.))
-        .rounded(px(6.))
-        .bg(look.first(&["button.secondaryBackground"], if look.kind.is_light() { 0xe5e5e5 } else { 0x313131 }))
-        .text_color(look.first(&["button.secondaryForeground", "foreground"], 0xcccccc))
-        .text_size(px(11.))
-        .line_height(relative(1.5))
-        .font_weight(FontWeight::MEDIUM)
-        .when_contrast(look)
-        .child(text.into())
-}
-
 /// The `strong` text on top of a part.
 pub(super) fn heading(id: impl Into<gpui::ElementId>, text: impl Into<SharedString>, size: f32) -> Stateful<Div> {
-    let text = text.into();
-    div()
-        .id(id)
-        .role(Role::Heading)
-        .aria_label(text.clone())
-        .min_w_0()
-        .text_size(px(size))
-        .line_height(relative(1.4))
-        .font_weight(FontWeight::SEMIBOLD)
-        .child(text)
-}
-
-/// A pale text that a screen reader reads.
-pub(super) fn note(look: &Look, id: impl Into<gpui::ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
-    let text = text.into();
-    div().said(id, text.clone()).min_w_0().text_color(look.muted()).child(text)
+    parts::heading(id, text, 3).min_w_0().text_size(px(size)).line_height(relative(1.4))
 }
 
 pub(super) fn separator(look: &Look) -> Div {
@@ -254,5 +197,5 @@ pub(super) fn callout(look: &Look, id: impl Into<gpui::ElementId>, text: impl In
 
 /// The tabs of the panel, for the bar on its top.
 pub(super) fn panel_tabs(look: &Look) -> Vec<TabItem<Tab>> {
-    Tab::ALL.into_iter().map(|tab| TabItem::new(tab, icon(tab.icon()), look.text(tab.label_key()))).collect()
+    Tab::ALL.into_iter().map(|tab| TabItem::new(tab, Icon::lucide(tab.icon()), look.text(tab.label_key()))).collect()
 }

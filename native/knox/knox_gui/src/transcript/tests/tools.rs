@@ -2,6 +2,7 @@
 //! The cards of the calls.
 
 use knox_types::{PermissionMode, Tool, ToolFunction};
+use knox_util::i18n::Language;
 use serde_json::json;
 
 use super::*;
@@ -148,8 +149,16 @@ fn each_kind_of_tool_has_its_card(cx: &mut TestAppContext) {
 
     let mut folder = call("t", "builtin_view_subdirectory", json!({ "directory_path": "src" }), ToolStatus::Done, "src/\n├── a.rs\n└── b/\n    └── c.rs");
     folder.output_items[0].name = Some("Structure".into());
-    show(&mut stage, using(vec![folder]));
+    show(&mut stage, using(vec![folder.clone()]));
     assert!(stage.shows("a.rs") && stage.shows("c.rs"));
+    folder.parsed_args.insert("directory_path".into(), "crates/parser".into());
+    show(&mut stage, using(vec![folder]));
+    // Its first letters alone say nothing.
+    for (width, shows_path) in [(320., false), (900., true)] {
+        stage.resize(width, 700.);
+        assert_eq!(stage.nodes().iter().any(|node| node.label == "crates/parser"), shows_path, "{width}");
+        assert!(stage.shows("parser"));
+    }
 
     show(&mut stage, done("builtin_create_new_file", json!({ "filepath": "src/new.ts", "contents": "export const x = 1;" }), ""));
     assert!(named(&mut stage, "Button").iter().filter(|label| *label == "src/new.ts").count() == 2);
@@ -216,4 +225,47 @@ fn the_arguments_open(cx: &mut TestAppContext) {
     assert!(stage.shows("last line"));
     press(&mut stage, "Button", "Hide parameters");
     assert!(!stage.shows("last line"));
+}
+
+/// In a narrow chat a title loses its end or goes to the next line, but it does not become pieces of words.
+#[gpui::test]
+fn titles_stay_readable_in_a_narrow_chat(cx: &mut TestAppContext) {
+    let search = |status| call("s", "github_search_issues", json!({ "query": "parser" }), status, "42 issues in the list");
+    let edit = call("e", "builtin_read_file", json!({ "filepath": "src/a/long/path/to/some/folder/fit.rs" }), ToolStatus::Done, "one\ntwo");
+    let mut stage = chat(cx, using(vec![search(ToolStatus::Done)]));
+    let width = |stage: &mut Stage, name: &'static str| stage.cx.debug_bounds(name).map(|bounds| f32::from(bounds.size.width));
+    stage.resize(900., 700.);
+    let whole = ["tool-words", "tool-name", "tool-result"].map(|name| width(&mut stage, name).unwrap());
+    for language in [Language::English, Language::Chinese] {
+        stage.update(|state| state.language = language);
+        for size in [280., 320., 360., 400.] {
+            stage.resize(size, 700.);
+            for status in [ToolStatus::Done, ToolStatus::Canceled, ToolStatus::Errored] {
+                show(&mut stage, using(vec![search(status)]));
+                let parts = ["tool-words", "tool-name", "tool-result"].map(|name| stage.cx.debug_bounds(name).unwrap());
+                let shown = parts.map(|part| f32::from(part.size.width));
+                // What is beside the title takes 130 px. The name has the whole line, and is cut only if it is longer.
+                assert!(shown[1] >= whole[1].min(size - 130.) - 0.01 && shown[2] >= whole[2] - 0.01, "{language:?} {size} {status:?}: {shown:?} of {whole:?}");
+                for (index, part) in parts.iter().enumerate() {
+                    assert!(f32::from(part.right()) <= size, "{language:?} {size} {status:?}");
+                    assert!(parts[index + 1..].iter().all(|other| !part.intersects(other)), "{language:?} {size} {status:?}: {parts:?}");
+                }
+            }
+        }
+    }
+    // The folder gets shorter, not the name of the file.
+    stage.resize(900., 700.);
+    show(&mut stage, using(vec![edit]));
+    let title = stage.nodes().into_iter().find(|node| node.role == "Button" && node.label.contains("fit.rs")).unwrap();
+    if stage.cx.debug_bounds("path-name").is_none() {
+        stage.click_at(title.bounds.center());
+        stage.draw();
+    }
+    let name = width(&mut stage, "path-name").unwrap();
+    for size in [280., 320., 360., 400.] {
+        stage.resize(size, 700.);
+        // Edges are drawn on whole pixels, which moves them by up to a half.
+        let shown = width(&mut stage, "path-name").unwrap();
+        assert!((shown - name).abs() <= 0.5, "{size}: {shown} of {name}");
+    }
 }

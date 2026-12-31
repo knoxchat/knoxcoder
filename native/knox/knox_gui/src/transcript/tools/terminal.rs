@@ -187,18 +187,17 @@ impl Drawing<'_, '_> {
         let height = body_height(lines) * (row_height / LINE_HEIGHT).max(1.);
         let scroll = self.scroll_of(format!("terminal:{}", call.id), true);
         let content = column(0.).px(px(14.)).py(px(10.)).children(command).children(out).children(cursor);
-        let body = div()
-            .id("output")
+        let body = scroll
+            .area(ui, "output")
             .w_full()
             .h(px(height))
-            .track_scroll(&scroll)
             .font(ui.code_font.clone())
             .text_size(px(size))
             .line_height(px(row_height))
             .text_color(rgb(palette.foreground));
         if wraps {
-            return body.overflow_y_scroll().child(content).into_any_element();
+            return body.child(content).into_any_element();
         }
-        body.overflow_scroll().child(div().flex().min_w_full().child(content.flex_none())).into_any_element()
+        body.both_ways().wide(content).into_any_element()
     }
 }

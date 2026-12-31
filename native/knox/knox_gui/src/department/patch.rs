@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Axis, InteractiveElement, IntoElement, ListHorizontalSizingBehavior, ListSizingBehavior, ParentElement, Role, SharedString,
+    AnyElement, InteractiveElement, IntoElement, ListHorizontalSizingBehavior, ListSizingBehavior, ParentElement, Role, SharedString,
     StatefulInteractiveElement, Styled, UniformListScrollHandle, div, px, uniform_list,
 };
 use knox_util::i18n::Language;
@@ -20,7 +20,7 @@ use crate::code::changed_line;
 use crate::icons::Icon;
 use crate::overlays::parts::hover_fill;
 use crate::ui::Ui;
-use crate::widgets::{Scroll, column, focus_ring, reveals, row};
+use crate::widgets::{column, focus_ring, row, scrolls_rows};
 
 /// The most of a file that shows at once.
 const HEIGHT: f32 = 360.;
@@ -28,7 +28,6 @@ const HEIGHT: f32 = 360.;
 /// The lines of a file, which scroll by themselves.
 struct Lines {
     list: UniformListScrollHandle,
-    bars: Scroll,
     /// The one that needs the most room.
     longest: usize,
 }
@@ -36,9 +35,8 @@ struct Lines {
 impl Lines {
     fn new(file: &PatchFile) -> Self {
         let list = UniformListScrollHandle::new();
-        let bars = Scroll::of(list.0.borrow().base_handle.clone());
         let longest = file.lines.iter().enumerate().max_by_key(|(_, line)| line.text.chars().count()).map_or(0, |(index, _)| index);
-        Self { list, bars, longest }
+        Self { list, longest }
     }
 }
 
@@ -52,7 +50,7 @@ fn split(text: &str) -> TextLines {
 pub(super) fn code_lines(ui: &Ui, heights: &Heights, id: &'static str, lines: TextLines) -> impl IntoElement + use<> {
     let count = lines.len();
     let draw = move |index: usize, ui: &Ui| mono(ui, ("line", index), lines[index].clone()).w_full().text_size(px(SIZE * 0.9)).into_any_element();
-    div().id(id).w_full().child(Stack::numbered(ui, heights, id, count, 19., draw))
+    div().id(id).w_full().child(Stack::new(ui, heights, id, count, 19., draw))
 }
 
 /// What is made once of a detail, and not in every frame.
@@ -158,17 +156,16 @@ fn draw_file(ui: &Ui, patches: &mut Patches, detail: &Arc<Detail>, change: &Chan
             range.filter_map(|line| Some(draw_line(&ui_of, line, file?.lines.get(line)?))).collect::<Vec<_>>()
         });
         let list = list
-            .track_scroll(&lines.list)
             .with_sizing_behavior(ListSizingBehavior::Infer)
             .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
             .with_width_from_item(Some(lines.longest))
             .w_full()
             .max_h(px(HEIGHT));
+        let list = scrolls_rows(ui, "lines-area", list, &lines.list).both_ways().w_full().pb(px(6.));
         // Around the list, which measures its lines before it has a style.
         let list = div().w_full().font(ui.code_font.clone()).text_size(px(ui.code_size)).line_height(px((ui.code_size * 1.4).round())).child(list);
         let findings = file.findings.iter().enumerate().map(|(index, finding)| draw_finding(ui, index, finding));
-        let bars = [lines.bars.bar(ui, Axis::Vertical).into_any_element(), lines.bars.bar(ui, Axis::Horizontal).into_any_element()];
-        div().w_full().child(div().relative().w_full().pb(px(6.)).child(list).children(bars)).children(findings)
+        div().w_full().child(list).children(findings)
     });
     div()
         .id(("file", index))
@@ -179,7 +176,7 @@ fn draw_file(ui: &Ui, patches: &mut Patches, detail: &Arc<Detail>, change: &Chan
         .rounded(px(3.))
         .border_1()
         .border_color(edge(ui))
-        .child(reveals(focus_ring(ui, head)))
+        .child(focus_ring(ui, head))
         .children(body)
 }
 
@@ -225,7 +222,7 @@ fn draw_round(ui: &Ui, ticket: &str, index: usize, round: &Round) -> impl IntoEl
     let result = round.passed.map(|passed| chip(ui, "result", ui.text(result_key(passed))));
     let diffs = round.diffs.iter().enumerate().map(|(index, (label, rounds))| {
         let (ticket, rounds) = (ticket.to_owned(), *rounds);
-        reveals(text_link(ui, ("diff", index), show(ui, label)).on_click(ui.act(move |controller| controller.show_org_rounds(&ticket, rounds))))
+        text_link(ui, ("diff", index), show(ui, label)).on_click(ui.act(move |controller| controller.show_org_rounds(&ticket, rounds)))
     });
     let title = show(ui, &round.title);
     line()

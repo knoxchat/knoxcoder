@@ -29,7 +29,7 @@ use crate::images;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::dialog;
+use crate::widgets::{dialog, reveals};
 
 const LOG: Logger = Logger("knox-gui");
 
@@ -182,8 +182,7 @@ impl Images {
             let view = ui.view.clone();
             let cross = remove.clone().map(|remove| {
                 let title = ui.text("deleteImage");
-                div()
-                    .id("remove")
+                reveals(div().id("remove"))
                     .role(Role::Button)
                     .aria_label(title.clone())
                     .tab_index(0)
@@ -208,8 +207,7 @@ impl Images {
                     }))
                     .child(Icon::X.draw(9., rgb(0xffffff)))
             });
-            div()
-                .id(("thumb", index))
+            reveals(div().id(("thumb", index)))
                 .group("thumb")
                 .role(Role::Button)
                 .aria_label(alt)

@@ -26,7 +26,7 @@ use crate::look::{fade, tooltip};
 use crate::rich_text::{Keys, RichText, selectable};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, column, dialog, label, row, select, spinner};
+use crate::widgets::{Button, ButtonKind, Said, column, dialog, label, row, scrolls, select, spinner};
 
 /// Between the edge of the page and the content of the dialog, on both sides together.
 const FRAME: f32 = 34.;
@@ -150,7 +150,7 @@ impl Checkpoints {
             .text_size(px(12.))
             .text_color(ui.muted())
             .child(div().flex_none().child(against))
-            .child(div().min_w_0().max_w(px(256.)).when(view.is_diff_loading, |target| target.opacity(0.5)).child(select_box(ui, target)));
+            .child(div().min_w_0().max_w(px(256.)).when(view.is_diff_loading, |target| target.opacity(0.5)).child(select_box(ui, 6., target)));
         let content = if view.is_diff_loading {
             waiting(ui, "diff-loading", ui.text("loadingPreviousCheckpoint"))
         } else if view.diff.is_some() {
@@ -339,7 +339,7 @@ impl Checkpoints {
                 }
                 None => div().w_full().child(binary_notice(ui, Some(text))),
             };
-            return div().id("binary").flex_1().min_h_0().w_full().overflow_y_scroll().p(px(24.)).text_size(px(12.)).child(content).into_any_element();
+            return scrolls(ui, "binary").flex_1().min_h_0().w_full().p(px(24.)).text_size(px(12.)).child(content).into_any_element();
         }
         let own = ui.clone();
         let draw = cx.processor(move |view: &mut KnoxView, index: usize, _, _| {
@@ -350,8 +350,7 @@ impl Checkpoints {
         if viewer.wraps {
             return list.into_any_element();
         }
-        let list = viewer.side.on_wheel(list, cx.entity_id());
-        column(0.).flex_1().min_h_0().w_full().child(list).child(viewer.side.bar(ui, viewer.longest, |width| width - 2. * EDGE)).into_any_element()
+        viewer.side.moves(list, ui, viewer.longest, |width| width - 2. * EDGE).into_any_element()
     }
 }
 
@@ -458,11 +457,11 @@ fn basic(ui: &Ui, details: &Details, is_wide: bool) -> AnyElement {
         .child(pair().child(field(ui.text("description"), description)).child(field(ui.text("workspacePath"), workspace)))
         .children(message)
         .children(context);
-    div().id("basic").size_full().overflow_y_scroll().pr(px(8.)).child(fields).into_any_element()
+    scrolls(ui, "basic").size_full().pr(px(8.)).child(fields).into_any_element()
 }
 
 fn json(ui: &Ui, text: AnyElement, icon: Icon, key: &str, color: gpui::Rgba) -> AnyElement {
     let name =
         row(4.).text_size(px(11.)).text_color(color).child(icon.draw(12., color)).child(div().said("description-kind", ui.text(key)).child(ui.text(key)));
-    column(4.).w_full().child(name).child(div().id("json").w_full().max_h(px(160.)).overflow_y_scroll().child(text)).into_any_element()
+    column(4.).w_full().child(name).child(scrolls(ui, "json").w_full().max_h(px(160.)).child(text)).into_any_element()
 }

@@ -23,7 +23,7 @@ use crate::look::fade;
 use crate::rich_text::Keys;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Choice, column, input_box, label, menu, row, spacer};
+use crate::widgets::{Button, Choice, column, input_box, label, menu, reveals, row, scrolls, spacer};
 
 /// The text box of the list, while it is open.
 struct Search {
@@ -122,13 +122,11 @@ impl CodeToEdit {
             .child(split);
         let rows: Vec<_> = code.iter().enumerate().map(|(index, entry)| self.entry(ui, index, entry, keys, cx)).collect();
         let list = (!rows.is_empty()).then(|| {
-            column(0.)
-                .id("code-to-edit-list")
+            scrolls(ui, "code-to-edit-list")
                 .role(Role::List)
                 .aria_label(ui.text("editCode"))
                 .mb(px(6.))
                 .max_h(window.viewport_size().height * 0.4)
-                .overflow_y_scroll()
                 .children(rows)
         });
         let first = (code.is_empty() && !is_adding).then(|| {
@@ -176,8 +174,7 @@ impl CodeToEdit {
             .flex_1()
             .child(path_icon(ui, &entry.filepath, false, 18., cx))
             .child(
-                div()
-                    .id("name")
+                reveals(div().id("name"))
                     .role(Role::Button)
                     .aria_label(name.clone())
                     .tab_index(0)
@@ -282,12 +279,10 @@ impl CodeToEdit {
         let rows: Vec<_> = rows.collect();
         let is_empty = rows.is_empty() && !ui.state.composer.add_file_query.is_empty();
         let list = (!rows.is_empty()).then(|| {
-            column(0.)
-                .id("files")
+            scrolls(ui, "files")
                 .role(Role::ListBox)
                 .aria_label(ui.text("addFileToEdit"))
                 .max_h(px(240.))
-                .overflow_y_scroll()
                 .mt(px(4.))
                 .border_1()
                 .border_color(ui.border())

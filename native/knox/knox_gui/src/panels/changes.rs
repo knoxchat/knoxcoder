@@ -4,8 +4,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListSizingBehavior, ParentElement, Pixels, Role, ScrollStrategy,
-    SharedString, StatefulInteractiveElement, Styled, UniformListScrollHandle, Window, div, px, uniform_list,
+    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Role, SharedString,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use knox_types::GitChangedFile;
 use knox_view::panels::git::{ChangedFile, GitPanel};
@@ -13,12 +13,12 @@ use knox_view::panels::review::{LineKind, ReviewFile, ReviewPanel, WorktreePanel
 use knox_view::state::panels::{ReviewAction, WorktreeAction};
 
 use super::parts;
-use crate::look::tooltip;
+use crate::look::{show, tooltip};
 use crate::overlays::parts::hover_fill;
 use crate::rich_text::{Keys, RichText};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Said, column, focus_ring, label, row};
+use crate::widgets::{Button, Rows, Said, column, focus_ring, label, row, scrolls};
 
 const FILE_HEIGHT: f32 = 24.;
 
@@ -26,7 +26,7 @@ const FILE_HEIGHT: f32 = 24.;
 #[derive(Default)]
 pub struct Files {
     kept: Option<(Vec<GitChangedFile>, Option<bool>, Option<Rc<GitPanel>>)>,
-    scroll: UniformListScrollHandle,
+    rows: Rows,
     /// The row for Tab, from which the arrows go on.
     at: usize,
     focus: Option<FocusHandle>,
@@ -39,7 +39,7 @@ impl Files {
             self.kept = Some((panels.git_files.clone(), panels.git_open, GitPanel::new(panels).map(Rc::new)));
         }
         let panel = self.kept.as_ref()?.2.clone()?;
-        let title = SharedString::from(panel.title.show(ui.language));
+        let title = show(ui, &panel.title);
         let name = format!("{title}{}", parts::counts_text(panel.additions, panel.deletions));
         let inside = [
             parts::title(ui, title.clone()).into_any_element(),
@@ -56,9 +56,9 @@ impl Files {
         let (at, focus) = (self.at, self.focus.get_or_insert_with(|| cx.focus_handle().tab_stop(true)).clone());
         let rows = {
             let (ui, panel, focus) = (ui.clone(), panel.clone(), focus.clone());
-            move |range: std::ops::Range<usize>, _: &mut Window, cx: &mut App| {
-                let row = |index: usize| Some(draw_file(&ui, index, panel.files.get(index)?, (index == at).then_some(&focus), cx));
-                range.filter_map(row).collect::<Vec<_>>()
+            move |index: usize, _: &mut Window, cx: &mut App| {
+                let file = panel.files.get(index).map(|file| draw_file(&ui, index, file, (index == at).then_some(&focus), cx));
+                file.unwrap_or_else(|| div().into_any_element())
             }
         };
         let press = cx.listener(move |view, event: &KeyDownEvent, window, cx| {
@@ -71,13 +71,14 @@ impl Files {
                 _ => return,
             };
             files.at = next.min(count.saturating_sub(1));
-            files.scroll.scroll_to_item(files.at, ScrollStrategy::Nearest);
+            files.rows.list.scroll_to_reveal_item(files.at);
             window.focus(&focus, cx);
             cx.stop_propagation();
             cx.notify();
         });
-        let list = uniform_list("rows", count, rows).with_sizing_behavior(ListSizingBehavior::Infer).track_scroll(&self.scroll).max_h(room);
-        div().id("files").role(Role::List).aria_label(name).on_key_down(press).pt(px(2.)).pb(px(4.)).child(list)
+        self.rows.set_count(count, false);
+        let list = self.rows.list.draw_up_to(ui, "files", room, rows);
+        list.role(Role::List).aria_label(name).on_key_down(press).pt(px(2.)).pb(px(4.))
     }
 }
 
@@ -132,7 +133,7 @@ pub fn worktree(ui: &Ui) -> Option<AnyElement> {
             .child(apply.disabled(!panel.can_apply).on_click(run(WorktreeAction::Apply)))
             .child(discard.disabled(!panel.can_discard).on_click(run(WorktreeAction::Discard)))
     });
-    let title = SharedString::from(panel.title.show(ui.language));
+    let title = show(ui, &panel.title);
     let below = match (panel.error, panel.path) {
         (Some(error), _) => {
             let line = div().id("error").role(Role::Alert).aria_label(error.clone()).text_color(ui.warning());
@@ -150,7 +151,7 @@ pub fn worktree(ui: &Ui) -> Option<AnyElement> {
 pub fn review(ui: &Ui, room: Pixels, keys: &mut Keys, cx: &App) -> Option<AnyElement> {
     let panel = ReviewPanel::new(&ui.state, &ui.controller.workspace())?;
     let run = |action: ReviewAction| ui.act(move |controller| _ = controller.run(|this| async move { this.run_review(action, None).await }));
-    let title = SharedString::from(panel.title.show(ui.language));
+    let title = show(ui, &panel.title);
     let inside = [parts::title(ui, title.clone()).into_any_element()];
     let head = parts::head(ui, panel.is_open, title, inside, |controller, is_open| controller.set_review_open(is_open));
     let all = |id, text: &str, hint: &str| parts::action(ui, id, text).title(ui.text(hint)).name(ui.text(text)).disabled(!panel.can_settle_all);
@@ -216,7 +217,7 @@ fn review_file(ui: &Ui, index: usize, file: &ReviewFile, is_busy: bool, keys: &m
             let end = if index + 1 < lines.len() { "\n" } else { "" };
             text.push(&format!("{line}{end}"), ui.code_font.clone(), color);
         }
-        parts::text_box(ui).id("diff-text").mt(px(4.)).max_h(px(220.)).overflow_y_scroll().child(Rc::new(text).draw(keys.next(), &ui.selection))
+        parts::text_box(ui, scrolls(ui, "diff-text")).mt(px(4.)).max_h(px(220.)).child(Rc::new(text).draw(keys.next(), &ui.selection))
     });
     column(0.).id(("file", index)).w_full().child(line).children(diff).into_any_element()
 }

@@ -10,7 +10,7 @@ use knox_view::tools::tree::{PREVIEW_LINES, Stats, filter_badges, folder_output,
 use super::super::Drawing;
 use super::lines::Lines;
 use crate::icons::Icon;
-use crate::look::fade;
+use crate::look::{fade, tooltip};
 use crate::rich_text::RichText;
 use crate::widgets::{Said, chevron, column, focus_ring, label, row, shrinks_first};
 
@@ -106,13 +106,16 @@ impl Drawing<'_, '_> {
             _ => SharedString::default(),
         };
         let color = if title.is_folder { ui.accent() } else { ui.foreground() };
+        // Beside the numbers, a narrow chat has room only for its first letters.
+        let path = title.path.clone().filter(|_| self.chat.width() > super::NARROW);
+        let heading = label(title.text.clone()).said("title", title.text.clone()).text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).text_color(color);
         let meta = row(8.)
             .flex_1()
             .text_size(px(10.))
             .text_color(ui.muted())
             .when(title.is_folder, |meta| meta.child(Icon::Folder.draw(14., ui.accent())))
-            .child(label(title.text.clone()).said("title", title.text.clone()).text_size(px(12.)).font_weight(FontWeight::SEMIBOLD).text_color(color))
-            .children(title.path.clone().map(|path| shrinks_first(path.clone()).said("path", path).font(ui.code_font.clone())))
+            .child(heading.when_some(title.path.clone(), |heading, path| heading.tooltip(tooltip(path))))
+            .children(path.map(|path| shrinks_first(path.clone()).said("path", path).font(ui.code_font.clone())))
             .child(label(numbers.clone()).said("numbers", numbers));
         let tabs = tree.summary.as_ref().filter(|_| is_open).map(|_| {
             let hover = fade(ui.foreground(), 0.08);

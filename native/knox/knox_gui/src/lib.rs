@@ -8,6 +8,8 @@ mod attached;
 mod checkpoints;
 pub mod code;
 mod composer;
+#[cfg(test)]
+mod cost;
 mod department;
 pub mod field;
 pub mod icons;

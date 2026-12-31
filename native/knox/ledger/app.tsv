@@ -268,7 +268,7 @@ src/vs/workbench/contrib/knox/browser/gui/widget/preserve.ts	295		knox_gui::tran
 src/vs/workbench/contrib/knox/browser/gui/widget/t.ts	11		knox_gui::look	ported	Look::text
 src/vs/workbench/contrib/knox/browser/gui/widget/tools.ts	22		knox_gui::transcript::tools	ported	only names the modules
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/askUser.ts	199		knox_gui::transcript::tools::ask_user	ported	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/card.ts	437		knox_gui::transcript::tools	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/card.ts	437		knox_gui::transcript::tools	ported	in a chat up to 400 px wide the result of a closed card stands in the rows of its title instead of beside it, and the line range of a file goes before its name is cut
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/code.ts	136		knox_gui::transcript::{code_block, tools::file}	ported	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/expand.ts	72		knox_gui::transcript::tools	ported	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/paths.ts	50		knox_gui::transcript::tools::file	ported	

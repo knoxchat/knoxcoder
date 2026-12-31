@@ -5,13 +5,13 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Axis, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, div,
-    px, relative,
+    AnyElement, Div, ElementId, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, div, px,
+    relative,
 };
 use knox_view::org::board::{Board, Card, Lane, column_key};
 use knox_view::org::{Budget, BudgetLevel, oracle_look};
 
-use super::kit::{SIZE, chip, colored, edge, empty, framed, hint, icon, marked, name, note, show, text, tone_color};
+use super::kit::{SIZE, chip, colored, edge, empty, hint, marked, name, note, select_box, show, text, tone_color};
 use super::stack::{Heights, Stack, key};
 use crate::icons::Icon;
 use crate::look::{Look, fade};
@@ -35,13 +35,11 @@ pub(super) fn draw(ui: &Ui, board: &Arc<Board>, heights: &Heights, down: &Scroll
         div().flex_1().min_w_0().px(px(4.)).py(px(2.)).child(label(name))
     });
     let head = row(GAP).flex_none().w_full().text_size(px(SIZE * 0.82)).font_weight(FontWeight::SEMIBOLD).text_color(ui.muted()).children(head);
-    let lanes = ui.state.org.lanes.clone();
-    let lanes = column(8.).w_full().pb(px(8.)).children(lanes.iter().enumerate().map(|(index, lane)| draw_lane(ui, board, index, lane, heights)));
-    let rows = down.area("lanes", Axis::Vertical).flex_1().min_h_0().w_full().child(lanes).child(down.follow());
+    let lanes = column(8.).w_full().pb(px(8.)).children((0..ui.state.org.lanes.len()).map(|index| draw_lane(ui, board, index, heights)));
+    // Its bar stays in view when the columns go to the side.
+    let rows = down.area(ui, "lanes").flex_1().min_h_0().w_full().child(lanes);
     let wide = column(4.).h_full().w_full().min_w(px(board.columns.len() as f32 * COLUMN)).child(head).child(rows);
-    let sides = across.area("board", Axis::Horizontal).size_full().child(wide).child(across.follow());
-    let bars = [down.bar(ui, Axis::Vertical).into_any_element(), across.bar(ui, Axis::Horizontal).into_any_element()];
-    page.child(div().relative().flex_1().min_h_0().w_full().child(sides).children(bars))
+    page.child(across.area(ui, "board").sideways().flex_1().min_h_0().w_full().child(wide))
 }
 
 /// The tickets of one epic, or of all.
@@ -52,19 +50,21 @@ fn draw_filter(ui: &Ui, board: &Board) -> impl IntoElement + use<> {
     let controller = ui.controller.clone();
     let filter =
         select(ui, "epic", title.clone(), all.chain(epics).collect(), &ui.state.org.epic, move |epic, _, _| controller.filter_org_epic(epic.as_deref()));
-    row(6.).flex_none().flex_wrap().child(text("epic-label", title)).child(framed(ui, filter))
+    row(6.).flex_none().flex_wrap().child(text("epic-label", title)).child(select_box(ui, 3., filter))
 }
 
-fn draw_lane(ui: &Ui, board: &Arc<Board>, index: usize, lane: &Lane, heights: &Heights) -> impl IntoElement + use<> {
+fn draw_lane(ui: &Ui, board: &Arc<Board>, index: usize, heights: &Heights) -> impl IntoElement + use<> {
+    let lanes = &ui.state.org.lanes;
+    let lane = &lanes[index];
     let columns = board.columns.iter().map(|column| {
-        let cards: Vec<usize> = lane.cards(*column).to_vec();
-        let keys = cards.iter().map(|card| key(&board.cards[*card].id)).collect();
-        let shown = board.clone();
-        let stack = Stack::new(ui, heights, keys, CARD, move |index, ui| draw_card(ui, &shown.cards[cards[index]])).gap(GAP);
+        let keys = |lanes: &Vec<Lane>| lanes[index].cards(*column).iter().map(|card| key(&board.cards[*card].id)).collect();
+        let (of, shown, column) = (board.clone(), lanes.clone(), *column);
+        let draw = move |card: usize, ui: &Ui| draw_card(ui, &of.cards[shown[index].cards(column)[card]]);
+        let stack = Stack::keyed(ui, heights, (&lane.team, column_key(column)), (lanes, keys), (CARD, GAP), draw);
         div()
-            .id(column_key(*column))
+            .id(column_key(column))
             .role(Role::List)
-            .aria_label(show(ui, &lane.column_label(*column)))
+            .aria_label(show(ui, &lane.column_label(column)))
             .flex_1()
             .min_w_0()
             .min_h(px(32.))
@@ -82,7 +82,7 @@ fn draw_card(ui: &Ui, card: &Card) -> AnyElement {
     let is_selected = ui.state.org.selected.as_deref() == Some(card.id.as_str());
     let focus = ui.first(&["focusBorder"], 0x159994);
     let (oracle_key, oracle_icon, oracle_tone) = oracle_look(card.oracle);
-    let oracle = icon(oracle_icon).map(|icon| {
+    let oracle = Icon::lucide(oracle_icon).map(|icon| {
         let color = tone_color(ui, oracle_tone).unwrap_or(ui.muted());
         hint(div().id("oracle").role(Role::Image).aria_label(ui.text(oracle_key)), ui.text(oracle_key)).flex_none().child(icon.draw(12., color))
     });

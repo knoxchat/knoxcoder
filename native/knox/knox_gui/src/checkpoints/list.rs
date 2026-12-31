@@ -17,7 +17,7 @@ use crate::icons::Icon;
 use crate::look::{Look, fade, mix, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, check, column, dialog, focus_ring, keys, label, row, spinner};
+use crate::widgets::{Button, ButtonKind, Said, check, column, dialog, focus_ring, keys, label, row, scrolls, spinner};
 
 const PALETTE_KEYS: &str = if cfg!(target_os = "macos") { "Shift Cmd P" } else { "Shift Ctrl P" };
 
@@ -39,16 +39,7 @@ impl Checkpoints {
         let header = self.draw_list_header(ui, view, window, cx);
         let has_nothing = view.nodes.is_empty() || view.rows.is_empty() && view.query.trim().is_empty();
         let content = if has_nothing {
-            column(0.)
-                .id("empty-list")
-                .flex_1()
-                .min_h_0()
-                .w_full()
-                .overflow_y_scroll()
-                .px(px(8.))
-                .child(no_checkpoints(ui))
-                .child(footer(ui))
-                .into_any_element()
+            scrolls(ui, "empty-list").flex_1().min_h_0().w_full().px(px(8.)).child(no_checkpoints(ui)).child(footer(ui)).into_any_element()
         } else {
             self.draw_cards(ui, view)
         };

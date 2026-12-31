@@ -20,15 +20,14 @@ mod tests;
 mod timeline;
 mod tree;
 
-use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Role, StatefulInteractiveElement, Styled, Window, canvas, div, px,
-};
+use gpui::{AnyElement, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Role, StatefulInteractiveElement, Styled, Window, div, px};
 use knox_view::checkpoints::Tab;
 use knox_view::checkpoints::list::Shell;
 use knox_view::input::keys::Key;
 
 use crate::composer::key_press;
 use crate::field;
+use crate::overlays::parts::Width;
 use crate::ui::Ui;
 use crate::view::KnoxView;
 use crate::widgets::{Button, ButtonKind, column};
@@ -46,6 +45,7 @@ use timeline::TimelinePage;
 #[derive(Default)]
 pub struct Checkpoints {
     /// Of the page, in pixels, as of the last frame. What has no room goes.
+    measured: Option<Width>,
     width: f32,
     fields: Fields,
     /// Which search field the keyboard was sent to last.
@@ -69,25 +69,9 @@ impl Checkpoints {
     }
 
     pub fn draw(&mut self, ui: &Ui, window: &mut Window, cx: &mut Context<KnoxView>) -> AnyElement {
-        if self.width == 0. {
-            self.width = window.viewport_size().width.into();
-        }
-        let measure = {
-            let (view, shown) = (cx.weak_entity(), self.width);
-            let measure = move |bounds: gpui::Bounds<gpui::Pixels>, window: &mut Window, cx: &mut gpui::App| {
-                let width = f32::from(bounds.size.width);
-                if (width - shown).abs() >= 1. {
-                    window.defer(cx, move |_, cx| {
-                        // An error means that the view has closed.
-                        _ = view.update(cx, |view, cx| {
-                            view.checkpoints.width = width;
-                            cx.notify();
-                        });
-                    });
-                }
-            };
-            canvas(measure, |_, (), _, _| ()).absolute().inset_0()
-        };
+        let width = self.measured.get_or_insert_with(|| Width::of(window.viewport_size().width.into()));
+        let measure = width.measure_pixels(ui);
+        self.width = width.get();
         let state = &ui.state.checkpoints;
         let bar = Tabs {
             id: "checkpoint-tabs",

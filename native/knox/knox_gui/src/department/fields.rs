@@ -13,7 +13,7 @@ use super::kit::SIZE;
 use crate::field::{FieldEvent, FieldOptions, FieldStyle, TextField};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{input_box, reveals};
+use crate::widgets::input_box;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(super) enum FieldId {
@@ -62,7 +62,7 @@ impl Fields {
                 field.set_text(value, cx);
             }
         });
-        reveals(input_box(ui, &field, window, cx).px(px(6.)).py(px(2.)).rounded(px(3.)))
+        input_box(ui, &field, window, cx).px(px(6.)).py(px(2.)).rounded(px(3.))
     }
 
     /// Without the answers to what is not asked any more.

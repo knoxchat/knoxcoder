@@ -8,7 +8,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, px, relative,
 };
 
-use super::Button;
+use super::{Button, scrolls};
 use crate::icons::Icon;
 use crate::look::Look;
 use crate::ui::Ui;
@@ -183,15 +183,14 @@ impl RenderOnce for Dialog {
                             .child(div().flex().gap(px(8.)).children(icon).child(div().min_w_0().child(title).children(subtitle)))
                     }))
                     .child(
-                        div()
-                            .id("body")
+                        scrolls(&look, "body")
                             .flex()
                             .flex_col()
                             .gap(px(10.))
                             .min_h_0()
                             .px(px(if height.is_some() { 12. } else { 20. }))
                             .py(px(14.))
-                            .map(|body| if height.is_some() { body.flex_1().overflow_hidden() } else { body.overflow_y_scroll() })
+                            .map(|body| if height.is_some() { body.flex_1() } else { body })
                             .children(body),
                     )
                     .when(!buttons.is_empty(), |card| {

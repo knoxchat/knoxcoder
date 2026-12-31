@@ -174,3 +174,12 @@ fn all_is_selected_only_in_the_list(cx: &mut TestAppContext) {
     stage.press(SELECT_ALL);
     assert_ne!(stage.state(|state| state.memory.browser.selected()), Selected::All);
 }
+
+#[gpui::test]
+fn tab_goes_through_memories_that_are_not_drawn(cx: &mut TestAppContext) {
+    let mut stage = list(cx, memories(50));
+    assert!(!stage.shows("m50"));
+    let stops = stage.walk();
+    let found: Vec<_> = stops.iter().filter_map(|stop| stop.strip_prefix("ListItem ")).map(str::to_owned).collect();
+    assert_eq!(found, (1..=50).map(|id| format!("m{id}")).collect::<Vec<_>>());
+}

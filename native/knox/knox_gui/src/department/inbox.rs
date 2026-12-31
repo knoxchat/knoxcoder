@@ -7,11 +7,12 @@ use knox_view::org::board::Board;
 use knox_view::org::inbox::InboxItem;
 
 use super::fields::{FieldId, Fields, Shown, item_key};
-use super::kit::{button, chip, edge, empty, icon, line, name, note, open_link, press_button, show, text};
+use super::kit::{button, chip, edge, empty, line, name, note, open_link, press_button, show, text};
 use crate::field::FieldOptions;
+use crate::icons::Icon;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{column, reveals, row, spacer};
+use crate::widgets::{column, row, spacer};
 
 pub(super) fn draw(ui: &Ui, board: &Board, fields: &mut Fields, window: &mut Window, cx: &mut Context<KnoxView>) -> Div {
     fields.keep_answers(&board.inbox);
@@ -27,7 +28,7 @@ fn draw_item(ui: &Ui, item: &InboxItem, fields: &mut Fields, window: &mut Window
     let id = item_key(item);
     let head = line()
         .w_full()
-        .children(icon(item.kind.icon()).map(|icon| icon.draw(14., ui.foreground())))
+        .children(Icon::lucide(item.kind.icon()).map(|icon| icon.draw(14., ui.foreground())))
         .child(chip(ui, "kind", ui.text(item.kind.label_key())))
         .child(name(ui, "id", item.id.clone()))
         .child(note(ui, "from", show(ui, &item.from)))
@@ -46,7 +47,7 @@ fn draw_item(ui: &Ui, item: &InboxItem, fields: &mut Fields, window: &mut Window
         let input = fields.draw(ui, &field, shown, window, cx);
         let send = button(ui, "send", Look::Plain).label(ui.text(words.button_key)).disabled(ui.state.org.is_busy);
         let send = send.on_click(ui.change(move |view, _, cx| view.send_department_text(&field, cx)));
-        row(6.).items_start().w_full().child(div().flex_1().min_w_0().child(input)).child(reveals(send))
+        row(6.).items_start().w_full().child(div().flex_1().min_w_0().child(input)).child(send)
     });
     column(6.)
         .id(SharedString::from(id))

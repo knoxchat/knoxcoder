@@ -10,6 +10,8 @@ use knox_view::stream_error::StreamError;
 use super::*;
 use crate::testing::{SELECT_ALL, Stage};
 
+mod scroll;
+
 type Seen<T> = Rc<RefCell<Vec<T>>>;
 
 #[gpui::test]

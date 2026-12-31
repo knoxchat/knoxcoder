@@ -10,12 +10,12 @@ use knox_view::checkpoints::config::{ConfigForm, ConfigRow, ConfigStatus, Contro
 
 use super::Checkpoints;
 use super::fields::FieldId;
-use super::kit::{Hue, callout, card, chip, heading, icon, note, select_box, show};
+use super::kit::{Hue, callout, card, chip, heading, note, select_box, show};
 use crate::icons::Icon;
 use crate::look::fade;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, column, input_box, row, select, spinner, switch};
+use crate::widgets::{Button, ButtonKind, Said, column, input_box, row, scrolls, select, spinner, switch};
 
 /// Below this the control of a setting is below its text.
 const WIDE: f32 = 460.;
@@ -41,14 +41,14 @@ impl Checkpoints {
             };
             callout(ui, "config-status", status.show(ui.language), hue, status.is_error())
         });
-        let mut page = column(10.).id("config").size_full().p(px(12.)).overflow_y_scroll().child(title).children(status);
+        let mut page = scrolls(ui, "config").flex().flex_col().gap(px(10.)).size_full().p(px(12.)).child(title).children(status);
         for (index, section) in form.sections().into_iter().enumerate() {
             let head = row(8.)
                 .px(px(12.))
                 .py(px(8.))
                 .border_b_1()
                 .border_color(fade(ui.border(), 0.6))
-                .children(icon(section.icon).map(|icon| icon.draw(16., ui.accent())))
+                .children(Icon::lucide(section.icon).map(|icon| icon.draw(16., ui.accent())))
                 .child(heading("section", ui.text(section.title_key), 13.));
             let rows = section.rows.iter().enumerate().map(|(place, setting)| {
                 let line = self.draw_setting(ui, form, setting, is_wide, window, cx);
@@ -93,7 +93,7 @@ impl Checkpoints {
                 let choices = INTERVALS.map(|(hours, key)| (hours, ui.text(key))).to_vec();
                 let controller = ui.controller.clone();
                 let interval = select(ui, "interval", name, choices, &form.interval(), move |hours, _, _| controller.set_cleanup_interval(hours));
-                select_box(ui, interval).into_any_element()
+                select_box(ui, 6., interval).into_any_element()
             }
         };
         let is_switch = matches!(setting.control, Control::Switch(_));

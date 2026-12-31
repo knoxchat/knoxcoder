@@ -5,11 +5,11 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     Anchor, AnyElement, App, Bounds, ClickEvent, Div, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
-    MouseDownEvent, ParentElement, Pixels, Point, RenderOnce, Rgba, Role, ScrollHandle, SharedString, Size, Stateful, StatefulInteractiveElement, Styled,
-    Window, accesskit::Toggled, anchored, canvas, deferred, div, point, px, relative, size,
+    MouseDownEvent, ParentElement, Pixels, Point, RenderOnce, Rgba, Role, SharedString, Size, Stateful, StatefulInteractiveElement, Styled, Window,
+    accesskit::Toggled, anchored, canvas, deferred, div, point, px, relative, size,
 };
 
-use super::{Button, label, row};
+use super::{Button, Scroll, label, row};
 use crate::icons::Icon;
 use crate::look::{Look, fade, tooltip};
 use crate::ui::Ui;
@@ -122,7 +122,7 @@ struct Open {
     focused_before: Option<FocusHandle>,
     /// The row that the arrows are on, counted among the choices that can be used.
     at: Option<usize>,
-    scroll: ScrollHandle,
+    scroll: Scroll,
     /// The press that closed the list. When it was on the button, its click does not open it again.
     closed_by: Option<Point<Pixels>>,
 }
@@ -135,7 +135,7 @@ impl Open {
             focus: cx.focus_handle(),
             focused_before: None,
             at: None,
-            scroll: ScrollHandle::new(),
+            scroll: Scroll::default(),
             closed_by: None,
         }
     }
@@ -385,16 +385,14 @@ fn draw_list(
     });
     let background = look.first(&["menu.background", "editorSuggestWidget.background"], if look.kind.is_light() { 0xffffff } else { 0x202020 });
     let (closing, keys) = (open.clone(), open.clone());
-    let list = div()
-        .id("menu")
+    let list = scroll
+        .area(look, "menu")
         .role(Role::Menu)
         .track_focus(focus)
         .occlude()
         .min_w(px(least_width))
         .max_w(most.width)
         .max_h(most.height)
-        .overflow_y_scroll()
-        .track_scroll(scroll)
         .p(px(4.))
         .rounded(px(6.))
         .border_1()

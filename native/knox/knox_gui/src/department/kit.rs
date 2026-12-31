@@ -7,24 +7,22 @@ use gpui::{
 };
 use knox_view::org;
 use knox_view::org::inbox::{OrgButton, Press};
-use knox_view::text::{Text, Tone};
+use knox_view::text::Tone;
 
 use super::stack::{Heights, Stack};
 use crate::icons::Icon;
 use crate::look::{Look, fade, tooltip};
+pub(super) use crate::look::{edge, show};
 use crate::overlays::parts::heading;
 use crate::ui::Ui;
-use crate::widgets::{Button, ButtonKind, Reveals, Said, column, link, reveals, row};
+use crate::widgets::{Button, ButtonKind, Control, column, link, row};
+pub(super) use crate::widgets::{note, said as text, select_box};
 
 /// Of the texts.
 pub(super) const SIZE: f32 = 13.;
 /// Code beside other text.
 pub(super) const MONO: f32 = SIZE * 0.92;
 const SMALL: f32 = SIZE * 0.85;
-
-pub(super) fn show(look: &Look, text: &Text) -> SharedString {
-    text.show(look.language).into()
-}
 
 /// `None` for a text that has the colour of those around it.
 pub(super) fn tone_color(look: &Look, tone: Tone) -> Option<Rgba> {
@@ -34,42 +32,6 @@ pub(super) fn tone_color(look: &Look, tone: Tone) -> Option<Rgba> {
         Tone::Red => look.error(),
         Tone::Muted | Tone::Blue | Tone::Purple => return None,
     })
-}
-
-/// The icon that `knox_view` names. A name that has none is a mistake, which the tests find.
-pub(super) fn icon(name: &str) -> Option<Icon> {
-    Some(match name {
-        "alert-circle" => Icon::AlertCircle,
-        "alert-triangle" => Icon::AlertTriangle,
-        "check-square" => Icon::CheckSquare,
-        "circle-check" => Icon::CircleCheck,
-        "circle-x" => Icon::CircleX,
-        "download" => Icon::Download,
-        "external-link" => Icon::ExternalLink,
-        "file-text" => Icon::FileText,
-        "message-circle-question" => Icon::MessageCircleQuestion,
-        "minus" => Icon::Minus,
-        "plus" => Icon::Plus,
-        "refresh-cw" => Icon::RefreshCw,
-        "square-pen" => Icon::SquarePen,
-        _ => return None,
-    })
-}
-
-/// Lines between the parts.
-pub(super) fn edge(look: &Look) -> Rgba {
-    look.contrast_border().unwrap_or_else(|| look.first(&["panel.border", "widget.border"], 0x454545))
-}
-
-/// A text that a screen reader reads, too.
-pub(super) fn text(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
-    let text = text.into();
-    div().said(id, text.clone()).min_w_0().child(text)
-}
-
-/// A pale text.
-pub(super) fn note(look: &Look, id: impl Into<ElementId>, words: impl Into<SharedString>) -> Stateful<Div> {
-    text(id, words).text_color(look.muted())
 }
 
 pub(super) fn mono(look: &Look, id: impl Into<ElementId>, words: impl Into<SharedString>) -> Stateful<Div> {
@@ -113,17 +75,17 @@ pub(super) fn press_button(ui: &Ui, index: usize, shown: &OrgButton) -> impl Int
     let label = show(ui, &shown.label);
     let button = button(ui, ("press", index), shown.look).name(label.clone()).label(label).shrinks().disabled(is_busy);
     let button = if let Some(hint) = &shown.hint { button.title(hint.clone()) } else { button };
-    reveals(button.on_click(ui.act(move |controller| controller.press_org_button(press.clone()))))
+    button.on_click(ui.act(move |controller| controller.press_org_button(press.clone())))
 }
 
 /// Opens a ticket beside the page.
-pub(super) fn open_link(ui: &Ui, id: impl Into<ElementId>, ticket: &str) -> Reveals {
+pub(super) fn open_link(ui: &Ui, id: impl Into<ElementId>, ticket: &str) -> Control {
     let opened = ticket.to_owned();
     let link = text_link(ui, id, ticket.to_owned()).aria_label(ui.text_with("orgOpenTicket", &[("id", &ticket)]));
-    reveals(link.on_click(ui.act(move |controller| controller.open_org_artifact(&opened))))
+    link.on_click(ui.act(move |controller| controller.open_org_artifact(&opened)))
 }
 
-pub(super) fn text_link(ui: &Ui, id: impl Into<ElementId>, words: impl Into<SharedString>) -> Stateful<Div> {
+pub(super) fn text_link(ui: &Ui, id: impl Into<ElementId>, words: impl Into<SharedString>) -> Control {
     let color = ui.first(&["textLink.foreground"], 0x4daafc);
     link(ui, id, words).text_color(color).underline().px(px(2.)).rounded(px(3.)).border_1().border_color(fade(color, 0.)).focus_visible({
         let ring = ui.first(&["focusBorder"], 0x159994);
@@ -194,15 +156,7 @@ pub(super) fn lines(ui: &Ui, heights: &Heights, id: &'static str, count: usize, 
     let draw = move |index: usize, ui: &Ui| {
         note(ui, ("line", index), of(index, ui)).role(Role::ListItem).w_full().py(px(1.)).text_size(px(SIZE * 0.9)).into_any_element()
     };
-    div().id(id).role(Role::List).w_full().child(Stack::numbered(ui, heights, id, count, 19., draw))
-}
-
-/// A select in a frame, as the fields of these pages have it.
-pub(super) fn framed(look: &Look, select: impl IntoElement) -> Reveals {
-    let framed = div().min_w_0().rounded(px(3.)).bg(look.color("input.background")).child(select);
-    // In high contrast it has a line of its own.
-    let framed = if look.contrast_border().is_some() { framed } else { framed.border_1().border_color(look.color("input.border")) };
-    reveals(div().flex().min_w_0().max_w_full().child(framed))
+    div().id(id).role(Role::List).w_full().child(Stack::new(ui, heights, id, count, 19., draw))
 }
 
 pub(super) fn hint(shown: Stateful<Div>, words: impl Into<SharedString>) -> Stateful<Div> {

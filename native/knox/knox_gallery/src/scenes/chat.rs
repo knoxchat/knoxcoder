@@ -64,7 +64,8 @@ fn with(calls: Vec<ToolCall>, id: &str, text: &str) -> HistoryItem {
     HistoryItem { tool_calls: calls, ..reply(id, text) }
 }
 
-const ANSWER: &str = "The parser drops the last line when the file has no line end at its end.\n\n- `lines()` treats an open line as unfinished.\n- The fix keeps it.\n\n\
+const ANSWER: &str = "The parser drops the last line when the file has no line end at its end.\n\n- `lines()` treats an open line as unfinished.\n- The fix in `parser.rs` keeps it.\n\n\
+### In `parser.rs`\n\nIt is `parser.rs` that splits, 所以要改 `parser.rs` 这个文件。\n\n| Step | Result |\n|---|---|\n| Read `parser.rs` | done |\n| 修改 `parser.rs` | 完成 |\n\n\
 Run the tests:\n\n```bash\ncargo test -p parser\n```\n\nSee [the notes](https://example.com/notes) for the other cases.";
 
 fn answer() -> Vec<HistoryItem> {

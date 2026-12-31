@@ -4,7 +4,7 @@ use knox_types::protocol::org::OrgOracleBadge;
 use knox_view::org::inbox::InboxKind;
 use knox_view::org::oracle_look;
 
-use super::super::kit::icon;
+use crate::icons::Icon;
 
 /// A name without a picture would leave a hole.
 #[test]
@@ -12,6 +12,6 @@ fn every_icon_of_a_card_and_of_the_inbox_exists() {
     let checks = [OrgOracleBadge::Pass, OrgOracleBadge::Fail, OrgOracleBadge::Unverified].map(|badge| oracle_look(badge).1);
     let kinds = [InboxKind::Decision, InboxKind::Rfc, InboxKind::Budget, InboxKind::Acceptance, InboxKind::Review].map(InboxKind::icon);
     for name in checks.into_iter().chain(kinds) {
-        assert!(icon(name).is_some(), "{name}");
+        assert!(Icon::lucide(name).is_some(), "{name}");
     }
 }

@@ -22,7 +22,7 @@ use crate::pages::Pages;
 use crate::rich_text::Selection;
 use crate::shell::Shell;
 use crate::transcript::Transcript;
-use crate::ui::Ui;
+use crate::ui::{KeptBusy, Ui};
 
 pub struct KnoxView {
     controller: Arc<Controller>,
@@ -32,6 +32,7 @@ pub struct KnoxView {
     codes: CodeBlocks,
     markdown: MarkdownCache,
     known: KnownCodes,
+    busy: KeptBusy,
     pub(crate) focus: FocusHandle,
     pub(crate) transcript: Transcript,
     pub(crate) composer: Composer,
@@ -75,6 +76,7 @@ impl KnoxView {
             codes: CodeBlocks::default(),
             markdown: MarkdownCache::default(),
             known: KnownCodes::default(),
+            busy: KeptBusy::default(),
             focus,
             transcript: Transcript::default(),
             composer: Composer::default(),
@@ -121,6 +123,7 @@ impl KnoxView {
             codes: self.codes.clone(),
             markdown: self.markdown.clone(),
             known: self.known.clone(),
+            busy: self.busy.clone(),
             view: cx.weak_entity(),
             focus: self.focus.clone(),
         }

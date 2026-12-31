@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Scrolling, following the reply, selecting and copying.
 
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use gpui::ClipboardItem;
@@ -297,4 +298,15 @@ fn escape_goes_back_one_thing_at_a_time(cx: &mut TestAppContext) {
     assert!(!stage.state(|state| state.chat.find.open) && !follows(&stage));
     assert!(escape(&mut stage));
     assert!(follows(&stage));
+}
+
+/// Also through the messages that are not drawn, while the chat follows its end.
+#[gpui::test]
+fn tab_goes_through_the_whole_chat(cx: &mut TestAppContext) {
+    let mut stage = chat(cx, long(12));
+    // The question of the answer at the top of the view comes a second time above the chat.
+    let questions = |stops: Vec<String>| stops.into_iter().filter(|stop| stop.starts_with("Button question ")).collect::<BTreeSet<_>>();
+    let all: BTreeSet<_> = (0..12).map(|index| format!("Button question {index}")).collect();
+    assert_eq!(questions(stage.walk_there()), all);
+    assert_eq!(questions(stage.walk_back()), all);
 }

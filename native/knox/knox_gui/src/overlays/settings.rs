@@ -5,8 +5,7 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Context, Div, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    AnyElement, App, Context, Div, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use knox_types::AgentProfile;
 use knox_util::i18n::Language;
@@ -16,15 +15,14 @@ use knox_view::state::State;
 use knox_view::state::settings::{JevModel, SettingsState, SettingsTab};
 use serde_json::{Map, Value, json};
 
-use super::parts::{Width, heading, hover_fill};
+use super::parts::{Width, heading};
 use super::{Overlays, prompts, rules};
 use crate::department::Department;
 use crate::icons::Icon;
-use crate::look::fade;
 use crate::pages::Pages;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Said, column, focus_ring, label, number_field, row, select, switch};
+use crate::widgets::{Said, TabItem, TabStyle, Tabs, column, number_field, pill_tabs, row, scrolls, select, switch};
 
 /// In a view that is narrower, the tabs are above the page and not beside it.
 const WIDE: f32 = 600.;
@@ -179,75 +177,42 @@ impl Overlays {
             SettingsTab::Rules => rules::draw(ui).into_any_element(),
             SettingsTab::Department => department.draw_settings(ui, window, cx),
         };
-        let page = column(16.).id(tab.label_key()).role(Role::TabPanel).aria_label(ui.text(tab.label_key())).flex_1().min_h_0();
+        let name = ui.text(tab.label_key());
         // The list of models scrolls by itself.
         let page = if tab == SettingsTab::Models {
-            page.px(px(16.)).py(px(12.)).child(part)
+            let page = column(16.).id(tab.label_key()).role(Role::TabPanel).aria_label(name).flex_1().min_h_0();
+            page.px(px(16.)).py(px(12.)).child(part).into_any_element()
         } else {
             let sides = if is_wide { 28. } else { 12. };
-            page.overflow_y_scroll()
-                .track_scroll(self.tools.scroll.handle())
+            self.tools
+                .scroll
+                .area(ui, tab.label_key())
+                .role(Role::TabPanel)
+                .aria_label(name)
+                .flex()
+                .flex_col()
+                .gap(px(16.))
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
                 .px(px(sides))
                 .pt(px(if is_wide { 24. } else { 16. }))
                 .pb(px(32.))
                 .children(head)
                 .child(part)
-                .child(self.tools.scroll.follow())
+                .into_any_element()
         };
         let settings = div().id("settings").relative().size_full().flex().child(self.settings.width.measure(ui, &[WIDE]));
-        settings.when(!is_wide, Styled::flex_col).child(draw_tabs(ui, tab, is_wide)).child(page).into_any_element()
+        settings.when(!is_wide, Styled::flex_col).child(draw_tabs(ui, tab, is_wide, window, cx)).child(page).into_any_element()
     }
 }
 
-fn draw_tabs(ui: &Ui, current: SettingsTab, is_wide: bool) -> impl IntoElement + use<> {
-    let hover = hover_fill(ui);
-    let tab = |tab: SettingsTab| {
-        let is_current = tab == current;
-        let name = ui.text(tab.label_key());
-        let color = if is_current { ui.accent() } else { ui.foreground() };
-        let icon = Icon::lucide(tab.icon()).map(|icon| icon.draw(16., color));
-        let item = focus_ring(ui, row(10.).id(SharedString::new_static(tab.label_key())))
-            .role(Role::Tab)
-            .aria_label(name.clone())
-            .aria_selected(is_current)
-            // The arrows go to the other ones.
-            .tab_stop(is_current)
-            .tab_index(0)
-            .border_1()
-            .border_color(ui.contrast_border().filter(|_| is_current).unwrap_or(fade(hover, 0.)))
-            .rounded_full()
-            .text_color(color)
-            .cursor_pointer()
-            .on_click(ui.act(move |controller| controller.set_settings_tab(tab)));
-        let item = if is_wide { item.px(px(14.)).py(px(9.)) } else { item.px(px(10.)).py(px(4.)).gap(px(6.)) };
-        let item = if is_current { item.bg(fade(ui.primary(), 0.16)) } else { item.hover(move |style| style.bg(hover)) };
-        item.children(icon).child(label(name))
-    };
-    let press = ui.view.clone();
-    let tabs = div().id("tabs").role(Role::TabList).aria_label(ui.text("settings")).flex().flex_none().gap(px(4.)).text_size(px(13.));
-    let tabs = if is_wide {
-        tabs.flex_col().w(px(220.)).h_full().overflow_y_scroll().px(px(12.)).py(px(16.)).border_r_1()
-    } else {
-        tabs.flex_wrap().w_full().p(px(8.)).border_b_1()
-    };
-    tabs.border_color(ui.border())
-        .on_key_down(move |event: &KeyDownEvent, window: &mut Window, cx: &mut App| {
-            let count = SettingsTab::ALL.len();
-            let at = SettingsTab::ALL.iter().position(|tab| *tab == current).unwrap_or(0);
-            let next = match event.keystroke.key.as_str() {
-                "down" | "right" => (at + 1) % count,
-                "up" | "left" => (at + count - 1) % count,
-                "home" => 0,
-                "end" => count - 1,
-                _ => return,
-            };
-            cx.stop_propagation();
-            // An error means that the view has closed.
-            _ = press.update(cx, |view, cx| {
-                view.controller().set_settings_tab(SettingsTab::ALL[next]);
-                cx.notify();
-            });
-            window.refresh();
-        })
-        .children(SettingsTab::ALL.map(tab))
+/// Beside the page, or above it.
+fn draw_tabs(ui: &Ui, current: SettingsTab, is_wide: bool, window: &mut Window, cx: &mut App) -> impl IntoElement + use<> {
+    let tab = |tab: SettingsTab| TabItem::new(tab, Icon::lucide(tab.icon()), ui.text(tab.label_key()));
+    let style = TabStyle { shows_labels: true, is_even: false, size: 13. };
+    let tabs = Tabs { id: "tabs", name: ui.text("settings"), items: SettingsTab::ALL.map(tab).into(), current, style };
+    let tabs = pill_tabs(ui, tabs, is_wide, |controller, tab| controller.set_settings_tab(tab), window, cx);
+    let area = scrolls(ui, "tabs-area").flex_none().border_color(ui.border()).child(tabs);
+    if is_wide { area.w(px(220.)).h_full().px(px(12.)).py(px(16.)).border_r_1() } else { area.w_full().p(px(8.)).border_b_1() }
 }

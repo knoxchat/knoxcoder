@@ -60,12 +60,12 @@ impl Memory {
             div().flex_none().px(px(16.)).pt(px(12.)).child(banner(ui, "notice", icon, show(ui, text), tone).child(close))
         });
         let content = match tab {
-            MemoryTab::Overview => scrolling("overview", self.overview.draw(ui, self.width.get())).into_any_element(),
+            MemoryTab::Overview => scrolling(ui, "overview", self.overview.draw(ui, self.width.get())).into_any_element(),
             MemoryTab::Memories => self.draw_browser(ui, window, cx),
             MemoryTab::Sessions => self.draw_sessions(ui, window, cx),
             MemoryTab::Graph => self.draw_graph(ui, cx),
             MemoryTab::Recipes => self.draw_recipes(ui, cx),
-            MemoryTab::Settings => scrolling("settings", self.draw_settings(ui, window, cx)).into_any_element(),
+            MemoryTab::Settings => scrolling(ui, "settings", self.draw_settings(ui, window, cx)).into_any_element(),
         };
         let dialogs = [self.draw_form(ui, window, cx), self.draw_deletion(ui), self.draw_maintenance_question(ui), self.draw_recipe_question(ui)];
         let body = column(0.).size_full().child(tab_bar(ui, tab, window, cx)).children(notice);

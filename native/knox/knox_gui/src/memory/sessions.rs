@@ -3,8 +3,8 @@
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div,
+    px,
 };
 use knox_util::js;
 use knox_view::memory::sessions::{MIN_SEARCH, Match, SessionDetails, SessionRow, Turn, TurnRole, filtered, shown_matches};
@@ -21,7 +21,7 @@ use crate::overlays::parts::hover_fill;
 use crate::rich_text::Keys;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, column, focus_ring, input_color, label, row, spinner};
+use crate::widgets::{Button, column, focus_ring, input_color, label, reveals, row, scrolls, spinner};
 
 /// From this width on, the list and the open session stand side by side.
 pub(super) const SIDE_BY_SIDE: f32 = 590.;
@@ -78,7 +78,7 @@ impl Memory {
         if is_wide {
             page.size_full().px(px(16.)).py(px(16.)).child(panels).into_any_element()
         } else {
-            scrolling("sessions", page.child(panels)).into_any_element()
+            scrolling(ui, "sessions", page.child(panels)).into_any_element()
         }
     }
 
@@ -100,7 +100,7 @@ impl Memory {
             column(0.).id("session-rows").role(Role::List).children(rows.iter().enumerate().map(draw)).into_any_element()
         };
         let title = ui.text_with("memorySessionHistoryList", &[("count", &rows.len())]);
-        panel(ui, heading("session-count", title.clone(), SMALL)).child(scroll_body("session-list").child(body))
+        panel(ui, heading("session-count", title.clone(), SMALL)).child(scrolls(ui, "session-list").flex_1().min_h_0().w_full().child(body))
     }
 
     fn session_details(&mut self, ui: &Ui, cx: &mut Context<KnoxView>) -> Div {
@@ -131,7 +131,7 @@ impl Memory {
         } else {
             div().into_any_element()
         };
-        panel(ui, head).child(scroll_body("session-detail").child(div().p(px(12.)).child(body)))
+        panel(ui, head).child(scrolls(ui, "session-detail").flex_1().min_h_0().w_full().child(div().p(px(12.)).child(body)))
     }
 
     fn draw_details(&mut self, ui: &Ui, id: &str, details: &SessionDetails, cx: &mut Context<KnoxView>) -> AnyElement {
@@ -200,10 +200,6 @@ impl Memory {
     }
 }
 
-fn scroll_body(id: &'static str) -> Stateful<Div> {
-    div().id(id).flex_1().min_h_0().w_full().overflow_y_scroll()
-}
-
 /// What the search found in the messages and the memories of all sessions.
 fn found_in_sessions(ui: &Ui, sessions: &MemorySessionsState) -> impl IntoElement + use<> {
     let icon = if sessions.is_searching { spinner(ui, "searching", 12.) } else { Icon::Search.draw(12., ui.foreground()).into_any_element() };
@@ -212,11 +208,11 @@ fn found_in_sessions(ui: &Ui, sessions: &MemorySessionsState) -> impl IntoElemen
     let none = (sessions.matches.is_empty() && !sessions.is_searching)
         .then(|| note(ui, "nothing-found", ui.text("memorySessionHistoryCrossSearchEmpty")).px(px(4.)).py(px(8.)));
     let matches = shown_matches(&sessions.matches).iter().enumerate().map(|(index, found)| draw_match(ui, index, found));
-    let body = div().id("matches").max_h(px(192.)).overflow_y_scroll().p(px(8.)).child(column(6.).w_full().children(matches).children(none));
+    let body = scrolls(ui, "matches").max_h(px(192.)).p(px(8.)).child(column(6.).w_full().children(matches).children(none));
     panel(ui, head).flex_none().child(body)
 }
 
-fn draw_match(ui: &Ui, index: usize, found: &Match) -> impl IntoElement + use<> {
+fn draw_match(ui: &Ui, index: usize, found: &Match) -> AnyElement {
     let title = SharedString::from(format!("[{}] {}", found.label, found.title.as_deref().unwrap_or_default()).trim_end().to_owned());
     let session = found.session().map(|session| div().mt(px(2.)).text_size(px(TINY)).text_color(pale(ui, 0.6)).child(show(ui, &session)));
     let hover = hover_fill(ui);
@@ -234,8 +230,9 @@ fn draw_match(ui: &Ui, index: usize, found: &Match) -> impl IntoElement + use<> 
         .child(div().w_full().text_color(pale(ui, 0.7)).line_clamp(2).text_ellipsis().child(found.content.replace('\n', " ")))
         .children(session);
     // One without a session has nothing to open.
-    let Some(id) = found.session_id.clone() else { return row.role(Role::Label) };
-    focus_ring(ui, row).role(Role::Button).tab_index(0).cursor_pointer().hover(move |style| style.bg(hover)).on_click(open_session(ui, id))
+    let Some(id) = found.session_id.clone() else { return row.role(Role::Label).into_any_element() };
+    let row = focus_ring(ui, row).role(Role::Button).tab_index(0).cursor_pointer().hover(move |style| style.bg(hover));
+    row.on_click(open_session(ui, id)).into_any_element()
 }
 
 fn open_session(ui: &Ui, id: String) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut gpui::App) + 'static {
@@ -257,8 +254,7 @@ fn draw_session(ui: &Ui, index: usize, id: &str, session: &SessionRow, is_select
         .children(summary);
     let color = if is_selected { ui.accent() } else { ui.foreground() };
     let (hover, ring) = (hover_fill(ui), ui.first(&["focusBorder"], 0x159994));
-    div()
-        .id(("session", index))
+    reveals(div().id(("session", index)))
         .role(Role::Button)
         .aria_label(session.title.clone())
         .aria_selected(is_selected)

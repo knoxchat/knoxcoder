@@ -16,14 +16,16 @@ use knox_view::controller::Controller;
 use knox_view::memory::format::{AMBER, BLUE, GRAY, GREEN, RED, SLATE, TEAL, VIOLET};
 use knox_view::memory::overview::Bar;
 use knox_view::state::State;
-use knox_view::text::Text;
 
 use crate::icons::Icon;
 use crate::look::{Look, fade, mix};
+pub(super) use crate::look::{edge, show};
 use crate::markdown::{Markdown, draw_markdown};
+use crate::overlays::parts;
 use crate::rich_text::Keys;
 use crate::ui::Ui;
-use crate::widgets::{Button, Said, WhenContrast, column, input_color, label, row, select, select_box, spinner};
+pub(super) use crate::widgets::said;
+use crate::widgets::{Button, ScrollArea, WhenContrast, column, input_color, label, row, scrolls, select, select_box, spinner};
 
 /// Of the tab's texts.
 pub(super) const TEXT: f32 = 13.;
@@ -77,24 +79,9 @@ pub(super) fn ink(look: &Look, color: u32) -> Rgba {
     }
 }
 
-pub(super) fn show(look: &Look, text: &Text) -> SharedString {
-    text.show(look.language).into()
-}
-
 pub(super) fn pale(look: &Look, amount: f32) -> Rgba {
     // A pale text would not have the contrast that these themes are for.
     if look.contrast_border().is_some() { look.foreground() } else { fade(look.foreground(), amount) }
-}
-
-/// The edge of a card and of what is in it.
-pub(super) fn edge(look: &Look) -> Rgba {
-    look.contrast_border().unwrap_or_else(|| look.first(&["panel.border", "widget.border"], 0x454545))
-}
-
-/// A text of its own that a screen reader reads.
-pub(super) fn said(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
-    let text = text.into();
-    div().said(id, text.clone()).min_w_0().child(text)
 }
 
 /// A pale line, such as what a setting is for.
@@ -107,8 +94,7 @@ pub(super) fn card(look: &Look) -> Div {
 }
 
 pub(super) fn heading(id: impl Into<ElementId>, text: impl Into<SharedString>, size: f32) -> Stateful<Div> {
-    let text = text.into();
-    div().id(id).role(Role::Heading).aria_label(text.clone()).min_w_0().text_size(px(size)).font_weight(FontWeight::SEMIBOLD).child(text)
+    parts::heading(id, text, 3).min_w_0().text_size(px(size))
 }
 
 pub(super) fn card_title(look: &Look, icon: Icon, key: &'static str) -> Div {
@@ -295,7 +281,7 @@ pub(super) fn choice<T: Clone + PartialEq + 'static>(
     let name = if shown == name { name } else { format!("{name}: {shown}").into() };
     let controller = ui.controller.clone();
     let select = select(ui, id, name, choices, current, move |value, _, _| choose(&controller, value));
-    select_box(ui, select.starts_on_choice().disabled(is_disabled))
+    select_box(ui, 6., select.starts_on_choice().disabled(is_disabled))
 }
 
 /// The choices of a filter, below one that takes everything.
@@ -304,8 +290,8 @@ pub(super) fn or_all<T>(ui: &Ui, key: &'static str, choices: impl IntoIterator<I
 }
 
 /// A tab whose page scrolls as a whole.
-pub(super) fn scrolling(id: &'static str, content: impl IntoElement) -> Stateful<Div> {
-    div().id(id).size_full().overflow_y_scroll().px(px(16.)).py(px(16.)).child(content)
+pub(super) fn scrolling(look: &Look, id: &'static str, content: impl IntoElement) -> ScrollArea {
+    scrolls(look, id).size_full().px(px(16.)).py(px(16.)).child(content)
 }
 
 /// Two colours for a mark: on a dark ground and on a light one.

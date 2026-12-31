@@ -65,7 +65,9 @@ fn the_question_that_is_answered_floats(cx: &mut TestAppContext) {
     let floating = |stage: &mut Stage| stage.nodes().into_iter().find(|node| node.label == question).expect("the question").bounds;
     let closed = log.top();
     assert!(closed < px(90.) && floating(&mut stage).top() < closed, "above the chat");
-    // Most of it is hidden.
+    // Most of it is hidden, and its two lines are whole.
+    let shown = floating(&mut stage);
+    assert!(shown.size.height < px(70.) && shown.bottom() <= closed, "{shown:?} above {closed:?}");
     let first_line = floating(&mut stage).origin + point(px(20.), px(14.));
     stage.click_at(first_line);
     stage.draw();

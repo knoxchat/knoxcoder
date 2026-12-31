@@ -9,7 +9,6 @@ mod loading;
 mod menu;
 mod rows;
 mod scroll;
-mod scrollbar;
 mod tabs;
 #[cfg(test)]
 mod tests;
@@ -20,10 +19,12 @@ pub use dialog::{Dialog, dialog};
 pub use fields::{input_box, input_color, number_field, search_box, select_box};
 pub use loading::{Loading, loading, tick};
 pub use menu::{Choice, MenuItem, context_menu, menu, menu_at, select};
-pub use rows::Rows;
-pub use scroll::{Reveals, Scroll, reveals};
-pub use scrollbar::scrollbar;
-pub use tabs::{TabItem, TabStyle, Tabs, page_tabs, tabs};
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) use rows::room_of_keyboard;
+pub(crate) use rows::tab;
+pub use rows::{LongList, Rows};
+pub use scroll::{Control, Reveals, Scroll, ScrollArea, Shift, reveals, scrolls, scrolls_rows};
+pub use tabs::{TabItem, TabStyle, Tabs, line_tabs, page_tabs, pill_tabs, tabs};
 
 use std::time::Duration;
 
@@ -57,10 +58,11 @@ pub fn label(text: impl Into<SharedString>) -> Div {
     div().min_w_0().truncate().child(text.into())
 }
 
-/// A label that gives its room to the others in its row.
+/// A label that gives its room to the others in its row, which stay whole until it has none left. The factor is so high
+/// because a text that loses a hundredth of a pixel loses its last letters to an ellipsis.
 pub fn shrinks_first(text: impl Into<SharedString>) -> Div {
     let mut label = label(text);
-    label.style().flex_shrink = Some(1000.);
+    label.style().flex_shrink = Some(1e9);
     label
 }
 
@@ -76,10 +78,21 @@ pub(crate) trait Said: InteractiveElement {
 
 impl Said for Div {}
 
-/// The ring around what the keyboard is on.
-pub(crate) fn focus_ring<E: InteractiveElement>(look: &Look, element: E) -> E {
+/// A text that a screen reader reads, too.
+pub(crate) fn said(id: impl Into<gpui::ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
+    let text = text.into();
+    div().said(id, text.clone()).min_w_0().child(text)
+}
+
+/// A pale text.
+pub(crate) fn note(look: &Look, id: impl Into<gpui::ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
+    said(id, text).text_color(look.muted())
+}
+
+/// A control that comes into view when the keyboard goes there, and has a ring then.
+pub(crate) fn focus_ring<E: InteractiveElement>(look: &Look, control: E) -> Reveals<E> {
     let color = look.first(&["focusBorder"], 0x159994);
-    element.focus_visible(move |style| style.border_color(color))
+    reveals(control.focus_visible(move |style| style.border_color(color)))
 }
 
 /// A small text in a round box.
@@ -93,6 +106,21 @@ pub fn badge(look: &Look, text: impl Into<SharedString>, color: gpui::Rgba) -> D
         .text_color(color)
         .text_size(px(10.))
         .line_height(relative(1.4))
+        .font_weight(FontWeight::MEDIUM)
+        .when_contrast(look)
+        .child(text.into())
+}
+
+/// A number beside a title or a tab.
+pub(crate) fn count(look: &Look, text: impl Into<SharedString>) -> Div {
+    div()
+        .flex_none()
+        .px(px(6.))
+        .rounded(px(6.))
+        .bg(look.first(&["button.secondaryBackground"], if look.kind.is_light() { 0xe5e5e5 } else { 0x313131 }))
+        .text_color(look.first(&["button.secondaryForeground", "foreground"], 0xcccccc))
+        .text_size(px(11.))
+        .line_height(relative(1.5))
         .font_weight(FontWeight::MEDIUM)
         .when_contrast(look)
         .child(text.into())

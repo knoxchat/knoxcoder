@@ -4,21 +4,19 @@
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
-use gpui::{
-    AnyElement, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, div, px,
-};
+use gpui::{AnyElement, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, div, px};
 use knox_view::checkpoints::analysis::{Analysis, AnalysisView, Choice, Group};
 
 use super::Checkpoints;
-use super::kit::{Hue, card, chip, count, heading, icon, note, page_title, select_box, waiting};
+use super::kit::{Hue, card, chip, count, heading, note, page_title, select_box, waiting};
 use crate::icons::Icon;
 use crate::look::fade;
 use crate::ui::Ui;
-use crate::widgets::{Said, column, focus_ring, row, select};
+use crate::widgets::{Said, Scroll, column, focus_ring, row, select};
 
 #[derive(Default)]
 pub(super) struct AnalysisPage {
-    scroll: ScrollHandle,
+    scroll: Scroll,
     /// The group that was scrolled to, and whether its analysis showed by then.
     shown: Option<(usize, bool)>,
 }
@@ -52,7 +50,7 @@ impl Checkpoints {
             self.analysis.shown = open;
             open.iter().for_each(|(index, _)| self.analysis.scroll.scroll_to_item(first + index));
         }
-        column(12.).id("analysis").size_full().p(px(12.)).overflow_y_scroll().track_scroll(&self.analysis.scroll).children(parts).into_any_element()
+        self.analysis.scroll.area(ui, "analysis").flex().flex_col().gap(px(12.)).size_full().p(px(12.)).children(parts).into_any_element()
     }
 }
 
@@ -65,7 +63,7 @@ fn choice(ui: &Ui, view: &AnalysisView) -> AnyElement {
         controller.run(move |this| async move { this.choose_analyzed_checkpoint(&id).await });
     });
     let name = div().text_size(px(12.)).font_weight(FontWeight::MEDIUM).text_color(ui.muted()).child(name);
-    column(6.).flex_none().w_full().child(name).child(select_box(ui, choices)).into_any_element()
+    column(6.).flex_none().w_full().child(name).child(select_box(ui, 6., choices)).into_any_element()
 }
 
 fn missing(ui: &Ui, view: &AnalysisView) -> impl IntoElement + use<> {
@@ -146,7 +144,7 @@ fn body(ui: &Ui, analysis: &Arc<Analysis>, has_group: bool) -> Div {
         let icon = icon.map(|icon| icon.draw(12., hue.color(ui)));
         row(4.).said(id, text.clone()).flex_none().max_w_full().children(icon).child(chip(ui, text, hue).text_size(px(11.)))
     };
-    let badges = chips().child(badge("risk", icon(analysis.risk.icon()), risk.into(), analysis.risk.tone().into())).child(badge(
+    let badges = chips().child(badge("risk", Icon::lucide(analysis.risk.icon()), risk.into(), analysis.risk.tone().into())).child(badge(
         "scope",
         Some(Icon::Target),
         ui.text(analysis.scope.label_key()),

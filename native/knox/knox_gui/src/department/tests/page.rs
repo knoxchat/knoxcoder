@@ -175,7 +175,8 @@ fn many_cards_scroll_to_the_last_one(cx: &mut TestAppContext) {
     let cards: Vec<_> = of_role(&mut stage, "Button").into_iter().filter(|node| node.label.starts_with("KX-")).collect();
     let last = cards.last().expect("a card");
     assert!(last.label.starts_with("KX-1999") && last.bounds.bottom() < px(900.) && last.bounds.bottom() > px(850.), "{last:?}");
-    for pair in cards.windows(2) {
+    // The first one is always there.
+    for pair in cards[1..].windows(2) {
         assert_eq!(pair[1].bounds.top() - pair[0].bounds.bottom(), px(6.), "{pair:?}");
     }
     // What is in view stays in its place when the heights of the cards above become known.
@@ -204,6 +205,32 @@ fn only_cards_near_the_view_are_drawn(cx: &mut TestAppContext) {
     let card = stage.focused().expect("a card");
     assert!(card.bounds.top() > px(0.) && card.bounds.bottom() < px(900.), "{card:?}");
     assert!(count(&mut stage) < 60);
+}
+
+/// Two columns that are both longer than the view.
+#[gpui::test]
+fn the_keyboard_stays_in_the_order_of_the_board(cx: &mut TestAppContext) {
+    let mut two = many();
+    for card in two["cards"].as_array_mut().into_iter().flatten().take(100) {
+        (card["state"], card["column"]) = (json!("ready"), json!("ready"));
+    }
+    let mut stage = open_with(cx, two);
+    let at = |stage: &mut Stage| {
+        let card = stage.focused().expect("a card");
+        (card.label.split(':').next().unwrap_or_default().to_owned(), card.bounds.top() > px(0.) && card.bounds.bottom() < px(900.))
+    };
+    stage.tab_to(|node| node.label.starts_with("KX-3:"));
+    scroll(&mut stage, -9_000.);
+    stage.draw();
+    assert_eq!(at(&mut stage), ("KX-3".into(), false), "it keeps the keyboard out of view");
+    stage.press("tab");
+    assert_eq!(at(&mut stage), ("KX-4".into(), true));
+    // The last card of a column is far below the first one of the next.
+    stage.tab_to(|node| node.label.starts_with("KX-100:"));
+    assert_eq!(at(&mut stage), ("KX-100".into(), true));
+    stage.view.update_in(stage.cx, |_, window, cx| crate::widgets::tab(true, window, cx));
+    stage.draw();
+    assert_eq!(at(&mut stage), ("KX-99".into(), true));
 }
 
 #[gpui::test]

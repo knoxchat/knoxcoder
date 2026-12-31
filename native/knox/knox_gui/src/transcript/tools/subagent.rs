@@ -67,7 +67,7 @@ impl Drawing<'_, '_> {
         let output = (!task.output.is_empty()).then(|| {
             let scroll = self.scroll_of(format!("subagent:{}", call.id), is_running(call));
             let text = self.plain(&task.output, true, 11., ui.foreground());
-            div().id("subagent-output").w_full().max_h(px(256.)).overflow_y_scroll().track_scroll(&scroll).py(px(4.)).child(text)
+            scroll.area(ui, "subagent-output").w_full().max_h(px(256.)).py(px(4.)).child(text)
         });
         let time = (call.status == knox_types::ToolStatus::Calling).then(|| self.running_for(&call.id));
         let about = row(8.).items_start().text_color(ui.muted()).child(div().flex_1().min_w_0().child(about));

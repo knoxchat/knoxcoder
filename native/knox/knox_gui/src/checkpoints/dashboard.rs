@@ -12,12 +12,12 @@ use knox_view::checkpoints::dashboard::{AiSession, CHART_HEIGHT, Card, Chart, Ch
 use knox_view::checkpoints::share::Outcome;
 
 use super::Checkpoints;
-use super::kit::{Hue, Rows, TabItem, TabStyle, Tabs, card, chip, heading, icon, note, show, tabs, waiting};
+use super::kit::{Hue, Rows, TabItem, TabStyle, Tabs, card, chip, heading, note, show, tabs, waiting};
 use crate::icons::Icon;
 use crate::look::{Look, fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Said, column, label, row};
+use crate::widgets::{Said, ScrollArea, column, label, row, scrolls};
 
 const TIP_WIDTH: f32 = 140.;
 const TIP_HEIGHT: f32 = 48.;
@@ -92,7 +92,7 @@ impl Checkpoints {
                 column(8.).child(head(Some(days(ui, chart)))).child(chart_card)
             }
         };
-        scrolls("overview").child(cards(ui, &data.overview, 2, width)).child(chart).into_any_element()
+        page(ui, "overview").child(cards(ui, &data.overview, 2, width)).child(chart).into_any_element()
     }
 
     fn draw_storage(&self, ui: &Ui, data: &Dashboard, width: f32) -> AnyElement {
@@ -101,7 +101,7 @@ impl Checkpoints {
             let head = row(8.).justify_between().px(px(4.)).pb(px(6.)).text_size(px(12.)).child(label(name)).child(days(ui, chart));
             card(ui).p(px(8.)).child(head).child(self.draw_chart(ui, chart, "checkpointDashboard.storageTrend", width - 18.))
         });
-        scrolls("storage")
+        page(ui, "storage")
             .child(part_title(ui, Icon::HardDrive, "checkpointDashboard.storageUsage"))
             .child(cards(ui, &data.storage, 2, width))
             .children(trend)
@@ -216,8 +216,9 @@ impl Checkpoints {
     }
 }
 
-fn scrolls(id: &'static str) -> gpui::Stateful<Div> {
-    column(12.).id(id).flex_1().min_h_0().w_full().overflow_y_scroll()
+fn page(ui: &Ui, id: &'static str) -> ScrollArea {
+    // The bar is beside the cards, in the edge of the page.
+    scrolls(ui, id).flex().flex_col().gap(px(12.)).flex_1().min_h_0().mr(px(-10.)).pr(px(10.))
 }
 
 fn part_title(ui: &Ui, icon: Icon, key: &str) -> Div {
@@ -249,7 +250,8 @@ fn draw_card(ui: &Ui, shown: &Card) -> impl IntoElement + use<> {
         .child(div().child(name.clone()).text_size(px(11.)).text_color(ui.muted()))
         .child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child(shown.value.clone()))
         .children(hint.map(|hint| div().text_size(px(11.)).text_color(ui.muted()).child(hint)));
-    let picture = icon(shown.icon).map(|icon| div().flex_none().p(px(6.)).rounded(px(6.)).bg(fade(ui.primary(), 0.12)).child(icon.draw(16., ui.accent())));
+    let picture =
+        Icon::lucide(shown.icon).map(|icon| div().flex_none().p(px(6.)).rounded(px(6.)).bg(fade(ui.primary(), 0.12)).child(icon.draw(16., ui.accent())));
     card(ui).said(shown.label_key, told).flex().flex_1().items_start().gap(px(10.)).p(px(10.)).tooltip(tooltip(name)).children(picture).child(text)
 }
 
@@ -281,7 +283,7 @@ fn draw_ai(ui: &Ui, data: &Dashboard, width: f32) -> AnyElement {
             .children(recipes.more.as_ref().map(|more| cards(ui, more, 3, width)))
             .children(recipes.scope.as_ref().map(|scope| note(ui, "recipe-scope", show(ui, scope)).text_size(px(12.))))
     });
-    scrolls("ai")
+    page(ui, "ai")
         .child(part_title(ui, Icon::Bot, "checkpointDashboard.aiSessions"))
         .child(cards(ui, &data.ai, 3, width))
         .children(recipes)

@@ -6,7 +6,7 @@ use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Rgba, Role, StatefulInteractiveElement, Styled, div, px, rgb};
 use knox_types::PermissionMode;
 use knox_util::js;
-use knox_view::chrome::{permission_mode_hint_key, permission_mode_key, running_jobs, turn_is_active};
+use knox_view::chrome::{permission_mode_hint_key, permission_mode_key};
 use knox_view::org::board::BoardStatus;
 use knox_view::state::ChatMode;
 use knox_view::state::panels::{ReviewAction, WorktreeAction};
@@ -16,7 +16,7 @@ use super::palette::Palette;
 use crate::icons::Icon;
 use crate::look::{Look, fade, tooltip};
 use crate::ui::Ui;
-use crate::widgets::{Button, Choice, MenuItem, menu, row, spacer};
+use crate::widgets::{Button, Choice, Control, MenuItem, menu, reveals, row, spacer};
 
 /// Marks that something is written while the composer is hidden, and the buttons that hide and show it.
 const GREEN: u32 = 0x20c997;
@@ -58,7 +58,7 @@ fn mode_colors(look: &Look) -> [Rgba; 3] {
 fn mode(ui: &Ui) -> AnyElement {
     let state = &ui.state;
     let is_edit = state.chat.mode == ChatMode::Edit;
-    let running = running_jobs(state);
+    let running = ui.busy().running_jobs;
     let [active, inactive, warning] = mode_colors(ui);
     let supports_tools = state.models.tools_supported;
     let cannot_work = !supports_tools || (!is_edit && state.models.choices().is_empty());
@@ -193,11 +193,10 @@ fn items(ui: &Ui, running: usize) -> Vec<MenuItem> {
 }
 
 /// A round button of the row that stays while the composer is hidden.
-pub fn round_button(ui: &Ui, id: &'static str, icon: Icon, title: impl Into<gpui::SharedString>) -> gpui::Stateful<gpui::Div> {
+pub fn round_button(ui: &Ui, id: &'static str, icon: Icon, title: impl Into<gpui::SharedString>) -> Control {
     let title = title.into();
     let color = if ui.kind.is_light() { rgb(0x0f766e) } else { rgb(GREEN) };
-    div()
-        .id(id)
+    reveals(div().id(id))
         .role(Role::Button)
         .aria_label(title.clone())
         .tab_index(0)
@@ -228,10 +227,9 @@ pub fn dock(ui: &Ui, scroll: Option<AnyElement>) -> AnyElement {
         .on_click(ui.change(|view, window, cx| view.fold_composer(false, window, cx)))
         .when(has_draft, |button| button.child(badge));
     let orange = rgb(0xfd7e14);
-    let cancel = turn_is_active(&ui.state).then(|| {
+    let cancel = ui.busy().is_active.then(|| {
         let title = ui.text("cancelGeneration");
-        div()
-            .id("dock-cancel")
+        reveals(div().id("dock-cancel"))
             .role(Role::Button)
             .aria_label(title.clone())
             .tab_index(0)

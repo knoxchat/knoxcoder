@@ -36,7 +36,7 @@ use crate::look::{fade, tooltip};
 use crate::rich_text::Keys;
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, Said, chevron, column, focus_ring, label, row, shrinks_first, spinner};
+use crate::widgets::{Button, ButtonKind, Said, chevron, column, focus_ring, label, row, scrolls, spinner};
 
 /// The questions of subagents come after every message.
 const CHILDREN: usize = usize::MAX / 16;
@@ -71,6 +71,9 @@ impl Transcript {
         true
     }
 }
+
+/// Up to this width of the chat, the title of a card and its result share a line only if both fit.
+const NARROW: f32 = 400.;
 
 /// What the head of a card says.
 struct Head {
@@ -168,7 +171,7 @@ impl Drawing<'_, '_> {
             let text = output::text(call);
             let text = if js::trim(&text).is_empty() { ui.text("unknownError").to_string() } else { text };
             let text = self.plain(&text, false, 12., ui.error());
-            div().id("error").role(Role::Alert).max_h(px(200.)).overflow_y_scroll().px(px(10.)).pb(px(8.)).child(text)
+            scrolls(ui, "error").role(Role::Alert).max_h(px(200.)).px(px(10.)).pb(px(8.)).child(text)
         });
         div()
             .id(SharedString::from(format!("tool:{}", call.id)))
@@ -215,21 +218,26 @@ impl Drawing<'_, '_> {
         let favicon = tool.and_then(|tool| tool.favicon_url.as_deref()).and_then(images::decode);
         let favicon = favicon.map(|image| images::small(&image, 16.).id("favicon").role(Role::Image).aria_label(ui.text("toolIcon")));
         let name = head.name.clone().map(|name| {
-            let chip = div().min_w_0().truncate().px(px(5.)).rounded(px(4.)).bg(fade(ui.foreground(), 0.1)).font(ui.code_font.clone()).text_size(px(12.));
-            chip.child(name)
+            let chip = div().debug_selector(|| "tool-name".into()).min_w_0().truncate().px(px(5.)).rounded(px(4.)).bg(fade(ui.foreground(), 0.1));
+            let chip = chip.font(ui.code_font.clone()).text_size(px(12.)).child(name);
+            // The word after the name shows only beside it. Without room it goes to a second row, which does not show.
+            row(5.).flex_wrap().h(px(20.)).line_height(px(20.)).overflow_hidden().child(chip).children(head.end.clone().map(label))
         });
-        // The name of the tool says the most, so the words around it get shorter first.
-        let word = |text: SharedString| if head.name.is_some() { shrinks_first(text) } else { label(text) };
-        let text = row(5.).flex_1().overflow_hidden().text_size(px(12.5)).child(word(head.text.clone())).children(name).children(head.end.clone().map(word));
         let summary = (!is_open && !head.summary.is_empty()).then(|| {
             let pill = label(head.summary.clone())
                 .id("result")
-                .max_w(px(if self.chat.width() < 330. { 90. } else { 160. }))
+                .debug_selector(|| "tool-result".into())
+                .max_w(px(160.))
                 .px(px(8.))
                 .rounded(px(10.))
                 .bg(fade(ui.foreground(), 0.08));
             pill.text_size(px(11.)).line_height(px(16.)).text_color(ui.muted()).tooltip(tooltip(head.summary.clone()))
         });
+        // Beside a long title a result would leave it no room in a narrow chat, so it goes to the next line there.
+        let (below, beside) = if self.chat.width() <= NARROW { (summary, None) } else { (None, summary) };
+        // A part that has no room goes to the next line as a whole: pieces of three words say nothing.
+        let text = row(5.).flex_1().flex_wrap().gap_y(px(2.)).overflow_hidden().text_size(px(12.5));
+        let text = text.child(label(head.text.clone()).debug_selector(|| "tool-words".into())).children(name).children(below);
         let args = args.map(|(name, is_open)| {
             let title = ui.text(if is_open { "hideParameters" } else { "showParameters" });
             let color = if is_open { ui.accent() } else { ui.muted() };
@@ -272,7 +280,7 @@ impl Drawing<'_, '_> {
             .on_key_down(press)
             .when(can_toggle, |head| head.cursor_pointer().hover(move |style| style.bg(hover)).on_click(toggle()))
             .child(row(8.).flex_1().child(div().flex_none().size(px(16.)).flex().items_center().justify_center().child(picture)).children(favicon).child(text))
-            .child(row(4.).flex_none().children(summary).children(args).children(arrow))
+            .child(row(4.).flex_none().children(beside).children(args).children(arrow))
             .into_any_element()
     }
 

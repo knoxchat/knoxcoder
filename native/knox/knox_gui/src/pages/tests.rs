@@ -74,6 +74,27 @@ fn a_model_from_the_list_is_added(cx: &mut TestAppContext) {
     assert_eq!(stage.state(|state| state.route), Route::Chat);
 }
 
+/// What measures the width of a page is not a part of what it scrolls.
+#[gpui::test]
+fn a_page_that_fits_does_not_scroll(cx: &mut TestAppContext) {
+    let mut stage = Stage::open(cx, None);
+    page(&mut stage, "/addModel");
+    let end = |stage: &mut Stage, height: f32| {
+        stage.resize(900., height);
+        stage.draw();
+        let link = stage.nodes().into_iter().find(|node| node.label == "Visit our setup overview docs").expect("the link").bounds;
+        stage.cx.simulate_event(gpui::ScrollEvent {
+            position: gpui::point(px(450.), px(150.)),
+            delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.), px(-500.))),
+            ..Default::default()
+        });
+        stage.draw();
+        link.top() - stage.nodes().into_iter().find(|node| node.label == "Visit our setup overview docs").expect("the link").bounds.top()
+    };
+    assert_eq!(end(&mut stage, 900.), px(0.));
+    assert!(end(&mut stage, 300.) > px(100.));
+}
+
 #[gpui::test]
 fn a_key_is_never_shown_and_stays_with_its_provider(cx: &mut TestAppContext) {
     let mut stage = Stage::open(cx, None);

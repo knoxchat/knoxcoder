@@ -1,14 +1,13 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The models that a provider offers, hundreds of them, with a search.
 
-use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, Context, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListState, ParentElement, Pixels,
-    Role, SharedString, StatefulInteractiveElement, Styled, Window, div, list, px, rgb,
+    AnyElement, App, Context, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListState, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
 use knox_view::context_meter::format_tokens;
 use knox_view::controller::Controller;
@@ -23,7 +22,7 @@ use crate::look::{fade, tooltip};
 use crate::overlays::parts::{Input, heading, hover_fill, input_fill};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, ButtonKind, column, focus_ring, input_box, label, row, scrollbar};
+use crate::widgets::{Button, ButtonKind, LongList, column, focus_ring, input_box, label, row};
 
 /// The name that `grouped` gives to models without a developer.
 const OTHER: &str = "Other";
@@ -44,8 +43,7 @@ pub struct CatalogView {
     /// What the rows are made of.
     shown: Option<(Vec<CatalogModel>, String)>,
     rows: Rc<Vec<Row>>,
-    list: ListState,
-    grabbed: Rc<Cell<Option<Pixels>>>,
+    list: LongList,
     search: Option<Input>,
     focus: Option<FocusHandle>,
 }
@@ -87,8 +85,7 @@ impl CatalogView {
             query: String::new(),
             shown: None,
             rows: Rc::default(),
-            list: ListState::new(0, ListAlignment::Top, px(MARGIN)).with_uniform_item_height(px(ROW_HEIGHT)),
-            grabbed: Rc::default(),
+            list: LongList::new(ListState::new(0, ListAlignment::Top, px(MARGIN)).with_uniform_item_height(px(ROW_HEIGHT))),
             search: None,
             focus: None,
         }
@@ -198,18 +195,22 @@ impl CatalogView {
         let has_focus = focus.clone();
         let draw = {
             let (ui, rows) = (ui.clone(), self.rows.clone());
-            move |index: usize, window: &mut Window, _: &mut App| match rows.get(index) {
-                Some(Row::Developer(name)) => {
-                    let name = if name.as_ref() == OTHER { ui.text("otherModels") } else { name.clone() };
-                    let space = if index == 0 { 0. } else { 10. };
-                    heading(("developer", index), name, 3).pt(px(space)).pb(px(6.)).text_size(px(13.)).into_any_element()
-                }
-                Some(Row::Model(model)) => {
-                    let is_selected = model.model == selected;
-                    let is_at = is_selected && has_focus.is_focused(window) && window.last_input_was_keyboard();
-                    draw_model(&ui, provider, index, model, is_selected, is_at, is_ready).into_any_element()
-                }
-                None => div().into_any_element(),
+            move |index: usize, window: &mut Window, _: &mut App| {
+                let row = match rows.get(index) {
+                    Some(Row::Developer(name)) => {
+                        let name = if name.as_ref() == OTHER { ui.text("otherModels") } else { name.clone() };
+                        let space = if index == 0 { 0. } else { 10. };
+                        heading(("developer", index), name, 3).pt(px(space)).pb(px(6.)).text_size(px(13.)).into_any_element()
+                    }
+                    Some(Row::Model(model)) => {
+                        let is_selected = model.model == selected;
+                        let is_at = is_selected && has_focus.is_focused(window) && window.last_input_was_keyboard();
+                        draw_model(&ui, provider, index, model, is_selected, is_at, is_ready).into_any_element()
+                    }
+                    None => div().into_any_element(),
+                };
+                // The bar of the list is beside its rows.
+                div().w_full().pr(px(8.)).child(row).into_any_element()
             }
         };
         // A few of them are as high as they are; more scroll.
@@ -217,7 +218,7 @@ impl CatalogView {
         let models = if is_short {
             column(0.).children((0..self.rows.len()).map(|index| draw(index, window, cx)).collect::<Vec<_>>()).into_any_element()
         } else {
-            let models = list(self.list.clone(), draw);
+            let models = self.list.draw(ui, "rows", draw);
             if fills { models.size_full() } else { models.w_full().h(px(384.)) }.into_any_element()
         };
         let area = focus_ring(ui, div().id("models"))
@@ -231,10 +232,8 @@ impl CatalogView {
             .border_color(fade(ui.foreground(), 0.))
             .rounded(px(6.))
             .p(px(2.))
-            .pr(px(10.))
             .when(fills, |area| area.flex_1().min_h_0())
-            .child(models)
-            .when(!is_short, |area| area.child(scrollbar(ui, &self.list, &self.grabbed)));
+            .child(models);
         area.into_any_element()
     }
 }

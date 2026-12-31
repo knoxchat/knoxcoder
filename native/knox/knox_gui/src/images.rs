@@ -6,13 +6,13 @@ use std::sync::Arc;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use gpui::{
-    ClickEvent, Image, ImageFormat, ImageSource, InteractiveElement, ObjectFit, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, StyledImage, Window, div, img, px,
+    ClickEvent, Image, ImageFormat, ImageSource, InteractiveElement, ObjectFit, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled,
+    StyledImage, Window, div, img, px,
 };
 
 use crate::look::tooltip;
 use crate::ui::Ui;
-use crate::widgets::focus_ring;
+use crate::widgets::{Control, focus_ring};
 
 /// `None`: not a picture in the text itself. Those of the web are not loaded, because a reply could tell a server about its reader.
 pub fn decode(uri: &str) -> Option<Arc<Image>> {
@@ -29,7 +29,7 @@ pub fn thumb(
     image: &Arc<Image>,
     name: impl Into<SharedString>,
     open: impl Fn(&ClickEvent, &mut Window, &mut gpui::App) + 'static,
-) -> Stateful<gpui::Div> {
+) -> Control {
     let name = name.into();
     let border = ui.contrast_border().unwrap_or(ui.border());
     focus_ring(&ui.look, div().id(id))

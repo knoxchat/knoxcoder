@@ -21,10 +21,10 @@ use super::images::drop_hint;
 use super::palette::{Palette, look_inside};
 use super::{Composer, Drag, chips, document, input_bar, text_box};
 use crate::look::fade;
-use crate::rich_text::{Keys, RichText, plain};
+use crate::rich_text::{Keys, PICTURE_SPACE, RichText, plain};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::column;
+use crate::widgets::{column, reveals};
 
 /// How long the frame of a question that waits for its answer takes to shine once.
 const SHINE: Duration = Duration::from_millis(2400);
@@ -64,6 +64,11 @@ impl Messages {
 impl Composer {
     /// A message of the user in the transcript.
     pub fn draw_message(&mut self, ui: &Ui, index: usize, keys: &mut Keys, window: &mut Window, cx: &mut Context<KnoxView>) -> AnyElement {
+        self.draw_start(ui, index, usize::MAX, keys, window, cx)
+    }
+
+    /// [`Self::draw_message`], with at most `lines` of its text unless it is being edited.
+    pub fn draw_start(&mut self, ui: &Ui, index: usize, lines: usize, keys: &mut Keys, window: &mut Window, cx: &mut Context<KnoxView>) -> AnyElement {
         let chat = &ui.state.chat;
         let Some(item) = chat.history.get(index).filter(|item| item.role == ChatRole::User) else { return div().into_any_element() };
         if self.messages.session != chat.session_id {
@@ -94,7 +99,8 @@ impl Composer {
         }
         let inside = Ui { look: look_inside(&ui.look), ..ui.clone() };
         let palette = Palette::of(&inside.look);
-        let content = if is_edited { self.edited(&inside, &palette, &item.id, keys, window, cx) } else { self.sent(&inside, &palette, index, item, keys, cx) };
+        let content =
+            if is_edited { self.edited(&inside, &palette, &item.id, keys, window, cx) } else { self.sent(&inside, &palette, (index, item), lines, keys, cx) };
         let hint = (self.drag.as_ref() == Some(&Drag::Message(item.id.clone())) && cx.has_active_drag()).then(|| drop_hint(ui));
         let over = Drag::Message(item.id.clone());
         let place = SharedString::from(format!("message:{}", item.id));
@@ -114,7 +120,7 @@ impl Composer {
         column(0.).w_full().children(code).child(frame(ui, &palette, shines, content)).into_any_element()
     }
 
-    fn sent(&mut self, ui: &Ui, palette: &Palette, index: usize, item: &HistoryItem, keys: &mut Keys, cx: &mut Context<KnoxView>) -> Div {
+    fn sent(&mut self, ui: &Ui, palette: &Palette, (index, item): (usize, &HistoryItem), lines: usize, keys: &mut Keys, cx: &mut Context<KnoxView>) -> Div {
         let draft = self.messages.drafts.get(&item.id);
         let doc = draft.map_or_else(|| user_doc(item), |draft| draft.doc.clone());
         let images: Vec<&str> = draft.map_or(&item.images, |draft| &draft.images).iter().map(String::as_str).collect();
@@ -132,7 +138,7 @@ impl Composer {
             at = chip.range.end;
         }
         text.push(&content.text[at..], font, color);
-        let name = if content.text.is_empty() { ui.text(placeholder_key(ui)) } else { content.text.clone().into() };
+        let name = if content.text.is_empty() { ui.text(placeholder_key(ui)) } else { content.text.replace(PICTURE_SPACE, "").into() };
         let text = if text.is_empty() {
             div().italic().text_color(palette.placeholder()).child(name.clone()).into_any_element()
         } else {
@@ -144,8 +150,7 @@ impl Composer {
                 view.controller().begin_edit(index);
             }
         });
-        let body = div()
-            .id("sent")
+        let body = reveals(div().id("sent"))
             .role(Role::Button)
             .aria_label(name)
             .tab_index(0)
@@ -159,7 +164,7 @@ impl Composer {
             .focus_visible(|style| style.border_color(palette.main))
             .on_mouse_down(MouseButton::Left, cx.listener(move |view, _, _, _| view.composer.messages.pressed = Some(index)))
             .on_click(open)
-            .child(text);
+            .child(if lines == usize::MAX { text } else { div().max_h(px(lines as f32 * row_height)).overflow_hidden().child(text).into_any_element() });
         text_box(palette, false).children(thumbs).children(cards).child(body)
     }
 

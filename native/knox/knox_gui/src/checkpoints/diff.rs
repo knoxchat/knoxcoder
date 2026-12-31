@@ -23,7 +23,7 @@ use crate::look::{Look, fade, tooltip};
 use crate::rich_text::{Keys, RichText};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Said, column, focus_ring, label, row};
+use crate::widgets::{Button, Said, column, focus_ring, label, row, scrolls};
 
 const GUTTER: f32 = 44.;
 const SIGN: f32 = 16.;
@@ -151,10 +151,9 @@ impl Checkpoints {
         if look.wraps {
             return list.into_any_element();
         }
-        let list = page.side.on_wheel(list, cx.entity_id());
         let is_unified = look.is_unified;
         let room = move |width: f32| if is_unified { width - 2. * GUTTER - SIGN } else { width / 2. - GUTTER - PADDING };
-        column(0.).flex_1().min_h_0().w_full().child(list).child(page.side.bar(ui, page.painted.longest, room)).into_any_element()
+        page.side.moves(list, ui, page.painted.longest, room).into_any_element()
     }
 
     fn draw_diff_row(&mut self, ui: &Ui, place: DiffPlace, index: usize) -> Option<AnyElement> {
@@ -286,7 +285,7 @@ impl Checkpoints {
         });
         let cards: Vec<_> = cards.collect();
         let content = div().flex().when(width < 460., |cards| cards.flex_col()).items_start().gap(px(16.)).p(px(16.)).children(cards);
-        div().id("binary").flex_1().min_h_0().w_full().overflow_y_scroll().child(content).into_any_element()
+        scrolls(ui, "binary").flex_1().min_h_0().w_full().child(content).into_any_element()
     }
 }
 

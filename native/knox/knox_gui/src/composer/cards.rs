@@ -16,7 +16,7 @@ use crate::code::{Code, draw_code};
 use crate::icons::Icon;
 use crate::rich_text::Keys;
 use crate::ui::Ui;
-use crate::widgets::{Button, column, label, row};
+use crate::widgets::{Button, column, label, reveals, row, scrolls};
 
 const HEIGHT: f32 = 100.;
 
@@ -51,8 +51,7 @@ impl Cards {
                 let key = key.clone();
                 ui.change(move |view, _, _| view.composer.cards.toggle(&key, !is_open))
             };
-            let name = row(4.)
-                .id("open")
+            let name = reveals(row(4.).id("open"))
                 .role(Role::Button)
                 .aria_label(title.clone())
                 .tab_index(0)
@@ -75,8 +74,7 @@ impl Cards {
                     view.focus_editor_of(target, window, cx);
                 }))
             });
-            let head = row(4.)
-                .id("head")
+            let head = reveals(row(4.).id("head"))
                 .role(Role::Button)
                 .aria_label(ui.text(if is_open { "collapse" } else { "expand" }))
                 .aria_expanded(is_open)
@@ -102,7 +100,7 @@ impl Cards {
                     is_plain: true,
                     ..Code::default()
                 };
-                div().id("code").max_h(px(HEIGHT)).overflow_y_scroll().border_t_1().border_color(line).py(px(6.)).child(draw_code(ui, keys, &code, cx))
+                scrolls(ui, "code").max_h(px(HEIGHT)).border_t_1().border_color(line).py(px(6.)).child(draw_code(ui, keys, &code, cx))
             });
             column(0.)
                 .id(SharedString::from(key))

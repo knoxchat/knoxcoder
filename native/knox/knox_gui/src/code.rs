@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Bounds, HighlightStyle, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, TextStyle, canvas, div, fill, linear_color_stop, linear_gradient, point, px, relative, size,
+    Animation, AnimationExt, AnyElement, App, Bounds, HighlightStyle, IntoElement, ParentElement, Pixels, Rgba, SharedString, Styled, TextStyle, canvas, div,
+    fill, linear_color_stop, linear_gradient, point, px, relative, size,
 };
 use knox_view::code_block::{COLLAPSED_LINES, visible_lines};
 use knox_view::language;
@@ -19,6 +19,7 @@ use crate::look::{Look, fade};
 use crate::rich_text::{Keys, RichText};
 use crate::shell::Highlighter;
 use crate::ui::Ui;
+use crate::widgets::Scroll;
 
 /// What to draw.
 #[derive(Clone, Copy, Default)]
@@ -104,8 +105,8 @@ struct State {
     /// By line, for those that were drawn.
     styles: Vec<Option<Styles>>,
     drawn: Option<Drawn>,
-    down: ScrollHandle,
-    across: ScrollHandle,
+    down: Scroll,
+    across: Scroll,
     /// Lines below the ones that are shown.
     shift: usize,
     was_at_end: bool,
@@ -418,7 +419,7 @@ pub fn draw_code(ui: &Ui, keys: &mut Keys, code: &Code, cx: &App) -> AnyElement 
     } else {
         let list = shown.clone().map(|row| (code.first_line + row + 1).to_string()).collect::<Vec<_>>().join("\n");
         let marks = changes(2).into_iter().map(|(at, color)| div().absolute().left_0().top(px(at as f32 * row_height)).w(px(3.)).h(px(row_height)).bg(color));
-        let content = div().relative().pl(px(8.)).pr(px(8.)).min_w_full().child(paint_changes(changes(1), row_height));
+        let content = div().relative().pl(px(8.)).pr(px(8.)).child(paint_changes(changes(1), row_height));
         let line = fade(number_color, 0.3);
         div()
             .relative()
@@ -427,14 +428,16 @@ pub fn draw_code(ui: &Ui, keys: &mut Keys, code: &Code, cx: &App) -> AnyElement 
             .child(paint_changes(changes(0), row_height))
             .when(!code.is_plain, |body| body.child(div().relative().flex_none().border_r_1().border_color(line).children(marks).child(numbers(list))))
             .child(
-                div()
-                    .id("across")
+                state
+                    .across
+                    .area(ui, "across")
+                    .sideways()
+                    .stays_in_view()
                     .flex_1()
                     .min_w_0()
-                    .overflow_x_scroll()
-                    .restrict_scroll_to_axis()
-                    .track_scroll(&state.across)
-                    .child(div().flex().min_w_full().child(content.flex_none().children(texts.iter().map(|text| text.draw(keys.next(), &ui.selection))))),
+                    // Else the bar would cover the last line. It is known from the frame before.
+                    .when(state.across.max_offset().x > px(0.), |area| area.pb(px(6.)))
+                    .wide(content.children(texts.iter().map(|text| text.draw(keys.next(), &ui.selection)))),
             )
     };
     div()
@@ -446,12 +449,11 @@ pub fn draw_code(ui: &Ui, keys: &mut Keys, code: &Code, cx: &App) -> AnyElement 
         .line_height(px(row_height))
         .font(ui.code_font.clone())
         .child(
-            div()
-                .id(SharedString::from(code.key.to_owned()))
+            state
+                .down
+                .area(ui, SharedString::from(code.key.to_owned()))
                 .w_full()
                 .when(!code.is_plain, |block| block.max_h(px(COLLAPSED_LINES as f32 * row_height)))
-                .overflow_y_scroll()
-                .track_scroll(&state.down)
                 .child(body),
         )
         .when(code.is_generating, |block| block.child(generating_bar(ui)))
@@ -538,5 +540,23 @@ mod tests {
         }
         assert!(blocks.0.borrow().states.len() <= MAX_BLOCKS);
         assert_eq!(blocks.state("kept").borrow().shift, 7);
+    }
+
+    /// A bar shows only where the part knows that its content is wider.
+    #[gpui::test]
+    fn a_long_line_can_be_scrolled_to_its_end(cx: &mut gpui::TestAppContext) {
+        let mut stage = crate::testing::Stage::open(cx, Some(knox_view::state::Route::Stats));
+        stage.resize(300., 400.);
+        let (long, blocks) = ("let long = 1; ".repeat(20), Rc::new(RefCell::new(None)));
+        let kept = blocks.clone();
+        stage.show(move |ui, _, cx| {
+            *kept.borrow_mut() = Some(ui.codes.clone());
+            let block = |key, code| draw_code(ui, &mut Keys::of_row(0), &Code { key, code, ..Code::default() }, cx);
+            div().w_full().child(block("long", &long)).child(block("short", "let a = 1;")).into_any_element()
+        });
+        let blocks = blocks.borrow().clone().unwrap();
+        let most = |key: &str| f32::from(blocks.state(key).borrow().across.max_offset().x);
+        assert!(most("long") > 1000., "{}", most("long"));
+        assert_eq!(most("short"), 0.);
     }
 }

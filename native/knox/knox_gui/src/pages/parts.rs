@@ -12,7 +12,7 @@ use crate::icons::{Icon, Logo};
 use crate::look::fade;
 use crate::overlays::parts::{heading, hover_fill, input_fill};
 use crate::ui::Ui;
-use crate::widgets::{Button, column, focus_ring, row};
+use crate::widgets::{Button, Control, ScrollArea, column, focus_ring, reveals, row};
 
 pub const DOCS: &str = "https://knoxos.com/docs";
 
@@ -21,8 +21,8 @@ pub fn page(id: &'static str) -> Stateful<Div> {
     column(0.).id(id).size_full()
 }
 
-pub fn body() -> Stateful<Div> {
-    column(12.).id("body").flex_1().min_h_0().overflow_y_scroll().px(px(16.)).pt(px(12.)).pb(px(16.))
+pub fn body(area: ScrollArea) -> ScrollArea {
+    area.flex().flex_col().gap(px(12.)).flex_1().min_h_0().px(px(16.)).pt(px(12.)).pb(px(16.))
 }
 
 /// The top of a page, with an arrow to the page before it.
@@ -66,7 +66,7 @@ pub struct Card<'a> {
 }
 
 impl Card<'_> {
-    pub fn draw(self, ui: &Ui, choose: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static) -> Stateful<Div> {
+    pub fn draw(self, ui: &Ui, choose: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static) -> Control {
         let docs = self.has_docs.then(|| {
             let shell = ui.shell.clone();
             let button = Button::new(ui, "docs").icon(Icon::FolderOpen, 16.).title(ui.text("viewDocs"));
@@ -93,7 +93,7 @@ impl Card<'_> {
             .child(div().w_full().child(self.description))
             .children(docs);
         if self.is_disabled {
-            return card.aria_disabled(true).opacity(0.5).cursor_not_allowed();
+            return reveals(card.aria_disabled(true).opacity(0.5).cursor_not_allowed());
         }
         let color = rgb(0x189e72);
         focus_ring(ui, card).tab_index(0).cursor_pointer().hover(move |style| style.border_color(color).bg(fade(color, 0.13))).on_click(choose)

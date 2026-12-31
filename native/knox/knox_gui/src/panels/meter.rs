@@ -18,10 +18,10 @@ use knox_view::transcript::last_user;
 
 use super::parts::{self, Follow};
 use crate::icons::Icon;
-use crate::look::tooltip;
+use crate::look::{show, tooltip};
 use crate::transcript::activity::draw_step;
 use crate::ui::Ui;
-use crate::widgets::{Said, label, loading, row, spacer, spinner};
+use crate::widgets::{Said, label, loading, row, scrolls_rows, spacer, spinner};
 
 /// Everything that the meter depends on. The text of a reply grows many times a second and changes nothing here.
 #[derive(PartialEq)]
@@ -112,22 +112,24 @@ impl MeterView {
         let list = uniform_list("steps", meter.steps.len(), rows)
             .with_sizing_behavior(ListSizingBehavior::Infer)
             .track_scroll(&self.scroll)
-            .on_scroll(self.follow.on_wheel())
             .max_h(parts::room(window));
+        let list = scrolls_rows(ui, "steps-area", list, &self.scroll).on_scroll(self.follow.on_wheel());
         div().id("timeline").role(Role::List).aria_label(ui.text("activityTimeline")).px(px(10.)).py(px(4.)).border_t_1().border_color(ui.border()).child(list)
     }
 }
 
 /// Everything about the turn in one row, which wraps.
 fn head(ui: &Ui, meter: &Meter) -> AnyElement {
-    let show = |text: &knox_view::text::Text| SharedString::from(text.show(ui.language));
     let is_near = meter.progress.is_some_and(|progress| progress.is_near_limit);
-    let used = show(&meter.used);
+    let used = show(ui, &meter.used);
     let facts: Vec<SharedString> =
-        [meter.profile_key.map(|key| ui.text(key)), meter.choice.as_ref().map(show), meter.autonomous.as_ref().map(show)].into_iter().flatten().collect();
-    let tokens = meter.tokens.as_ref().map(|(text, exact)| (show(text), format!("{exact} — {}", ui.text("activityTokensEstimate"))));
+        [meter.profile_key.map(|key| ui.text(key)), meter.choice.as_ref().map(|text| show(ui, text)), meter.autonomous.as_ref().map(|text| show(ui, text))]
+            .into_iter()
+            .flatten()
+            .collect();
+    let tokens = meter.tokens.as_ref().map(|(text, exact)| (show(ui, text), format!("{exact} — {}", ui.text("activityTokensEstimate"))));
     let elapsed = meter.elapsed.clone().map(SharedString::from);
-    let count = meter.count.as_ref().map(show);
+    let count = meter.count.as_ref().map(|text| show(ui, text));
     let all = [&used].into_iter().chain(&facts).chain(tokens.as_ref().map(|(text, _)| text)).chain(&elapsed).chain(&count);
     let name = format!("{}: {}", ui.text("activityTimeline"), all.map(SharedString::as_ref).collect::<Vec<_>>().join(", "));
 
@@ -161,7 +163,7 @@ fn draw_banner(ui: &Ui, banner: &AutonomousBanner) -> impl IntoElement + use<> {
         AutonomousStatus::Cancelled => Icon::X.draw(12., color).into_any_element(),
         AutonomousStatus::Running | AutonomousStatus::Idle => spinner(ui, "loop", 12.),
     };
-    let text = SharedString::from(banner.label.show(ui.language));
+    let text = show(ui, &banner.label);
     let hint = banner.goal.clone().map_or_else(|| text.clone(), SharedString::from);
     let is_near = banner.progress.is_some_and(|progress| progress.is_near_limit);
     let line = row(6.)
@@ -176,5 +178,6 @@ fn draw_banner(ui: &Ui, banner: &AutonomousBanner) -> impl IntoElement + use<> {
         .children(banner.goal.clone().map(|goal| label(goal).opacity(0.8)))
         .child(spacer());
     let bar = banner.progress.map(|progress| parts::limit_bar(ui, text, progress).mx_0().mt(px(4.)));
-    div().px(px(10.)).pt(px(6.)).pb(px(4.)).child(line).children(bar)
+    // The turn has a bar too.
+    div().id("banner").px(px(10.)).pt(px(6.)).pb(px(4.)).child(line).children(bar)
 }

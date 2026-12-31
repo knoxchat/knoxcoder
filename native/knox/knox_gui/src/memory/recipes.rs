@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window, div, px,
+    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div,
+    px,
 };
 use knox_util::clock::now_ms;
 use knox_view::controller::Controller;
@@ -51,21 +51,18 @@ enum Line {
 struct List {
     lines: Arc<Vec<Line>>,
     count: usize,
-    /// The line of the open recipe.
-    open: Option<usize>,
 }
 
 pub(super) struct RecipesTab {
     list: Kept<List>,
     rows: Rows,
     /// Of what is above the recipes and of the open one, for their fields.
-    focus: Option<(FocusHandle, FocusHandle)>,
     slots: Slots,
 }
 
 impl Default for RecipesTab {
     fn default() -> Self {
-        Self { list: Kept::default(), rows: Rows::of_height(ROW_HEIGHT), focus: None, slots: Slots::new() }
+        Self { list: Kept::default(), rows: Rows::of_height(ROW_HEIGHT), slots: Slots::new() }
     }
 }
 
@@ -101,37 +98,28 @@ impl List {
                 lines.extend(place.map(|place| Line::Recipe(place, variant)));
             }
         }
-        let is_open = |line: &Line| matches!(line, Line::Recipe(place, _) if Some(recipes.list[*place].item.id.as_str()) == opened(&ui.state));
-        let open = lines.iter().position(is_open);
-        Self { lines: Arc::new(lines), count: shown.len(), open }
+        Self { lines: Arc::new(lines), count: shown.len() }
     }
 }
 
 impl Memory {
     pub(super) fn draw_recipes(&mut self, ui: &Ui, cx: &mut Context<KnoxView>) -> AnyElement {
         let list = self.recipes.list.get(ui, is_same, |_| List::new(ui));
-        let (head_focus, open_focus) = self.recipes.focus.get_or_insert_with(|| (cx.focus_handle(), cx.focus_handle())).clone();
-        if self.recipes.rows.set(&list.lines, 0, false) {
-            self.recipes.rows.keep(0, &head_focus);
-            if let Some(open) = list.open {
-                self.recipes.rows.keep(open, &open_focus);
-            }
-        }
+        self.recipes.rows.set(&list.lines, 0, false);
         let ui_of_row = ui.clone();
         let draw = cx.processor(move |view: &mut KnoxView, index: usize, window, cx| {
             let ui = &ui_of_row;
             let content = match list.lines.get(index) {
                 Some(Line::Head) => {
                     let head = view.memory.recipes_head(ui, list.count, window, cx);
-                    return div().track_focus(&head_focus).w_full().px(px(16.)).pt(px(16.)).pb(px(8.)).child(head).into_any_element();
+                    return div().w_full().px(px(16.)).pt(px(16.)).pb(px(8.)).child(head).into_any_element();
                 }
                 Some(Line::Family(title)) => heading(("family", index), title.clone(), SMALL).pt(px(4.)).text_color(pale(ui, 0.7)).into_any_element(),
                 Some(Line::Recipe(place, variant)) => match ui.state.recipes.list.get(*place) {
                     Some(recipe) => {
                         let open = ui.state.recipes.open.as_ref().filter(|open| open.id == recipe.item.id);
                         let details = open.map(|open| view.memory.recipe_details(ui, index, recipe, open, window, cx));
-                        let row = draw_recipe(ui, index, recipe, variant.as_deref(), details);
-                        if open.is_some() { row.track_focus(&open_focus).into_any_element() } else { row.into_any_element() }
+                        draw_recipe(ui, index, recipe, variant.as_deref(), details).into_any_element()
                     }
                     None => div().into_any_element(),
                 },

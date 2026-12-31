@@ -16,7 +16,7 @@ use knox_view::panels::meter::Progress;
 use crate::icons::Icon;
 use crate::look::{Look, fade, mix, tooltip};
 use crate::ui::Ui;
-use crate::widgets::{Button, column, focus_ring, label, row};
+use crate::widgets::{Button, Control, ScrollArea, column, focus_ring, label, row, scrolls};
 
 /// Of the texts inside a panel, and of its first row.
 pub const TEXT: f32 = 12.;
@@ -63,7 +63,7 @@ pub fn head(
     name: impl Into<SharedString>,
     inside: impl IntoIterator<Item = AnyElement>,
     set_open: impl Fn(&Arc<Controller>, bool) + 'static,
-) -> Stateful<Div> {
+) -> Control {
     let arrow = if is_open { Icon::ChevronDown } else { Icon::ChevronRight };
     toggle(ui, name, is_open)
         .on_click(ui.act(move |controller| set_open(controller, !is_open)))
@@ -72,7 +72,7 @@ pub fn head(
 }
 
 /// A row that opens what is below it.
-pub fn toggle(ui: &Ui, name: impl Into<SharedString>, is_open: bool) -> Stateful<Div> {
+pub fn toggle(ui: &Ui, name: impl Into<SharedString>, is_open: bool) -> Control {
     focus_ring(&ui.look, row(6.).id("head"))
         .role(Role::Button)
         .aria_label(name)
@@ -88,7 +88,7 @@ pub fn toggle(ui: &Ui, name: impl Into<SharedString>, is_open: bool) -> Stateful
 }
 
 /// The first row with the buttons at its end.
-pub fn head_row(head: Stateful<Div>, buttons: impl IntoIterator<Item = Button>) -> Div {
+pub fn head_row(head: Control, buttons: impl IntoIterator<Item = Button>) -> Div {
     let buttons: Vec<_> = buttons.into_iter().collect();
     let end = (!buttons.is_empty()).then(|| row(2.).flex_none().pr(px(8.)).children(buttons));
     row(0.).w_full().child(head).children(end)
@@ -109,13 +109,13 @@ pub fn dismiss(ui: &Ui, name: &str) -> Button {
 }
 
 /// What opens below the first row. It scrolls when it is higher than `room`.
-pub fn body(ui: &Ui, room: Pixels) -> Stateful<Div> {
-    div().id("body").w_full().max_h(room).overflow_y_scroll().px(px(8.)).pt(px(4.)).pb(px(6.)).border_t_1().border_color(fade(line(ui), 0.6))
+pub fn body(ui: &Ui, room: Pixels) -> ScrollArea {
+    scrolls(ui, "body").w_full().max_h(room).px(px(8.)).pt(px(4.)).pb(px(6.)).border_t_1().border_color(fade(line(ui), 0.6))
 }
 
-/// The box around a longer text.
-pub fn text_box(ui: &Ui) -> Div {
-    div().w_full().min_w_0().px(px(8.)).py(px(6.)).rounded(px(4.)).bg(fade(ui.foreground(), 0.06))
+/// Makes the box around a longer text of `part`.
+pub fn text_box<E: Styled>(ui: &Ui, part: E) -> E {
+    part.w_full().min_w_0().px(px(8.)).py(px(6.)).rounded(px(4.)).bg(fade(ui.foreground(), 0.06))
 }
 
 /// A small button in a row, without a border.
@@ -126,7 +126,7 @@ pub fn action(ui: &Ui, id: &'static str, text: &str) -> Button {
 /// The thin bar below a first row. `name`: for a screen reader, because a bar says nothing.
 pub fn bar(ui: &Ui, name: SharedString, part: f32, is_warning: bool) -> Stateful<Div> {
     let fill = if is_warning { ui.first(&["charts.orange", "editorWarning.foreground"], 0xfd7e14) } else { ui.primary() };
-    let track = ui.contrast_border().unwrap_or(fade(ui.primary(), 0.16));
+    let track = ui.contrast_border().map_or(fade(ui.primary(), 0.16), |edge| fade(edge, 0.3));
     div()
         .id("bar")
         .role(Role::ProgressIndicator)
