@@ -450,11 +450,9 @@ fn recall_holds_while_the_facts_grow() {
     }
 }
 
-#[test]
-#[ignore = "takes a minute; in release mode"]
-fn recall_and_time_hold_for_a_hundred_thousand_facts() {
-    let points = grow(&[1_000, 10_000, 100_000], None);
-    assert_eq!(failures(&points), Vec::<String>::new());
+/// For a release, with more facts than 2.x recorded.
+pub(super) fn growth_failures(sizes: &[usize]) -> Vec<String> {
+    failures(&grow(sizes, None))
 }
 
 /// How old the facts may get until fewer than ρ = 0.85 of them are found (`answerableHorizon`): the last age before the
@@ -471,8 +469,8 @@ fn a_horizon_ends_at_the_first_age_with_too_little() {
     assert_eq!(horizon(&[(0.0, 1.0), (14.0, 0.8), (60.0, 0.95)]), Some(0.0));
 }
 
-#[test]
-fn old_facts_are_found_among_new_ones() {
+/// The facts at the ages of 0, 14 and 60 days, compared with 2.x.
+fn grow_old() -> Vec<(f64, f64)> {
     let bench = load();
     let expected = &bench["horizon"];
     let project = Project::of("horizon-query", &memories(&bench, "fixtures"));
@@ -487,5 +485,16 @@ fn old_facts_are_found_among_new_ones() {
         assert_close(point.recall, expected["points"][at]["rec"].as_f64().unwrap(), 0.001);
         points.push((age, point.recall));
     }
-    assert_eq!(horizon(&points), expected["h_0_85"].as_f64());
+    points
+}
+
+/// The facts may not get too old sooner than with 2.x (`gateHorizonRegression`).
+pub(super) fn age_failures() -> Vec<String> {
+    let (reached, least) = (horizon(&grow_old()), load()["horizon"]["h_0_85"].as_f64());
+    if reached < least { vec![format!("facts are found for {reached:?} days instead of {least:?}")] } else { Vec::new() }
+}
+
+#[test]
+fn old_facts_are_found_among_new_ones() {
+    assert_eq!(horizon(&grow_old()), load()["horizon"]["h_0_85"].as_f64());
 }

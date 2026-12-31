@@ -1,10 +1,12 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Retrieval as a whole.
 
+mod accuracy;
 mod answers;
 mod bench;
 mod parts;
 mod prompt;
+mod release;
 mod scale;
 mod search;
 mod states;

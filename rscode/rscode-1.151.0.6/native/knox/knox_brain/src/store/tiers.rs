@@ -222,15 +222,24 @@ pub fn recompute_if_stale(db: &Db, active: &HashSet<MemoryRef>) -> Result<Option
     recompute(db, active).map(Some)
 }
 
-/// The tiers again, then pointers to the cold memories and the plain text of those in use (`consolidate`).
-pub fn consolidate(db: &Db, active: &HashSet<MemoryRef>) -> Result<Recomputed> {
+/// What [`consolidate`] did. No memory is lost: a colder tier only costs less.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Consolidated {
+    pub tiers: Recomputed,
+    /// The long cold and frozen memories that got a pointer.
+    pub pointed: usize,
+}
+
+/// The five tiers again, then pointers to the cold and frozen memories and the plain text of those in use. Sleep takes the
+/// same steps, with a rest after each.
+pub fn consolidate(db: &Db, active: &HashSet<MemoryRef>) -> Result<Consolidated> {
     let tiers = recompute(db, active)?;
     super::safety::prune_dangling_leaves(db)?;
-    compression::point_at(db, &[MemoryTier::Cold])?;
+    let pointed = compression::point_at(db, &[MemoryTier::Cold, MemoryTier::Frozen])?;
     if tiers.promoted > 0 {
         compression::expand_live(db)?;
     }
-    Ok(tiers)
+    Ok(Consolidated { tiers, pointed })
 }
 
 /// The facts the user pinned.

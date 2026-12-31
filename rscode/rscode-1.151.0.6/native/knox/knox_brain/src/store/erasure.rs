@@ -5,6 +5,7 @@
 //! the graph that only this memory showed, the summaries above it, the snapshots of the brain, and the words of it in the
 //! pointers to file checkpoints. What was derived from it is forgotten with it.
 
+use super::snapshots::Forgotten;
 use super::{Db, archive, audit, conflicts, derivation, filters, fts, graph, like, list, scope_tags, snapshots, supersession, term_links, tree};
 use crate::anchors;
 use crate::text::words::content_words;
@@ -95,12 +96,13 @@ pub fn erase(db: &Db, kind: MemoryKind, ids: &[i64], how: &Erase<'_>) -> Result<
         // 2. The postings of the frozen segment.
         fts::thaw(db, kind, &ids)?;
         // 3. Edges that only these showed, then things that nothing names any more.
-        let edges = graph::drop_evidence(db, kind, &ids)? as usize;
+        let edges = graph::drop_evidence(db, kind, &ids)?;
         let entities = drop_unnamed_entities(db, kind, &ids, &leaves)?;
         // 4. The summaries above.
         let nodes = tree::regenerate_without(db, kind, &ids)?;
 
-        snapshots::scrub(db, kind, &ids)?;
+        let forgotten = Forgotten { kind, ids: &ids, entities: &entities, edges: &edges };
+        snapshots::scrub(db, &forgotten)?;
         scrub_checkpoint_pointers(db, &words)?;
 
         let derived = Erase { include_pinned: true, ..*how };
@@ -119,7 +121,7 @@ pub fn erase(db: &Db, kind: MemoryKind, ids: &[i64], how: &Erase<'_>) -> Result<
             }
         }
         if how.audit_each {
-            let steps = json!({ "content": ids.len(), "postings": ids.len(), "graph": edges + entities, "tree": nodes });
+            let steps = json!({ "content": ids.len(), "postings": ids.len(), "graph": edges.len() + entities.len(), "tree": nodes });
             for leaf in &leaves {
                 let details = json!({ "reason": how.reason, "via": how.via, "steps": steps, "scope": leaf.session });
                 audit::record(db, "forget", kind.as_str(), leaf.id, &details);
@@ -173,8 +175,9 @@ fn drop_session_summaries(db: &Db, turns: &[i64], leaves: &[Leaf]) -> Result<Vec
     Ok(rows.into_iter().filter(|(_, sources, old)| *old || tells(sources.as_deref())).map(|(id, ..)| id).collect())
 }
 
-/// Drops the links of the memories, and the entities that their text named and no live memory does, with their edges.
-fn drop_unnamed_entities(db: &Db, kind: MemoryKind, ids: &[i64], leaves: &[Leaf]) -> Result<usize> {
+/// Drops the links of the memories, and the entities that their text named and no live memory does, with their edges. Returns
+/// these entities.
+fn drop_unnamed_entities(db: &Db, kind: MemoryKind, ids: &[i64], leaves: &[Leaf]) -> Result<Vec<i64>> {
     db.run(
         "DELETE FROM brain_associations WHERE (source_type = ?1 AND source_id IN (SELECT value FROM json_each(?2)))
             OR (target_type = ?1 AND target_id IN (SELECT value FROM json_each(?2)))",
@@ -182,7 +185,7 @@ fn drop_unnamed_entities(db: &Db, kind: MemoryKind, ids: &[i64], leaves: &[Leaf]
     )?;
     let text = leaves.iter().map(|leaf| leaf.text.to_lowercase()).collect::<Vec<_>>().join("\n");
     let entities: Vec<(i64, String)> = db.rows("SELECT id, TRIM(name) FROM brain_entities WHERE LENGTH(TRIM(name)) >= 2", [])?;
-    let mut dropped = 0;
+    let mut dropped = Vec::new();
     for (id, name) in entities {
         if !text.contains(&name.to_lowercase()) {
             continue;
@@ -196,7 +199,7 @@ fn drop_unnamed_entities(db: &Db, kind: MemoryKind, ids: &[i64], leaves: &[Leaf]
         if !named {
             db.run("DELETE FROM brain_graph_edges WHERE source_entity_id = ?1 OR target_entity_id = ?1", [id])?;
             db.run("DELETE FROM brain_entities WHERE id = ?", [id])?;
-            dropped += 1;
+            dropped.push(id);
         }
     }
     Ok(dropped)

@@ -5,6 +5,7 @@ use super::{
     AuditLogEntry, BrainSession, BrainTask, CollectionItem, EpisodicMemory, GraphEdge, GraphEntity, LearningPattern, MemoryAssociation, MemoryCollection,
     MemoryTag, ProceduralMemory, SemanticMemory, SessionTopic,
 };
+use crate::health::Remedy;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -65,6 +66,9 @@ pub struct HealthStatus {
     pub oldest_unaccessed_days: f64,
     pub issues: Vec<String>,
     pub recommendations: Vec<String>,
+    /// What helps against the issues.
+    #[serde(skip)]
+    pub remedies: Vec<Remedy>,
 }
 
 #[derive(Clone, Debug, Serialize)]

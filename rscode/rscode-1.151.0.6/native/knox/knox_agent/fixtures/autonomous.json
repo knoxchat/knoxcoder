@@ -1,0 +1,1408 @@
+[
+ {
+  "name": "finishes",
+  "goal": "fix the add() test",
+  "max_iterations": 3,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "a1",
+      "name": "builtin_edit_file",
+      "args": {
+       "filepath": "src/add.ts",
+       "old_string": "a - b",
+       "new_string": "a + b"
+      }
+     }
+    ]
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "a2",
+      "name": "builtin_run_terminal_command",
+      "args": {
+       "command": "npm test"
+      }
+     }
+    ]
+   },
+   {
+    "content": "add() tests pass.\n[GOAL_COMPLETE]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "fix the add() test",
+     "max_iterations": 3
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 3
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "a1",
+     "name": "builtin_edit_file",
+     "args": {
+      "filepath": "src/add.ts",
+      "old_string": "a - b",
+      "new_string": "a + b"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "a1",
+     "name": "builtin_edit_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_edit_file"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "a2",
+     "name": "builtin_run_terminal_command",
+     "args": {
+      "command": "npm test"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "a2",
+     "name": "builtin_run_terminal_command",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_run_terminal_command"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "add() tests pass.\n[GOAL_COMPLETE]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 1,
+     "final_result": "add() tests pass.\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_run_terminal_command"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 1,
+   "final_result": "add() tests pass.\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_run_terminal_command",
+   "cancelled": false,
+   "checkpoints_created": 1
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: fix the add() test\nIteration: 1 of 3\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: fix the add() test\nIteration: 1 of 3\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: fix the add() test\nIteration: 1 of 3\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "add() tests pass.\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_run_terminal_command",
+    "turn_content": "fix the add() test\nadd() tests pass.\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_run_terminal_command"
+   }
+  ],
+  "checkpoints": [
+   1
+  ]
+ },
+ {
+  "name": "takes the next goal",
+  "goal": "move the config to TOML",
+  "max_iterations": 4,
+  "script": [
+   {
+    "content": "Looking at the config.",
+    "toolCalls": [
+     {
+      "id": "b1",
+      "name": "builtin_read_file",
+      "args": {
+       "filepath": "config.json"
+      }
+     }
+    ]
+   },
+   {
+    "content": "Read the config.\nNext: write config.toml\n[GOAL_PARTIAL]"
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "b2",
+      "name": "builtin_edit_file",
+      "args": {
+       "filepath": "config.toml"
+      }
+     }
+    ]
+   },
+   {
+    "content": "Written.\n[CONFIDENCE: 0.92]\n[goal complete]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "move the config to TOML",
+     "max_iterations": 4
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 4
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "b1",
+     "name": "builtin_read_file",
+     "args": {
+      "filepath": "config.json"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "b1",
+     "name": "builtin_read_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_read_file"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Looking at the config."
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Read the config.\nNext: write config.toml\n[GOAL_PARTIAL]"
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 2,
+     "max_iterations": 4
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "b2",
+     "name": "builtin_edit_file",
+     "args": {
+      "filepath": "config.toml"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "b2",
+     "name": "builtin_edit_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_edit_file"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Written.\n[CONFIDENCE: 0.92]\n[goal complete]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 2,
+     "final_result": "Written.\n[CONFIDENCE: 0.92]\n[goal complete]\n\nTools used: builtin_edit_file"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 2,
+   "final_result": "Written.\n[CONFIDENCE: 0.92]\n[goal complete]\n\nTools used: builtin_edit_file",
+   "cancelled": false,
+   "checkpoints_created": 2
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: move the config to TOML\nIteration: 1 of 4\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: move the config to TOML\nIteration: 1 of 4\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: write config.toml\nIteration: 2 of 4\n\nRelevant memory context:\nMemory for step 2\n\n\nPrior iteration results:\n--- Iteration 1 ---\nRead the config.\nNext: write config.toml\n[GOAL_PARTIAL]\n\nTools used: builtin_read_file\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: write config.toml\nIteration: 2 of 4\n\nRelevant memory context:\nMemory for step 2\n\n\nPrior iteration results:\n--- Iteration 1 ---\nRead the config.\nNext: write config.toml\n[GOAL_PARTIAL]\n\nTools used: builtin_read_file\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "Read the config.\nNext: write config.toml\n[GOAL_PARTIAL]\n\nTools used: builtin_read_file",
+    "turn_content": "move the config to TOML\nRead the config.\nNext: write config.toml\n[GOAL_PARTIAL]\n\nTools used: builtin_read_file"
+   },
+   {
+    "message": "Written.\n[CONFIDENCE: 0.92]\n[goal complete]\n\nTools used: builtin_edit_file",
+    "turn_content": "move the config to TOML\nWritten.\n[CONFIDENCE: 0.92]\n[goal complete]\n\nTools used: builtin_edit_file"
+   }
+  ],
+  "checkpoints": [
+   1,
+   2
+  ]
+ },
+ {
+  "name": "reaches the last iteration",
+  "goal": "clean up",
+  "max_iterations": 2,
+  "script": [
+   {
+    "content": "One file is clean. [GOAL_PARTIAL]"
+   },
+   {
+    "content": "Two files are clean. [GOAL_PARTIAL]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "clean up",
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "One file is clean. [GOAL_PARTIAL]"
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 2,
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Two files are clean. [GOAL_PARTIAL]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 2,
+     "final_result": "Two files are clean. [GOAL_PARTIAL]"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 2,
+   "final_result": "Two files are clean. [GOAL_PARTIAL]",
+   "cancelled": false,
+   "checkpoints_created": 2
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: clean up\nIteration: 1 of 2\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: clean up\nIteration: 2 of 2\n\nRelevant memory context:\nMemory for step 2\n\n\nPrior iteration results:\n--- Iteration 1 ---\nOne file is clean. [GOAL_PARTIAL]\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "One file is clean. [GOAL_PARTIAL]",
+    "turn_content": "clean up\nOne file is clean. [GOAL_PARTIAL]"
+   },
+   {
+    "message": "Two files are clean. [GOAL_PARTIAL]",
+    "turn_content": "clean up\nTwo files are clean. [GOAL_PARTIAL]"
+   }
+  ],
+  "checkpoints": [
+   1,
+   2
+  ]
+ },
+ {
+  "name": "loops",
+  "goal": "find the file",
+  "max_iterations": 2,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "c1",
+      "name": "builtin_read_file",
+      "args": {
+       "filepath": "x.ts"
+      }
+     }
+    ]
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "c2",
+      "name": "builtin_read_file",
+      "args": {
+       "filepath": "x.ts"
+      }
+     }
+    ]
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "c3",
+      "name": "builtin_read_file",
+      "args": {
+       "filepath": "x.ts"
+      }
+     }
+    ]
+   },
+   {
+    "content": "I read the same file again and again."
+   },
+   {
+    "content": "It is not there. [GOAL_COMPLETE]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "find the file",
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "c1",
+     "name": "builtin_read_file",
+     "args": {
+      "filepath": "x.ts"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "c1",
+     "name": "builtin_read_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_read_file"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "c2",
+     "name": "builtin_read_file",
+     "args": {
+      "filepath": "x.ts"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "c2",
+     "name": "builtin_read_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_read_file"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "I read the same file again and again."
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 2,
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "It is not there. [GOAL_COMPLETE]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 2,
+     "final_result": "It is not there. [GOAL_COMPLETE]"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 2,
+   "final_result": "It is not there. [GOAL_COMPLETE]",
+   "cancelled": false,
+   "checkpoints_created": 2
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: find the file\nIteration: 1 of 2\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: find the file\nIteration: 1 of 2\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: find the file\nIteration: 1 of 2\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: find the file\nIteration: 1 of 2\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: find the file\nIteration: 2 of 2\n\nRelevant memory context:\nMemory for step 2\n\n\nPrior iteration results:\n--- Iteration 1 ---\nI read the same file again and again.\n\n[GOAL_PARTIAL] Stopped: doom-loop.\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "I read the same file again and again.\n\n[GOAL_PARTIAL] Stopped: doom-loop.",
+    "turn_content": "find the file\nI read the same file again and again.\n\n[GOAL_PARTIAL] Stopped: doom-loop."
+   },
+   {
+    "message": "It is not there. [GOAL_COMPLETE]",
+    "turn_content": "find the file\nIt is not there. [GOAL_COMPLETE]"
+   }
+  ],
+  "checkpoints": [
+   1,
+   2
+  ]
+ },
+ {
+  "name": "fails",
+  "goal": "fix it",
+  "max_iterations": 2,
+  "script": [
+   {
+    "error": "401 invalid api key"
+   },
+   {
+    "error": "401 invalid api key"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "fix it",
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Agent loop error: 401 invalid api key"
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 2,
+     "max_iterations": 2
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Agent loop error: 401 invalid api key"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 2,
+     "final_result": "Agent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red."
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 2,
+   "final_result": "Agent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red.",
+   "cancelled": false,
+   "checkpoints_created": 2
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: fix it\nIteration: 1 of 2\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: fix it\nIteration: 2 of 2\n\nRelevant memory context:\nMemory for step 2\n\n\nPrior iteration results:\n--- Iteration 1 ---\nAgent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red.\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "Agent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red.",
+    "turn_content": "fix it\nAgent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red."
+   },
+   {
+    "message": "Agent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red.",
+    "turn_content": "fix it\nAgent loop error: 401 invalid api key\n\n[GOAL_PARTIAL] Stopped: error. Oracle may still be red."
+   }
+  ],
+  "checkpoints": [
+   1,
+   2
+  ]
+ },
+ {
+  "name": "is stopped in a tool",
+  "goal": "run the build",
+  "max_iterations": 5,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "d1",
+      "name": "builtin_run_terminal_command",
+      "args": {
+       "command": "make"
+      }
+     }
+    ]
+   },
+   {
+    "content": "never asked"
+   }
+  ],
+  "stopIn": "builtin_run_terminal_command",
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "run the build",
+     "max_iterations": 5
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 5
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "d1",
+     "name": "builtin_run_terminal_command",
+     "args": {
+      "command": "make"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "d1",
+     "name": "builtin_run_terminal_command",
+     "ok": false,
+     "output": [
+      {
+       "name": "Tool Call Error",
+       "description": "failed",
+       "content": "aborted"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "cancelled",
+    "data": {
+     "iteration": 1
+    }
+   }
+  ],
+  "outcome": {
+   "success": false,
+   "iterations": 1,
+   "final_result": "",
+   "cancelled": true,
+   "checkpoints_created": 0
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run the build\nIteration: 1 of 5\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [],
+  "checkpoints": []
+ },
+ {
+  "name": "is stopped while the model answers",
+  "goal": "run the build",
+  "max_iterations": 5,
+  "script": [
+   {
+    "content": "[GOAL_PARTIAL]"
+   },
+   {
+    "content": "half an ans",
+    "stop": true
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "run the build",
+     "max_iterations": 5
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 5
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "[GOAL_PARTIAL]"
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 2,
+     "max_iterations": 5
+    }
+   },
+   {
+    "kind": "cancelled",
+    "data": {
+     "iteration": 2
+    }
+   }
+  ],
+  "outcome": {
+   "success": false,
+   "iterations": 2,
+   "final_result": "[GOAL_PARTIAL]",
+   "cancelled": true,
+   "checkpoints_created": 2
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run the build\nIteration: 1 of 5\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run the build\nIteration: 2 of 5\n\nRelevant memory context:\nMemory for step 2\n\n\nPrior iteration results:\n--- Iteration 1 ---\n[GOAL_PARTIAL]\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "[GOAL_PARTIAL]",
+    "turn_content": "run the build\n[GOAL_PARTIAL]"
+   }
+  ],
+  "checkpoints": [
+   1
+  ]
+ },
+ {
+  "name": "asks",
+  "goal": "run commands",
+  "max_iterations": 1,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "e1",
+      "name": "builtin_run_terminal_command",
+      "args": {
+       "command": "rm -r build"
+      }
+     }
+    ]
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "e2",
+      "name": "builtin_run_terminal_command",
+      "args": {
+       "command": "make clean"
+      }
+     }
+    ]
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "e3",
+      "name": "builtin_run_terminal_command",
+      "args": {
+       "command": "make clean all"
+      }
+     }
+    ]
+   },
+   {
+    "content": "Cleaned.\n[GOAL_COMPLETE]"
+   }
+  ],
+  "answers": [
+   {
+    "allow": false
+   },
+   {
+    "allow": true,
+    "always": true
+   }
+  ],
+  "permission": {
+   "asks_for": [
+    "builtin_run_terminal_command"
+   ],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "run commands",
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "tool_ask",
+    "data": {
+     "call_id": "e1",
+     "name": "builtin_run_terminal_command",
+     "args": {
+      "command": "rm -r build"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "e1",
+     "name": "builtin_run_terminal_command",
+     "ok": false,
+     "output": [
+      {
+       "name": "Agent",
+       "description": "permission-denied",
+       "content": "The user denied this tool call."
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool_ask",
+    "data": {
+     "call_id": "e2",
+     "name": "builtin_run_terminal_command",
+     "args": {
+      "command": "make clean"
+     }
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "e2",
+     "name": "builtin_run_terminal_command",
+     "args": {
+      "command": "make clean"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "e2",
+     "name": "builtin_run_terminal_command",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_run_terminal_command"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "e3",
+     "name": "builtin_run_terminal_command",
+     "args": {
+      "command": "make clean all"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "e3",
+     "name": "builtin_run_terminal_command",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_run_terminal_command"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Cleaned.\n[GOAL_COMPLETE]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 1,
+     "final_result": "Cleaned.\n[GOAL_COMPLETE]\n\nTools used: builtin_run_terminal_command, builtin_run_terminal_command"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 1,
+   "final_result": "Cleaned.\n[GOAL_COMPLETE]\n\nTools used: builtin_run_terminal_command, builtin_run_terminal_command",
+   "cancelled": false,
+   "checkpoints_created": 1
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run commands\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run commands\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run commands\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: run commands\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "Cleaned.\n[GOAL_COMPLETE]\n\nTools used: builtin_run_terminal_command, builtin_run_terminal_command",
+    "turn_content": "run commands\nCleaned.\n[GOAL_COMPLETE]\n\nTools used: builtin_run_terminal_command, builtin_run_terminal_command"
+   }
+  ],
+  "checkpoints": [
+   1
+  ]
+ },
+ {
+  "name": "keeps to the policy",
+  "goal": "deploy",
+  "max_iterations": 1,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "f1",
+      "name": "builtin_run_terminal_command",
+      "args": {
+       "command": "make deploy"
+      }
+     }
+    ]
+   },
+   {
+    "content": "Not allowed.\n[GOAL_COMPLETE]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": {
+    "commands": [
+     {
+      "pattern": "make *",
+      "action": "deny"
+     }
+    ]
+   }
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "deploy",
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "Not allowed.\n[GOAL_COMPLETE]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 1,
+     "final_result": "Not allowed.\n[GOAL_COMPLETE]"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 1,
+   "final_result": "Not allowed.\n[GOAL_COMPLETE]",
+   "cancelled": false,
+   "checkpoints_created": 1
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: deploy\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: deploy\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "Not allowed.\n[GOAL_COMPLETE]",
+    "turn_content": "deploy\nNot allowed.\n[GOAL_COMPLETE]"
+   }
+  ],
+  "checkpoints": [
+   1
+  ]
+ },
+ {
+  "name": "a tool fails",
+  "goal": "read it",
+  "max_iterations": 1,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "g1",
+      "name": "builtin_read_file",
+      "args": {
+       "filepath": "missing.ts"
+      }
+     }
+    ]
+   },
+   {
+    "content": "There is none.\n[GOAL_COMPLETE]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "read it",
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "g1",
+     "name": "builtin_read_file",
+     "args": {
+      "filepath": "missing.ts"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "g1",
+     "name": "builtin_read_file",
+     "ok": false,
+     "output": [
+      {
+       "name": "Tool Call Error",
+       "description": "failed",
+       "content": "missing.ts does not exist"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "There is none.\n[GOAL_COMPLETE]"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 1,
+     "final_result": "There is none.\n[GOAL_COMPLETE]\n\nTools used: builtin_read_file"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 1,
+   "final_result": "There is none.\n[GOAL_COMPLETE]\n\nTools used: builtin_read_file",
+   "cancelled": false,
+   "checkpoints_created": 1
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: read it\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: read it\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "There is none.\n[GOAL_COMPLETE]\n\nTools used: builtin_read_file",
+    "turn_content": "read it\nThere is none.\n[GOAL_COMPLETE]\n\nTools used: builtin_read_file"
+   }
+  ],
+  "checkpoints": [
+   1
+  ]
+ },
+ {
+  "name": "shortens what it shows",
+  "goal": "read much",
+  "max_iterations": 1,
+  "script": [
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "h1",
+      "name": "builtin_edit_file",
+      "args": {
+       "filepath": "big.ts",
+       "new_string": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+     }
+    ]
+   },
+   {
+    "content": "",
+    "toolCalls": [
+     {
+      "id": "h2",
+      "name": "builtin_read_file",
+      "args": {
+       "filepath": "many.ts"
+      }
+     }
+    ]
+   },
+   {
+    "content": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n[GOAL_COMPLETE]"
+   }
+  ],
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "read much",
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 1
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "h1",
+     "name": "builtin_edit_file",
+     "args": {
+      "_truncated": true,
+      "preview": "{\"filepath\":\"big.ts\",\"new_string\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "h1",
+     "name": "builtin_edit_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "out",
+       "description": "ok",
+       "content": "ran builtin_edit_file"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool_start",
+    "data": {
+     "call_id": "h2",
+     "name": "builtin_read_file",
+     "args": {
+      "filepath": "many.ts"
+     }
+    }
+   },
+   {
+    "kind": "tool_end",
+    "data": {
+     "call_id": "h2",
+     "name": "builtin_read_file",
+     "ok": true,
+     "output": [
+      {
+       "name": "n0",
+       "description": "d",
+       "content": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\n…(truncated)"
+      },
+      {
+       "name": "n1",
+       "description": "d",
+       "content": "z"
+      },
+      {
+       "name": "n2",
+       "description": "d",
+       "content": "z"
+      },
+      {
+       "name": "n3",
+       "description": "d",
+       "content": "z"
+      },
+      {
+       "name": "n4",
+       "description": "d",
+       "content": "z"
+      },
+      {
+       "name": "n5",
+       "description": "d",
+       "content": "z"
+      },
+      {
+       "name": "n6",
+       "description": "d",
+       "content": "z"
+      },
+      {
+       "name": "n7",
+       "description": "d",
+       "content": "z"
+      }
+     ]
+    }
+   },
+   {
+    "kind": "assistant",
+    "data": {
+     "content": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n…(truncated)"
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 1,
+     "final_result": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 1,
+   "final_result": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_read_file",
+   "cancelled": false,
+   "checkpoints_created": 1
+  },
+  "prompts": [
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: read much\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: read much\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0).",
+   "You are an autonomous coding agent. Use tools to make real progress — edit files, search, and run tests/builds. Do not only describe work.\n\nGoal: read much\nIteration: 1 of 1\n\nRelevant memory context:\nMemory for step 1\n\n\nWhen the goal is fully achieved, end your response with [GOAL_COMPLETE].\nIf more iterations are needed, end with [GOAL_PARTIAL] and state what remains.\nOptionally include [CONFIDENCE: 0.85] (0.0–1.0)."
+  ],
+  "learned": [
+   {
+    "message": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_read_file",
+    "turn_content": "read much\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n[GOAL_COMPLETE]\n\nTools used: builtin_edit_file, builtin_read_file"
+   }
+  ],
+  "checkpoints": [
+   1
+  ]
+ },
+ {
+  "name": "is refused by the budget",
+  "goal": "do much",
+  "max_iterations": 3,
+  "script": [],
+  "budget_error": "The prompt does not fit.",
+  "permission": {
+   "asks_for": [],
+   "policy": null
+  },
+  "events": [
+   {
+    "kind": "started",
+    "data": {
+     "goal": "do much",
+     "max_iterations": 3
+    }
+   },
+   {
+    "kind": "iteration",
+    "data": {
+     "iteration": 1,
+     "max_iterations": 3
+    }
+   },
+   {
+    "kind": "completed",
+    "data": {
+     "iterations": 1,
+     "final_result": "The prompt does not fit."
+    }
+   }
+  ],
+  "outcome": {
+   "success": true,
+   "iterations": 1,
+   "final_result": "The prompt does not fit.",
+   "cancelled": false,
+   "checkpoints_created": 0
+  },
+  "prompts": [],
+  "learned": [],
+  "checkpoints": []
+ }
+]

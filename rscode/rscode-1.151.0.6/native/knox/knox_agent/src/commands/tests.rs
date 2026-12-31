@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::context::testing::{Replies, World, WorldIde, repository, services, world_in};
-use crate::testing::{ScriptedLlm, fixture};
+use crate::testing::{ScriptedLlm, fixture, hook_log};
 use knox_util::testing::{GlobalDir, TempDir};
 use serde_json::{Value, json};
 
@@ -51,6 +51,7 @@ fn without_age(prompts: &Value) -> String {
 
 #[tokio::test]
 async fn commands_do_what_they_did_in_2_x() {
+    let _log = hook_log().await;
     let _home = GlobalDir::new();
     let fixture = fixture::<Value>("context_commands.json");
     let repository = repository();

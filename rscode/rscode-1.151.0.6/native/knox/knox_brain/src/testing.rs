@@ -177,6 +177,16 @@ pub fn weighted_turn(db: &Db, session: &str, role: &str, content: &str, importan
     episodic::add(db, &NewTurn { session_id: session, kind, role, content, importance: Some(importance), ..NewTurn::default() }).unwrap()
 }
 
+/// The rows of a query as objects.
+pub fn json_rows(db: &Db, sql: &str) -> Value {
+    let mut statement = db.connection().prepare(sql).unwrap();
+    let columns: Vec<String> = statement.column_names().into_iter().map(str::to_owned).collect();
+    let row = |row: &rusqlite::Row<'_>| {
+        columns.iter().enumerate().map(|(at, name)| Ok((name.clone(), row.get_ref(at).map(cell)?))).collect::<rusqlite::Result<Map<_, _>>>()
+    };
+    statement.query_map([], row).unwrap().map(|row| Value::Object(row.unwrap())).collect()
+}
+
 /// The entries of the audit log for an action, the oldest first.
 pub fn audited(db: &Db, action: &str) -> Vec<Value> {
     let details: Vec<String> = db.values("SELECT details FROM brain_audit_log WHERE action = ? ORDER BY id", [action]).unwrap();

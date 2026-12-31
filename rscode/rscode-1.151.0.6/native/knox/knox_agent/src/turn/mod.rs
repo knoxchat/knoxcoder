@@ -26,7 +26,7 @@ pub mod rust_policy;
 pub mod scope;
 mod stream;
 #[cfg(test)]
-mod testing;
+pub(crate) mod testing;
 pub mod turn_context;
 pub mod window;
 

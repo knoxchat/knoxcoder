@@ -228,16 +228,16 @@ pub fn add_evidence(db: &Db, edge_id: i64, kind: MemoryKind, memory_id: i64) -> 
     Ok(())
 }
 
-/// Forgets what these memories showed: their evidence, and every edge that has none left; how many. An edge that never had
-/// evidence, from before it was kept, is left to the cleanup by name.
-pub fn drop_evidence(db: &Db, kind: MemoryKind, memory_ids: &[i64]) -> Result<u64> {
+/// Forgets what these memories showed: their evidence, and every edge that has none left, which are returned. An edge that
+/// never had evidence, from before it was kept, is left to the cleanup by name.
+pub fn drop_evidence(db: &Db, kind: MemoryKind, memory_ids: &[i64]) -> Result<Vec<i64>> {
     let ids = list(memory_ids);
     db.atomic(|| {
         let edges: Vec<i64> =
             db.values("SELECT DISTINCT edge_id FROM brain_edge_evidence WHERE mem_type = ? AND mem_id IN (SELECT value FROM json_each(?))", (kind, &ids))?;
         db.run("DELETE FROM brain_edge_evidence WHERE mem_type = ? AND mem_id IN (SELECT value FROM json_each(?))", (kind, &ids))?;
-        db.run(
-            "DELETE FROM brain_graph_edges WHERE id IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT edge_id FROM brain_edge_evidence)",
+        db.values(
+            "DELETE FROM brain_graph_edges WHERE id IN (SELECT value FROM json_each(?)) AND id NOT IN (SELECT edge_id FROM brain_edge_evidence) RETURNING id",
             [list(edges)],
         )
     })

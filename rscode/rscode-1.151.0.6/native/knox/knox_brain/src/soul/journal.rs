@@ -8,7 +8,7 @@ use super::pointer::{self, Leaf, MAX_RECIPES};
 use super::{Event, EventKind, Recorded, text};
 use crate::brain::Brain;
 use crate::recipes::memory_link::{self, Memories};
-use crate::store::{Db, LOG, episodic, sessions, snapshots, tree};
+use crate::store::{Db, LOG, checkpoints, episodic, sessions, snapshots, tree};
 use crate::types::{EpisodicMemory, EpisodicType, SemanticCategory, StoreInput};
 use anyhow::Result;
 use knox_util::{clock, js};
@@ -296,7 +296,7 @@ pub async fn rewind(brain: &Brain, session_id: &str, workspace_checkpoint_id: &s
             (None, Some(at)) => snapshots::nearest_before(&db, at)?,
             (linked, _) => linked,
         };
-        snapshot.map(|snapshot| Ok((snapshot.id, snapshots::roll_back(&db, snapshot.id)?))).transpose()
+        snapshot.map(|snapshot| Ok((snapshot.id, checkpoints::roll_back(&db, snapshot.id)?))).transpose()
     };
     let mut out = Rewind::default();
     let line = match roll_back() {

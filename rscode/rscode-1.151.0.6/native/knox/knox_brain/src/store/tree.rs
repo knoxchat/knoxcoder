@@ -378,3 +378,18 @@ pub fn regenerate_without(db: &Db, kind: MemoryKind, ids: &[i64]) -> Result<usiz
     }
     Ok(leaves.len())
 }
+
+/// Writes the nodes again that lost their text to an erasure while they were in a snapshot.
+pub fn fill_blank_nodes(db: &Db) -> Result<()> {
+    let blank: Vec<i64> = db.values(
+        "SELECT id FROM brain_summary_tree
+          WHERE kind = 'node' AND sketch_bloom IS NULL AND (text = '' OR (text LIKE ? AND instr(text, char(10)) = 0))",
+        [format!("{ROOT}%")],
+    )?;
+    let mut roots = HashSet::new();
+    for node in blank {
+        refresh_text_up(db, node)?;
+        roots.extend(path_up(db, node)?.last().copied());
+    }
+    roots.into_iter().try_for_each(|root| rebuild_sketches(db, root))
+}

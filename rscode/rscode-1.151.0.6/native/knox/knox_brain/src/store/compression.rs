@@ -31,16 +31,22 @@ pub fn decompress(content: String) -> String {
 /// Gives the long memories of these tiers a pointer in the summary tree, one node per session; how many
 /// (`writeCompressionPointers`).
 pub fn point_at(db: &Db, tiers: &[MemoryTier]) -> Result<usize> {
+    point_at_most(db, tiers, -1)
+}
+
+/// The same for the oldest `limit` facts and turns of them.
+pub fn point_at_most(db: &Db, tiers: &[MemoryTier], limit: i64) -> Result<usize> {
     let mut linked = 0;
     for kind in [MemoryKind::Semantic, MemoryKind::Episodic] {
         let session = if kind == MemoryKind::Semantic { "source_session_id" } else { "session_id" };
         let rows: Vec<(i64, String, String)> = db.rows(
             &format!(
                 "SELECT id, content, COALESCE({session}, '') FROM {} WHERE tier IN (SELECT value FROM json_each(?)) AND length(content) > 200
-                  AND CAST(id AS TEXT) NOT IN (SELECT leaf_id FROM brain_summary_tree WHERE kind = 'leaf' AND leaf_type = ? AND leaf_id IS NOT NULL)",
+                  AND CAST(id AS TEXT) NOT IN (SELECT leaf_id FROM brain_summary_tree WHERE kind = 'leaf' AND leaf_type = ? AND leaf_id IS NOT NULL)
+                  ORDER BY id LIMIT ?",
                 kind.table()
             ),
-            (list(tiers), kind),
+            (list(tiers), kind, limit),
         )?;
         let mut sessions: IndexMap<String, Vec<(MemoryRef, String)>> = IndexMap::new();
         for (id, content, session) in rows {

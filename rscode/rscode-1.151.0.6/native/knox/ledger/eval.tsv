@@ -5,7 +5,7 @@ extensions/knox/src/core/cli/backgroundRun.test.ts	79	1		todo
 extensions/knox/src/core/cli/backgroundRun.ts	167			todo	
 extensions/knox/src/core/cli/credentials.test.ts	82	5		todo	
 extensions/knox/src/core/cli/credentials.ts	72			todo	
-extensions/knox/src/core/eval/autonomousTools.test.ts	111	1		todo	
+extensions/knox/src/core/eval/autonomousTools.test.ts	111	1	knox_agent::autonomous::tests	ported	the edit is that of the real tool, the command is scripted as in 2.x
 extensions/knox/src/core/eval/compactionQuality.test.ts	241	3		todo	
 extensions/knox/src/core/eval/goldenTasks.test.ts	401	9		todo	
 extensions/knox/src/core/eval/harness.ts	771			todo	

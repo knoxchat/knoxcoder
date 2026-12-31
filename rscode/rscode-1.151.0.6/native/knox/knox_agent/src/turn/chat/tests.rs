@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 
 use super::*;
-use crate::testing::fixture;
+use crate::testing::{fixture, hook_log};
 use crate::turn::plan::{OpenPlan, Plan};
 use crate::turn::retry::RetryPolicy;
 use crate::turn::testing::{Host, Model, Piece, answering, call, fail, output, say, tool};
@@ -352,6 +352,7 @@ async fn a_deferred_tool_is_loaded_when_it_is_called() {
 
 #[tokio::test]
 async fn hooks_can_stop_a_turn_or_add_to_it() {
+    let _log = hook_log().await;
     let hooks = |config: serde_json::Value| Some(Hooks::parse(&config, Some(Path::new("/"))));
     let mut turn = setup([vec![say("hi")]]);
     turn.hooks = hooks(json!({"UserPromptSubmit": [{"command": "echo no way >&2; exit 2"}]}));

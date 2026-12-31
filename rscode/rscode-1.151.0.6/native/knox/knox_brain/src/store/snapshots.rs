@@ -6,7 +6,7 @@
 //! never contents), outcomes, attribution and the summary tree. Turns and sessions are not in it and are never rolled back.
 
 use super::json_rows::{Existing, Inserter, all};
-use super::{Db, LOG, audit, fts};
+use super::{Db, LOG, audit, fts, tree};
 use crate::types::{MemoryCheckpoint, MemoryKind};
 use anyhow::{Context as _, Result, bail};
 use flate2::Compression;
@@ -16,7 +16,7 @@ use indexmap::IndexMap;
 use knox_util::{atomic, clock, js};
 use rusqlite::types::Value as Sql;
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
@@ -169,9 +169,14 @@ pub fn of_workspace(db: &Db, workspace_checkpoint_id: &str) -> Result<Option<Mem
     db.row("SELECT * FROM brain_checkpoints WHERE workspace_checkpoint_id = ? ORDER BY id DESC LIMIT 1", [workspace_checkpoint_id])
 }
 
-/// The last checkpoint up to a time, for a file checkpoint that was taken without one.
+/// The last checkpoint up to a time, for a file checkpoint that was taken without one. The state that a restore replaced is
+/// not what memory held afterwards.
 pub fn nearest_before(db: &Db, created_at: &str) -> Result<Option<MemoryCheckpoint>> {
-    db.row("SELECT * FROM brain_checkpoints WHERE datetime(created_at) <= datetime(?) ORDER BY datetime(created_at) DESC, id DESC LIMIT 1", [created_at])
+    db.row(
+        "SELECT * FROM brain_checkpoints WHERE datetime(created_at) <= datetime(?) AND label NOT LIKE 'auto:critical:rollback:%'
+          ORDER BY datetime(created_at) DESC, id DESC LIMIT 1",
+        [created_at],
+    )
 }
 
 /// Deletes a checkpoint and its file; whether it was there.
@@ -220,8 +225,8 @@ pub fn linked_restore_offer(workspace_checkpoint_id: &str) -> String {
 }
 
 /// Replaces what the brain knows by a snapshot, all of it or nothing, and says what was restored. A verified recipe may have
-/// lost the fact that describes it; the caller links those again (MEM-36).
-pub fn roll_back(db: &Db, id: i64) -> Result<String> {
+/// lost the fact that describes it; the caller links those again (MEM-36). [`super::checkpoints::roll_back`] can be undone.
+pub(super) fn roll_back(db: &Db, id: i64) -> Result<String> {
     let Some(checkpoint) = get(db, id)? else { bail!("Checkpoint #{id} not found") };
     let snapshot = read(Path::new(&checkpoint.snapshot_path))?;
     restore(db, &snapshot)?;
@@ -267,6 +272,7 @@ fn restore(db: &Db, snapshot: &Snapshot) -> Result<()> {
                 };
             }
         }
+        tree::fill_blank_nodes(db)?;
         fts::rebuild(db)?;
         fts::rebuild_recipes(db)
     })
@@ -274,11 +280,19 @@ fn restore(db: &Db, snapshot: &Snapshot) -> Result<()> {
 
 // ── Erasure (MEM-73) ──────────────────────────────────────────────────────
 
+/// Memories that were erased, and what went with them.
+pub struct Forgotten<'a> {
+    pub kind: MemoryKind,
+    pub ids: &'a [i64],
+    /// The entities that only these named, and the edges that only these showed.
+    pub entities: &'a [i64],
+    pub edges: &'a [i64],
+}
+
 /// Takes the content of erased memories out of every snapshot. A file that cannot be read or written is deleted: it must not
 /// keep what was forgotten.
-pub fn scrub(db: &Db, kind: MemoryKind, ids: &[i64]) -> Result<()> {
-    let ids: HashSet<i64> = ids.iter().copied().collect();
-    if ids.is_empty() {
+pub fn scrub(db: &Db, forgotten: &Forgotten<'_>) -> Result<()> {
+    if forgotten.ids.is_empty() {
         return Ok(());
     }
     let files: Vec<(i64, String)> = db.rows("SELECT id, snapshot_path FROM brain_checkpoints WHERE snapshot_path != ''", [])?;
@@ -291,7 +305,7 @@ pub fn scrub(db: &Db, kind: MemoryKind, ids: &[i64]) -> Result<()> {
             let mut head = [0; 2];
             Ok(fs::File::open(file)?.read(&mut head)? == 2 && head == [0x1f, 0x8b])
         };
-        let done = read(file).and_then(|mut snapshot| if scrub_snapshot(&mut snapshot, kind, &ids) { write(file, &snapshot, compress()?) } else { Ok(()) });
+        let done = read(file).and_then(|mut snapshot| if scrub_snapshot(&mut snapshot, forgotten) { write(file, &snapshot, compress()?) } else { Ok(()) });
         if let Err(error) = done {
             LOG.warn(format_args!("the snapshot {path} is deleted, because erased memories cannot be taken out of it: {error:#}"));
             fs::remove_file(file).with_context(|| format!("cannot delete {path}"))?;
@@ -307,8 +321,10 @@ fn number(row: &Map<String, Value>, key: &str) -> Option<i64> {
 }
 
 /// Whether anything was in it.
-fn scrub_snapshot(snapshot: &mut Snapshot, kind: MemoryKind, ids: &HashSet<i64>) -> bool {
+fn scrub_snapshot(snapshot: &mut Snapshot, forgotten: &Forgotten<'_>) -> bool {
+    let Forgotten { kind, ids, .. } = *forgotten;
     let now = clock::now_iso();
+    let above = nodes_above(rows(snapshot, "summary_tree"), kind, ids);
     let mut changed = false;
     let mut each = |key: &str, visit: &mut dyn FnMut(&mut Map<String, Value>) -> bool| {
         if let Some(Value::Array(rows)) = snapshot.get_mut(key) {
@@ -340,13 +356,19 @@ fn scrub_snapshot(snapshot: &mut Snapshot, kind: MemoryKind, ids: &HashSet<i64>)
         true
     });
     each("summary_tree", &mut |row| {
-        let leaf = row.get("kind").and_then(Value::as_str) == Some("leaf") && row.get("leaf_type").and_then(Value::as_str) == Some(kind.as_str());
-        if !leaf || !number(row, "leaf_id").is_some_and(|id| ids.contains(&id)) {
+        let is_above = number(row, "id").is_some_and(|id| above.contains(&id));
+        if !is_above && !is_leaf_of(row, kind, ids) {
             return false;
         }
-        row.insert("text".into(), "".into());
+        // The summaries quote the leaf. A restore writes them again from what is left.
+        let session = row.get("text").and_then(Value::as_str).and_then(tree::session_of_root).filter(|_| is_above);
+        let text = session.map(tree::root_text).unwrap_or_default();
+        row.insert("text".into(), text.into());
         row.insert("sketch_terms".into(), "[]".into());
         row.insert("token_count".into(), 0.into());
+        if is_above {
+            row.insert("sketch_bloom".into(), Value::Null);
+        }
         true
     });
     if kind == MemoryKind::Semantic {
@@ -356,13 +378,37 @@ fn scrub_snapshot(snapshot: &mut Snapshot, kind: MemoryKind, ids: &HashSet<i64>)
             named && has_reason && row.insert("reason".into(), "".into()).is_some()
         });
     }
-    if let Some(Value::Array(tags)) = snapshot.get_mut("tags") {
-        let before = tags.len();
-        tags.retain(|tag| {
-            let Some(tag) = tag.as_object() else { return true };
-            tag.get("memory_type").and_then(Value::as_str) != Some(kind.as_str()) || !number(tag, "memory_id").is_some_and(|id| ids.contains(&id))
-        });
-        changed |= tags.len() != before;
-    }
+    let mut drop = |key: &str, is_gone: &dyn Fn(&Map<String, Value>) -> bool| {
+        if let Some(Value::Array(rows)) = snapshot.get_mut(key) {
+            let before = rows.len();
+            rows.retain(|row| !row.as_object().is_some_and(is_gone));
+            changed |= rows.len() != before;
+        }
+    };
+    let names = |row: &Map<String, Value>, key: &str, ids: &[i64]| number(row, key).is_some_and(|id| ids.contains(&id));
+    drop("tags", &|tag| tag.get("memory_type").and_then(Value::as_str) == Some(kind.as_str()) && names(tag, "memory_id", ids));
+    drop("entities", &|entity| names(entity, "id", forgotten.entities));
+    drop("edges", &|edge| {
+        names(edge, "id", forgotten.edges) || ["source_entity_id", "target_entity_id"].iter().any(|key| names(edge, key, forgotten.entities))
+    });
     changed
+}
+
+fn is_leaf_of(row: &Map<String, Value>, kind: MemoryKind, ids: &[i64]) -> bool {
+    let text = |key: &str| row.get(key).and_then(Value::as_str);
+    text("kind") == Some("leaf") && text("leaf_type") == Some(kind.as_str()) && number(row, "leaf_id").is_some_and(|id| ids.contains(&id))
+}
+
+/// The nodes on the way from the leaves of these memories to their roots.
+fn nodes_above(tree: &[Value], kind: MemoryKind, ids: &[i64]) -> HashSet<i64> {
+    let rows = || tree.iter().filter_map(Value::as_object);
+    let parents: HashMap<i64, i64> = rows().filter_map(|row| Some((number(row, "id")?, number(row, "parent_id")?))).collect();
+    let mut above = HashSet::new();
+    for leaf in rows().filter(|row| is_leaf_of(row, kind, ids)) {
+        let mut node = number(leaf, "parent_id");
+        while let Some(id) = node.filter(|id| above.insert(*id)) {
+            node = parents.get(&id).copied();
+        }
+    }
+    above
 }

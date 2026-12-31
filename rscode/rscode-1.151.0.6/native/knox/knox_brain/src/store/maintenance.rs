@@ -2,6 +2,7 @@
 //! Counts, health and upkeep of the database.
 
 use super::{Db, safety, snapshots, tiers};
+use crate::health::{Healing, Remedy};
 use crate::invariants::{self, Budget};
 use crate::time;
 use crate::types::{BrainStats, HealthStatus, MemoryRef};
@@ -63,6 +64,7 @@ pub fn health(db: &Db, budget: Option<&Budget>, active: &HashSet<MemoryRef>) -> 
     let oldest: Option<String> = db.value("SELECT MIN(last_accessed_at) FROM brain_semantic WHERE tier != 'cold' AND tier != 'frozen'", [])?;
     let mut issues = Vec::new();
     let mut recommendations: Vec<String> = Vec::new();
+    let mut remedies: Vec<Remedy> = Vec::new();
 
     tiers::recompute_if_stale(db, active)?;
     safety::prune_dangling_leaves(db)?;
@@ -71,24 +73,29 @@ pub fn health(db: &Db, budget: Option<&Budget>, active: &HashSet<MemoryRef>) -> 
     if cap > 0 && size as u64 > cap {
         issues.push(format!("Database exceeds max_bytes ({} / {})", bytes_text(size as f64), bytes_text(cap as f64)));
         recommendations.push("Run 'optimize' to compact the database, or raise knoxchat.memoryBrain.maxBytes".into());
+        remedies.extend([(Healing::CompressCold, 8), (Healing::Vacuum, 7)]);
     }
     if fragmentation > 0.2 {
         issues.push(format!("Database fragmentation is {}%", js::to_fixed(fragmentation * 100.0, 1)));
         recommendations.push("Run 'optimize' to vacuum the database".into());
+        remedies.push((Healing::Vacuum, 10));
     }
     let missing = snapshots::missing(db)?.len();
     if missing > 0 {
         issues.push(format!("{missing} memory checkpoint snapshot file{} missing", if missing == 1 { " is" } else { "s are" }));
         recommendations.push("Run heal action: prune_missing_checkpoints".into());
+        remedies.push((Healing::PruneMissingCheckpoints, 9));
     }
     let (reachability, losslessness) = (invariants::check_reachability(db)?, invariants::check_losslessness(db)?);
     if !reachability.met {
         issues.push(format!("Reachability: {} non-tombstoned memories not in FTS, ripgrep corpus, graph, or tree", reachability.missing));
         recommendations.push("Run heal action: check_invariants".into());
+        remedies.push((Healing::CheckInvariants, 10));
     }
     if !losslessness.met {
         issues.push(format!("Losslessness: {} summary-tree leaves have no original row or tombstone", losslessness.dangling));
         recommendations.push("Run heal action: check_invariants".into());
+        remedies.push((Healing::CheckInvariants, 10));
     }
     if let Some(budget) = budget.filter(|budget| !budget.met) {
         issues.push(format!("Budget: last |C(q)|={} exceeded W={}", budget.c_use, budget.w));
@@ -105,6 +112,7 @@ pub fn health(db: &Db, budget: Option<&Budget>, active: &HashSet<MemoryRef>) -> 
         oldest_unaccessed_days: oldest.as_deref().map_or(0.0, time::days_ago),
         issues,
         recommendations,
+        remedies,
     })
 }
 

@@ -12,8 +12,10 @@ The TypeScript of KnoxCoder 2.x wrote everything here (`extensions/knox/src/core
   - `db-<date>`: the questions for the databases in `db/`.
   - `scale-<n>`: the answers for n generated facts. The test generates the same facts, from the same seed.
   - `bench.json`: the memories, questions and baselines of `memory/bench`.
+  - `accuracy.json`: small files in the forms of LongMemEval, LoCoMo and own sessions, the questions read from them, and the contexts and scores of 2.x (`run`). `baseline` is the accuracy that the last release published.
 - `db/project-memory.sqlite`: the database of project memory from before the brain.
 - `recipes/texts.json`: fingerprints, slots, merges, diffs and commands, each with its result. `recipes/workspaces.json`: small workspaces in memory with their turns and requests: what was captured, found, previewed, written and restored, and the rows of the recipes at the end. The clock starts at 2026-06-01 and goes on a minute with every step, also from one workspace to the next. `recipes/shared.json`: entries of bundles, most of them hostile, and events of the audit log with their numbers.
+- `upkeep/healing.json`: a damaged brain (`setup`, SQL) and the queries that look at it (`probes`), then what each healing and `autoHeal` said and changed, which healing was chosen after which results, and the five tiers before and after. `upkeep/metrics.json`: calls with their summaries, health scores, trends, a stored row, and the statistics of a series of sleeps. `upkeep/checkpoints.json`: the memory checkpoints after each event of a series, for several strategies.
 - `soul.json`: the texts of events, checkpoints and verdicts. `self-improve.json`: issue drafts and reports. The relevance gate of 2.x answered for the samples in them.
 
 Times of the run are written as `now` and random ids as `uuid`.

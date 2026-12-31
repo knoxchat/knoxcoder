@@ -9,6 +9,7 @@ pub mod archive;
 pub mod attribution;
 pub mod audit;
 pub mod batch;
+pub mod checkpoints;
 pub mod compression;
 pub mod conflicts;
 pub mod derivation;

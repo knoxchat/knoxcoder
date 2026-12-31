@@ -2,9 +2,10 @@
 //! Snapshots: complete, all or nothing, and readable in both directions with 2.x.
 
 use crate::store::snapshots::{self, Snapshot, rows};
-use crate::store::{Db, archive, learning, maintenance, organization, reconcile, semantic, sessions, tree};
-use crate::testing::{TestBrain, assert_same, dump, fact, fixture_path, new_fact, session, turn};
-use crate::types::{AssociateInput, MemoryKind, TaggedType};
+use crate::store::{Db, archive, batch, checkpoints, graph, learning, maintenance, organization, reconcile, semantic, sessions, tree};
+use crate::summary_tree;
+use crate::testing::{TestBrain, assert_same, dump, fact, fixture_path, json_rows, new_fact, session, turn};
+use crate::types::{AddEdgeInput, AddEntityInput, AssociateInput, MemoryKind, StoreInput, TaggedType};
 use knox_util::js;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -301,4 +302,44 @@ fn opens_and_restores_what_typescript_wrote() {
         tables["brain_semantic_fts_frozen"].as_array_mut().unwrap().retain(|word: &Value| word[1] != 9);
     }
     assert_same(&after["tables"], &before["tables"], "tables");
+}
+
+/// 2.x left the entity and the summaries above the fact in the file, so going back brought them back.
+#[test]
+fn going_back_does_not_bring_back_what_was_forgotten() {
+    let test = TestBrain::new();
+    let db = test.db();
+    session(&db, "s1");
+    let store = |title: &str, content: &str| {
+        let new = StoreInput { session_id: Some("s1".into()), ..new_fact(title, content) };
+        reconcile::store(&db, &new).unwrap().id
+    };
+    let kept = store("Pool size", "The pool of the Heron service has 20 connections.");
+    let gone = store("Quokka token", "The Quokkatron token of the Heron service is in the vault.");
+    let entity = |name: &str| graph::add_entity(&db, &AddEntityInput { name: name.into(), entity_type: "concept".into(), ..Default::default() }).unwrap();
+    let edge = |source_id, target_id, shown_by| {
+        let new = AddEdgeInput { source_entity_id: source_id, target_entity_id: target_id, relationship: "uses".into(), ..Default::default() };
+        graph::add_evidence(&db, graph::add_edge(&db, &new).unwrap(), MemoryKind::Semantic, shown_by).unwrap();
+    };
+    let (heron, vault, quokkatron) = (entity("Heron"), entity("pool"), entity("Quokkatron"));
+    edge(heron, quokkatron, gone);
+    edge(vault, heron, gone);
+    edge(heron, vault, kept);
+    summary_tree::ingest_session(&db, "s1").unwrap();
+    let nodes = || json_rows(&db, "SELECT text, sketch_terms FROM brain_summary_tree WHERE kind = 'node'").to_string().to_lowercase();
+    assert!(nodes().contains("quokkatron"));
+    let checkpoint = snapshots::create(&db, "complete", None, true).unwrap();
+
+    batch::delete(&db, batch::Target::Semantic, &[gone]).unwrap();
+    let left = snapshots::read(Path::new(&checkpoint.snapshot_path)).unwrap();
+    assert!(!serde_json::to_string(&left).unwrap().to_lowercase().contains("quokka"));
+    checkpoints::roll_back(&db, checkpoint.id).unwrap();
+
+    assert!(!dump(&db).to_string().to_lowercase().contains("quokka"));
+    // The summaries are written again from what is left, and lead to it.
+    assert!(nodes().contains("tree-root:s1") && nodes().contains("20 connections"));
+    assert_eq!(tree::stale_sketches(&db, 100).unwrap().1, []);
+    let edges = json_rows(&db, "SELECT source_entity_id, target_entity_id FROM brain_graph_edges");
+    assert_eq!(edges, json!([{ "source_entity_id": heron, "target_entity_id": vault }]));
+    assert_eq!(semantic::get(&db, kept).unwrap().unwrap().title, "Pool size");
 }

@@ -13,6 +13,7 @@ macro_rules! re {
 }
 
 pub mod ast;
+pub mod autonomous;
 pub mod commands;
 pub mod compaction;
 pub mod context;

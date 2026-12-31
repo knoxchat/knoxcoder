@@ -169,6 +169,65 @@ data! {
     }
 }
 
+/// What an `/autonomous` run tells the UI, in order. The last one is `Completed` or `Cancelled`, however it ends.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", content = "data", rename_all = "snake_case")]
+pub enum AutonomousEvent {
+    /// `max_iterations` 0: no limit was set, here and below.
+    Started {
+        goal: String,
+        max_iterations: u32,
+    },
+    Iteration {
+        iteration: u32,
+        max_iterations: u32,
+    },
+    /// The call waits for `brain/resolveAutonomousTool`. A `ToolEnd` takes the question back when it was not allowed.
+    ToolAsk {
+        call_id: String,
+        name: String,
+        args: Map<String, Value>,
+    },
+    ToolStart {
+        call_id: String,
+        name: String,
+        args: Map<String, Value>,
+    },
+    ToolEnd {
+        call_id: String,
+        name: String,
+        ok: bool,
+        output: Vec<ContextItem>,
+    },
+    Assistant {
+        content: String,
+    },
+    Completed {
+        iterations: u32,
+        final_result: String,
+    },
+    Cancelled {
+        iteration: u32,
+    },
+}
+
+impl AutonomousEvent {
+    /// As the UI gets it. `timestamp` is ISO.
+    pub fn into_ui(self, session_id: &str, timestamp: String) -> UiEvent {
+        let (mut kind, mut data) = (String::new(), Map::new());
+        if let Ok(Value::Object(mut event)) = serde_json::to_value(self) {
+            if let Some(Value::String(name)) = event.remove("kind") {
+                kind = format!("autonomous:{name}");
+            }
+            if let Some(Value::Object(fields)) = event.remove("data") {
+                data = fields;
+            }
+        }
+        data.insert("session_id".into(), session_id.into());
+        UiEvent::MemoryEvent { kind, timestamp, data }
+    }
+}
+
 /// Every push to the UI. Views subscribe to the variants they show.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiEvent {
@@ -200,7 +259,7 @@ pub enum UiEvent {
     OrgUpdate(OrgUpdate),
     KnoxOAuth(KnoxOAuthStatus),
     OpenRouterOAuth(OpenRouterOAuthStatus),
-    /// Progress of an autonomous loop.
+    /// Progress of an autonomous loop ([`AutonomousEvent`]).
     MemoryEvent {
         kind: String,
         timestamp: String,

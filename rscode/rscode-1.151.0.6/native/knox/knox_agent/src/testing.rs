@@ -26,6 +26,14 @@ pub fn fixture<T: DeserializeOwned>(name: &str) -> T {
     serde_json::from_slice(&std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))).unwrap()
 }
 
+/// The log of the hooks, empty. It is one for the process, so a test that runs hooks or reads what ran has it for itself.
+pub async fn hook_log() -> tokio::sync::MutexGuard<'static, ()> {
+    static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let guard = LOCK.lock().await;
+    knox_config::hooks::log::clear();
+    guard
+}
+
 /// The grammars that 2.x downloads for its build (`node scripts/treeSitterGrammars.mts` in `extensions/knox`). They are not in
 /// the repository, so a test without them ends early.
 pub fn grammars() -> Option<Arc<Grammars>> {
