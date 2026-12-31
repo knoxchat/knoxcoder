@@ -17,7 +17,7 @@
 # Output, in native/target:
 #   KnoxCoder.app
 #   KnoxCoder-<version>-darwin-arm64.dmg    for people
-#   KnoxCoder-<version>-darwin-arm64.zip    for the updater, with latest-darwin-arm64*.json
+#   KnoxCoder-<version>-darwin-arm64.zip    for the updater, with latest-macos-arm64*.json
 # The log is .build/macos/logs/build_dmg.log.
 #
 set -euo pipefail

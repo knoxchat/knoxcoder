@@ -32,6 +32,7 @@ const port = 47321;
 const updateUrl = `http://127.0.0.1:${port}`;
 // The feeds of the arch package-app builds for by default, this host's (update.rs reads the one it was built for).
 const platform = `darwin-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
+const feedPlatform = platform.replace('darwin-', 'macos-');
 const shipit = join(process.env.HOME!, 'Library/Caches/com.knoxcoder.knoxcoder.ShipIt');
 const only = process.env.ONLY?.split(' ');
 const results: string[] = [];
@@ -55,7 +56,7 @@ for (const [name, tag] of [['N1', 'v3.0.1'], ['P', 'v3.1.0-insider'], ['foreign'
 	mkdirSync(join(feed, 'download', tag), { recursive: true });
 	cpSync(zipOf(name), join(feed, 'download', tag, basename(zipOf(name))));
 }
-const entry = (name: string, file = `latest-${platform}.json`) => JSON.parse(readFileSync(join(packages, name, file), 'utf8'));
+const entry = (name: string, file = `latest-${feedPlatform}.json`) => JSON.parse(readFileSync(join(packages, name, file), 'utf8'));
 const n1 = entry('N1');
 const server = Bun.spawn([resolve('port/tools/release/update-feed'), feed, String(port)], { stdout: Bun.file(join(scratch, 'feed.log')), stderr: 'inherit' });
 await Bun.sleep(500);
@@ -156,14 +157,14 @@ async function metered() {
 }
 
 async function preRelease() {
-	const p = entry('P', `latest-${platform}-prerelease.json`);
-	check('pre-release: package-app wrote no latest entry for a pre-release', !existsSync(join(packages, `P/latest-${platform}.json`)));
+	const p = entry('P', `latest-${feedPlatform}-prerelease.json`);
+	check('pre-release: package-app wrote no latest entry for a pre-release', !existsSync(join(packages, `P/latest-${feedPlatform}.json`)));
 	// The latest feed offers N itself (no update); the pre-release feed offers P.
 	serveFeeds(entry('N'), p);
 	const run = install('pre-release', { 'update.mode': 'default', 'update.releaseChannel': 'pre-release' });
 	const child = launch(run);
 	check('pre-release: N downloads P', await waitFor(run.log, 'update#setState ready', 150_000));
-	check('pre-release: from the pre-release feed', readFileSync(join(scratch, 'feed.log'), 'utf8').includes(`GET /download/pre-release/latest-${platform}-prerelease.json`));
+	check('pre-release: from the pre-release feed', readFileSync(join(scratch, 'feed.log'), 'utf8').includes(`GET /download/pre-release/latest-${feedPlatform}-prerelease.json`));
 	await quit(child.pid);
 	check('pre-release: N quit', await waitUntil(() => child.exitCode !== null || child.signalCode !== null, 30_000));
 	check('pre-release: P installed on quit', await waitUntil(() => version(run.app) === '3.1.0-insider', 60_000), version(run.app));
@@ -283,8 +284,8 @@ async function pack(name: string, knoxcoderVersion: string, env: Record<string, 
 function serveFeeds(latestEntry: object, preReleaseEntry: object) {
 	mkdirSync(join(feed, 'latest/download'), { recursive: true });
 	mkdirSync(join(feed, 'download/pre-release'), { recursive: true });
-	writeFileSync(join(feed, `latest/download/latest-${platform}.json`), JSON.stringify(latestEntry));
-	writeFileSync(join(feed, `download/pre-release/latest-${platform}-prerelease.json`), JSON.stringify(preReleaseEntry));
+	writeFileSync(join(feed, `latest/download/latest-${feedPlatform}.json`), JSON.stringify(latestEntry));
+	writeFileSync(join(feed, `download/pre-release/latest-${feedPlatform}-prerelease.json`), JSON.stringify(preReleaseEntry));
 }
 
 // package-app names the zip by version and platform: the one zip in the package's folder.

@@ -34,12 +34,12 @@ async function write(folder: string, platform: string, text = 'package', from = 
 	}
 }
 
-test('a release holds every package, one feed entry for each target of 2.x, the sums and the notes', async () => {
+test('a release holds every package, one feed entry for each target, the sums and the notes', async () => {
 	const out = join(dir, 'v3.0.0');
 	await prepare(out, [artifacts, mac], release);
 	const files = readdirSync(out);
 	expect(files.filter(name => name.startsWith('latest-')).sort()).toEqual([
-		'latest-darwin-arm64.json', 'latest-linux-arm64.json', 'latest-linux-x64.json',
+		'latest-linux-arm64.json', 'latest-linux-x64.json', 'latest-macos-arm64.json',
 		...['arm64', 'x64'].flatMap(arch => ['archive', 'system', 'user'].map(target => `latest-win32-${arch}-${target}.json`)),
 	]);
 	expect(readdirSync(join(out, 'pre-release'))).toHaveLength(9);
@@ -71,7 +71,7 @@ test('packages that do not belong together are refused, all at once', async () =
 	const out = join(dir, 'out');
 	const problem = await prepare(out, [artifacts, mac], release).then(() => '', error => error.message as string);
 	expect(problem).toContain('KnoxCoder-3.0.0-linux-x64.rpm is missing');
-	expect(problem).toContain('latest-darwin-arm64.json has the sum of another KnoxCoder-3.0.0-darwin-arm64.zip');
+	expect(problem).toContain('latest-macos-arm64.json has the sum of another KnoxCoder-3.0.0-darwin-arm64.zip');
 	expect(problem).toContain('latest-win32-arm64-user.json was built from def, not from abc');
 	expect(existsSync(out)).toBe(false);
 	expect(existsSync(`${out}.md`)).toBe(false);

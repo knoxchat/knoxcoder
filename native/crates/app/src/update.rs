@@ -105,8 +105,8 @@ impl Build {
 /// The feed of a release channel (port addition, `update.releaseChannel`) under product.json `updateUrl`, a GitHub
 /// repository's releases URL: `latest` is the newest release not marked pre-release (GitHub's `releases/latest`);
 /// `pre-release` is the asset every release also puts on the release tagged `pre-release`. Each `platform` (VS Code's
-/// target platform the app was built for, as `darwin-arm64`; on Windows also how it is installed) has its own feed, which
-/// KnoxCoder 2.x reads too.
+/// target platform the app was built for, see `feed_platform`; on Windows also how it is installed) has its own feed,
+/// which KnoxCoder 2.x reads too, but not on macOS.
 pub fn feed_url(update_url: &str, platform: &str, channel: &str) -> String {
     let update_url = update_url.trim_end_matches('/');
     match channel {
@@ -163,6 +163,12 @@ fn fetch_headers(url: &str) -> anyhow::Result<String> {
     Ok(String::from_utf8_lossy(&output).into_owned())
 }
 
+/// The target platform as the feeds name it. On macOS this app has another bundle id than 2.x, whose Squirrel.Mac would
+/// download the update every hour and refuse it: without a feed of its name 2.x opens the download in the browser.
+fn feed_platform(target: &str) -> String {
+    target.replacen("darwin-", "macos-", 1)
+}
+
 fn curl(command: &mut Command) -> anyhow::Result<Vec<u8>> {
     let (curl, _job) = exthost::BackgroundJob::spawn_leaf(command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()))?;
     let output = curl.wait_with_output()?;
@@ -180,7 +186,7 @@ struct Config {
     bundle: PathBuf,
     /// `<ShipIt>/update`: the download and its extracted bundle; the setup's cache folder on Windows.
     staging: PathBuf,
-    /// The feed's platform: the target platform, and on Windows how the app is installed after it, `-user`, `-system` or
+    /// The feed's platform: `feed_platform`, and on Windows how the app is installed after it, `-user`, `-system` or
     /// `-archive` (updateService.win32.ts `buildUpdateFeedUrl`).
     platform: String,
     /// The update is downloaded and installed by the app (macOS, the Windows user setup), not opened in the browser.
@@ -192,7 +198,7 @@ impl Config {
         let bundle = install::running_bundle().ok_or(DisablementReason::NotBuilt)?;
         let update_url = crate::product::get("updateUrl").as_str().filter(|url| !url.is_empty()).ok_or(DisablementReason::MissingConfiguration)?;
         let build = Build::current().ok_or(DisablementReason::MissingConfiguration)?;
-        let platform = exthost::stores::CURRENT_TARGET_PLATFORM;
+        let platform = feed_platform(exthost::stores::CURRENT_TARGET_PLATFORM);
         // win32UpdateType.ts: the setup build's product.json names its `target`, the archive's none.
         if cfg!(windows) && crate::product::get("target").as_str() == Some("user") {
             let quality = crate::product::quality().unwrap_or_default();
@@ -201,7 +207,7 @@ impl Config {
             return Ok(Config { update_url: update_url.to_owned(), build, bundle, staging, platform: format!("{platform}-user"), in_place: true });
         }
         let platform = match crate::product::get("target").as_str() {
-            _ if !cfg!(windows) => platform.to_owned(),
+            _ if !cfg!(windows) => platform,
             target => format!("{platform}-{}", target.unwrap_or("archive")),
         };
         Ok(Config { update_url: update_url.to_owned(), build, bundle, staging: install::shipit_dir().join("update"), platform, in_place: cfg!(target_os = "macos") })

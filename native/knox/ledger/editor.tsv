@@ -4,7 +4,7 @@ product.json	159		port/product.json, port/tools/package/identity.ts	ported	also 
 src/vs/base/browser/ui/codicons/codicon/codicon.css	25		app: codicons.rs (icon, knox_svg)	ported	the build puts src/vs/workbench/browser/media/knox/lucide/codicon.ttf over VS Code's font; the 17 icons it lacks are VS Code's
 src/vs/platform/terminal/node/windowsShellLaunch.ts	59		app: terminal/profiles.rs (batch_file_launch)	ported	
 src/vs/platform/terminal/test/node/windowsShellLaunch.test.ts	45	4	app: terminal::profiles::tests, terminal::tests	ported	also one that runs a batch file on Windows
-src/vs/platform/update/common/githubReleaseUpdate.ts	535		app: update.rs, update/github_release.rs	ported	the files latest-<target>.json that 2.x reads too; port/tools/package/feed.test.ts asks them with the code of 2.x
+src/vs/platform/update/common/githubReleaseUpdate.ts	535		app: update.rs, update/github_release.rs	ported	the files latest-<target>.json that 2.x reads too, except on macOS, where the bundle id is another one; port/tools/package/feed.test.ts asks them with the code of 2.x
 src/vs/platform/update/test/common/githubReleaseUpdate.test.ts	253	13	app: update::tests, update::github_release::tests	ported	
 src/vs/workbench/api/browser/mainThreadKnoxExtensionService.ts	65			dropped	the other end of extHostKnoxExtensionService.ts
 src/vs/workbench/api/browser/viewsExtensionPoint.ts	764		app: workbench/view_locations.rs	ported	

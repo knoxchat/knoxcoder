@@ -146,16 +146,18 @@ The helper is the app's own executable: `app/src/main.rs` hands `app/src/update/
 
 ## Update feed
 
-An installed 2.x and this app read the same files from the releases of `updateUrl`. `port/tools/package/app-files.ts::writeFeedEntries` writes them beside each package, and `port/tools/package/feed.test.ts` reads them with 2.x's own code (`src/vs/platform/update/common/githubReleaseUpdate.ts` in the root of the repository).
+An installed 2.x and this app read the same files from the releases of `updateUrl`, except on macOS. `port/tools/package/app-files.ts::writeFeedEntries` writes them beside each package, and `port/tools/package/feed.test.ts` reads them with 2.x's own code (`src/vs/platform/update/common/githubReleaseUpdate.ts` in the root of the repository).
 
 | File | Release it is uploaded to | Read by |
 |---|---|---|
-| `latest-<target>.json` | The release itself, which has to be GitHub's latest: the address is `<updateUrl>/latest/download/latest-<target>.json` | 2.x, and this app on the `latest` channel |
+| `latest-<target>.json` | The release itself, which has to be GitHub's latest: the address is `<updateUrl>/latest/download/latest-<target>.json` | 2.x (not on macOS), and this app on the `latest` channel |
 | `latest-<target>-prerelease.json` | The release with the fixed tag `pre-release` | This app on the `pre-release` channel |
 
-The targets are `linux-<arch>`, `darwin-<arch>`, and on Windows `win32-<arch>-user`, `win32-<arch>-system` and `win32-<arch>-archive`, each with its own setup or archive. An entry has `url`, `name`, `version` (the commit), `productVersion` (KnoxCoder's version), `sha256hash`, `timestamp`, `notes` and `pub_date`. A stable build writes both files, a pre-release only the second.
+The targets are `linux-<arch>`, `macos-<arch>`, and on Windows `win32-<arch>-user`, `win32-<arch>-system` and `win32-<arch>-archive`, each with its own setup or archive. An entry has `url`, `name`, `version` (the commit), `productVersion` (KnoxCoder's version), `sha256hash`, `timestamp`, `notes` and `pub_date`. A stable build writes both files, a pre-release only the second.
 
 **Invariant:** `timestamp` is the build's `date` in `product.json`. The app takes an entry of its own version with a later time for an update. 2.x's `scripts/ci/generate-update-metadata.mjs` writes the time at which it runs, so it is not to be used for these packages.
+
+**Invariant:** no release of this app has a `latest-darwin-<arch>.json`, the name that 2.x asks for on macOS. 2.x has the bundle id `com.knox.knoxcoder` and this app `com.knoxcoder.knoxcoder`, and Squirrel.Mac refuses an app with another id. With that file 2.x would download the zip every hour, refuse it and say nothing. Without it, 2.x looks at the packages of GitHub's latest release, offers the version, and its download opens the zip in the browser. `app/src/update.rs::feed_platform` is the name on the app's side, `port/tools/release/prepare-release.ts::expected` on the release's.
 
 **Trap:** GitHub has one latest release for the whole repository. Once 3.0.0 is it, a later 2.3.x must not be marked as latest, or every 3.x stops finding its feed. A release that lacks the package of one system leaves the 2.x there without a feed file; it then looks for an asset with 2.x's name and finds none.
 
@@ -167,7 +169,7 @@ The user's data is not touched: settings, extensions and Knox's data are in fold
 |---|---|
 | Debian, RPM | Install the new package. It is the same package with a higher version. 2.x's updater only opens the download of the `.tar.gz`, as it did before. |
 | Archive, Windows `.zip` | 2.x opens the download. The user unpacks it in place of the old folder. |
-| macOS | 2.x downloads the `.zip` and replaces itself (Squirrel.Mac), when both apps are signed by the same team. It does not compare `LSMinimumSystemVersion`: on a macOS before 13 the new app does not start. |
+| macOS | By hand, once: 2.x offers the version and opens the download of the `.zip`. The user quits KnoxCoder and moves the new app into Applications, over the old one. The bundle id is another one (see "Update feed"), so macOS asks again for its permissions and for the keychain, and a configuration profile for `com.knox.knoxcoder` has to name `com.knoxcoder.knoxcoder`. On a macOS before 13 the new app does not start. |
 | Windows, user setup | 2.x downloads the setup and starts it in the background; Restart to Update applies it. |
 | Windows, system setup | 2.x downloads the setup and starts it when the user restarts to update; Windows asks for an administrator. |
 

@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { copyKnoxResources, copyLicenses, crateNotices, displayVersion, writeFeedEntries } from './app-files.ts';
+import { expected } from '../release/prepare-release.ts';
 import { knoxcoderSrc } from './identity.ts';
 
 const product = { version: '1.151.0', knoxcoderVersion: '3.0.0', release: 6, quality: 'stable', commit: 'abc', date: '2026-12-31T10:00:00.000Z', updateUrl: 'https://github.com/knoxchat/knoxcoder/releases' };
@@ -45,7 +46,7 @@ const reader = join(knoxcoderSrc, 'src/vs/platform/update/common/githubReleaseUp
 test.skipIf(!existsSync(reader))('KnoxCoder 2.x asks for these feeds and finds the update in them', () => inTemp(async dir => {
 	const v2 = await import(reader);
 	for (const [target, file] of [
-		['linux-x64', 'KnoxCoder-3.0.0-linux-x64.tar.gz'], ['linux-arm64', 'KnoxCoder-3.0.0-linux-arm64.tar.gz'], ['darwin-arm64', 'KnoxCoder-3.0.0-darwin-arm64.zip'],
+		['linux-x64', 'KnoxCoder-3.0.0-linux-x64.tar.gz'], ['linux-arm64', 'KnoxCoder-3.0.0-linux-arm64.tar.gz'],
 		['win32-x64-user', 'KnoxCoder-3.0.0-win32-x64-user-setup.exe'], ['win32-x64-system', 'KnoxCoder-3.0.0-win32-x64-system-setup.exe'], ['win32-x64-archive', 'KnoxCoder-3.0.0-win32-x64.zip'],
 	]) {
 		writeFileSync(join(dir, file), file);
@@ -62,6 +63,19 @@ test.skipIf(!existsSync(reader))('KnoxCoder 2.x asks for these feeds and finds t
 		expect(v2.githubReleaseToUpdate({ tag_name: 'v3.0.0', assets }, query).url).toBe(url);
 	}
 }));
+
+// This app has another bundle id there, so Squirrel.Mac in 2.x would download it every hour and refuse it.
+test.skipIf(!existsSync(reader))('KnoxCoder 2.x on macOS opens the download in the browser', async () => {
+	const v2 = await import(reader);
+	const query = v2.platformToGitHubAssetQuery('darwin-arm64');
+	const { packages, feeds } = expected('3.0.0', 'darwin-arm64');
+	const assets = [...packages, ...Object.keys(feeds).map(target => `latest-${target}.json`)].map(name => ({ name, browser_download_url: `${product.updateUrl}/download/v3.0.0/${name}` }));
+	expect(assets.map(asset => asset.name)).toContain('latest-macos-arm64.json');
+	expect(assets.map(asset => asset.name)).not.toContain(v2.squirrelFeedAssetName(query));
+	const release = { tag_name: 'v3.0.0', assets };
+	expect(v2.selectSquirrelFeedUrl(release, query)).toBeUndefined();
+	expect(v2.githubReleaseToUpdate(release, query)).toMatchObject({ productVersion: '3.0.0', url: `${product.updateUrl}/download/v3.0.0/KnoxCoder-3.0.0-darwin-arm64.zip` });
+});
 
 test("a package holds KnoxCoder's license and RSCode's license and notice", () => inTemp(dir => {
 	copyLicenses(dir);

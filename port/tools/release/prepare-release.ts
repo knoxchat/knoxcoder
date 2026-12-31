@@ -22,7 +22,8 @@ export function expected(version: string, platform: string) {
 		return { packages: ['.deb', '.rpm', '.pacman', '.AppImage', '.AppImage.zsync', '.tar.gz'].map(end => name + end), feeds: { [platform]: `${name}.tar.gz` } };
 	}
 	if (system === 'darwin') {
-		return { packages: [`${name}.dmg`, `${name}.zip`], feeds: { [platform]: `${name}.zip` } };
+		// Not by the name that 2.x asks for: see docs/packaging.md "Update feed".
+		return { packages: [`${name}.dmg`, `${name}.zip`], feeds: { [`macos-${arch}`]: `${name}.zip` } };
 	}
 	const [user, all, archive] = [`${name}-user-setup.exe`, `${name}-system-setup.exe`, `${name}.zip`];
 	return { packages: [user, all, archive], feeds: { [`win32-${arch}-user`]: user, [`win32-${arch}-system`]: all, [`win32-${arch}-archive`]: archive } };

@@ -10,7 +10,7 @@
 //   ARCH (arm64 or x64, default the host's; for another arch first `cargo gc build --release -p app --target <triple>`)
 // DMG=1 also builds a Finder disk image for manual installs (requires uvx), signed and notarized as the app is.
 // Next to the app it writes the update zip and its feed entries (docs/packaging.md "Update feed"), per arch:
-//   KnoxCoder-<display version>-darwin-<arch>.zip and latest-darwin-<arch>-prerelease.json, and latest-darwin-<arch>.json unless PRERELEASE=1.
+//   KnoxCoder-<display version>-darwin-<arch>.zip and latest-macos-<arch>-prerelease.json, and latest-macos-<arch>.json unless PRERELEASE=1.
 // The bundle id and name are KnoxCoder 2.x's. Its updater (Squirrel.Mac) only accepts an app signed by the same team.
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -40,7 +40,7 @@ if (process.env.DMG === '1' && !Bun.which('uvx')) {
 if (identity !== '-' && !signingKeychain && !isRemote && !(await Bun.$`security find-identity -v -p codesigning`.text()).includes(identity)) {
 	throw new Error('The identity of .env.signing or IDENTITY is not in the keychain. `security find-identity -v -p codesigning` lists those that are.');
 }
-// VS Code's target platform names (darwin-arm64, darwin-x64), as stores/mod.rs CURRENT_TARGET_PLATFORM and the update feeds.
+// VS Code's target platform names (darwin-arm64, darwin-x64), as stores/mod.rs CURRENT_TARGET_PLATFORM. The update feeds say macos (update.rs `feed_platform`).
 const platform = process.platform;
 const hostArch = process.arch === 'arm64' ? 'arm64' : 'x64';
 const arch = process.env.ARCH ?? hostArch;
@@ -245,7 +245,7 @@ if (verify.exitCode === 0) {
 			process.exit(1);
 		}
 	}
-	await writeFeedEntries(zip, product, `${platform}-${arch}`);
+	await writeFeedEntries(zip, product, `macos-${arch}`);
 }
 if (signingKeychain) {
 	// Hosted images can disable assessments globally. Check distribution policy and the ticket explicitly.

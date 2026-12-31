@@ -16,7 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KNOXCODER_RELEASE_HOSTS = new Set(['github.com', 'www.github.com']);
 const REQUIRED_FEEDS = [
-	'latest-darwin-arm64.json',
+	// Version 3 has another bundle id, so 2.x must not find a feed of its name there: docs/packaging.md "Update feed".
+	['latest-macos-arm64.json', 'latest-darwin-arm64.json'],
 	'latest-linux-x64.json',
 	'latest-linux-arm64.json',
 	'latest-win32-x64-user.json',
@@ -192,9 +193,14 @@ export async function checkLiveFeeds(options = {}) {
 
 	const problems = [];
 	const checked = [];
-	for (const name of REQUIRED_FEEDS) {
-		const url = feedUrl(name, repo);
-		const feed = await fetchJson(url, headers);
+	for (const names of REQUIRED_FEEDS) {
+		let name, feed;
+		for (name of [names].flat()) {
+			feed = await fetchJson(feedUrl(name, repo), headers);
+			if (feed.ok || feed.status !== 404) {
+				break;
+			}
+		}
 		if (!feed.ok) {
 			problems.push(`${name}: HTTP ${feed.status}`);
 			continue;

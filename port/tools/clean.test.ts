@@ -23,7 +23,7 @@ const has = (path: string) => existsSync(join(tree, path));
 
 const builds = ['native/target/debug/app', 'knoxcoder/cli/target/debug/cli'];
 const packages = ['knoxcoder/node_modules/a/index.js', 'upstream/node_modules/b/index.js', 'site/with space/node_modules/c/node_modules/d.js'];
-const finished = ['native/target/KnoxCoder-3.0.0-darwin-arm64.dmg', 'native/target/latest-darwin-arm64.json'];
+const finished = ['native/target/KnoxCoder-3.0.0-darwin-arm64.dmg', 'native/target/latest-macos-arm64.json'];
 const kept = ['src/target/target.rs', 'fixtures/node_modules/foo/package.json', 'upstream/test/node_modules/foo/package.json', '.claude/worktrees/a/native/target/debug/app', 'elsewhere/a.js'];
 
 beforeEach(() => {
