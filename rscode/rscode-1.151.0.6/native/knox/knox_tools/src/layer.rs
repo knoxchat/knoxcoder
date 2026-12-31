@@ -76,6 +76,7 @@ ide_layer! {
         async fn prepare_call_hierarchy(&self, location: Location) -> Result<Vec<CallHierarchyItem>>;
         async fn incoming_calls(&self, location: Location) -> Result<Vec<CallHierarchyCall>>;
         async fn outgoing_calls(&self, location: Location) -> Result<Vec<CallHierarchyCall>>;
+        async fn recipe_control(&self, request: RecipeControlRequest) -> Result<RecipeControlResult>;
     }
     closed {
         async fn ide_info(&self) -> Result<IdeInfo>;
@@ -98,7 +99,6 @@ ide_layer! {
         async fn call_stack_sources(&self, thread_index: usize, stack_depth: usize) -> Result<Vec<String>>;
         async fn available_threads(&self) -> Result<Vec<DebugThread>>;
         async fn debug_control(&self, request: DebugControlRequest) -> Result<DebugControlResult>;
-        async fn recipe_control(&self, request: RecipeControlRequest) -> Result<RecipeControlResult>;
         async fn read_secrets(&self, keys: &[String]) -> Result<IndexMap<String, String>>;
         async fn write_secrets(&self, secrets: IndexMap<String, String>) -> Result<()>;
     }

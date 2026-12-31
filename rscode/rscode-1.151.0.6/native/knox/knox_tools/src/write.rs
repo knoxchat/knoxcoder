@@ -99,7 +99,7 @@ fn guard(cx: &ToolContext, changes: &[Change]) -> Result<Vec<ContextItem>, Conte
 
 /// Asks the policy again, about the file a path turned out to mean: a path may name an open file elsewhere, and a command may have
 /// replaced a folder with a link since the call was allowed.
-fn check_place(cx: &ToolContext, tool: &str, uri: &str, dirs: &[String]) -> Result<(), ToolCallError> {
+pub(crate) fn check_place(cx: &ToolContext, tool: &str, uri: &str, dirs: &[String]) -> Result<(), ToolCallError> {
     let home = paths::home_dir();
     let file = uri::to_path(uri);
     // Rules and scopes are about paths in the workspace, and a relative path means the first folder.
@@ -158,10 +158,10 @@ pub async fn commit(cx: &ToolContext, writer: Writer, changes: Vec<Change>) -> R
 }
 
 /// One write or removal, and the text to put back.
-struct Step {
-    uri: String,
-    before: Option<String>,
-    after: Option<String>,
+pub(crate) struct Step {
+    pub uri: String,
+    pub before: Option<String>,
+    pub after: Option<String>,
 }
 
 impl Step {
@@ -181,8 +181,8 @@ async fn put(ide: &dyn Ide, uri: &str, text: Option<&str>) -> Result<()> {
     }
 }
 
-/// `false`: stopped between two files, and undone.
-async fn write_all(ide: &dyn Ide, steps: &[Step], cancel: &CancellationToken) -> Result<bool> {
+/// Writes all or none. `false`: stopped between two files, and undone.
+pub(crate) async fn write_all(ide: &dyn Ide, steps: &[Step], cancel: &CancellationToken) -> Result<bool> {
     let mut outcome = Ok(true);
     let mut done = 0;
     for step in steps {

@@ -25,12 +25,14 @@ pub mod edit;
 pub mod events;
 pub mod guards;
 pub mod layer;
+pub mod plan;
 pub mod registry;
 pub mod review;
 pub mod ripgrep;
 pub mod run;
 pub mod rust_defaults;
 pub mod staged;
+pub mod subagent;
 pub mod tags;
 pub mod templates;
 #[cfg(any(test, feature = "testing"))]

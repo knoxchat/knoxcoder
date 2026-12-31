@@ -3,21 +3,28 @@
 //! `testing`.
 #![expect(clippy::unwrap_used, reason = "only tests use this")]
 
-use crate::context::{Services, ToolContext, ToolEvents};
+use crate::child::{ChildAgents, ChildOutcome, ChildTask, StoppedReason};
+use crate::context::{ParentRights, Services, ToolContext, ToolEvents};
 use crate::events::ToolEvent;
 use crate::layer::{IdeLayer, Layered};
 use crate::staged::text_in;
+use crate::subagent::isolation::{Worktree, Worktrees};
 use crate::tool::{Args, BuiltinTool};
 use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
+use futures::future::BoxFuture;
 use knox_types::checkpoint::*;
 use knox_types::{
     CancellationToken, ChatMessage, ChatStream, CheckpointCipher, CompletionOptions, ContextItem, CurrentFile, FileType, Ide, Llm, ModelDescription,
-    PostEditVerification, Range, TextStream, WorkspaceCheckpoints,
+    PostEditVerification, Range, TextStream, Tool, WorkspaceCheckpoints,
 };
 use knox_util::fs_ide::FileSystemIde;
-use serde_json::Value;
+use knox_util::testing::TempDir;
+use knox_util::uri;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
+use std::path::Path;
+use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 /// The workspace of [`MemoryIde`]. There is no such folder on disk.
@@ -35,6 +42,8 @@ pub struct MemoryIde {
     /// What [`Ide::run_post_edit_verification`] answers.
     pub verification: Mutex<Vec<ContextItem>>,
     pub checkpoints: Mutex<Option<Arc<TestCheckpoints>>>,
+    /// What [`Ide::diff`] answers, with changes that are not staged and without.
+    pub diff: Mutex<[Vec<String>; 2]>,
 }
 
 pub type TestIde = Layered<MemoryIde>;
@@ -54,6 +63,7 @@ impl MemoryIde {
             current: Mutex::default(),
             verification: Mutex::default(),
             checkpoints: Mutex::default(),
+            diff: Mutex::default(),
         }))
     }
 
@@ -131,6 +141,10 @@ impl IdeLayer for MemoryIde {
         }
         if entries.is_empty() { Err(anyhow!("ENOTDIR: not a directory, scandir '{dir}'")) } else { Ok(entries) }
     }
+    async fn diff(&self, include_unstaged: bool) -> Result<Vec<String>> {
+        let [all, staged] = self.diff.lock().unwrap().clone();
+        Ok(if include_unstaged { all } else { staged })
+    }
     async fn run_post_edit_verification(&self, request: PostEditVerification) -> Result<Vec<ContextItem>> {
         self.log.lock().unwrap().push(format!("verify {} {}", request.tool_name, request.file_path.unwrap_or_default()));
         Ok(self.verification.lock().unwrap().clone())
@@ -203,11 +217,12 @@ impl Llm for TestLlm {
     }
 }
 
-/// Checkpoints that only remember which calls they got; those that are not about a call of a tool fail.
+/// Checkpoints that remember which calls they got. Those that are not about a call of a tool have prepared answers.
 #[derive(Default)]
 pub struct TestCheckpoints {
     /// The answer of `before_risky_tool`.
     pub before_risky_tool: Option<String>,
+    pub answers: Mutex<VecDeque<Value>>,
     pub calls: Mutex<Vec<String>>,
 }
 
@@ -237,9 +252,13 @@ macro_rules! checkpoints_without {
                 self.saw(format!("record_after {} {commit}", before_id.unwrap_or("-")));
                 Ok(())
             }
+            async fn cipher(&self) -> Result<Option<Arc<dyn CheckpointCipher>>> {
+                Ok(None)
+            }
             $(async fn $name(&self, $($arg: $type),*) -> Result<$result> {
-                $(let _ = $arg;)*
-                bail!("not prepared")
+                self.saw(format!("{} {}", stringify!($name), json!([$($arg),*])));
+                let answer = self.answers.lock().unwrap().pop_front().ok_or_else(|| anyhow!("not prepared"))?;
+                Ok(serde_json::from_value(answer)?)
             })*
         }
     };
@@ -278,7 +297,6 @@ checkpoints_without! {
     async fn restore_landing(root: &str, checkpoint_id: &str, paths: &[String]) -> CheckpointOutcome;
     async fn put_blobs(root: &str, contents: &[String]) -> ();
     async fn read_blob(root: &str, hash: &str) -> Option<Vec<u8>>;
-    async fn cipher() -> Option<Arc<dyn CheckpointCipher>>;
 }
 
 /// Keeps the events of the calls.
@@ -292,9 +310,23 @@ impl ToolEvents for TestEvents {
     }
 }
 
+/// A parent that may do everything.
+struct AllRights;
+
+#[async_trait]
+impl ParentRights for AllRights {
+    fn offers(&self, _: &Tool) -> bool {
+        true
+    }
+
+    async fn allows(&self, _: &Tool, _: &Value, _: &ToolContext) -> Result<bool> {
+        Ok(true)
+    }
+}
+
 /// A context without services.
 pub fn context(ide: Arc<dyn Ide>) -> ToolContext {
-    ToolContext::new(ide, TestLlm::with([]), Arc::new(Services::default()))
+    ToolContext { parent_rights: Some(Arc::new(AllRights)), ..ToolContext::new(ide, TestLlm::with([]), Arc::new(Services::default())) }
 }
 
 pub fn args(value: Value) -> Args {
@@ -306,4 +338,187 @@ pub fn args(value: Value) -> Args {
 pub async fn run(tool: &dyn BuiltinTool, raw: Value, cx: &ToolContext) -> Result<Vec<ContextItem>> {
     let normal = crate::args::normalize(Some(tool), args(raw), &cx.options);
     tool.run(normal, cx).await
+}
+
+type RunChild = dyn Fn(ChildTask, ToolContext) -> BoxFuture<'static, Result<ChildOutcome>> + Send + Sync;
+
+/// A loop for child agents that a test writes.
+pub struct TestChildren {
+    pub project: String,
+    pub memories: Option<String>,
+    /// What each child was given.
+    pub tasks: Mutex<Vec<(ChildTask, ToolContext)>>,
+    run: Box<RunChild>,
+}
+
+impl TestChildren {
+    pub fn new<F: Future<Output = Result<ChildOutcome>> + Send + 'static>(run: impl Fn(ChildTask, ToolContext) -> F + Send + Sync + 'static) -> Self {
+        let run = Box::new(move |task, cx| Box::pin(run(task, cx)) as BoxFuture<'static, _>);
+        Self { project: String::new(), memories: None, tasks: Mutex::default(), run }
+    }
+}
+
+/// A child that is done.
+pub fn child_says(summary: &str) -> ChildOutcome {
+    ChildOutcome { stopped: StoppedReason::Completed, steps: 1, summary: summary.into(), build_errors: None }
+}
+
+#[async_trait]
+impl ChildAgents for TestChildren {
+    async fn project_context(&self, _: &str, _: &ToolContext) -> String {
+        self.project.clone()
+    }
+    async fn memories(&self, _: &str, _: &ToolContext) -> Option<String> {
+        self.memories.clone()
+    }
+    async fn run(&self, task: ChildTask, cx: &ToolContext) -> Result<ChildOutcome> {
+        self.tasks.lock().unwrap().push((task.clone(), cx.clone()));
+        (self.run)(task, cx.clone()).await
+    }
+}
+
+/// A Git repository with one commit, on disk. Its editor runs commands.
+pub struct TestRepo {
+    dir: TempDir,
+}
+
+impl TestRepo {
+    pub fn new<const N: usize>(files: [(&str, &str); N]) -> Self {
+        let repo = Self { dir: TempDir::new("repo") };
+        for (path, text) in files {
+            repo.write(path, text);
+        }
+        repo.git(&["init", "-q", "-b", "main"]);
+        repo.git(&["config", "user.email", "test@knox.dev"]);
+        repo.git(&["config", "user.name", "Knox Test"]);
+        repo.git(&["add", "-A"]);
+        repo.git(&["commit", "-q", "--allow-empty", "-m", "init"]);
+        repo
+    }
+
+    pub fn path(&self) -> &Path {
+        self.dir.path()
+    }
+
+    pub fn uri(&self, path: &str) -> String {
+        uri::from_path(&self.path().join(path))
+    }
+
+    pub fn write(&self, path: &str, text: &str) {
+        let path = self.path().join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    pub fn read(&self, path: &str) -> Option<String> {
+        std::fs::read_to_string(self.path().join(path)).ok()
+    }
+
+    pub fn git(&self, args: &[&str]) -> String {
+        let output = Command::new("git").args(args).current_dir(self.path()).output().unwrap();
+        assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    pub fn ide(&self) -> Arc<dyn Ide> {
+        Arc::new(Layered(ShellIde(Arc::new(FileSystemIde::new(uri::from_path(self.path()))))))
+    }
+}
+
+/// Runs commands in a shell, and makes the folder of a new file as an editor does.
+struct ShellIde(Arc<dyn Ide>);
+
+#[async_trait]
+impl IdeLayer for ShellIde {
+    fn inner(&self) -> &Arc<dyn Ide> {
+        &self.0
+    }
+    async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
+        std::fs::create_dir_all(uri::to_path(uri).parent().unwrap())?;
+        self.0.write_file(uri, contents).await
+    }
+    async fn subprocess(&self, command: &str, cwd: Option<&str>) -> Result<(String, String)> {
+        let mut shell = if cfg!(windows) { tokio::process::Command::new("cmd") } else { tokio::process::Command::new("sh") };
+        shell.args([if cfg!(windows) { "/C" } else { "-c" }, command]).kill_on_drop(true);
+        if let Some(cwd) = cwd {
+            shell.current_dir(uri::to_path(cwd));
+        }
+        let output = shell.output().await?;
+        let [stdout, stderr] = [output.stdout, output.stderr].map(|text| String::from_utf8_lossy(&text).into_owned());
+        if output.status.success() { Ok((stdout, stderr)) } else { Err(anyhow!("{}", stderr.trim())) }
+    }
+}
+
+/// Worktrees of a [`TestRepo`], beside it.
+#[derive(Default)]
+pub struct TestWorktrees {
+    /// Those that are not removed yet.
+    pub open: Mutex<Vec<Worktree>>,
+}
+
+#[async_trait]
+impl Worktrees for TestWorktrees {
+    async fn enter(&self, ide: &dyn Ide, session: &str) -> Result<Worktree> {
+        let workspace = uri::to_path(&ide.workspace_dirs().await?[0]);
+        let id = &session[..8];
+        let path = std::env::temp_dir().join(format!("knox-test-worktree-{id}"));
+        let branch = format!("knox/agent-{id}");
+        let command = format!("git worktree add -B {branch} \"{}\" HEAD", path.display());
+        ide.subprocess(&command, Some(&workspace.to_string_lossy())).await?;
+        let worktree = Worktree { workspace, path, branch };
+        self.open.lock().unwrap().push(worktree.clone());
+        Ok(worktree)
+    }
+
+    fn ide(&self, ide: Arc<dyn Ide>, worktree: &Worktree) -> Arc<dyn Ide> {
+        Arc::new(Layered(Moved { ide, from: uri::from_path(&worktree.workspace), to: uri::from_path(&worktree.path) }))
+    }
+
+    async fn discard(&self, ide: &dyn Ide, worktree: &Worktree) -> Result<()> {
+        let command = format!("git worktree remove --force \"{}\" && git branch -D {}", worktree.path.display(), worktree.branch);
+        ide.subprocess(&command, Some(&worktree.workspace.to_string_lossy())).await?;
+        self.open.lock().unwrap().retain(|open| open != worktree);
+        Ok(())
+    }
+}
+
+/// The files of `from` are those of `to`.
+struct Moved {
+    ide: Arc<dyn Ide>,
+    from: String,
+    to: String,
+}
+
+impl Moved {
+    fn uri(&self, uri: &str) -> String {
+        uri.strip_prefix(&self.from).map_or_else(|| uri.into(), |rest| format!("{}{rest}", self.to))
+    }
+}
+
+#[async_trait]
+impl IdeLayer for Moved {
+    fn inner(&self) -> &Arc<dyn Ide> {
+        &self.ide
+    }
+    async fn workspace_dirs(&self) -> Result<Vec<String>> {
+        Ok(vec![self.to.clone()])
+    }
+    async fn file_exists(&self, uri: &str) -> Result<bool> {
+        self.ide.file_exists(&self.uri(uri)).await
+    }
+    async fn read_file(&self, uri: &str) -> Result<String> {
+        self.ide.read_file(&self.uri(uri)).await
+    }
+    async fn write_file(&self, uri: &str, contents: &str) -> Result<()> {
+        self.ide.write_file(&self.uri(uri), contents).await
+    }
+    async fn remove_file(&self, uri: &str) -> Result<()> {
+        self.ide.remove_file(&self.uri(uri)).await
+    }
+    async fn list_dir(&self, dir: &str) -> Result<Vec<(String, FileType)>> {
+        self.ide.list_dir(&self.uri(dir)).await
+    }
+    async fn subprocess(&self, command: &str, cwd: Option<&str>) -> Result<(String, String)> {
+        self.ide.subprocess(command, Some(&self.uri(cwd.unwrap_or(&self.to)))).await
+    }
 }

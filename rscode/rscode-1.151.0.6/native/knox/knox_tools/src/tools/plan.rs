@@ -2,8 +2,8 @@
 //! `builtin_plan` (`implementations/plan.ts`).
 
 use crate::context::{CallOptions, ToolContext};
-use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec};
-use crate::tools::not_ported;
+use crate::plan::{CLEARED, StepChange, StepRef, StepStatus, TaskPlan, draft};
+use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, text};
 use anyhow::Result;
 use async_trait::async_trait;
 use knox_config::tool_names;
@@ -79,9 +79,91 @@ Not for a one-file edit."#.into(),
         true
     }
 
-    async fn run(&self, _args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
-        Err(not_ported(self.spec().name))
+    async fn run(&self, args: Args, cx: &ToolContext) -> Result<Vec<ContextItem>> {
+        let plans = &cx.services.plans;
+        let session = cx.soul.session_id.as_deref();
+        let existing = plans.get(session);
+        let title = text(&args, "title");
+        let step = StepRef { id: text(&args, "step_id").or_else(|| text(&args, "stepId")), title };
+        let steps = ["steps", "items", "checklist"].iter().find_map(|key| args.get(*key).filter(|steps| !steps.is_null()));
+        let steps = steps.filter(|steps| steps.is_array() || steps.is_string()).map(draft::coerce_steps).unwrap_or_default();
+        let has_steps = existing.as_ref().is_some_and(|plan| !plan.steps.is_empty());
+
+        let action = match args.get("action").and_then(Value::as_str).map(alias_action) {
+            Some(action) if ACTIONS.contains(&action.as_str()) => action,
+            // What a call without an action means.
+            _ if step.id.is_some() => "complete".into(),
+            _ if !steps.is_empty() || title.is_some() => if has_steps { "add" } else { "create" }.into(),
+            _ => if has_steps { "list" } else { "create" }.into(),
+        };
+
+        let (description, plan) = match (action.as_str(), existing) {
+            ("clear", _) => {
+                plans.clear(session);
+                return Ok(item("cleared", CLEARED.into()));
+            }
+            // `create` without steps keeps a plan that has some, instead of wiping it.
+            ("create", Some(plan)) if has_steps && steps.is_empty() => match title.filter(|title| *title != plan.title) {
+                Some(title) => ("updated", plans.rename(session, title)?),
+                None => ("listed", plan),
+            },
+            ("create", _) => ("created", create(steps, title, &args, cx).await),
+            ("add", _) if !has_steps => ("created", create(steps, title, &args, cx).await),
+            ("add", Some(plan)) if steps.is_empty() && title.is_none() => ("listed", plan),
+            ("add", _) => ("updated", plans.add(session, &steps.into_iter().chain(title.map(Value::from)).collect::<Vec<_>>())?),
+            ("list", None) => return Ok(item("empty", "No task plan yet.".into())),
+            ("list", Some(plan)) => ("listed", plan),
+            ("complete", None) => ("listed", plans.create(session, None, &[])),
+            (_, None) => ("updated", plans.create(session, None, &[])),
+            ("complete", Some(plan)) => match plans.complete(session, step) {
+                Ok(plan) => ("updated", plan),
+                Err(_) => ("listed", plan),
+            },
+            (action, Some(plan)) => {
+                let status = match action {
+                    "skip" => Some(StepStatus::Skipped),
+                    "set_current" => Some(StepStatus::InProgress),
+                    _ => args.get("status").and_then(|status| serde_json::from_value(status.clone()).ok()),
+                };
+                let new_title = text(&args, "new_title").or_else(|| text(&args, "newTitle")).filter(|_| action == "update");
+                let change = StepChange { status, title: new_title };
+                // A step that does not exist means the current one; without one, the plan stays as it is.
+                let current = plan.current().map(|step| step.id.clone());
+                let current = StepRef { id: current.as_deref(), title: None };
+                ("updated", plans.update(session, step, change).or_else(|_| plans.update(session, current, change)).unwrap_or(plan))
+            }
+        };
+        Ok(item(description, render(description, &plan)))
     }
+}
+
+const ACTIONS: [&str; 8] = ["create", "add", "update", "complete", "skip", "set_current", "list", "clear"];
+
+/// Hidden: the user sees the plan in its panel.
+fn item(description: &str, content: String) -> Vec<ContextItem> {
+    vec![ContextItem { hidden: Some(true), ..ContextItem::new("Plan", description, content) }]
+}
+
+fn render(description: &str, plan: &TaskPlan) -> String {
+    let (remaining, total) = (plan.remaining(), plan.steps.len());
+    let current = plan.current().map(|step| format!(" Current: {} ({}).", step.title, step.id)).unwrap_or_default();
+    let summary = match remaining {
+        0 => format!("Plan complete. 0 remaining / {total} total."),
+        _ => format!("Plan {description}. {remaining} remaining / {total} total.{current}"),
+    };
+    format!("{summary}\n\n{}", plan.to_text())
+}
+
+/// A new plan. Without steps they are drafted from the goal, or from what the user asked for.
+async fn create(mut steps: Vec<Value>, title: Option<&str>, args: &Args, cx: &ToolContext) -> TaskPlan {
+    let mut title = title.map(str::to_string);
+    if steps.is_empty() {
+        let goal = title.as_deref().or_else(|| text(args, "goal")).or_else(|| text(args, "task")).unwrap_or(js::trim(&cx.turn.user_task));
+        let draft = draft::from_model(goal, cx.llm.as_ref(), &cx.cancel).await;
+        steps = draft.steps.into_iter().map(Value::from).collect();
+        title = title.or(draft.title);
+    }
+    cx.services.plans.create(cx.soul.session_id.as_deref(), title.as_deref(), &steps)
 }
 
 /// `aliasPlanAction`: what models call the actions. An unknown one stays, trimmed.

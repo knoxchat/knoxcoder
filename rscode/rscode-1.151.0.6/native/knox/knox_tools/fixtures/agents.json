@@ -1,0 +1,19 @@
+[
+["---\nname: reviewer\ndescription: Reviews diffs for risk\ntools: [builtin_read_file, builtin_exact_search]\nreadonly: true\nmodel: my-fast-model\n---\nSystem prompt body...\n","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"reviewer","description":"Reviews diffs for risk","prompt":"System prompt body...","tools":["builtin_read_file","builtin_exact_search"],"readonly":true,"model":"my-fast-model","source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["Just a prompt","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"my-agent","description":"","prompt":"Just a prompt","readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["Just a prompt","C:\\agents\\Fast_One.MD",{"name":"Fast_One","description":"","prompt":"Just a prompt","readonly":false,"source":"C:\\agents\\Fast_One.MD"}],
+["Just a prompt","/x/bad name.md",null],
+["---\r\nname: ' a '\r\ntools: builtin_glob, , builtin_lsp \r\nreadonly: 'true'\r\n---\r\n\r\n  body \r\n","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"a","description":"","prompt":"body","tools":["builtin_glob","builtin_lsp"],"readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["---\nname: -bad\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",null],
+["---\nname: ''\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",null],
+["---\nname: 12\ntools: [1, x]\nmodel: 5\ndescription: [a]\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"my-agent","description":"","prompt":"x","tools":["x"],"readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["---\ntools: []\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"my-agent","description":"","prompt":"x","readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["---\nname: a\n---\n  \n","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",null],
+["---\nname: [a\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",null],
+["---\n- a\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"my-agent","description":"","prompt":"x","readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["---\nname: a\nreadonly: yes\n---\n---\nmore\n---\n","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"a","description":"","prompt":"---\nmore\n---","readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["---\nname: a\nno end","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"my-agent","description":"","prompt":"---\nname: a\nno end","readonly":false,"source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}],
+["","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",null],
+["---\nname: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",null],
+["---\nname: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nmodel: ' m '\n---\nx","file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md",{"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","description":"","prompt":"x","readonly":false,"model":"m","source":"file:///tmp/knox-fixture/.knoxcoder/agents/my-agent.md"}]
+]

@@ -5,7 +5,9 @@ use crate::call::breaker::Breakers;
 use crate::child::ChildAgents;
 use crate::edit::SeenFiles;
 use crate::events::ToolEvent;
+use crate::plan::PlanStore;
 use crate::staged::{StagedEdits, staging_ide};
+use crate::subagent::Subagents;
 use crate::tool::Args;
 use crate::tools::fetch_url::PageClient;
 use anyhow::Result;
@@ -13,9 +15,11 @@ use async_trait::async_trait;
 use knox_config::fetch::Fetch;
 use knox_config::hooks::Hooks;
 use knox_config::policy::{NarrowingInput, PolicyDecision};
-use knox_types::{AgentPolicy, CancellationToken, ContextItem, Ide, Llm, PartialOutput, ResolveModel, Soul};
+use knox_config::skills::Skills;
+use knox_types::{AgentPolicy, CancellationToken, ContextItem, Ide, Llm, PartialOutput, ResolveModel, Soul, Tool};
+use serde_json::Value;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 /// Everything a tool may use. Cheap to clone: a wrapper (worktree, staged review, subagent) clones it and replaces what
@@ -40,6 +44,10 @@ pub struct ToolContext {
     pub services: Arc<Services>,
     /// Edits are staged for review: `ide` keeps them in memory.
     pub staged: Option<Arc<StagedEdits>>,
+    /// The editor below `staged`, for work whose files the user does not review, such as those of a throwaway worktree.
+    pub(crate) unstaged: Option<Arc<dyn Ide>>,
+    /// Decides about the calls of children as the loop decides about those of the parent. Without it no child runs.
+    pub parent_rights: Option<Arc<dyn ParentRights>>,
     /// Paths outside the workspace that the policy saw in the arguments and did not deny, so the user knows of them.
     pub(crate) known_outside: Arc<[String]>,
     /// The files that the call around this one has locked.
@@ -61,6 +69,8 @@ impl ToolContext {
             turn: Arc::default(),
             seat: None,
             staged: None,
+            unstaged: None,
+            parent_rights: None,
             known_outside: Arc::default(),
             held_locks: Arc::default(),
         }
@@ -68,7 +78,8 @@ impl ToolContext {
 
     /// Writes go to `staged` instead of the disk (K-026).
     pub fn with_staged(self, staged: Arc<StagedEdits>) -> Self {
-        Self { ide: staging_ide(self.ide, Arc::clone(&staged)), staged: Some(staged), ..self }
+        let unstaged = Some(Arc::clone(&self.ide));
+        Self { ide: staging_ide(self.ide, Arc::clone(&staged)), staged: Some(staged), unstaged, ..self }
     }
 
     /// Shows output of a call that still runs.
@@ -144,10 +155,44 @@ pub struct Services {
     pub repo_map: Option<Arc<dyn RepoMap>>,
     pub events: Option<Arc<dyn ToolEvents>>,
     pub children: Option<Arc<dyn ChildAgents>>,
+    /// The jobs, the permits and the worktrees of child agents.
+    pub subagents: Subagents,
+    /// The skills that the model can load.
+    pub skills: LoadedSkills,
+    /// `None`: as if the user had turned the Memory Brain off.
+    pub memory: Option<Arc<dyn MemoryActions>>,
+    /// The task plans of the sessions, also for the prompt, the loop and the UI.
+    pub plans: PlanStore,
     /// Tools that failed too often.
     pub breakers: Breakers,
     /// What the model last read of a file, to tell it when the file has changed.
     pub seen_files: SeenFiles,
+}
+
+/// The skills of the workspace (`SkillManager` of the tools). The host loads them again when their files or settings change.
+#[derive(Default)]
+pub struct LoadedSkills(Mutex<Option<Arc<Skills>>>);
+
+impl LoadedSkills {
+    pub fn set(&self, skills: Skills) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(skills));
+    }
+
+    /// `None`: they were never loaded.
+    pub fn get(&self) -> Option<Arc<Skills>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+}
+
+/// The Memory Brain, for `builtin_memory` (`BrainManager.dispatch`).
+#[async_trait]
+pub trait MemoryActions: Send + Sync {
+    /// The switch in the settings; it counts for the model too (FIX-05).
+    fn is_enabled(&self) -> bool;
+
+    /// Does one of the actions in the schema of the tool. `args` say `from_model: true`: the model may only credit a memory that it was
+    /// shown (FIX-39). `cx` has the model, for what the brain does with one.
+    async fn dispatch(&self, action: &str, args: Args, cx: &ToolContext) -> Result<String>;
 }
 
 /// The search endpoint of Knox (`fetchSearchResults`).
@@ -168,6 +213,18 @@ pub trait RepoMap: Send + Sync {
 #[async_trait]
 pub trait ToolEvents: Send + Sync {
     async fn record(&self, event: ToolEvent);
+}
+
+/// What the user allows the parent of a child agent (`approveTool` of the chat): its permission mode, the settings of the tools, the
+/// policy, and Plan mode. A child never has more rights than its parent.
+#[async_trait]
+pub trait ParentRights: Send + Sync {
+    /// Whether the parent could have this tool: not one that is switched off or left out.
+    fn offers(&self, tool: &Tool) -> bool;
+
+    /// Decides about a call of a child, and asks the user when the call of a parent would. `cx` is that of the child; the folders for the
+    /// policy are in its options, because a child may work in a worktree. `false` is a denial; an error is one that has a reason.
+    async fn allows(&self, tool: &Tool, args: &Value, cx: &ToolContext) -> Result<bool>;
 }
 
 /// The Department's tools: the definitions are here, and `knox_org` checks each call against the charter and the ticket workflow.

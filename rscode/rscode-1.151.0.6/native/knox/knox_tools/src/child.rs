@@ -21,6 +21,18 @@ pub enum StoppedReason {
     DoomLoop,
 }
 
+impl StoppedReason {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Completed => "completed",
+            Self::MaxSteps => "max_steps",
+            Self::Aborted => "aborted",
+            Self::Error => "error",
+            Self::DoomLoop => "doom_loop",
+        }
+    }
+}
+
 /// Runs one call of the child, with the name of the tool and its arguments.
 pub type RunTool = Arc<dyn Fn(Tool, Value) -> BoxFuture<'static, Result<Vec<ContextItem>, ToolCallError>> + Send + Sync>;
 
@@ -54,7 +66,8 @@ pub trait ChildAgents: Send + Sync {
     /// matching skills, each after an empty line. The plan of the parent is not in it. Empty: nothing.
     async fn project_context(&self, prompt: &str, cx: &ToolContext) -> String;
 
-    /// Memories of the parent's session for this task, without a trace in the parent's record of what it was told.
+    /// Memories of the parent's session for this task, without a trace in the parent's record of what it was told. It is the whole
+    /// message, quoted, with the heading `## Parent memory` in it (MEM-63: never system text). `None`: there are none, or the brain is off.
     async fn memories(&self, prompt: &str, cx: &ToolContext) -> Option<String>;
 
     /// Runs the loop with the model and the cancellation of `cx`.

@@ -3,12 +3,11 @@
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec};
-use crate::tools::not_ported;
 use anyhow::Result;
 use async_trait::async_trait;
 use knox_config::tool_names;
 use knox_types::ContextItem;
-use serde_json::json;
+use serde_json::{Value, json};
 
 pub struct Memory;
 
@@ -58,7 +57,97 @@ impl BuiltinTool for Memory {
         }
     }
 
-    async fn run(&self, _args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
-        Err(not_ported(self.spec().name))
+    async fn run(&self, mut args: Args, cx: &ToolContext) -> Result<Vec<ContextItem>> {
+        let item = |description: &str, content: String| Ok(vec![ContextItem::new("Memory", description, content)]);
+        let action = args.get("action").and_then(Value::as_str).unwrap_or_default().to_string();
+        if action.is_empty() {
+            return item(FAILED, format!("Missing required parameter: \"action\". Product actions: {}.", ACTIONS.join(", ")));
+        }
+        let Some(memory) = cx.services.memory.as_ref().filter(|memory| memory.is_enabled()) else {
+            return item("Memory Brain is off", "Memory Brain is turned off in settings. Nothing was read or stored.".into());
+        };
+        if !ACTIONS.contains(&action.as_str()) {
+            let known = ACTIONS.join(", ");
+            return item(FAILED, format!("Action \"{action}\" is not available on builtin_memory. Use {known}. Admin stays on brain/* host handlers."));
+        }
+        if cx.soul.readonly_memory && !READS.contains(&action.as_str()) {
+            let blocked = format!("Memory action \"{action}\" writes the brain. This child agent may only recall, search, or build_context.");
+            return item(FAILED, blocked);
+        }
+        // Set here and nowhere else, so that a call cannot leave it out (FIX-39).
+        args.insert("from_model".into(), true.into());
+        match memory.dispatch(&action, args, cx).await {
+            Ok(content) => item(&format!("Memory Brain — {action}"), content),
+            Err(error) => item(FAILED, format!("Error executing memory action \"{action}\": {error}")),
+        }
+    }
+}
+
+const FAILED: &str = "Memory Brain Error";
+/// `MEMORY_PRODUCT_ACTIONS`
+const ACTIONS: [&str; 11] = ["store", "recall", "read", "recent", "search", "delete", "archive", "build_context", "pin", "unpin", "attribute"];
+/// Those that a child agent may call; `knox_brain::soul` has them all.
+const READS: [&str; 5] = ["recall", "read", "recent", "search", "build_context"];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::context::{MemoryActions, Services};
+    use crate::testing::{MemoryIde, args, context};
+    use anyhow::bail;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Default)]
+    struct Brain {
+        is_off: bool,
+        calls: Mutex<Vec<Value>>,
+    }
+
+    #[async_trait]
+    impl MemoryActions for Brain {
+        fn is_enabled(&self) -> bool {
+            !self.is_off
+        }
+        async fn dispatch(&self, action: &str, args: Args, _: &ToolContext) -> Result<String> {
+            self.calls.lock().unwrap().push(Value::Object(args));
+            if action == "delete" {
+                bail!("not found");
+            }
+            Ok(format!("did {action}"))
+        }
+    }
+
+    async fn call(brain: Option<Brain>, readonly: bool, call: Value) -> (ContextItem, Vec<Value>) {
+        let brain = brain.map(Arc::new);
+        let memory = brain.clone().map(|brain| brain as Arc<dyn MemoryActions>);
+        let mut cx = ToolContext { services: Arc::new(Services { memory, ..Services::default() }), ..context(MemoryIde::with([])) };
+        cx.soul.readonly_memory = readonly;
+        let item = Memory.run(args(call), &cx).await.unwrap().remove(0);
+        (item, brain.map(|brain| brain.calls.lock().unwrap().clone()).unwrap_or_default())
+    }
+
+    /// Texts that 2.x gives, also for a child that may only read.
+    #[tokio::test]
+    async fn answers_are_those_of_2x() {
+        let rows: Vec<(Value, bool, bool, Value)> = serde_json::from_str(include_str!("../../fixtures/memory_calls.json")).unwrap();
+        for (args, is_off, readonly, expected) in rows {
+            let (item, calls) = call(Some(Brain { is_off, ..Brain::default() }), readonly, args.clone()).await;
+            assert_eq!(
+                json!({"name": item.name, "description": item.description, "content": item.content, "calls": calls}),
+                expected,
+                "{args} {is_off} {readonly}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_schema_has_these_actions() {
+        assert_eq!(Memory.spec().parameters["properties"]["action"]["enum"], json!(ACTIONS));
+        assert!(READS.iter().all(|action| ACTIONS.contains(action)));
+    }
+
+    #[tokio::test]
+    async fn without_a_brain_nothing_is_stored() {
+        assert_eq!(call(None, false, json!({"action": "store"})).await.0.description, "Memory Brain is off");
     }
 }

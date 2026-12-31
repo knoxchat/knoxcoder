@@ -1,0 +1,13 @@
+[
+[[["builtin_apply_patch",{"patch":"*** Begin Patch\n*** Update File: a.ts\n@@\n-old\n+new1\n+new2\n*** Add File: b/c.ts  \n+x\n--- not\n+++ not\n*** Delete File: d.ts\n*** End Patch"}]],[["a.ts",{"added":2,"removed":1}],["b/c.ts",{"added":1,"removed":0}],["d.ts",{"added":0,"removed":0}]]],
+[[["builtin_apply_patch",{"patch":""}]],[]],
+[[["builtin_apply_patch",{"patch":"@@ odd\n-a"}]],[["@@ odd",{"added":0,"removed":1}]]],
+[[["builtin_apply_patch",{"diff":"x","filepath":"f"}]],[["f","touched"]]],
+[[["builtin_apply_patch",{"patch":"*** Begin Patch\r\n*** Update File: a.ts\r\n@@\r\n-old\r\n+new1\r\n+new2\r\n*** Add File: b/c.ts  \r\n+x\r\n--- not\r\n+++ not\r\n*** Delete File: d.ts\r\n*** End Patch"}]],[["a.ts",{"added":2,"removed":1}],["b/c.ts",{"added":1,"removed":0}],["d.ts",{"added":0,"removed":0}]]],
+[[["builtin_read_file",{"filepath":" b.ts "}],["builtin_read_file",{"path":"a.ts"}],["builtin_write_file",{"filepath":"b.ts","contents":"1\n2\r\n3"}],["builtin_edit_file",{"filepath":"b.ts","old_string":"a\nb","new_string":""}],["builtin_read_file",{"filepath":"b.ts"}]],[["a.ts","touched"],["b.ts",{"added":3,"removed":2}]]],
+[[["builtin_create_new_file",{"file_path":"n","content":"x"}],["builtin_create_new_file",{"filepath":"e","contents":""}],["builtin_create_new_file",{"filepath":"m"}],["builtin_write_file",{"filepath":"k","contents":5,"content":"a\n"}]],[["e",{"added":0,"removed":0}],["k",{"added":2,"removed":0}],["m",{"added":0,"removed":0}],["n",{"added":1,"removed":0}]]],
+[[["builtin_edit_file",{"path":"x","edits":[{"oldString":"a","newString":"b\nc"},{"search":"q\nr","replace":null},{"new_string":"only"},null,5,{"old_str":"z","content":"ignored"}]}]],[["x",{"added":2,"removed":4}]]],
+[[["builtin_edit_file",{"path":"x","oldText":"a","contents":"b\nc","edits":[{"old_string":"1","new_string":"2"}]}],["builtin_edit_file",{"path":"y","new_string":"no old"}],["builtin_edit_file",{"path":"z","old_string":5,"oldString":"a"}]],[["x",{"added":3,"removed":2}],["y","touched"],["z","touched"]]],
+[[["builtin_view_subdirectory",{"directory_path":"src"}],["builtin_glob",{"target_directory":"lib","path":""}],["builtin_exact_search",{"query":"x"}],["builtin_read_file",null]],[["lib","touched"],["src","touched"]]],
+[[["builtin_read_file",{"filepath":"b"}],["builtin_read_file",{"filepath":"B"}],["builtin_read_file",{"filepath":"a/é"}],["builtin_read_file",{"filepath":"a/z"}],["builtin_read_file",{"filepath":"😀"}],["builtin_read_file",{"filepath":"｜"}]],[["B","touched"],["a/z","touched"],["a/é","touched"],["b","touched"],["😀","touched"],["｜","touched"]]]
+]
