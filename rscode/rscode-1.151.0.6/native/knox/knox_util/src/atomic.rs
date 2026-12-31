@@ -4,6 +4,7 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 fn temporary(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
@@ -30,7 +31,7 @@ pub fn write_with_mode(path: &Path, data: impl AsRef<[u8]>, mode: Option<u32>) -
         file.write_all(data.as_ref())?;
         file.sync_all()?;
         drop(file);
-        fs::rename(&temporary, path)
+        rename(&temporary, path)
     });
     if written.is_err() {
         // The write error is the one to report.
@@ -41,4 +42,49 @@ pub fn write_with_mode(path: &Path, data: impl AsRef<[u8]>, mode: Option<u32>) -
 
 pub fn write(path: &Path, data: impl AsRef<[u8]>) -> io::Result<()> {
     write_with_mode(path, data, None)
+}
+
+/// Renames over a file that may be open. On Windows that fails while another thread, process or virus scanner holds either file,
+/// usually for a few milliseconds, so it is tried again for about a second.
+pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    retry_while(is_held, || fs::rename(from, to))
+}
+
+fn is_held(error: &io::Error) -> bool {
+    // ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
+    cfg!(windows) && (error.kind() == io::ErrorKind::PermissionDenied || matches!(error.raw_os_error(), Some(32 | 33)))
+}
+
+fn retry_while(is_held: impl Fn(&io::Error) -> bool, mut rename: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+    for wait in [5, 10, 20, 40, 80, 160, 320, 400] {
+        match rename() {
+            Err(error) if is_held(&error) => std::thread::sleep(Duration::from_millis(wait)),
+            result => return result,
+        }
+    }
+    rename()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_held_file_is_tried_again() {
+        let run = |fails: usize, kind: io::ErrorKind| {
+            let mut calls = 0;
+            let result = retry_while(
+                |error| error.kind() == io::ErrorKind::PermissionDenied,
+                || {
+                    calls += 1;
+                    if calls <= fails { Err(kind.into()) } else { Ok(()) }
+                },
+            );
+            (result.is_ok(), calls)
+        };
+        assert_eq!(run(1, io::ErrorKind::PermissionDenied), (true, 2));
+        assert_eq!(run(1, io::ErrorKind::NotFound), (false, 1));
+        let elsewhere = is_held(&io::ErrorKind::PermissionDenied.into());
+        assert_eq!(elsewhere, cfg!(windows));
+    }
 }

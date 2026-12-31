@@ -17,14 +17,34 @@ pub type Search = Arc<dyn Fn(PathBuf, String, SearchOptions) -> Pin<Box<dyn Futu
 
 #[derive(Clone)]
 pub struct FileSystemIde {
-    workspace_dir: String,
+    workspace_dirs: Vec<String>,
+    /// The first is the active one.
+    open_files: Vec<String>,
+    settings: IdeSettings,
     search: Option<Search>,
 }
 
 impl FileSystemIde {
     /// `workspace_dir` is a file URI.
     pub fn new(workspace_dir: impl Into<String>) -> Self {
-        Self { workspace_dir: workspace_dir.into(), search: None }
+        Self { workspace_dirs: vec![workspace_dir.into()], open_files: Vec::new(), settings: IdeSettings::default(), search: None }
+    }
+
+    /// One more workspace folder.
+    pub fn with_workspace_dir(mut self, workspace_dir: impl Into<String>) -> Self {
+        self.workspace_dirs.push(workspace_dir.into());
+        self
+    }
+
+    /// URIs of open files, the active one first.
+    pub fn with_open_files(mut self, uris: impl IntoIterator<Item = String>) -> Self {
+        self.open_files = uris.into_iter().collect();
+        self
+    }
+
+    pub fn with_settings(mut self, settings: IdeSettings) -> Self {
+        self.settings = settings;
+        self
     }
 
     pub fn with_search(mut self, search: Search) -> Self {
@@ -39,13 +59,13 @@ impl Ide for FileSystemIde {
         Ok(IdeInfo { ide_type: "vscode".into(), name: "na".into(), version: "0.1".into(), remote_name: "na".into(), extension_version: "na".into() })
     }
     async fn ide_settings(&self) -> Result<IdeSettings> {
-        Ok(IdeSettings::default())
+        Ok(self.settings.clone())
     }
     async fn unique_id(&self) -> Result<String> {
         Ok("NOT_UNIQUE".into())
     }
     async fn workspace_dirs(&self) -> Result<Vec<String>> {
-        Ok(vec![self.workspace_dir.clone()])
+        Ok(self.workspace_dirs.clone())
     }
 
     async fn file_exists(&self, uri: &str) -> Result<bool> {
@@ -108,10 +128,12 @@ impl Ide for FileSystemIde {
         Ok(())
     }
     async fn open_files(&self) -> Result<Vec<String>> {
-        Ok(Vec::new())
+        Ok(self.open_files.clone())
     }
     async fn current_file(&self) -> Result<Option<CurrentFile>> {
-        Ok(None)
+        let Some(path) = self.open_files.first() else { return Ok(None) };
+        let contents = self.read_file(path).await.unwrap_or_default();
+        Ok(Some(CurrentFile { is_untitled: false, path: path.clone(), contents, cursor_line: None }))
     }
     async fn pinned_files(&self) -> Result<Vec<String>> {
         Ok(Vec::new())
@@ -132,7 +154,10 @@ impl Ide for FileSystemIde {
     }
     async fn search_results(&self, query: &str, options: SearchOptions) -> Result<String> {
         match &self.search {
-            Some(search) => search(uri::to_path(&self.workspace_dir), query.to_string(), options).await,
+            Some(search) => {
+                let folder = self.workspace_dirs.first().map(|dir| uri::to_path(dir)).unwrap_or_default();
+                search(folder, query.to_string(), options).await
+            }
             None => Err(Unsupported("getSearchResults").into()),
         }
     }

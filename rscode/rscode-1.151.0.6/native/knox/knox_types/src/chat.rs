@@ -283,6 +283,8 @@ pub enum ToolStatus {
     Calling,
     Done,
     Canceled,
+    /// The UI writes this for a tool that failed.
+    Errored,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

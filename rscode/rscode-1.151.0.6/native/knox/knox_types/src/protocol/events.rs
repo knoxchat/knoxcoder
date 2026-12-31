@@ -8,7 +8,7 @@ use super::jobs::JobUpdate;
 use super::oauth::{KnoxOAuthStatus, OpenRouterOAuthStatus};
 use super::org::OrgUpdate;
 use crate::checkpoint::data;
-use crate::{AssistantMessage, ChatMessage, ContextItem, PromptLog, RangeInFileWithContents, ToolCallError};
+use crate::{AssistantMessage, ChatMessage, ContextItem, PromptLog, RangeInFileWithContents, SessionMetadata, ToolCallError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -73,8 +73,9 @@ pub struct StreamRetry {
     pub discarded_partial: bool,
 }
 
-/// A reply without tool calls was held.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A reply without tool calls was held. The UI saves it with the reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Hold {
     /// The last oracle is still red.
     Oracle { errors: u32 },
@@ -211,6 +212,12 @@ pub enum UiEvent {
     },
     FocusSession {
         session_id: Option<String>,
+    },
+    /// History deleted the chat's session: start a new one and do not save the old one again.
+    ReplaceDeletedSession,
+    /// A view saved, renamed or deleted sessions; the others show this list.
+    HistorySessionsUpdated {
+        sessions: Vec<SessionMetadata>,
     },
     /// Focus the composer. `clear` starts a new session when the current one has messages.
     FocusInput {
