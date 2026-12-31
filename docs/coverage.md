@@ -5,11 +5,11 @@ How much of the editor of VS Code 1.151.0 this port covers, without Knox. `port/
 ## Coverage
 
 <!-- coverage:start -->
-![661 of 687 items done. 419 of the 444 parts of VS Code 1.151.0 the port covers match upstream 1:1.](../port/assets/coverage.svg)
+![662 of 687 items done. 420 of the 444 parts of VS Code 1.151.0 the port covers match upstream 1:1.](../port/assets/coverage.svg)
 
 The [ledger](../port/ledger.md) tracks 444 parts and 243 milestone tasks. 1 work item is still open: 1 for Windows. A part matches VS Code 1:1 when upstream tests or a named check against VS Code pass. The count excludes 154 parts left out by design.
 
-<details><summary>25 parts with open gaps · Area and milestone details</summary>
+<details><summary>24 parts with open gaps · Area and milestone details</summary>
 
 Each part counts once, even when several issues describe its gaps.
 
@@ -25,7 +25,6 @@ Each part counts once, even when several issues describe its gaps.
 - `workbench/services/views` · 2 gaps · [#464](https://github.com/rokartur/rscode/issues/464), [#634](https://github.com/rokartur/rscode/issues/634)
 - `mainthread/MainThreadTextEditors` · 1 gap · [#601](https://github.com/rokartur/rscode/issues/601)
 - `mainthread/MainThreadTreeViews` · 1 gap · [#241](https://github.com/rokartur/rscode/issues/241)
-- `platform/dialogs` · 1 gap · [#394](https://github.com/rokartur/rscode/issues/394)
 - `platform/environment` · 1 gap · [#352](https://github.com/rokartur/rscode/issues/352)
 - `platform/files` · 1 gap · [#301](https://github.com/rokartur/rscode/issues/301)
 - `platform/window` · 1 gap · [#393](https://github.com/rokartur/rscode/issues/393)
@@ -43,7 +42,7 @@ Each part counts once, even when several issues describe its gaps.
 
 - Built-in extensions: languages, themes, Git, Markdown, npm · 89 verified, 1 with gaps, 6 left out
 - Workbench features: debug, Git, terminal, search, settings, extensions view · 67 verified, 6 with gaps, 34 left out
-- Platform services: files, configuration, keybindings, windows, updates · 65 verified, 4 with gaps, 43 left out
+- Platform services: files, configuration, keybindings, windows, updates · 66 verified, 3 with gaps, 43 left out
 - Workbench services: editors, views, layout, themes, storage · 62 verified, 5 with gaps, 30 left out
 - Extension API: the calls extensions make into the editor · 57 verified, 4 with gaps, 29 left out
 - Editor features: find, folding, suggest, hover, multi-cursor · 57 verified, 0 with gaps, 3 left out

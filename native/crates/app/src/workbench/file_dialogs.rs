@@ -172,48 +172,68 @@ impl Workbench {
         }
     }
 
-    /// The native open dialog. On Linux a portal that cannot show a chooser (no xdg-desktop-portal backend runs) falls
-    /// back to the simple dialog: its error alone would read as a cancel and Open Folder would do nothing.
+    /// The native open dialog, see `portal_or_simple` for Linux.
     fn native_open_dialog(&mut self, dialog: FileDialog, pick: Option<Pick>, cx: &mut Context<Self>) -> oneshot::Receiver<Vec<PathBuf>> {
         #[cfg(not(target_os = "linux"))]
         let _ = pick;
         #[cfg(target_os = "linux")]
         if !cfg!(test) {
             let portal = file_dialog::try_show_open_dialog(dialog.clone(), cx);
-            let (sender, receiver) = oneshot::channel();
-            cx.spawn(async move |workbench, cx| {
-                let paths = match portal.await {
-                    Ok(Ok(paths)) => paths,
-                    Ok(Err(error)) => {
-                        eprintln!("[DialogMainService]: the file dialog failed, showing the simple dialog: {error:#}");
-                        let Ok(picked) = workbench.update(cx, |workbench, cx| match pick {
-                            Some(pick) => workbench.pick_to_open_with_style(pick, true, cx),
-                            None => workbench.simple_file_dialog(dialog, false, cx),
-                        }) else { return };
-                        picked.await.unwrap_or_default()
-                    }
-                    Err(_) => Vec::new(),
-                };
-                let _ = sender.send(paths);
-            })
-            .detach();
-            return receiver;
+            let simple = move |workbench: &mut Self, cx: &mut Context<Self>| match pick {
+                Some(pick) => workbench.pick_to_open_with_style(pick, true, cx),
+                None => workbench.simple_file_dialog(dialog, false, cx),
+            };
+            return Self::portal_or_simple(portal, simple, cx);
         }
         file_dialog::show_open_dialog(dialog, cx)
     }
 
-    /// fileDialogService.ts `showSaveDialog`, at the default file path unless `dialog` names one.
+    /// The portal's answer. One that cannot show a chooser (no xdg-desktop-portal backend runs) falls back to the simple
+    /// dialog: its error alone would read as a cancel, and Open Folder and Save As would do nothing.
+    #[cfg(target_os = "linux")]
+    pub(super) fn portal_or_simple(
+        portal: oneshot::Receiver<anyhow::Result<Vec<PathBuf>>>,
+        simple: impl FnOnce(&mut Self, &mut Context<Self>) -> oneshot::Receiver<Vec<PathBuf>> + 'static,
+        cx: &mut Context<Self>,
+    ) -> oneshot::Receiver<Vec<PathBuf>> {
+        let (sender, receiver) = oneshot::channel();
+        cx.spawn(async move |workbench, cx| {
+            let paths = match portal.await {
+                Ok(Ok(paths)) => paths,
+                Ok(Err(error)) => {
+                    eprintln!("[DialogMainService]: the file dialog failed, showing the simple dialog: {error:#}");
+                    let Ok(picked) = workbench.update(cx, simple) else { return };
+                    picked.await.unwrap_or_default()
+                }
+                Err(_) => Vec::new(),
+            };
+            let _ = sender.send(paths);
+        })
+        .detach();
+        receiver
+    }
+
+    /// fileDialogService.ts `showSaveDialog`, at the default file path unless `dialog` names one. A name alone is put there, too.
     pub(super) fn show_save_dialog(&mut self, mut dialog: FileDialog, cx: &mut Context<Self>) -> oneshot::Receiver<Option<PathBuf>> {
-        dialog.default_path.get_or_insert_with(|| self.default_file_path());
+        let folder = self.default_file_path();
+        dialog.default_path = Some(match dialog.default_path {
+            Some(path) => folder.join(path),
+            None => folder,
+        });
         self.show_save_panel(dialog, cx)
     }
 
     /// The native save panel, or the simple dialog when `shouldUseSimplified`.
     fn show_save_panel(&mut self, dialog: FileDialog, cx: &mut Context<Self>) -> oneshot::Receiver<Option<PathBuf>> {
-        if !self.uses_simple_file_dialog() {
-            return file_dialog::show_save_dialog(dialog, cx);
-        }
-        let picked = self.simple_file_dialog(dialog, true, cx);
+        let picked = match self.uses_simple_file_dialog() {
+            true => self.simple_file_dialog(dialog, true, cx),
+            #[cfg(target_os = "linux")]
+            false if !cfg!(test) => {
+                let portal = file_dialog::try_show_save_dialog(dialog.clone(), cx);
+                Self::portal_or_simple(portal, |workbench, cx| workbench.simple_file_dialog(dialog, true, cx), cx)
+            }
+            false => return file_dialog::show_save_dialog(dialog, cx),
+        };
         let (sender, receiver) = oneshot::channel();
         cx.background_executor()
             .spawn(async move {

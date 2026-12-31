@@ -55,7 +55,17 @@ pub fn show_open_dialog(dialog: FileDialog, cx: &App) -> oneshot::Receiver<Vec<P
 /// show (no xdg-desktop-portal backend runs), where `show_open_dialog` reads it as nothing picked.
 #[cfg(target_os = "linux")]
 pub fn try_show_open_dialog(dialog: FileDialog, cx: &App) -> oneshot::Receiver<anyhow::Result<Vec<PathBuf>>> {
-    let picked = linux::prompt_for_paths(dialog, cx);
+    portal_prompt(linux::prompt_for_paths(dialog, cx), cx)
+}
+
+/// The same for the save dialog, whose answer is one path.
+#[cfg(target_os = "linux")]
+pub fn try_show_save_dialog(dialog: FileDialog, cx: &App) -> oneshot::Receiver<anyhow::Result<Vec<PathBuf>>> {
+    portal_prompt(linux::prompt_for_new_path(dialog, cx), cx)
+}
+
+#[cfg(target_os = "linux")]
+fn portal_prompt(picked: oneshot::Receiver<anyhow::Result<Option<Vec<PathBuf>>>>, cx: &App) -> oneshot::Receiver<anyhow::Result<Vec<PathBuf>>> {
     let (sender, receiver) = oneshot::channel();
     let open = crate::dialog::OpenDialog::new();
     cx.foreground_executor()
@@ -87,17 +97,12 @@ pub fn show_save_dialog(dialog: FileDialog, cx: &App) -> oneshot::Receiver<Optio
     if !cfg!(test) {
         return windows::show_save_dialog(dialog, cx);
     }
-    #[cfg(target_os = "linux")]
-    if !cfg!(test) {
-        return gpui_prompt(linux::prompt_for_new_path(dialog, cx), cx, |picked| picked.and_then(|paths| paths.into_iter().next()));
-    }
     let (directory, name) = default_location(dialog.default_path.as_deref());
     let picked = cx.prompt_for_new_path(&directory.unwrap_or_default(), name.as_deref());
     gpui_prompt(picked, cx, |picked| picked)
 }
 
-/// GPUI's path prompts, which tests answer with `simulate_new_path_selection`, and the portal's; `OpenDialog` holds
-/// while either shows.
+/// GPUI's path prompts, which tests answer with `simulate_new_path_selection`; `OpenDialog` holds while one shows.
 fn gpui_prompt<P: 'static, T: 'static>(picked: oneshot::Receiver<anyhow::Result<Option<P>>>, cx: &App, map: impl FnOnce(Option<P>) -> T + 'static) -> oneshot::Receiver<T> {
     let (sender, receiver) = oneshot::channel();
     let open = crate::dialog::OpenDialog::new();

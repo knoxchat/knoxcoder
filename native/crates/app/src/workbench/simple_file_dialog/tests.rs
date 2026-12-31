@@ -84,6 +84,55 @@ fn the_simple_dialog_lists_a_folder_and_picks_a_typed_file(cx: &mut gpui::TestAp
     let _ = std::fs::remove_dir_all(settings);
 }
 
+/// Save As did nothing at all without an xdg-desktop-portal backend, where VS Code shows a GTK dialog.
+#[cfg(target_os = "linux")]
+#[gpui::test]
+fn a_portal_that_cannot_save_leaves_it_to_the_simple_dialog(cx: &mut gpui::TestAppContext) {
+    let dir = std::env::temp_dir().join(format!("code-gpui-simple-dialog-portal-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (workbench, cx) = workbench(&dir.join("settings"), cx);
+    let ask = |answer: anyhow::Result<Vec<PathBuf>>, cx: &mut gpui::VisualTestContext| {
+        let (portal, asked) = oneshot::channel();
+        portal.send(answer).unwrap();
+        let dialog = FileDialog { default_path: Some(dir.join("new.txt")), ..FileDialog::default() };
+        let picked = workbench.update(cx, |_, cx| Workbench::portal_or_simple(asked, |workbench, cx| workbench.simple_file_dialog(dialog, true, cx), cx));
+        cx.run_until_parked();
+        picked
+    };
+    let saved = ask(Err(anyhow::anyhow!("no portal")), cx);
+    assert!(shown(&workbench, cx).0.ends_with("new.txt"));
+    accept(&workbench, cx);
+    assert_eq!(futures::executor::block_on(saved), Ok(vec![dir.join("new.txt")]));
+    // A cancel stays one.
+    let cancelled = ask(Ok(Vec::new()), cx);
+    assert!(workbench.read_with(cx, |workbench, _| workbench.quick_inputs.current().is_none()));
+    assert_eq!(futures::executor::block_on(cancelled), Ok(Vec::new()));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Knox suggests only a name for a bundle of checkpoints. It was put into the root of the disk.
+#[gpui::test]
+fn a_name_alone_is_saved_in_the_default_folder(cx: &mut gpui::TestAppContext) {
+    let dir = std::env::temp_dir().join(format!("code-gpui-simple-dialog-name-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (workbench, cx) = workbench(&dir.join("settings"), cx);
+    workbench.update(cx, |workbench, _| {
+        drop(workbench.settings.lock().unwrap().update_value("files.dialog.defaultPath", Some(&json!(dir)), Target::User, None, &[]).unwrap());
+    });
+    let ask = |default_path: Option<PathBuf>, cx: &mut gpui::VisualTestContext| {
+        let _saved = workbench.update(cx, |workbench, cx| workbench.show_save_dialog(FileDialog { default_path, ..FileDialog::default() }, cx));
+        cx.run_until_parked();
+        shown(&workbench, cx).0
+    };
+    let folder = crate::quick_input::normalize_drive_letter(&dir.to_string_lossy());
+    let separator = std::path::MAIN_SEPARATOR;
+    assert_eq!(ask(Some("bundle.json".into()), cx), format!("{folder}{separator}bundle.json"));
+    assert_eq!(ask(Some(dir.join("other.json")), cx), format!("{folder}{separator}other.json"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// simpleFileDialog.test.ts: typing in the create-folder prompt continues in the file picker, at the same caret.
 #[gpui::test]
 fn simple_file_dialog_keeps_edits_typed_at_the_create_folder_prompt(cx: &mut gpui::TestAppContext) {
