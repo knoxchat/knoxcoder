@@ -67,6 +67,7 @@ fn main() -> Result<()> {
     host.reply("agent/review", serde_json::json!({ "enabled": false }));
     scenes::checkpoints::answer(scene.name, &host);
     scenes::memory::answer(scene.name, &host);
+    scenes::department::answer(scene.name, &host);
     let messenger = host.messenger.get().context("no messenger")?.clone();
     let controller = Controller::start(scene.route, host.clone(), messenger, runtime.handle().clone());
     // The first load is over when the scene sets its state.
@@ -78,6 +79,7 @@ fn main() -> Result<()> {
     });
     runtime.block_on(async {
         scenes::checkpoints::open(scene.name, &controller).await;
+        scenes::department::open(scene.name, &controller).await;
         scenes::memory::open(scene.name, &controller).await;
     });
     gpui_platform::application().run(move |cx| {

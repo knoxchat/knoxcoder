@@ -11,7 +11,7 @@ use knox_gui::shell::{Highlighter, Shell};
 use serde_json::Value;
 
 /// `hc_light` only has what differs from the defaults of the workbench.
-const HC_LIGHT: [(&str, u32); 9] = [
+const HC_LIGHT: [(&str, u32); 10] = [
     ("editor.background", 0xffffff),
     ("sideBar.background", 0xffffff),
     ("editor.foreground", 0x292929),
@@ -21,6 +21,17 @@ const HC_LIGHT: [(&str, u32); 9] = [
     ("contrastBorder", 0x0f4a85),
     ("focusBorder", 0x006bbd),
     ("errorForeground", 0xb5200d),
+    ("button.background", 0x0f4a85),
+];
+
+/// Defaults of the workbench that the themes leave out: dark and light.
+const DEFAULTS: [(&str, u32, u32); 6] = [
+    ("inputValidation.infoBackground", 0x063b49, 0xd6ecf2),
+    ("inputValidation.infoBorder", 0x007acc, 0x007acc),
+    ("inputValidation.warningBackground", 0x352a05, 0xf6f5d2),
+    ("inputValidation.warningBorder", 0xb89500, 0xb89500),
+    ("inputValidation.errorBackground", 0x5a1d1d, 0xf2dede),
+    ("inputValidation.errorBorder", 0xbe1100, 0xbe1100),
 ];
 
 /// The colours of a theme and of those that it includes. The files are JSON with comments.
@@ -31,7 +42,8 @@ pub fn load_theme(sources: &Path, name: &str) -> Result<HashMap<String, Rgba>> {
     let mut colors = match theme["include"].as_str() {
         Some(included) => load_theme(sources, included.trim_start_matches("./").trim_end_matches(".json"))?,
         None if name == "hc_light" => HC_LIGHT.map(|(id, color)| (id.to_owned(), rgb(color))).into(),
-        None => HashMap::new(),
+        None if name.starts_with("hc") => HashMap::new(),
+        None => DEFAULTS.map(|(id, dark, light)| (id.to_owned(), rgb(if name.starts_with("light") { light } else { dark }))).into(),
     };
     for (id, color) in theme["colors"].as_object().into_iter().flatten() {
         colors.extend(color.as_str().and_then(|color| Rgba::try_from(color).ok()).map(|color| (id.clone(), color)));

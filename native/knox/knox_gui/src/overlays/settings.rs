@@ -186,12 +186,13 @@ impl Overlays {
         } else {
             let sides = if is_wide { 28. } else { 12. };
             page.overflow_y_scroll()
-                .track_scroll(&self.tools.scroll)
+                .track_scroll(self.tools.scroll.handle())
                 .px(px(sides))
                 .pt(px(if is_wide { 24. } else { 16. }))
                 .pb(px(32.))
                 .children(head)
                 .child(part)
+                .child(self.tools.scroll.follow())
         };
         let settings = div().id("settings").relative().size_full().flex().child(self.settings.width.measure(ui, &[WIDE]));
         settings.when(!is_wide, Styled::flex_col).child(draw_tabs(ui, tab, is_wide)).child(page).into_any_element()

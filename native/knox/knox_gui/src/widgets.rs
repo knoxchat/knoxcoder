@@ -8,6 +8,7 @@ mod fields;
 mod loading;
 mod menu;
 mod rows;
+mod scroll;
 mod scrollbar;
 mod tabs;
 #[cfg(test)]
@@ -20,6 +21,7 @@ pub use fields::{input_box, input_color, number_field, search_box, select_box};
 pub use loading::{Loading, loading, tick};
 pub use menu::{Choice, MenuItem, context_menu, menu, menu_at, select};
 pub use rows::Rows;
+pub use scroll::{Reveals, Scroll, reveals};
 pub use scrollbar::scrollbar;
 pub use tabs::{TabItem, TabStyle, Tabs, page_tabs, tabs};
 

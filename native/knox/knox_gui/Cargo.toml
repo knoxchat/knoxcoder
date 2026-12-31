@@ -14,6 +14,7 @@ test-support = ["gpui/test-support", "knox_view/test-support", "dep:tokio"]
 [dependencies]
 anyhow.workspace = true
 base64 = "0.23"
+futures = "0.3"
 gpui.workspace = true
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 indexmap = "2"

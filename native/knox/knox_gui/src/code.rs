@@ -351,6 +351,11 @@ fn change_colors(look: &Look, change: Change) -> [Rgba; 3] {
     [of(line, 0.16), fade(of(text, 0.28), 0.8), of(text, 1.)]
 }
 
+/// Behind a line that was added or removed.
+pub(crate) fn changed_line(look: &Look, is_added: bool) -> Rgba {
+    change_colors(look, if is_added { Change::Added } else { Change::Removed })[0]
+}
+
 /// Moves over the top of what is being written.
 pub fn generating_bar(look: &Look) -> AnyElement {
     let (teal, none) = (look.primary(), fade(look.primary(), 0.));

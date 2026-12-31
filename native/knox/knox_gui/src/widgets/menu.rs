@@ -521,6 +521,7 @@ pub fn select<T: Clone + PartialEq + 'static>(
     let trigger = Button::new(ui, id.clone())
         .color(ui.foreground())
         .title(name)
+        .value(shown.clone())
         .picture(row(4.).child(label(shown).max_w(px(220.))).child(Icon::ChevronDown.draw(12., ui.muted())));
     let (current, choose) = (current.clone(), Rc::new(choose));
     menu(ui, id, trigger, move || {

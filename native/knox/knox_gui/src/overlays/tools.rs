@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Bounds, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, Window, canvas, div, point, px, rgb,
+    AnyElement, Bounds, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window, canvas, div, point, px, rgb,
 };
 use indexmap::IndexMap;
 use knox_types::{Tool, ToolStatus};
@@ -23,7 +23,7 @@ use crate::composer::bars;
 use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
-use crate::widgets::{Button, ButtonKind, Said, column, focus_ring, label, row, switch};
+use crate::widgets::{Button, ButtonKind, Said, Scroll, column, focus_ring, label, row, switch};
 
 /// The call that waits for the user, whose tool is marked in the list.
 fn waiting(state: &State) -> Option<&ToolCall> {
@@ -33,7 +33,7 @@ fn waiting(state: &State) -> Option<&ToolCall> {
 #[derive(Default)]
 pub struct ToolsView {
     /// Of the box that the list is in.
-    pub scroll: ScrollHandle,
+    pub scroll: Scroll,
     /// The call that the list has scrolled to.
     revealed: Rc<RefCell<Option<String>>>,
 }
@@ -149,7 +149,7 @@ impl ToolsView {
 
     /// Scrolls to the box that it is a child of, once for each call.
     fn reveal(&self, ui: &Ui, call: &str) -> impl IntoElement + use<> {
-        let (call, revealed, scroll, view) = (call.to_owned(), self.revealed.clone(), self.scroll.clone(), ui.view.clone());
+        let (call, revealed, scroll, view) = (call.to_owned(), self.revealed.clone(), self.scroll.handle().clone(), ui.view.clone());
         let reveal = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut gpui::App| {
             if revealed.borrow().as_ref() == Some(&call) {
                 return;

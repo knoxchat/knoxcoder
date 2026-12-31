@@ -24,6 +24,9 @@ pub enum ButtonKind {
     Outlined,
     /// Deletes something.
     Danger,
+    /// The two buttons of VS Code, for a page that looks like a part of it.
+    Primary,
+    Secondary,
 }
 
 type OnClick = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -40,6 +43,7 @@ pub struct Button {
     label: Option<SharedString>,
     title: Option<SharedString>,
     name: Option<SharedString>,
+    value: Option<SharedString>,
     color: Option<Rgba>,
     is_selected: Option<bool>,
     pub(super) is_disabled: bool,
@@ -65,6 +69,7 @@ impl Button {
             label: None,
             title: None,
             name: None,
+            value: None,
             color: None,
             is_selected: None,
             is_disabled: false,
@@ -101,6 +106,12 @@ impl Button {
     /// For a screen reader, when the title says more than the name.
     pub fn name(mut self, name: impl Into<SharedString>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+
+    /// What is chosen now, for a screen reader: the button opens a list to choose from.
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = Some(value.into());
         self
     }
 
@@ -166,6 +177,8 @@ impl Button {
             ButtonKind::Filled => self.look.on_fill(),
             ButtonKind::Outlined => self.look.foreground(),
             ButtonKind::Danger => gpui::rgb(0xffffff),
+            ButtonKind::Primary => self.look.first(&["button.foreground"], 0xffffff),
+            ButtonKind::Secondary => self.look.first(&["button.secondaryForeground", "foreground"], 0xcccccc),
         })
     }
 }
@@ -173,24 +186,28 @@ impl Button {
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.text_color();
-        let Self { look, id, kind, icon, end, label, title, name, is_selected, is_disabled, is_expanded, can_shrink, size, is_wide, on_click, .. } = self;
+        let Self { look, id, kind, icon, end, label, title, name, value, is_selected, is_disabled, is_expanded, can_shrink, size, is_wide, on_click, .. } =
+            self;
         let black = gpui::rgb(0x000000);
         let (fill, hover) = match kind {
             ButtonKind::Plain => (None, fade(look.primary(), 0.12)),
             ButtonKind::Filled => (Some(look.fill()), mix(look.fill(), black, 0.86)),
             ButtonKind::Outlined => (None, fade(look.foreground(), 0.07)),
             ButtonKind::Danger => (Some(gpui::rgb(0xc72e2e)), gpui::rgb(0xa82525)),
+            ButtonKind::Primary => (Some(look.color("button.background")), look.color("button.hoverBackground")),
+            ButtonKind::Secondary => (Some(look.color("button.secondaryBackground")), look.color("button.secondaryHoverBackground")),
         };
-        let is_plain = kind == ButtonKind::Plain;
         let border = match kind {
             ButtonKind::Outlined => fade(look.foreground(), 0.22),
+            ButtonKind::Primary | ButtonKind::Secondary => (look.theme)("button.border").or(look.contrast_border()).unwrap_or(fade(black, 0.)),
             _ => look.contrast_border().unwrap_or(fade(black, 0.)),
         };
         let name = name.or_else(|| title.clone()).or_else(|| label.clone()).unwrap_or_default();
         let button = div()
             .id(id)
-            .role(Role::Button)
+            .role(if value.is_some() { Role::ComboBox } else { Role::Button })
             .aria_label(name)
+            .when_some(value, |button, value| button.aria_value(value))
             .flex()
             .map(|button| if can_shrink { button.min_w_0() } else { button.flex_none() })
             .items_center()
@@ -202,7 +219,11 @@ impl RenderOnce for Button {
             .text_size(px(size))
             .text_color(color)
             .when_some(fill, |button, fill| button.bg(fill))
-            .map(|button| if is_plain { button.px(px(5.)).py(px(1.)).rounded_full() } else { button.px(px(13.)).py(px(4.)).rounded(px(8.)) })
+            .map(|button| match kind {
+                ButtonKind::Plain => button.px(px(5.)).py(px(1.)).rounded_full(),
+                ButtonKind::Primary | ButtonKind::Secondary => button.px(px(8.)).py(px(2.)).rounded(px(4.)),
+                _ => button.px(px(13.)).py(px(4.)).rounded(px(8.)),
+            })
             .when_some(is_selected, |button, is_selected| {
                 button
                     .aria_toggled(Toggled::from(is_selected))
