@@ -8,7 +8,7 @@ use std::pin::pin;
 use std::process::Command;
 use std::sync::mpsc::Receiver;
 use std::task::{Context as TaskContext, Poll, Waker};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use exthost::rpc::WITH_BUFFERS_KEY;
 use exthost::session::ForwardedRequest;
@@ -24,6 +24,10 @@ const OWN_HOME: &str = "KNOX_TEST_OWN_HOME";
 /// Stands for a key of the user's, and may be in nothing that goes to the host.
 pub(super) const KEY: &str = "sk-knox-fixture-secret";
 const TERMINAL: &str = "builtin_run_terminal_command";
+/// Makes a file in every shell.
+const MAKE: &str = "echo made > made";
+/// Windows needs seconds to refuse a connection, and a model is asked again.
+const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A model on this machine that answers everything with `text`. Its address.
 pub(super) fn model(text: &'static str) -> String {
@@ -60,7 +64,7 @@ pub(super) fn own_home(test: &str) -> Option<PathBuf> {
     let output = Command::new(std::env::current_exe().unwrap()).args(["--include-ignored", "--exact", "--nocapture", test]).env("KNOX_GLOBAL_DIR", home.path()).env(OWN_HOME, "1").output().unwrap();
     let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     let (said, failed) = (text(&output.stdout), text(&output.stderr));
-    assert!(output.status.success() && said.contains("1 passed"), "{said}\n{failed}");
+    assert!(output.status.success() && said.contains("1 passed"), "{failed}\n{said}");
     None
 }
 
@@ -135,7 +139,8 @@ impl Extensions {
     fn drive<T>(&self, cx: &mut VisualTestContext, work: impl Future<Output = T>) -> T {
         let _runtime = knox_host::runtime().enter();
         let mut work = pin!(work);
-        for _ in 0..2000 {
+        let deadline = Instant::now() + PATIENCE;
+        while Instant::now() < deadline {
             if let Poll::Ready(done) = work.as_mut().poll(&mut TaskContext::from_waker(Waker::noop())) {
                 return done;
             }
@@ -171,7 +176,8 @@ impl Extensions {
 
     /// The next message to the host with this method, after which what came before it is gone.
     fn told(&self, cx: &mut VisualTestContext, method: &str) -> HostMessage {
-        for _ in 0..1000 {
+        let deadline = Instant::now() + PATIENCE;
+        while Instant::now() < deadline {
             cx.run_until_parked();
             if let Some(message) = self.messages.try_iter().find(|message| message.method == method) {
                 return message;
@@ -342,12 +348,12 @@ fn extensions_see_the_tools_of_knox_and_of_each_other(cx: &mut TestAppContext) {
     assert_eq!(error["message"], "Tool nobodys was not contributed");
 
     // A command is a question, and refusing it is a cancellation as upstream's.
-    let running = extensions.start(cx, "MainThreadLanguageModelTools", "$invokeTool", invoke(TERMINAL, json!({ "command": "touch made" })));
+    let running = extensions.start(cx, "MainThreadLanguageModelTools", "$invokeTool", invoke(TERMINAL, json!({ "command": MAKE })));
     let (_, detail) = extensions.press(cx, 1);
-    assert!(detail.contains("touch made"), "{detail}");
+    assert!(detail.contains(MAKE), "{detail}");
     assert_eq!(extensions.finish(cx, running).unwrap_err()["name"], "Canceled");
     assert!(!extensions.made());
-    let running = extensions.start(cx, "MainThreadLanguageModelTools", "$invokeTool", invoke(TERMINAL, json!({ "command": "touch made" })));
+    let running = extensions.start(cx, "MainThreadLanguageModelTools", "$invokeTool", invoke(TERMINAL, json!({ "command": MAKE })));
     extensions.press(cx, 0);
     extensions.finish(cx, running).unwrap();
     assert!(extensions.made());
@@ -403,7 +409,7 @@ fn the_policy_and_the_settings_hold_for_every_name_of_the_tool_command(cx: &mut 
     }
     assert!(!extensions.made());
     // What the user has set to run without a question does, when the policy lets it.
-    let echo = vec![json!({ "toolCall": { "function": { "name": TERMINAL, "arguments": "{\"command\":\"echo made > made\"}" } } })];
+    let echo = vec![json!({ "toolCall": { "function": { "name": TERMINAL, "arguments": json!({ "command": MAKE }).to_string() } } })];
     let items = extensions.command(cx, ids[0], echo).unwrap();
     assert!(items.is_array() && extensions.made(), "{items}");
 }

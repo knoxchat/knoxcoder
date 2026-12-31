@@ -186,12 +186,11 @@ fn the_icon_counts_what_waits_in_the_department(cx: &mut TestAppContext) {
     let chat = fixture.view(cx, None).unwrap();
     let badge = |cx: &mut VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.knox_inbox_badge().map(|badge| (badge.number, badge.description)));
     assert_eq!(badge(cx), None);
-    chat.update(cx, |chat, _| {
-        let item = |id: &str| json!({ "id": id, "kind": "decision", "title": "Which name?", "from": "manager", "blocking": [], "createdAt": 0 });
-        let board: knox_types::protocol::org::OrgBoardSnapshot = serde_json::from_value(json!({ "enabled": true, "ok": true, "inbox": [item("DR-1"), item("DR-2"), item("DR-3")] })).unwrap();
-        chat.controller().store.update(|state| state.org.board = Some(Arc::new(board.into())));
-    });
+    let item = |id: &str| json!({ "id": id, "kind": "decision", "title": "Which name?", "from": "manager", "blocking": [], "createdAt": 0 });
+    let board: knox_types::protocol::org::OrgBoardSnapshot = serde_json::from_value(json!({ "enabled": true, "ok": true, "inbox": [item("DR-1"), item("DR-2"), item("DR-3")] })).unwrap();
     for _ in 0..500 {
+        // Again until it is seen: the window still loads the board of its folder, which has none.
+        chat.update(cx, |chat, _| chat.controller().store.update(|state| state.org.board = Some(Arc::new(board.clone().into()))));
         cx.run_until_parked();
         if badge(cx).is_some() {
             break;
