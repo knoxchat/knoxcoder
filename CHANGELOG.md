@@ -37,6 +37,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Databases of `@database`.** The `options` of a SQL Server count. Tables of the same name in several schemas keep their own columns. A MySQL table may have a dot in its name.
 - **`@web`** finds something: the search of the model's provider answers, for models that have one. In 2.x it always failed.
 - **Failed checkpoints.** When Knox cannot make the checkpoint of a turn, it tells you. In 2.x this stood only in the log.
+- **Answers to the Department.** When an answer in the inbox had no effect, such as a release whose tag exists already, the Department view says why. In 2.x the question just went away. Notices about a specification, a weekly report or an incident no longer send you to the inbox, where nothing was.
 - **Terminals.** `^d` ends the input of a command instead of being typed into it, and the end of a long output is kept, not its start.
 
 ### Security

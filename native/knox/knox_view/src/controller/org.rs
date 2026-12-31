@@ -165,12 +165,12 @@ impl Controller {
         if !is_free {
             return false;
         }
-        let error = match self.ask(OrgAction { action }).await {
-            Ok(result) if result.ok => None,
-            Ok(result) => Some(result.error.unwrap_or_else(|| REFUSED.into())),
-            Err(error) => Some(message(&error)),
+        let (is_done, error) = match self.ask(OrgAction { action }).await {
+            // An answer may count and still have no effect: the error says why. 2.x did not show it.
+            Ok(result) if result.ok => (true, result.error),
+            Ok(result) => (false, Some(result.error.unwrap_or_else(|| REFUSED.into()))),
+            Err(error) => (false, Some(message(&error))),
         };
-        let is_done = error.is_none();
         self.store.update(|state| (state.org.is_busy, state.org.action_error) = (false, error));
         self.refresh_org().await;
         is_done

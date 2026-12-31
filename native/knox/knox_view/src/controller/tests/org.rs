@@ -98,6 +98,11 @@ async fn a_refused_action_says_why() {
     window.reply("org/action", json!({ "ok": true }));
     assert!(view.run_org_action(OrgCeoAction::Continue).await);
     assert_eq!(shown(), (false, None));
+    // The answer counts, but nothing came of it.
+    let error = "DR-2 was answered, but its effect was not applied: the tag v0.5.0 exists already";
+    window.reply("org/action", json!({ "ok": true, "error": error }));
+    assert!(view.run_org_action(OrgCeoAction::Continue).await);
+    assert_eq!(shown(), (false, Some(error.into())));
 }
 
 /// ORG-043.

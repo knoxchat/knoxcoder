@@ -22,6 +22,7 @@ For what the editor does not have yet, see [coverage](../coverage.md). Risks tha
 
 - Without git (`trees: checkpoint`), a checkout of a large folder takes longer, because it is a copy.
 - Reviews on GitHub are not read back.
+- The inbox shows only what waits for your answer. The reports to you, such as the trace of a specification, the weekly report, a retro or an incident, are memos in the Department's database. You can read those that name a ticket in the details of that ticket, but not the weekly report and the retro.
 - A ticket without an epic has no token limit.
 
 ## Packages
