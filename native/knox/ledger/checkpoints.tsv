@@ -137,7 +137,7 @@ extensions/knox/src/host/checkpoints/store/blobEncryption.test.ts	67	4	knox_chec
 extensions/knox/src/host/checkpoints/store/blobEncryption.ts	141		knox_checkpoints::store::encryption, engine::Shared::key	ported	a blob encrypted by Node is a fixture; memoryEncryptionKeyProvider is the test host's secret store
 extensions/knox/src/host/checkpoints/store/blobPins.ts	37		knox_checkpoints::store::pins	ported	one registry for blobs and checkpoints; it belongs to the manager and is not global
 extensions/knox/src/host/checkpoints/store/blobStore.test.ts	175	10	knox_checkpoints::store::blobs::tests, store::encoding::tests	ported	
-extensions/knox/src/host/checkpoints/store/blobStore.ts	388		knox_checkpoints::store::blobs, store::encoding	ported	gzip bytes differ from Node's (blobs are addressed by the hash of their contents); contents are read when needed, so hydrateSnapshotContents has no counterpart
+extensions/knox/src/host/checkpoints/store/blobStore.ts	388		knox_checkpoints::store::blobs, store::encoding	ported	gzip bytes differ from Node's (blobs are addressed by the hash of their contents); contents are read when needed; hydrateSnapshotContents is Engine::texts
 extensions/knox/src/host/checkpoints/store/bundleHmac.test.ts	100	4	knox_checkpoints::store::hmac::tests	ported	
 extensions/knox/src/host/checkpoints/store/bundleHmac.ts	91		knox_checkpoints::store::hmac	ported	signatures are compared in constant time
 extensions/knox/src/host/checkpoints/store/bundleRecipes.vitest.ts	48	3	knox_checkpoints::store::bundle::tests	ported	

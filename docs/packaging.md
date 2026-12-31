@@ -41,7 +41,7 @@ A package is two layers. The inner one is the app folder, which `port/tools/pack
 
 | Part | Comes from |
 |---|---|
-| The `knoxcoder` binary (`KnoxCoder.exe` on Windows) | `cargo gc build --release -p app`, from `native/target/release` or the target triple's folder for another arch. The release profile (`native/Cargo.toml`) uses fat LTO in one codegen unit, for size: 70.3 MB on macOS arm64, 90.0 MB without it (`port/notes.md`, "Build speed"). |
+| The `knoxcoder` binary (`KnoxCoder.exe` on Windows) | `cargo gc build --release -p app`, from `native/target/release` or the target triple's folder for another arch. The release profile (`native/Cargo.toml`) uses fat LTO in one codegen unit, for size: 70.3 MB on macOS arm64, 90.0 MB without it (`port/notes.md`, "Build speed"). `desktop-rust.yml` builds the macOS app with thin LTO, because its runner has too little memory for the fat link. |
 | `bun` in `Contents/Resources` | The host's own bun, or for another arch the pinned release that `port/tools/macos/package-app` downloads and checks against a SHA-256 in the script. On macOS it is not put in `Contents/MacOS`: LaunchServices registers every Mach-O there as the bundle's executable, so the extension host gets a second app registration and a second, bouncing Dock icon. `exthost/src/lib.rs::Runtime::executable` finds it there, and still accepts older bundles that keep it beside the binary. |
 | `product.json` | `port/tools/package/app-files.ts::buildProduct`: upstream's `product.json`, then `port/tools/package/identity.ts::identity`, then `port/product.json`, then `version`, `quality`, `commit` and `date`. |
 | `out-exthost/bootstrap-exthost.js` | `port/tools/build/build-exthost`. |

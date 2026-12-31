@@ -167,8 +167,11 @@ jobs:
           save-rust-cache: 'false'
       - name: Grammars
         run: bun port/tools/package/knox-grammars.ts
+      # The fat LTO link of `app` needs several times the runner's 7 GB, and swaps until the job runs out of time.
       - name: Build
         working-directory: native
+        env:
+          CARGO_PROFILE_RELEASE_LTO: thin
         run: |
           if [[ '${{ matrix.arch }}' == x64 ]]; then
             rustup target add x86_64-apple-darwin
