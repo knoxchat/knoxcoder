@@ -6,23 +6,27 @@ runs:
   steps:
     - uses: actions/setup-node@v7
       with:
-        node-version-file: .nvmrc
+        node-version-file: knoxcoder/.nvmrc
         cache: npm
+        cache-dependency-path: knoxcoder/package-lock.json
 
     - name: Install dependencies
       shell: pwsh
+      working-directory: knoxcoder
       run: |
         npm ci
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     - name: Download Electron
       shell: pwsh
+      working-directory: knoxcoder
       run: |
         npm run electron
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     - name: Transpile client
       shell: pwsh
+      working-directory: knoxcoder
       run: |
         npm run transpile-client
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

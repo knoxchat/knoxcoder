@@ -1,6 +1,6 @@
 # Restore compiled node_modules for this OS/arch/lockfile.
 #
-# `npm ci` here is not "just download packages". Root .npmrc sets
+# `npm ci` here is not "just download packages". knoxcoder/.npmrc sets
 # build_from_source=true and runtime=electron, so every native addon
 # (node-pty, native-keymap, @vscode/spdlog, sqlite3, …) is compiled
 # against Electron headers. That is the 30+ minute Windows arm64 step.
@@ -29,17 +29,17 @@ runs:
       uses: actions/cache@v6
       with:
         path: |
-          node_modules
-          build/node_modules
-          build/rspack/node_modules
-          build/vite/node_modules
-          extensions/node_modules
-          extensions/*/node_modules
-          extensions/*/server/node_modules
-          remote/node_modules
-          remote/web/node_modules
-          test/automation/node_modules
-          test/integration/browser/node_modules
-          test/monaco/node_modules
-          test/smoke/node_modules
-        key: compiled-nm-${{ inputs.key-prefix }}-${{ hashFiles('package-lock.json', 'extensions/knox/package-lock.json', 'extensions/package-lock.json', 'build/package-lock.json', 'remote/package-lock.json', '.npmrc', '.nvmrc') }}
+          knoxcoder/node_modules
+          knoxcoder/build/node_modules
+          knoxcoder/build/rspack/node_modules
+          knoxcoder/build/vite/node_modules
+          knoxcoder/extensions/node_modules
+          knoxcoder/extensions/*/node_modules
+          knoxcoder/extensions/*/server/node_modules
+          knoxcoder/remote/node_modules
+          knoxcoder/remote/web/node_modules
+          knoxcoder/test/automation/node_modules
+          knoxcoder/test/integration/browser/node_modules
+          knoxcoder/test/monaco/node_modules
+          knoxcoder/test/smoke/node_modules
+        key: compiled-nm-${{ inputs.key-prefix }}-${{ hashFiles('knoxcoder/package-lock.json', 'knoxcoder/extensions/knox/package-lock.json', 'knoxcoder/extensions/package-lock.json', 'knoxcoder/build/package-lock.json', 'knoxcoder/remote/package-lock.json', 'knoxcoder/.npmrc', 'knoxcoder/.nvmrc') }}
