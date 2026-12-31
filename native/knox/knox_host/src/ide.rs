@@ -7,6 +7,7 @@ use crate::{TEXTS, Window, debug};
 use anyhow::{Context, Result, anyhow, bail};
 use async_trait::async_trait;
 use indexmap::IndexMap;
+use knox_tools::ripgrep;
 use knox_types::*;
 use knox_util::log::Logger;
 use knox_util::{git, js, uri};
@@ -38,13 +39,15 @@ const LOG: Logger = Logger("ide");
 pub struct EditorIde {
     editor: Arc<dyn Editor>,
     secrets: Arc<SecretStorage>,
+    /// The program that searches; empty for the one on the `PATH`.
+    ripgrep: PathBuf,
     /// What it has beside the editor: the checks after edits, and the checkpoints.
     window: OnceLock<Weak<Window>>,
 }
 
 impl EditorIde {
-    pub fn new(editor: Arc<dyn Editor>, secrets: Arc<SecretStorage>) -> Self {
-        Self { editor, secrets, window: OnceLock::new() }
+    pub fn new(editor: Arc<dyn Editor>, secrets: Arc<SecretStorage>, ripgrep: PathBuf) -> Self {
+        Self { editor, secrets, ripgrep, window: OnceLock::new() }
     }
 
     pub(crate) fn set_window(&self, window: &Arc<Window>) {
@@ -495,8 +498,8 @@ impl Ide for EditorIde {
         Ok(self.editor.terminal_text().await?.map(|text| crate::terminal::last_command(&text)).unwrap_or_default())
     }
 
-    async fn search_results(&self, _query: &str, _options: SearchOptions) -> Result<String> {
-        Err(Unsupported("getSearchResults").into())
+    async fn search_results(&self, query: &str, options: SearchOptions) -> Result<String> {
+        ripgrep::search(&self.ripgrep, &self.folders().await?, query, &options, ripgrep::time_limit()).await
     }
 
     async fn subprocess(&self, command: &str, cwd: Option<&str>) -> Result<(String, String)> {
@@ -674,7 +677,9 @@ mod tests {
 
     fn ide(editor: FakeEditor) -> (EditorIde, Arc<FakeEditor>) {
         let editor = Arc::new(editor);
-        (EditorIde::new(editor.clone(), Arc::new(SecretStorage::new(PathBuf::from("/nonexistent"), editor.clone()))), editor)
+        let secrets = Arc::new(SecretStorage::new(PathBuf::from("/nonexistent"), editor.clone()));
+        let ripgrep = std::env::var_os("KNOX_TEST_RG").map(PathBuf::from).unwrap_or_default();
+        (EditorIde::new(editor.clone(), secrets, ripgrep), editor)
     }
 
     fn at(line: u32, character: u32) -> Position {
@@ -744,6 +749,31 @@ mod tests {
         ide.remove_file(&file).await.unwrap();
         ide.remove_file(&file).await.unwrap();
         assert!(!ide.file_exists(&file).await.unwrap());
+    }
+
+    /// `@search` and the automatic context ask the editor, not the tools.
+    #[tokio::test]
+    async fn searches_the_files_of_every_folder() {
+        let (one, two) = (TempDir::new("ide-search-one"), TempDir::new("ide-search-two"));
+        std::fs::write(one.path().join("a.rs"), "fn needle_one() {}\n").unwrap();
+        std::fs::write(two.path().join("b.rs"), "fn needle_two() {}\n").unwrap();
+        std::fs::write(two.path().join("c.rs"), "fn other() {}\n").unwrap();
+        let folders = vec![one.path().to_path_buf(), two.path().to_path_buf()];
+        let (ide, _) = ide(FakeEditor { folders, ..FakeEditor::default() });
+        if tokio::process::Command::new(if ide.ripgrep.as_os_str().is_empty() { Path::new("rg") } else { &ide.ripgrep })
+            .arg("--version")
+            .output()
+            .await
+            .is_err()
+        {
+            assert!(std::env::var_os("KNOX_REQUIRE_TEST_RG").is_none(), "no ripgrep");
+            return eprintln!("skipped: no ripgrep on the PATH, and KNOX_TEST_RG is not set");
+        }
+        let found = ide.search_results("needle_", SearchOptions::default()).await.unwrap();
+        assert!(["a.rs", "needle_one", "b.rs", "needle_two"].iter().all(|text| found.contains(text)) && !found.contains("other"), "{found}");
+        let names = SearchOptions { output_mode: Some("files_with_matches".into()), ..SearchOptions::default() };
+        let found = ide.search_results("needle_two", names).await.unwrap();
+        assert!(found.contains("b.rs") && !found.contains("a.rs"), "{found}");
     }
 
     #[tokio::test]

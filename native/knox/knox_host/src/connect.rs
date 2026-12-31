@@ -186,7 +186,7 @@ impl Window {
         });
         let recipes = WindowRecipes::new(memory.clone(), editor.clone(), runtime.clone());
         let features = Features { recipes: recipes.clone(), ..memory.join(features) };
-        let window = Self::with_config(shared, editor, ui, |ide, messenger| {
+        let window = Self::with_config(shared, editor, ui, features.ripgrep.clone(), |ide, messenger| {
             let (ide, messenger, runtime) = (ide.clone(), messenger.clone(), runtime.clone());
             let core = Core::new(Parts { ide, messenger, models, jev, grammars, host, runtime: runtime.clone(), features });
             let department = Department::open(&core, seats, Some(memory.memory.clone()));

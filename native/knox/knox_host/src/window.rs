@@ -94,16 +94,17 @@ pub struct Window {
 impl Window {
     /// `complete` adds to a config what the agent knows: models, tools and context providers. `ui` takes the events.
     pub fn new(shared: Arc<Shared>, editor: Arc<dyn Editor>, complete: Arc<dyn Complete>, ui: Arc<dyn UiSink>) -> Arc<Self> {
-        Self::with_config(shared, editor, ui, |ide, _| (Arc::new(ConfigHandler::new(ide.clone(), complete)), None))
+        Self::with_config(shared, editor, ui, PathBuf::new(), |ide, _| (Arc::new(ConfigHandler::new(ide.clone(), complete)), None))
     }
 
     pub(crate) fn with_config(
         shared: Arc<Shared>,
         editor: Arc<dyn Editor>,
         ui: Arc<dyn UiSink>,
+        ripgrep: PathBuf,
         config: impl FnOnce(&Arc<EditorIde>, &Arc<Messenger>) -> (Arc<ConfigHandler>, Option<Connection>),
     ) -> Arc<Self> {
-        let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone()));
+        let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone(), ripgrep));
         let messenger = Arc::new(Messenger::new(Arc::new(ApiEvents { views: ui, editor: editor.clone() })));
         let (config, connection) = config(&ide, &messenger);
         let learning = connection.as_ref().map(Connection::learning);
