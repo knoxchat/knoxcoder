@@ -3,11 +3,12 @@
 // Info.plist with the reference's document types, the display version and the knoxcoder URL protocol; then codesign with the hardened
 // runtime and `spctl -a`. Run on the Studio after a release build and port/tools/build/build-exthost:
 //   port/tools/infra/studio 'port/tools/macos/package-app'    env IDENTITY="Developer ID Application: ..." (default ad-hoc "-";
-//   a Developer ID signs in the GUI session), NOTARIZE=1 (notarize and staple), VSCODE_GPUI_EXTENSIONS (default the reference's extensions), OUT (default native/target/KnoxCoder.app),
+//   a Developer ID signs in the GUI session), NOTARIZE=1 (notarize and staple); without IDENTITY, .env.signing in the root is read (signing.ts),
+//   APP_ZIP (the zip of an app that the workflow "Build desktop apps (Rust)" made: signs that and builds nothing), VSCODE_GPUI_EXTENSIONS (default the reference's extensions), OUT (default native/target/KnoxCoder.app),
 //   VERSION (default the VS Code tree's), PRERELEASE=1 (a pre-release: quality insider, version <VERSION>-insider; else quality stable), TAG (the GitHub release tag, default v<display version>, app-files.ts displayVersion),
 //   PRODUCT (a JSON object merged into product.json, for tests: '{"updateUrl": "http://127.0.0.1:8080"}'),
 //   ARCH (arm64 or x64, default the host's; for another arch first `cargo gc build --release -p app --target <triple>`)
-// DMG=1 also builds a Finder disk image for manual installs (requires uvx).
+// DMG=1 also builds a Finder disk image for manual installs (requires uvx), signed and notarized as the app is.
 // Next to the app it writes the update zip and its feed entries (docs/packaging.md "Update feed"), per arch:
 //   KnoxCoder-<display version>-darwin-<arch>.zip and latest-darwin-<arch>-prerelease.json, and latest-darwin-<arch>.json unless PRERELEASE=1.
 // The bundle id and name are KnoxCoder 2.x's. Its updater (Squirrel.Mac) only accepts an app signed by the same team.
@@ -15,12 +16,20 @@ import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, stat
 import { dirname, join, relative } from 'node:path';
 import { buildProduct, copyAppFiles, displayVersion, rebuildNativeModule, writeFeedEntries } from '../package/app-files.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
+import { readSigningFile, shellQuote, signing } from './signing.ts';
 
 const root = process.cwd();
 const ref = process.env.REF ?? join(process.env.HOME!, 'Developer/vscode-ref-1.151.0');
 const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? join(ref, 'extensions');
 const out = process.env.OUT ?? join(root, 'native/target/KnoxCoder.app');
-const identity = process.env.IDENTITY ?? '-';
+const signingKeychain = process.env.KNOXCODER_SIGNING_KEYCHAIN;
+const { identity, notarize, notaryLogin, secrets, bundleId: signedId } = signing(process.env, signingKeychain || process.env.CI ? undefined : readSigningFile(join(root, '.env.signing')));
+// The Developer ID key is in the login keychain, which stays locked in an ssh session (errSecInternalComponent):
+// there the commands run as a script that Terminal opens in the GUI session.
+const isRemote = !signingKeychain && process.env.SSH_CONNECTION !== undefined;
+if (isRemote && Object.keys(secrets).length) {
+	throw new Error('Over ssh the password for the notary would be written to a script. Store it once with `xcrun notarytool store-credentials` and set APPLE_NOTARY_KEYCHAIN_PROFILE.');
+}
 // VS Code's target platform names (darwin-arm64, darwin-x64), as stores/mod.rs CURRENT_TARGET_PLATFORM and the update feeds.
 const platform = process.platform;
 const hostArch = process.arch === 'arm64' ? 'arm64' : 'x64';
@@ -134,14 +143,24 @@ async function prepare() {
 }
 
 // A clean signing runner receives the bundle only. It never runs build scripts or binaries from the archive.
-const signingKeychain = process.env.KNOXCODER_SIGNING_KEYCHAIN;
-const { product, machO } = signingKeychain ? {
+if (process.env.APP_ZIP) {
+	rmSync(out, { recursive: true, force: true });
+	await Bun.$`ditto -x -k ${process.env.APP_ZIP} ${dirname(out)}`;
+}
+const { product, machO } = signingKeychain || process.env.APP_ZIP ? {
 	product: JSON.parse(readFileSync(join(app, 'product.json'), 'utf8')),
 	machO: await machOFiles(),
 } : await prepare();
+if (process.env.APP_ZIP) {
+	await Bun.$`lipo ${join(contents, 'MacOS/knoxcoder')} -verify_arch ${machOArch}`;
+}
+// Another id would be another app for macOS, and no update of the installed one.
+if (signedId && signedId !== product.darwinBundleIdentifier) {
+	throw new Error(`BUNDLE_ID of .env.signing is not ${product.darwinBundleIdentifier}`);
+}
 if (signingKeychain) {
 	const bundleId = (await Bun.$`plutil -extract CFBundleIdentifier raw ${join(contents, 'Info.plist')}`.text()).trim();
-	if (!process.env.GITHUB_SHA || bundleId !== product.darwinBundleIdentifier || !identity || identity === '-' || process.env.NOTARIZE !== '1' || product.commit !== process.env.GITHUB_SHA
+	if (!process.env.GITHUB_SHA || bundleId !== product.darwinBundleIdentifier || !identity || identity === '-' || !notarize || product.commit !== process.env.GITHUB_SHA
 		|| product.darwinBundleIdentifier !== JSON.parse(readFileSync('port/product.json', 'utf8')).darwinBundleIdentifier) {
 		throw new Error('Invalid release signing inputs');
 	}
@@ -172,34 +191,22 @@ writeFileSync(entitlements, `<?xml version="1.0" encoding="UTF-8"?>
 `);
 const binaries = machO.filter(file => file.startsWith(app));
 const timestamp = identity === '-' ? '--timestamp=none' : '--timestamp';
-// The Developer ID key sits in the login keychain, which stays locked in an ssh session (errSecInternalComponent):
-// signing with it runs as a script opened in the GUI session.
 const keychain = identity === '-' ? '' : `--keychain ${shellQuote(signingKeychain ?? join(process.env.HOME!, 'Library/Keychains/login.keychain-db'))}`;
 const sign = (paths: string[], withEntitlements: boolean) =>
 	`codesign --force ${timestamp} --options runtime ${keychain} --sign ${shellQuote(identity)} ${withEntitlements ? `--entitlements ${shellQuote(entitlements)}` : ''} ${paths.map(shellQuote).join(' ')}`;
 const commands = [...(binaries.length ? [sign(binaries, false)] : []), sign([join(contents, 'Resources/bun')], true), sign([out], true)];
-const signed = signingKeychain || identity === '-' ? await Bun.$`bash -ec ${commands.join('\n')}`.nothrow() : await inGuiSession('sign', commands);
+const signed = await run('sign', commands);
 rmSync(entitlements);
 if (signed.exitCode !== 0) {
 	console.log(`codesign failed: ${signed.stderr.toString().trim()}`);
 	process.exit(1);
 }
 
-// The signing Mac keeps this profile in the login keychain, under a name that can differ from CI's, which creates it in
-// the temporary keychain.
-const notaryProfile = process.env.APPLE_NOTARY_KEYCHAIN_PROFILE ?? 'knoxcoder-notary';
-if (process.env.NOTARIZE === '1') {
+if (notarize) {
 	const zip = `${out}.zip`;
-	const notarize = [
-		`ditto -c -k --keepParent ${shellQuote(out)} ${shellQuote(zip)}`,
-		`xcrun notarytool submit ${shellQuote(zip)} --keychain-profile ${shellQuote(notaryProfile)} ${signingKeychain ? keychain : ''} --wait`,
-		`xcrun stapler staple ${shellQuote(out)}`,
-		`xcrun stapler validate ${shellQuote(out)}`,
-	];
-	const notarized = signingKeychain ? await Bun.$`bash -ec ${notarize.join('\n')}`.nothrow() : await inGuiSession('notarize', notarize);
+	const isNotarized = await notarizeAndStaple(zip, out, [`ditto -c -k --keepParent ${shellQuote(out)} ${shellQuote(zip)}`]);
 	rmSync(zip, { force: true });
-	console.log(`notarization: exit ${notarized.exitCode}\n${notarized.stderr.toString().trim()}`);
-	if (notarized.exitCode !== 0) {
+	if (!isNotarized) {
 		process.exit(1);
 	}
 }
@@ -218,6 +225,15 @@ if (verify.exitCode === 0) {
 	if (process.env.DMG === '1') {
 		const dmg = zip.replace(/\.zip$/, '.dmg');
 		await Bun.$`uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D app=${out} KnoxCoder ${dmg}`;
+		if (identity !== '-') {
+			const image = await run('sign-image', [`codesign --force --timestamp ${keychain} --sign ${shellQuote(identity)} ${shellQuote(dmg)}`]);
+			if (image.exitCode !== 0) {
+				throw new Error(`codesign of the disk image failed: ${image.stderr.toString().trim()}`);
+			}
+		}
+		if (notarize && !await notarizeAndStaple(dmg, dmg)) {
+			process.exit(1);
+		}
 	}
 	await writeFeedEntries(zip, product, `${platform}-${arch}`);
 }
@@ -271,8 +287,21 @@ async function downloadBun() {
 	return binary;
 }
 
-function shellQuote(value: string) {
-	return `'${value.replaceAll("'", `'\\''`)}'`;
+async function run(name: string, commands: string[], variables: Record<string, string> = {}) {
+	return isRemote && identity !== '-' ? inGuiSession(name, commands) : Bun.$`bash -ec ${commands.join('\n')}`.env({ ...process.env, ...variables }).quiet().nothrow();
+}
+
+// Submits `file` to Apple, waits, and staples the ticket to `target`. The signing Mac keeps a keychain profile in the login keychain,
+// under a name that can differ from CI's, which creates it in the temporary keychain.
+async function notarizeAndStaple(file: string, target: string, before: string[] = []) {
+	const { exitCode, stdout, stderr } = await run('notarize', [
+		...before,
+		`xcrun notarytool submit ${shellQuote(file)} ${notaryLogin} ${signingKeychain ? keychain : ''} --wait`,
+		`xcrun stapler staple ${shellQuote(target)}`,
+		`xcrun stapler validate ${shellQuote(target)}`,
+	], secrets);
+	console.log(`notarization of ${relative(root, target)}: exit ${exitCode}\n${stdout.toString()}${stderr.toString()}`.trim());
+	return exitCode === 0;
 }
 
 // Runs the commands in a .command script that Terminal opens in the GUI session, and waits for its exit code.
@@ -294,5 +323,5 @@ async function inGuiSession(name: string, commands: string[]) {
 	for (const file of [`${base}.command`, `${base}.log`, done]) {
 		rmSync(file, { force: true });
 	}
-	return { exitCode, stderr: Buffer.from(log) };
+	return { exitCode, stdout: Buffer.from(''), stderr: Buffer.from(log) };
 }

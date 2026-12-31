@@ -72,17 +72,22 @@ All of it is in `port/tools/macos/package-app`, in this order. The order is the 
 1. Sign every Mach-O in the app folder (native modules, ripgrep), with the hardened runtime and no entitlements.
 2. Sign `bun` with the entitlements `allow-jit`, `allow-unsigned-executable-memory` and `disable-library-validation`: JavaScriptCore needs the first two, and bun loads native modules signed by others.
 3. Sign the bundle, with the same entitlements.
-4. With `NOTARIZE=1`: zip, `notarytool submit --wait`, `stapler staple`.
+4. When it is to be notarized: zip, `notarytool submit --wait`, `stapler staple`.
 5. `codesign --verify --deep --strict`. Only when it passes: make the update zip and write the feed entries. The zip is made with `ditto --norsrc --noextattr`: without them it holds `._` files, other unzippers write them into the bundle, and the seal breaks ("KnoxCoder is damaged"). The script fails when the zip holds one.
-6. `spctl -a`, as the exit code. Where Gatekeeper assessments are disabled it accepts any bundle, so the script reports "not assessed" and exits 3 instead of a pass. An ad-hoc signature is not assessed, because Gatekeeper refuses all of them.
+6. With `DMG=1`: the disk image, signed and notarized like the app.
+7. `spctl -a`, as the exit code. Where Gatekeeper assessments are disabled it accepts any bundle, so the script reports "not assessed" and exits 3 instead of a pass. An ad-hoc signature is not assessed, because Gatekeeper refuses all of them.
 
 What it needs, by name. No private key and no password is in the repository; `port/notes.md`, "Signing", names the identity and its Team ID:
 
 | Name | What it is |
 |---|---|
-| `IDENTITY` | Environment variable: the name of a Developer ID Application identity. Its private key is in the login keychain of the build machine. Unset means ad-hoc signing. |
+| `.env.signing` | The file in the root of the repository that 2.x's `build_dmg.sh` reads: `APPLE_SIGNING_IDENTITY`, `NOTARIZE`, `BUNDLE_ID`, and `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` for the notary. `port/tools/macos/signing.ts` reads it when `IDENTITY` is unset. Git ignores it: it is never committed, and only its owner should be able to read it. Over ssh use a keychain profile, because the commands then go through a script. |
+| `IDENTITY` | Environment variable: the name of a Developer ID Application identity. Its private key is in the login keychain of the build machine. `-`, or unset without the file, means ad-hoc signing. |
+| `NOTARIZE` | Environment variable: `1` notarizes, anything else does not, whatever the file says. |
 | `APPLE_NOTARY_KEYCHAIN_PROFILE` | Environment variable: the `notarytool` keychain profile on the build machine, by default `knoxcoder-notary`, stored once with `xcrun notarytool store-credentials`. It holds the Apple ID, the team and an app-specific password. |
 | `FOREIGN_IDENTITY` | Environment variable of `port/tools/release/update-check` only: a second signing identity, for the update that must be refused. |
+
+The Mac that signs does not have to build. Start **Build desktop apps (Rust)** for macOS, unpack its artifact `knoxcoder-rust-darwin-arm64-unsigned` and run `APP_ZIP=<folder>/KnoxCoder-<version>-darwin-arm64.zip DMG=1 port/tools/macos/package-app`: it replaces the ad-hoc signatures, notarizes, and writes the update zip, the disk image and the feed entries. `TAG` and `PRERELEASE` have to be those of the build.
 
 The macOS Release workflow in `port/rscode/github/workflows/macos.yml` runs on a version tag or manually on `main` (select `prerelease` for Insiders). Review the commit before approving `macos-signing`. The two builds stage the apps without credentials. A fresh runner uses `port/tools/macos/macos-sign` to import one Developer ID Application identity into a temporary keychain, sign both bundles and submit them to Apple. The `darwin-arm64` and `darwin-x64` artifacts contain the signed update ZIPs and their feeds. The disk image jobs package the signed apps for manual installation and upload `darwin-arm64-dmg` and `darwin-x64-dmg`. Publish both DMGs alongside the ZIPs after the workflow succeeds and include their SHA-256 digests in the release notes.
 
@@ -187,7 +192,7 @@ For store distribution, register the Snap name and obtain classic approval befor
 A release is made by hand. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for all systems when it is started by hand, and publishes nothing; RSCode's workflows in `port/rscode/github/workflows` do not run here. What must be true:
 
 - `knoxcoderVersion` in `port/product.json` is raised, and `port/tools/build/build-exthost` ran after that.
-- One run of `port/tools/macos/package-app` per arch, with `IDENTITY` and `NOTARIZE=1`, on a machine with a GUI session. `PRERELEASE=1` makes an Insiders build; `TAG` must be the tag the files are uploaded to, because the feed entry's URL names it.
+- One run of `port/tools/macos/package-app` per arch, with `.env.signing`, or with `IDENTITY` and `NOTARIZE=1`, on a machine with a GUI session. `PRERELEASE=1` makes an Insiders build; `TAG` must be the tag the files are uploaded to, because the feed entry's URL names it.
 - A stable release writes both feed entries, a pre-release only the pre-release one (`port/tools/package/app-files.ts::writeFeedEntries`). Both channels read fixed URLs, so an entry uploaded to the wrong release is an update nobody sees.
 - The tag picks the channel: a version or tag ending in `-insider` (`v3.0.1-insider`) is published as a GitHub pre-release, one without it (`v3.0.1`) as GitHub's latest release.
 - The release notes carry the `port/tools/perf/bench` table of this build against VS Code, Zed, Winc and Wu, with the commit, the date and the machine load; the README links to the latest release's notes for them.
@@ -239,7 +244,7 @@ Review the generated Markdown and the versioned SVG (RSCode's [1.151.0.1](../por
 
 ## Installer artwork and repository preview
 
-- On the Studio with uv installed, run `port/tools/infra/studio 'DMG=1 port/tools/macos/package-app'` with the usual signing options to add a disk image next to the update zip. The app inside retains its signature and any stapled ticket. The disk image itself is unsigned. The feed continues to point to the zip.
+- On the Studio with uv installed, run `port/tools/infra/studio 'DMG=1 port/tools/macos/package-app'` with the usual signing options to add a disk image next to the update zip. The app inside retains its signature and any stapled ticket. The feed continues to point to the zip.
 - For a layout check with an existing bundle, run `port/tools/infra/studio 'uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D app=native/target/KnoxCoder.app KnoxCoder native/target/KnoxCoder.dmg'`. The background is `port/assets/dmg-background.tiff`, 480 × 320, which is 2.x's; `port/tools/macos/dmg.py` `icon_locations` has the positions that belong to it.
 - Windows setup reads `port/assets/windows/inno-big-*.bmp` and `inno-small-*.bmp`, which are 2.x's, through `port/tools/windows/code.iss` `WizardImageFile` and `WizardSmallImageFile`. Check the welcome, license and finish pages in an interactive install.
 - Upload `port/assets/social-preview.png` in the repository's Settings → General → Social preview. GitHub stores this separately from the README.
