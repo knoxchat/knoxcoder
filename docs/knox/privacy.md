@@ -86,7 +86,7 @@ Files whose name says that they are secret (`.env`, `*.pem`, `*.p12`, `*.pfx`, `
 |---|---|
 | `knoxchat.memoryBrain.enabled`, `knoxchat.memoryBrain.workspaceEnabled` | No memory, everywhere or in this project. Nothing is read or written; what is there stays until you wipe it. `KNOX_BRAIN_ENABLED=0` does the same |
 | `knoxchat.jev.enabled` | No judgments |
-| `knoxchat.networkMode` | Which pages and servers the agent, its HTTP tools and your `@` sources reach |
+| `knoxchat.networkMode` | Which pages and servers the agent and your `@` sources reach |
 | `knoxchat.recipes.enabled`, `knoxchat.selfImprove.enabled`, `knoxchat.org.enabled` | Recipes, their self-review, the Department. All off by default |
 
 Disabling the Knox extension in the Extensions view turns all of Knox off once the window has reloaded: no agent, no memory, no request. The files stay.
@@ -95,7 +95,7 @@ Disabling the Knox extension in the Extensions view turns all of Knox off once t
 
 `/share` and the Markdown export write a file on this computer, with secrets replaced. **Knox: Copy Session Share Link** copies a link that opens such a file in KnoxCoder on this computer. Nothing is uploaded. Read a file before you send it to someone.
 
-A checkpoint bundle holds the files of its checkpoint and the id of your machine. It is signed, not encrypted.
+A checkpoint bundle holds the files of its checkpoint and the id of your machine. It is not encrypted. A checksum in it shows damage, but does not prove who made it.
 
 ## Other extensions
 

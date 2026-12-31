@@ -109,10 +109,9 @@ pub(super) async fn configure_scan_depth(window: Arc<Window>, _: Vec<Value>) -> 
 pub(super) async fn configure_max_file_size(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
     let manager = &window.checkpoints.manager;
     let current = manager.shared.settings().max_file_size;
-    let sizes = [("512 KB", MB / 2), ("1 MB (Default)", MB), ("2 MB", 2 * MB), ("5 MB", 5 * MB), ("10 MB", 10 * MB)];
+    let sizes = [("512 KB", MB / 2), ("1 MB", MB), ("2 MB", 2 * MB), ("5 MB (Default)", 5 * MB), ("10 MB", 10 * MB)];
     let items = sizes.map(|(label, size)| {
         let item = PickItem::new(label);
-        // 2.x marked only the default.
         if size == current { item.detail("$(check) Current") } else { item }
     });
     let placeholder = TEXTS.t_with("checkpoint.config.selectMaxFileSize", &[("size", &format::file_size(current))]);

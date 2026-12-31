@@ -96,14 +96,15 @@ pub fn draw(ui: &Ui, palette: &Palette, target: Target, width: f32) -> AnyElemen
         .into_any_element()
 }
 
+/// What stops the answer, with its key.
+pub(super) fn cancel_title(ui: &Ui) -> gpui::SharedString {
+    ui.text_with("cancelGeneration", &[("key", &if cfg!(target_os = "macos") { "Cmd+⌫" } else { "Ctrl+Backspace" })])
+}
+
 fn send(ui: &Ui, palette: &Palette, target: Target, size: f32) -> Button {
     if target == Target::Composer && ui.busy().is_active {
         let icon = div().size(px(18.)).flex().items_center().justify_center().rounded(px(4.)).bg(palette.stop_fill).child(Icon::Cancel.draw(12., palette.stop));
-        return Button::new(ui, "cancel")
-            .color(palette.stop)
-            .picture(icon)
-            .title(ui.text("cancelGeneration"))
-            .on_click(ui.act(|controller| controller.cancel()));
+        return Button::new(ui, "cancel").color(palette.stop).picture(icon).title(cancel_title(ui)).on_click(ui.act(|controller| controller.cancel()));
     }
     let controller = ui.controller.clone();
     Button::new(ui, "send")

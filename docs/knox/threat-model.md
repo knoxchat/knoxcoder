@@ -85,7 +85,7 @@ The rules about `~/.ssh` and secret files are for file tools. `cat ~/.ssh/id_rsa
 ### Web
 
 - Stopped: private, loopback, link-local and carrier addresses, for each address of a name and after each redirect. The request goes to the address that was checked, so a name that changes in between does not help. Size and time have limits.
-- Not stopped: sending data out in the address of a public page. A fetch asks in no mode. `knoxchat.networkMode` with `deny` or `allowlist` closes this for pages and tools over HTTP, not for commands.
+- Not stopped: sending data out in the address of a public page. A fetch asks in no mode. `knoxchat.networkMode` with `deny` or `allowlist` closes this for pages, not for commands.
 - With a proxy, the proxy looks up the name again, and the check of the address does not hold there.
 
 ### Files that configure Knox
@@ -157,7 +157,7 @@ Extensions of Open VSX are checked by their signature (`extensions.verifySignatu
 
 ## Data at rest
 
-Which files are encrypted, which only the user can read, and where known secrets are **not** replaced is in [Privacy](privacy.md#who-can-read-it). Three places for a reviewer to know: checkpoints are exact copies, the logs of commands in `~/.knoxcoder/jobs` hold what a command printed, and the output channel with prompts holds whole prompts and request headers.
+Which files are encrypted, which only the user can read, and where known secrets are **not** replaced is in [Privacy](privacy.md#who-can-read-it). Three places for a reviewer to know: checkpoints are exact copies, the logs of commands in `~/.knoxcoder/jobs` hold what a command printed, and the output channel with prompts holds whole prompts, with known secrets replaced.
 
 The log of the Department is append only and chained with hashes; an export is signed with a key of the computer (`knox_org/src/audit.rs`). Someone with the user's account can still replace all of it.
 

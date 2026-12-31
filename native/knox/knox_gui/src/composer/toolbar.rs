@@ -228,7 +228,7 @@ pub fn dock(ui: &Ui, scroll: Option<AnyElement>) -> AnyElement {
         .when(has_draft, |button| button.child(badge));
     let orange = rgb(0xfd7e14);
     let cancel = ui.busy().is_active.then(|| {
-        let title = ui.text("cancelGeneration");
+        let title = super::input_bar::cancel_title(ui);
         reveals(div().id("dock-cancel"))
             .role(Role::Button)
             .aria_label(title.clone())

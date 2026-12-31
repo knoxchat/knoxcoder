@@ -26,7 +26,6 @@ A fresh installation still calls these by itself: the update feed, and the store
 | `https://api.github.com`, or the `domain` you configured | You use `@issue` | The token you configured, if any | The same |
 | An address you wrote | You use `@http` or `/http` | Your query or prompt; for `@http` also the options you configured | The same |
 | The server you configured | You use `@database` or `@postgres` | Your connection and its queries. With Microsoft Entra also `https://login.microsoftonline.com` or the identity service of the Azure machine | Do not configure it |
-| An address in `tools` of `config.yaml` | The agent uses that tool | The arguments of the call | `knoxchat.networkMode`, or remove the tool |
 | `https://registry.npmjs.org` through `npm audit`, your git remote and GitHub through `git` and `gh` | [The Department](department.md), only when you turned that on | The dependencies of the project; the reviewed change, after you said yes to that push | `dependencies.audit.npm` in `org.yaml`, `knoxchat.org.gitHosted` (both off by default) |
 
 Requests of Knox carry `User-Agent: KnoxCoder/<version>`. Those to OpenRouter also name KnoxCoder as the app (`HTTP-Referer`, `X-Title`), without anything about you or your machine. Knox sends no machine id.
@@ -75,7 +74,7 @@ So a judgment can hold text of your files: whether a quoted place supports a cla
 
 `knoxchat.networkMode` is `allow` (default), `deny` or `allowlist`. With `allowlist` only the hosts in `knoxchat.networkAllowlist` are reached: exact names, or `*.example.com` for a domain and everything below it. `KNOX_NETWORK_MODE` and `KNOX_NETWORK_ALLOWLIST` in the environment win over the settings.
 
-The policy covers `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord`, `@issue` and tools over HTTP. It also counts for the host that a server redirects to. `deny` blocks servers on this computer too; `allowlist` with `localhost` keeps those.
+The policy covers `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord` and `@issue`. It also counts for the host that a server redirects to. `deny` blocks servers on this computer too; `allowlist` with `localhost` keeps those.
 
 It does **not** cover models (their `apiBase` and `/models`), the two lists of models, judgments, sign-in, databases and Microsoft Entra, `npm audit`, `git` and `gh` of the Department, commands in a terminal, or anything of the editor: updates, the stores, schemas, npm packages, git. To keep a machine off the network, use a firewall.
 

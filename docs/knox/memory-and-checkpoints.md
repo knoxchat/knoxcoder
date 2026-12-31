@@ -24,7 +24,7 @@ Memory Brain keeps facts, decisions and preferences from your chats and gives th
 | Hide one from search | **Archive** it. You can undo that |
 | Remove one for good | **Forget** it. Pinned ones have to be unpinned first |
 | Remove all | **Knox: Wipe Memory Brain** |
-| Save or move all | **Knox: Export Memory Brain**, with a password if you like |
+| Save or move all | **Knox: Export Memory Brain** |
 | Turn it off | `knoxchat.memoryBrain.enabled`, or `knoxchat.memoryBrain.workspaceEnabled` for one project |
 
 What forgetting and wiping reach is in [Privacy](privacy.md#delete).
@@ -40,7 +40,7 @@ Knox takes one:
 - before it restores, switches or merges, so that you can go back;
 - when you ask: **Knox Checkpoints: Create Checkpoint**.
 
-If the checkpoint of a turn fails, the agent goes on without it, and Knox's log says why.
+If the checkpoint of a turn fails, the agent goes on without it, and Knox tells you. Its log says why.
 
 ### What a checkpoint leaves out
 
@@ -58,7 +58,7 @@ What a command changes outside the project, in a database or on a server, is not
 
 ### Go back
 
-- **Restore Checkpoint** brings the files to that moment. Files that came later are deleted. Knox first makes a checkpoint of the files as they are; if that fails, nothing is restored. Either all files are written or none.
+- **Restore Checkpoint** brings the files to that moment. Files that came later are deleted; in the dialog of the Checkpoints page they stay unless you tick them. Knox first makes a checkpoint of the files as they are; if that fails, nothing is restored. Either all files are written or none.
 - **Restore with memory** also brings the memory to that moment: facts, recipes and their record as they were, and without what this chat said later. Without it the memory stays as it is.
 - **Undo** and **Redo** step through the last changes.
 - A single file can go back alone, from its history or a comparison.

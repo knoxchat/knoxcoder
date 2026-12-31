@@ -139,7 +139,7 @@ fn stop_follows_the_turn_and_not_only_the_stream(cx: &mut TestAppContext) {
             state.chat.is_streaming = is_streaming;
         }
     };
-    let stop = "Cancel current generation (Cmd+⌫)";
+    let stop = if cfg!(target_os = "macos") { "Cancel current generation (Cmd+⌫)" } else { "Cancel current generation (Ctrl+Backspace)" };
     for (is_streaming, thinks, is_active) in [(false, false, false), (true, false, true), (false, true, true), (false, false, false)] {
         stage.update(turn(is_streaming, thinks));
         assert_eq!(count(&mut stage, stop), usize::from(is_active));

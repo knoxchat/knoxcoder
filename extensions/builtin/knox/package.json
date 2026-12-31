@@ -162,7 +162,7 @@
 				"knoxchat.selfImprove.enabled": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Experimental. Let Knox analyze its own memory and checkpoint history to propose memory fixes, skills, and local issue drafts. Proposals need your approval. Nothing is posted to the network automatically."
+					"markdownDescription": "Experimental. Let Knox analyze its own memory and checkpoint history to propose memory fixes and skills. Proposals need your approval. Nothing is posted to the network automatically."
 				},
 				"knoxchat.org.enabled": {
 					"type": "boolean",
@@ -215,7 +215,7 @@
 						"allowlist"
 					],
 					"default": "allow",
-					"markdownDescription": "Network policy for `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord`, `@issue`, and tools over HTTP. `deny` blocks them all, those on this computer too; `allowlist` restricts them to `#knoxchat.networkAllowlist#`, also after a redirect. It does not cover models, model lists, judgments, sign-in, databases, commands in a terminal, or the editor itself. `KNOX_NETWORK_MODE` overrides this."
+					"markdownDescription": "Network policy for `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord`, and `@issue`. `deny` blocks them all, those on this computer too; `allowlist` restricts them to `#knoxchat.networkAllowlist#`, also after a redirect. It does not cover models, model lists, judgments, sign-in, databases, commands in a terminal, or the editor itself. `KNOX_NETWORK_MODE` overrides this."
 				},
 				"knoxchat.networkAllowlist": {
 					"type": "array",
@@ -250,7 +250,7 @@
 				"knoxchat.enableCompositeTools": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Expose heuristic composite_* tools on the agent catalog and in `builtin_tool_search`. Off by default: they stay routed through `callTool` for honesty tests but are not offered to the model."
+					"markdownDescription": "Expose heuristic composite_* tools on the agent catalog and in `builtin_tool_search`. Off by default: they are not offered to the model."
 				},
 				"knoxchat.permissionDefault": {
 					"type": "string",
@@ -359,7 +359,7 @@
 				"knox.checkpoints.encryptAtRest": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Encrypt checkpoint blob files on disk with AES-GCM. The key is stored in the OS keychain (VS Code Secret Storage), never in the workspace. Manifests still list file paths. Enable compression is applied before encryption."
+					"markdownDescription": "Encrypt checkpoint blob files on disk with AES-GCM. The key is stored in the OS keychain (VS Code Secret Storage), never in the workspace. Manifests still list file paths. Compression comes before encryption."
 				},
 				"knox.checkpoints.trackedExtensions": {
 					"type": "array",

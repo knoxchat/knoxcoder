@@ -1164,7 +1164,7 @@
 	"memoryMismatched": "已标记为不相关",
 	"memoryMismatchFailed": "标记不相关失败",
 	"composerRemember": "记住",
-	"composerRememberHint": "将选中文本或当前这行保存为记忆，不发送给模型",
+	"composerRememberHint": "将选中文本或当前草稿保存为记忆，不发送给模型",
 	"memoryCategoryFact": "事实",
 	"memoryCategoryPreference": "偏好",
 	"memoryCategoryDecision": "决定",

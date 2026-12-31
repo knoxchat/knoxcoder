@@ -127,7 +127,7 @@ After it changed files, Knox reads the problems that the editor reports and trie
 
 ## Share a setup
 
-**Knox: Export Team Bundle** saves the instructions, hooks, agents and skills of a project, and the roles and `org.yaml` of the Department, in one file. Your `config.yaml`, keys, memory and checkpoints are never in it. **Knox: Import Team Bundle** shows what a file holds before it writes, and imports hooks only when you say so.
+**Knox: Export Team Bundle** saves the instructions, hooks, agents and skills of a project, and the roles and `org.yaml` of the Department, in one file. Your `config.yaml`, keys, memory and checkpoints are never in it. **Knox: Import Team Bundle** shows how much of each kind a file holds before it writes, and imports hooks only when you say so.
 
 ## When something goes wrong
 

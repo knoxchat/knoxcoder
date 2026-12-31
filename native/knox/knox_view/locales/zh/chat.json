@@ -78,7 +78,7 @@
 	"hideInput": "隐藏面板",
 	"showInput": "显示面板",
 	"draftKept": "草稿已保留",
-	"cancelGeneration": "取消当前生成 (Cmd+⌫)",
+	"cancelGeneration": "取消当前生成 ({{key}})",
 	"sendMessage": "发送消息 (⏎)",
 	"gatheringContext": "正在收集上下文",
 	"relatedContextItems": "{{count}} 条相关上下文项",

@@ -344,7 +344,7 @@ pub(super) async fn export_memory(window: Arc<Window>, _: Vec<Value>) -> Result<
 }
 
 pub(super) async fn wipe_memory(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
-    let question = "Wipe Memory Brain? This permanently deletes the live database (forget/delete is reversible; wipe is not). A backup is kept under ~/.knoxcoder/memory/backups.";
+    let question = "Wipe Memory Brain? This permanently deletes the live database with all memories. A backup is kept under ~/.knoxcoder/memory/backups.";
     if !window.editor.confirm(question, "Wipe").await? {
         return NONE;
     }
