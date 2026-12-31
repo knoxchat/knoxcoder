@@ -24,12 +24,14 @@ test('an error of the compiler keeps its place, and the summary of cargo is left
 	expect(lines).toEqual(['::error title=error[E0425]%3A cannot find value `x`::error[E0425]: cannot find value `x`%0A  --> knox/a.rs:3:4%0Aerror: could not compile `a` due to 1 previous error%0A']);
 });
 
-test('more failures than GitHub shows begin with a list of all names', async () => {
-	const names = Array.from({ length: 12 }, (_, index) => `t::n${index}`);
-	const lines = await annotate(names.map(failure).join('') + 'failures:\n' + names.map(name => report(name, 'x')).join(''));
-	expect(lines.length).toBe(10);
-	expect(lines[0]).toStartWith('::error title=12 failed tests%2C 12 reports::t::n0%0At::n1%0A');
-	expect(lines[9]).toContain('title=t%3A%3An8::');
+test('more failures than GitHub shows begin with all names, and share the rest', async () => {
+	const names = Array.from({ length: 95 }, (_, index) => `module::tests::name_${index}`);
+	const lines = await annotate(names.map(failure).join('') + 'failures:\n' + names.map(name => report(name, `left: ${'x'.repeat(500)}`)).join(''));
+	expect(lines.length).toBeLessThanOrEqual(10);
+	expect(lines[0]).toStartWith('::error title=95 failed tests%2C 95 reports::module::tests::name_0%0Amodule::tests::name_1%0A');
+	const text = lines.slice(1).join('\n');
+	expect(names.filter(name => !text.includes(`thread '${name}' panicked at a.rs:1:2:%0Aleft: xxx`))).toEqual([]);
+	expect(Math.max(...lines.map(line => line.replaceAll('%0A', '\n').length))).toBeLessThan(4096);
 });
 
 test('a log that ends in the middle names the tests that hang', async () => {

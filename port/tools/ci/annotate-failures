@@ -1,7 +1,8 @@
 #!/bin/bash
 # annotate-failures <log>: shows the errors and the failed tests of a `cargo` log as annotations of the GitHub run, which anybody can read.
 # When the log ends without a result, the step ran out of time: the first annotation says which tests did not end.
-# GitHub takes ten of a step and 4096 characters of each. With more failures the first annotation lists their names.
+# GitHub takes ten of a step and 4096 characters of each. With more failures the first annotations list their names, and the others
+# hold the start of several messages each.
 set -euo pipefail
 # A step before the one with cargo failed.
 [[ -f $1 ]] || exit 0
@@ -31,9 +32,23 @@ END {
 		out("The tests did not end", program "\nStill running:\n" (waiting ? waiting : "nothing that is known; the last result is of " last "\n"))
 		first = 2
 	}
-	if (count > 10 || failed > count) {
-		out(failed " failed tests, " count + 0 " reports", substr(count > failed && !failed ? "The first are below." : names, 1, 3500))
+	if (count <= 11 - first && failed <= count) {
+		for (i = 1; i <= count; i++) out(title[i], text[i])
+		exit
+	}
+	names = count > failed && !failed ? "The first are below.\n" : names
+	for (page = 1; names != "" && page <= 2; page++) {
+		part = substr(names, 1, 3500); sub(/[^\n]*$/, "", part)
+		names = substr(names, length(part) + 1)
+		out(failed " failed tests, " count + 0 " reports" (page > 1 ? ", more names" : ""), part)
 		first++
 	}
-	for (i = 1; i <= count && first <= 10; i++) { out(title[i], text[i]); first++ }
+	# The room that is left, shared by all messages.
+	most = int((11 - first) * 3500 / (count ? count : 1)); most = most < 200 ? 200 : most
+	for (i = 1; i <= count && first <= 10; i++) {
+		report = title[i] "\n" substr(text[i], 1, most - length(title[i])) "\n"
+		if (body != "" && length(body report) > 3700) { out("Reports", body); body = ""; first++ }
+		body = body report
+	}
+	if (body != "" && first <= 10) out("Reports", body)
 }'
