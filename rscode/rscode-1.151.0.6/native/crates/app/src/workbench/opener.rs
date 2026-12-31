@@ -178,7 +178,7 @@ async fn open(workbench: &WeakEntity<Workbench>, target: Target, options: OpenOp
         return true;
     }
     if uri.scheme == super::url_handler::URL_PROTOCOL {
-        return super::url_handler::handle_url(workbench, uri, false, cx).await;
+        return super::url_handler::handle_url(workbench, uri, &href, cx).await;
     }
     if external {
         let _ = workbench.update(cx, |workbench, cx| workbench.open_default_external(&href, cx));

@@ -176,7 +176,8 @@ pub async fn walk(ide: &dyn Ide, folder: &str, options: Options<'_>) -> Vec<Stri
     let mut found = Vec::new();
     let mut layers = IgnoreLayers::default();
     if options.use_ignore_files {
-        layers = IgnoreLayers::load(ide, std::iter::once(folder).chain(options.workspace_dirs.iter().map(String::as_str))).await;
+        let folders: Vec<&str> = std::iter::once(folder).chain(options.workspace_dirs.iter().map(String::as_str)).collect();
+        layers = IgnoreLayers::load(ide, folders).await;
     }
     let mut open = Vec::new();
     let mut next = Some(folder.to_string());

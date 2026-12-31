@@ -15,7 +15,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 /// Looks up a secret by its name.
-pub type Secrets<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub type Secrets<'a> = &'a (dyn Fn(&str) -> Option<String> + Sync);
 
 /// The environment. An empty variable counts as missing.
 pub fn from_environment(name: &str) -> Option<String> {

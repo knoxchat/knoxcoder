@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 pub use exthost::session::URL_PROTOCOL;
 use gpui::{AsyncWindowContext, Context, PromptLevel, WeakEntity, Window};
+use knox_util::links;
 use serde_json::{Value, json};
 
 use super::Workbench;
@@ -63,8 +64,9 @@ impl Workbench {
         if uri.scheme != URL_PROTOCOL {
             return;
         }
+        let link = url.to_owned();
         cx.spawn_in(window, async move |workbench, cx| {
-            handle_url(&workbench, uri, false, cx).await;
+            handle_url(&workbench, uri, &link, cx).await;
         }).detach();
     }
 }
@@ -113,8 +115,8 @@ pub(crate) fn open_system_url(url: String, cx: &mut gpui::App) {
     }
 }
 
-/// urlService.ts `open`: answers whether a handler took the url.
-pub(super) async fn handle_url(workbench: &WeakEntity<Workbench>, uri: Uri, trusted: bool, cx: &mut AsyncWindowContext) -> bool {
+/// urlService.ts `open`: answers whether a handler took the url, whose text is `link`.
+pub(super) async fn handle_url(workbench: &WeakEntity<Workbench>, uri: Uri, link: &str, cx: &mut AsyncWindowContext) -> bool {
     let mut uri = uri;
     // Support 'workspace' URLs (https://github.com/microsoft/vscode/issues/124263)
     if uri.path == "workspace" {
@@ -134,7 +136,13 @@ pub(super) async fn handle_url(workbench: &WeakEntity<Workbench>, uri: Uri, trus
     if uri.authority == "file" && !uri.path.is_empty() {
         return open_file_url(workbench, &uri.path, new_window, cx).await;
     }
-    handle_extension_url(workbench, uri, trusted, cx).await
+    if links::is_knox(&uri.authority) {
+        if confirm_extension_url(workbench, &uri, "Knox", cx).await {
+            let _ = workbench.update_in(cx, |workbench, window, cx| workbench.open_knox_link(link, window, cx));
+        }
+        return true;
+    }
+    handle_extension_url(workbench, uri, false, cx).await
 }
 
 /// `getWindowOpenableFromProtocolUrl` and `shouldBlockOpenable` for a `file` url, opened in `gotoLineMode`.
@@ -205,12 +213,12 @@ async fn handle_extension_url(workbench: &WeakEntity<Workbench>, uri: Uri, trust
         return false;
     }
     let extension = uri.authority.to_lowercase();
-    let Ok((handler, display_name, confirmed)) = workbench.update(cx, |workbench, _| {
+    let Ok((handler, display_name)) = workbench.update(cx, |workbench, _| {
         let handler = workbench.urls.handlers.iter().find(|handler| handler.extension == extension);
         let installed = workbench.extensions.iter().find(|installed| installed.id.eq_ignore_ascii_case(&extension));
         let installed_name = installed.map(|installed| installed.description["displayName"].as_str().unwrap_or(&installed.id).to_owned());
         let display_name = handler.map(|handler| handler.display_name.clone()).or(installed_name);
-        (handler.map(|handler| handler.handle), display_name, workbench.did_user_trust_extension(&extension))
+        (handler.map(|handler| handler.handle), display_name)
     }) else {
         return false;
     };
@@ -220,21 +228,8 @@ async fn handle_extension_url(workbench: &WeakEntity<Workbench>, uri: Uri, trust
         }
         return true;
     };
-    if !trusted && !confirmed {
-        let text = uri.to_string(false);
-        let chars: Vec<char> = text.chars().collect();
-        let label = match chars.len() > 40 {
-            true => format!("{}...{}", chars[..30].iter().collect::<String>(), chars[chars.len() - 5..].iter().collect::<String>()),
-            false => text,
-        };
-        let message = crate::nls::localize_args("vs/workbench/services/extensions/browser/extensionUrlHandler#confirmUrl", "Allow '{0}' extension to open this URI?", &[&display_name]);
-        let Ok(answer) = workbench.update_in(cx, |_, window, cx| dialog::show_message_box(window, crate::dialog::InTests::Confirm, PromptLevel::Info, &message, Some(&label), &[&localize_key(Some("vs/workbench/services/extensions/browser/extensionUrlHandler#open"), "&&Open"), &localize_key(Some("vs/platform/dialogs/common/dialogs#cancelButton"), "Cancel")], Some(&localize_key(Some("vs/workbench/services/extensions/browser/extensionUrlHandler#rememberConfirmUrl"), "Do not ask me again for this extension")), cx)) else {
-            return true;
-        };
-        let Ok((0, checked)) = answer.await else { return true };
-        if checked {
-            let _ = workbench.update(cx, |workbench, _| workbench.confirm_extension(&extension));
-        }
+    if !trusted && !confirm_extension_url(workbench, &uri, &display_name, cx).await {
+        return true;
     }
     let _ = workbench.update(cx, |workbench, _| match handler {
         Some(handle) => workbench.host.send("ExtHostUrls", "$handleExternalUri", vec![json!(handle), uri.to_json()]),
@@ -244,6 +239,29 @@ async fn handle_extension_url(workbench: &WeakEntity<Workbench>, uri: Uri, trust
             drop(workbench.host.call("ExtHostExtensionService", "$activateByEvent", vec![json!(format!("onUri:{extension}")), json!(1)]));
         }
     });
+    true
+}
+
+/// Whether the user lets the extension open the URI, now or by an answer from before.
+async fn confirm_extension_url(workbench: &WeakEntity<Workbench>, uri: &Uri, display_name: &str, cx: &mut AsyncWindowContext) -> bool {
+    let extension = uri.authority.to_lowercase();
+    if workbench.update(cx, |workbench, _| workbench.did_user_trust_extension(&extension)).unwrap_or(false) {
+        return true;
+    }
+    let text = uri.to_string(false);
+    let chars: Vec<char> = text.chars().collect();
+    let label = match chars.len() > 40 {
+        true => format!("{}...{}", chars[..30].iter().collect::<String>(), chars[chars.len() - 5..].iter().collect::<String>()),
+        false => text,
+    };
+    let message = crate::nls::localize_args("vs/workbench/services/extensions/browser/extensionUrlHandler#confirmUrl", "Allow '{0}' extension to open this URI?", &[display_name]);
+    let Ok(answer) = workbench.update_in(cx, |_, window, cx| dialog::show_message_box(window, crate::dialog::InTests::Confirm, PromptLevel::Info, &message, Some(&label), &[&localize_key(Some("vs/workbench/services/extensions/browser/extensionUrlHandler#open"), "&&Open"), &localize_key(Some("vs/platform/dialogs/common/dialogs#cancelButton"), "Cancel")], Some(&localize_key(Some("vs/workbench/services/extensions/browser/extensionUrlHandler#rememberConfirmUrl"), "Do not ask me again for this extension")), cx)) else {
+        return false;
+    };
+    let Ok((0, checked)) = answer.await else { return false };
+    if checked {
+        let _ = workbench.update(cx, |workbench, _| workbench.confirm_extension(&extension));
+    }
     true
 }
 

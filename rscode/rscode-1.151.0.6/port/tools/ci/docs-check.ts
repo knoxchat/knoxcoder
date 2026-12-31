@@ -12,11 +12,13 @@ import { dirname, join } from 'node:path';
 
 const root = process.argv[2] ?? join(import.meta.dir, '../../..');
 const crates = join(root, 'native/crates');
-const crateNames = existsSync(crates) ? readdirSync(crates) : [];
+// Knox's crates, which their own ledger lists (native/knox/ledger).
+const knoxCrates = join(root, 'native/knox');
+const crateNames = [crates, knoxCrates].flatMap(dir => existsSync(dir) ? readdirSync(dir) : []).filter(name => name !== 'ledger');
 const roots = ['native', 'port', 'docs', '.github', '.agents', ...crateNames];
 const errors = new Set<string>();
 
-const resolve = (path: string) => [join(root, path), join(crates, path)].find(existsSync);
+const resolve = (path: string) => [join(root, path), join(crates, path), join(knoxCrates, path)].find(existsSync);
 
 function checkWord(word: string, where: string) {
 	const [path, ...symbols] = word.split('::');
@@ -68,10 +70,14 @@ function checkUnsafeInventory() {
 	}
 	const listed = new Set([...readFileSync(join(root, doc), 'utf8').matchAll(/^\| `([^`]+\.rs)` \|/gm)].map(match => match[1]));
 	const holders = new Set<string>();
-	for (const name of readdirSync(crates, { recursive: true }) as string[]) {
-		const code = name.endsWith('.rs') ? readFileSync(join(crates, name), 'utf8').replace(/\/\/.*$/gm, '') : '';
-		if (/\bunsafe\b/.test(code)) {
-			holders.add(name.replaceAll('\\', '/'));
+	for (const dir of [crates, knoxCrates].filter(existsSync)) {
+		for (const name of readdirSync(dir, { recursive: true }) as string[]) {
+			const text = name.endsWith('.rs') ? readFileSync(join(dir, name), 'utf8') : '';
+			// Without strings and comments, which may name the word. A string of several lines is left, so the word counts only where it starts code.
+			const code = text.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').replace(/\/\/.*$/gm, '');
+			if (/\bunsafe\s*(?:[{(]|(?:fn|impl|extern|trait)\b)/.test(code)) {
+				holders.add(name.replaceAll('\\', '/'));
+			}
 		}
 	}
 	for (const file of holders.difference(listed)) {

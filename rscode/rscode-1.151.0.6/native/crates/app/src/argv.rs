@@ -252,6 +252,15 @@ pub const OPTIONS: &[Opt] = &[
     strings("_"),
 ];
 
+/// Takes the links out of `--open-url [--] <url>…`, with which the system starts the app for a link of its scheme.
+pub fn take_urls(args: &[String]) -> (Vec<String>, Vec<String>) {
+    let Some(start) = args.iter().position(|arg| arg == "--open-url") else { return (args.to_vec(), Vec::new()) };
+    // The registry entry of KnoxCoder 2.x for Windows puts `--` before the link.
+    let first = start + 1 + usize::from(args.get(start + 1).is_some_and(|arg| arg == "--"));
+    let end = args[first..].iter().position(|arg| arg.starts_with("--")).map_or(args.len(), |count| first + count);
+    ([&args[..start], &args[end..]].concat(), args[first..end].to_vec())
+}
+
 /// A parsed option's value: argv.ts's `boolean`, `string` and `string[]`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {

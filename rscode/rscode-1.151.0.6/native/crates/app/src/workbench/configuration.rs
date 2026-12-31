@@ -344,6 +344,7 @@ impl Workbench {
         if affects(change, "workbench.editor.limit") && self.ensure_editor_limit(None) {
             self.editors_changed(cx);
         }
+        self.knox_settings_changed(|key| affects(change, key));
         self.settings_editor_configuration_changed(cx);
         cx.notify();
     }

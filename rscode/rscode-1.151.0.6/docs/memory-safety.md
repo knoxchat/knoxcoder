@@ -6,7 +6,7 @@ RSCode is Rust, so memory safety is the default. It stops being the default in t
 
 1. `unsafe` code is allowed for one purpose: a call across a boundary that Rust cannot check. That is FFI to the OS (libc, AppKit and WebKit through `objc2`, Win32 and COM through `windows`, GTK), and the process calls that Rust marks unsafe (`pre_exec`, `set_var`).
 2. `unsafe` code is not allowed for speed, for a borrow the compiler rejects, or to silence the compiler: no unchecked indexing, no `transmute` between Rust types, no `static mut`, no `unsafe impl Send` or `Sync` for a port type.
-3. `unsafe` code sits in the platform glue of `app` and `exthost`: the file named after the OS beside the portable module (ARCHITECTURE.md, "Platform glue per OS"), or one small function with `cfg` in the module that needs it. The crates `config`, `diff`, `files`, `ghostty_vt`, `pixeldiff`, `search`, `storage`, `textmate` and `treesitter` have none.
+3. `unsafe` code sits in the platform glue of `app` and `exthost`: the file named after the OS beside the portable module (ARCHITECTURE.md, "Platform glue per OS"), or one small function with `cfg` in the module that needs it. Of Knox's crates (`native/knox`) only `knox_util` has any, to ask Windows for a process. The crates `config`, `diff`, `files`, `ghostty_vt`, `pixeldiff`, `search`, `storage`, `textmate` and `treesitter` have none.
 4. Each `unsafe` block and each `unsafe impl` has a `// SAFETY:` comment on the line before it. The comment states the fact that makes the block sound: why each pointer is valid, who owns and frees the object, which thread runs the call, how long a buffer lives. It does not repeat what the call does.
 5. The function around the block is safe to call. Its signature and its body make the `SAFETY` fact true for every caller. If that is not possible, the function is an `unsafe fn` and each caller states the fact.
 
@@ -32,7 +32,7 @@ RSCode is Rust, so memory safety is the default. It stops being the default in t
 
 ## Inventory
 
-Every file of `native/crates` that has `unsafe` code, with what it calls and the facts its blocks rely on. The per-block fact is the `SAFETY` comment in the file. If this table and the code disagree on the set of files, `bun port/tools/ci/docs-check.ts` fails.
+Every file of `native/crates` and `native/knox` that has `unsafe` code, with what it calls and the facts its blocks rely on. The per-block fact is the `SAFETY` comment in the file. If this table and the code disagree on the set of files, `bun port/tools/ci/docs-check.ts` fails.
 
 | File | Calls | Relies on |
 |---|---|---|
@@ -73,6 +73,7 @@ Every file of `native/crates` that has `unsafe` code, with what it calls and the
 | `app/src/webview/macos.rs` | WKWebView, its scheme and message handlers, three Objective-C classes, a method swizzle, a WKWebView attached as a GPUI `NativeView` | Main thread. WebKit retains the handlers. A scheme task is answered only before WebKit stops it. The swizzled method keeps the original signature. An attached view is in no other hierarchy, and GPUI alone sets its frame, hidden state and superview. |
 | `app/src/webview/windows.rs` | WebView2 through COM, child windows | The controller and its window are used on their thread while the webview lives. |
 | `app/src/win32.rs` | Window style and z-order of an `HWND` | The window is alive. |
+| `app/src/windows_identity.rs` | `SetCurrentProcessExplicitAppUserModelID`, `CreateMutexW` | NUL-terminated strings that live for the call. The mutex stays open until the process ends. |
 | `app/src/workbench/accessibility.rs` | Two `NSApplication` accessibility methods replaced at run time | The replacements have the signatures of the originals and call them for other attributes. |
 | `app/src/workbench/dialogs.rs` | libc `uname` | The call writes only into the zeroed struct it is given; the strings are read from it without `unsafe`. |
 | `app/src/workbench/external_terminal/windows.rs` | `CreateProcessW`, process wait and exit query in the Windows test | The writable command line and terminated UTF-16 buffers live through creation. Each returned handle has one owner. The test holds its process handle through both calls. |
@@ -86,6 +87,7 @@ Every file of `native/crates` that has `unsafe` code, with what it calls and the
 | `exthost/src/request/macos.rs` | NSURLSession, CFNetwork proxies and PAC, GSS | Copy-rule objects are released once. The PAC callback writes into a slot that outlives its run loop. |
 | `exthost/src/request/windows.rs` | WinHTTP proxy settings | Strings that WinHTTP allocates are freed once. |
 | `exthost/src/exit_tests.rs` | libc `kill`: whether a test's process is alive, and ending its own `sleep` | Signal 0 only checks that a pid exists; the test signals only the processes it started. |
+| `knox_util/src/lock.rs` | Win32: whether a process is alive | The handle is checked before use and closed once. |
 
 ## The checks
 

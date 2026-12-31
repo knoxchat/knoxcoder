@@ -1,23 +1,33 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! An editor made of values, for tests.
 
-use crate::Editor;
-use crate::editor::{DebugSession, ShowDocument, Tab};
+use crate::editor::{ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, Input, Pick, Provider, Selection, ShowDocument, StartDiff, StartedDiff, Tab};
+use crate::inline_diff::{InlineDiff, LineEdit};
+use crate::{Editor, Shared, Window};
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
-use knox_types::{CurrentFile, IdeInfo, Position, Problem, TerminalOptions, ToastType};
+use knox_config::config::{Complete, KnoxConfig};
+use knox_types::protocol::events::UiEvent;
+use knox_types::{
+    CancellationToken, ChatMessage, ChatStream, ChatStreamItem, CompletionOptions, ConfigValidationError, CurrentFile, DiffLine, IdeInfo, Llm,
+    ModelDescription, Position, Problem, TerminalOptions, TextStream, ToastType,
+};
+use knox_util::js;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]
 pub struct FakeEditor {
-    pub settings: HashMap<&'static str, Value>,
+    pub settings: Mutex<HashMap<&'static str, Value>>,
+    pub setting_listeners: Mutex<Vec<(&'static str, Arc<dyn Fn() + Send + Sync>)>>,
     pub state: HashMap<&'static str, String>,
     pub folders: Vec<PathBuf>,
     pub tabs: Vec<Vec<Tab>>,
     pub active: Option<CurrentFile>,
+    pub files: Vec<String>,
     /// Open documents, by URI.
     pub documents: Mutex<HashMap<String, String>>,
     pub shown: Mutex<Vec<ShowDocument>>,
@@ -25,6 +35,14 @@ pub struct FakeEditor {
     /// The button that is pressed on every message.
     pub pressed: Option<String>,
     pub logs_shown: Mutex<usize>,
+    /// What is chosen in or typed into the next lists, inputs and dialogs, and what they asked.
+    pub answers: Mutex<VecDeque<Option<String>>>,
+    pub questions: Mutex<Vec<String>>,
+    pub clipboard: Mutex<String>,
+    pub chat: Mutex<ChatState>,
+    pub selected: Mutex<Option<Selection>>,
+    pub inserted: Mutex<Vec<String>>,
+    pub marked: Mutex<Option<(String, Range<u32>)>>,
     pub terminal: Option<String>,
     pub problems: Vec<Problem>,
     /// The answers of the language commands, and what each was asked.
@@ -37,12 +55,45 @@ pub struct FakeEditor {
     pub breakpoints: Mutex<Vec<String>>,
     pub secrets: Mutex<HashMap<String, String>>,
     pub no_keychain: bool,
+    pub global: Mutex<HashMap<String, Value>>,
+    pub opened: Mutex<Vec<String>>,
+    pub commands: Mutex<Vec<(String, Vec<Value>)>>,
+    /// The changes in documents, by their id minus one; one that was settled has no URI.
+    pub diffs: Mutex<Vec<(StartDiff, InlineDiff)>>,
+    /// By their handle minus one; `None` once removed.
+    pub providers: Mutex<Vec<Option<Provider>>>,
+    pub changed_lenses: Mutex<Vec<u64>>,
+    pub diff_listeners: Mutex<Vec<Arc<dyn Fn(DiffEvent) + Send + Sync>>>,
 }
 
 impl FakeEditor {
     pub fn with_session(adapter: impl IntoIterator<Item = (&'static str, Value)>) -> Self {
         let session = DebugSession { id: "1".into(), name: "app".into(), kind: "gdb".into(), stopped_threads: Vec::new() };
         Self { session: Mutex::new(Some(session)), adapter: adapter.into_iter().collect(), ..Default::default() }
+    }
+
+    pub fn change_setting(&self, key: &'static str, value: Value) {
+        self.settings.lock().unwrap().insert(key, value);
+        let listeners = self.setting_listeners.lock().unwrap().clone();
+        listeners.iter().filter(|(of, _)| *of == key).for_each(|(_, listener)| listener());
+    }
+
+    fn settle(&self, uri: &str, accept: bool) -> bool {
+        let mut diffs = self.diffs.lock().unwrap();
+        let Some((request, diff)) = diffs.iter_mut().find(|(request, _)| request.uri == uri) else { return false };
+        self.edit(uri, diff.resolve_all(accept));
+        request.uri.clear();
+        true
+    }
+
+    fn edit(&self, uri: &str, edits: impl IntoIterator<Item = LineEdit>) {
+        let mut documents = self.documents.lock().unwrap();
+        let text = documents.get_mut(uri).expect("the document is open");
+        let mut lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
+        for edit in edits {
+            lines.splice(edit.lines, edit.text);
+        }
+        *text = lines.join("\n");
     }
 }
 
@@ -55,7 +106,10 @@ impl Editor for FakeEditor {
         Ok("machine".into())
     }
     fn setting(&self, key: &str) -> Value {
-        self.settings.get(key).cloned().unwrap_or_default()
+        self.settings.lock().unwrap().get(key).cloned().unwrap_or_default()
+    }
+    fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>) {
+        self.setting_listeners.lock().unwrap().push((key, callback));
     }
     async fn is_extension_active(&self, _id: &str) -> Result<bool> {
         Ok(false)
@@ -69,6 +123,9 @@ impl Editor for FakeEditor {
     async fn tabs(&self) -> Result<Vec<Vec<Tab>>> {
         Ok(self.tabs.clone())
     }
+    async fn find_files(&self, query: &str, limit: usize) -> Result<Vec<String>> {
+        Ok(self.files.iter().filter(|file| file.contains(query)).take(limit).cloned().collect())
+    }
     async fn active_file(&self) -> Result<Option<CurrentFile>> {
         Ok(self.active.clone())
     }
@@ -76,6 +133,12 @@ impl Editor for FakeEditor {
 
     async fn document_text(&self, uri: &str) -> Result<Option<String>> {
         Ok(self.documents.lock().unwrap().get(uri).cloned())
+    }
+    async fn excerpt(&self, uri: &str, lines: Range<u32>, max_chars: usize) -> Result<Option<Excerpt>> {
+        let documents = self.documents.lock().unwrap();
+        let text = documents.get(uri).filter(|text| js::len(text) <= max_chars);
+        Ok(text
+            .map(|text| Excerpt { language: "rust".into(), lines: text.split('\n').skip(lines.start as usize).take(lines.len()).map(str::to_owned).collect() }))
     }
     async fn write_document(&self, uri: &str, contents: &str) -> Result<bool> {
         Ok(self.documents.lock().unwrap().get_mut(uri).map(|text| *text = contents.into()).is_some())
@@ -90,12 +153,124 @@ impl Editor for FakeEditor {
     async fn show_virtual_document(&self, _title: &str, _contents: &str) -> Result<()> {
         Ok(())
     }
-    async fn open_external(&self, _url: &str) -> Result<()> {
+    async fn start_diff(&self, request: StartDiff) -> Result<Option<StartedDiff>> {
+        self.settle(&request.uri, false);
+        let Some(text) = self.documents.lock().unwrap().get(&request.uri).cloned() else { return Ok(None) };
+        let count = text.split('\n').count();
+        let lines = request.lines.clone().map_or(0..count, |lines| lines.start as usize..(lines.end as usize).min(count));
+        let mut diffs = self.diffs.lock().unwrap();
+        diffs.push((request, InlineDiff::new(lines)));
+        Ok(Some(StartedDiff { id: diffs.len() as u64, text }))
+    }
+    async fn push_diff_lines(&self, id: u64, lines: Vec<DiffLine>) -> Result<bool> {
+        let (request, diff) = &mut self.diffs.lock().unwrap()[id as usize - 1];
+        if request.uri.is_empty() {
+            return Ok(false);
+        }
+        for line in lines {
+            let edit = diff.push(line, |_| true);
+            self.edit(&request.uri, edit);
+        }
+        Ok(true)
+    }
+    async fn finish_diff(&self, id: u64) -> Result<()> {
+        let (request, diff) = &mut self.diffs.lock().unwrap()[id as usize - 1];
+        if !request.uri.is_empty() {
+            let edit = diff.finish();
+            self.edit(&request.uri, edit);
+        }
+        Ok(())
+    }
+    async fn pending_diffs(&self) -> Result<Vec<(String, u32)>> {
+        let diffs = self.diffs.lock().unwrap();
+        let open = diffs.iter().filter(|(request, diff)| !request.uri.is_empty() && !diff.spans().is_empty());
+        Ok(open.map(|(request, diff)| (request.uri.clone(), diff.blocks().len() as u32)).collect())
+    }
+    async fn settle_diff(&self, uri: &str, accept: bool) -> Result<bool> {
+        if !self.settle(uri, accept) {
+            return Ok(false);
+        }
+        for listener in self.diff_listeners.lock().unwrap().iter() {
+            listener(DiffEvent::Settled { uri: uri.into(), accepted: accept });
+        }
+        Ok(true)
+    }
+    fn on_diff_event(&self, callback: Arc<dyn Fn(DiffEvent) + Send + Sync>) {
+        self.diff_listeners.lock().unwrap().push(callback);
+    }
+
+    async fn add_provider(&self, provider: Provider) -> Result<u64> {
+        let mut providers = self.providers.lock().unwrap();
+        providers.push(Some(provider));
+        Ok(providers.len() as u64)
+    }
+    async fn remove_provider(&self, handle: u64) -> Result<()> {
+        self.providers.lock().unwrap()[handle as usize - 1] = None;
+        Ok(())
+    }
+    async fn code_lenses_changed(&self, handle: u64) -> Result<()> {
+        self.changed_lenses.lock().unwrap().push(handle);
+        Ok(())
+    }
+
+    async fn run_command(&self, id: &str, args: Vec<Value>) -> Result<Value> {
+        self.commands.lock().unwrap().push((id.into(), args));
+        Ok(Value::Null)
+    }
+    async fn open_external(&self, url: &str) -> Result<()> {
+        self.opened.lock().unwrap().push(url.into());
         Ok(())
     }
     async fn notify(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>> {
         self.toasts.lock().unwrap().push((kind, message.into(), actions.to_vec()));
         Ok(self.pressed.clone())
+    }
+    async fn pick(&self, pick: Pick) -> Result<Option<usize>> {
+        let answer = self.answers.lock().unwrap().pop_front().flatten();
+        let index = answer.map(|answer| pick.items.iter().position(|item| item.label == answer).unwrap_or_else(|| panic!("no {answer} in {pick:?}")));
+        self.questions.lock().unwrap().push(pick.placeholder);
+        Ok(index)
+    }
+    async fn input(&self, input: Input) -> Result<Option<String>> {
+        self.questions.lock().unwrap().push(input.problem.unwrap_or(input.prompt));
+        Ok(self.answers.lock().unwrap().pop_front().flatten())
+    }
+    async fn confirm(&self, message: &str, button: &str) -> Result<bool> {
+        self.questions.lock().unwrap().push(message.into());
+        Ok(self.answers.lock().unwrap().pop_front().flatten().as_deref() == Some(button))
+    }
+    async fn open_dialog(&self, _dialog: FileDialog) -> Result<Option<PathBuf>> {
+        Ok(self.answers.lock().unwrap().pop_front().flatten().map(PathBuf::from))
+    }
+    async fn save_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>> {
+        self.open_dialog(dialog).await
+    }
+    async fn copy_text(&self, text: &str) -> Result<()> {
+        *self.clipboard.lock().unwrap() = text.into();
+        Ok(())
+    }
+    async fn chat_state(&self) -> Result<ChatState> {
+        Ok(*self.chat.lock().unwrap())
+    }
+    async fn insert_text(&self, text: &str) -> Result<()> {
+        self.inserted.lock().unwrap().push(text.into());
+        Ok(())
+    }
+    async fn mark_edit(&self, lines: Option<(String, Range<u32>)>) -> Result<()> {
+        *self.marked.lock().unwrap() = lines;
+        Ok(())
+    }
+    async fn close_document(&self, uri: &str) -> Result<()> {
+        self.documents.lock().unwrap().remove(uri);
+        Ok(())
+    }
+    async fn drop_diff(&self, id: u64) -> Result<()> {
+        let uri = self.diffs.lock().unwrap()[id as usize - 1].0.uri.clone();
+        self.settle(&uri, false);
+        Ok(())
+    }
+    async fn selection(&self) -> Result<Option<Selection>> {
+        Ok(self.selected.lock().unwrap().clone())
     }
     async fn show_log(&self) -> Result<()> {
         *self.logs_shown.lock().unwrap() += 1;
@@ -155,4 +330,119 @@ impl Editor for FakeEditor {
         self.secrets.lock().unwrap().insert(key.into(), value.into());
         Ok(())
     }
+    async fn global_state(&self, key: &str) -> Result<Option<Value>> {
+        Ok(self.global.lock().unwrap().get(key).cloned())
+    }
+    async fn set_global_state(&self, key: &str, value: Option<Value>) -> Result<()> {
+        let mut state = self.global.lock().unwrap();
+        match value {
+            Some(value) => drop(state.insert(key.into(), value)),
+            None => drop(state.remove(key)),
+        }
+        Ok(())
+    }
+}
+
+/// A model that gives one answer; a chat gets it in `chunks`.
+#[derive(Default)]
+pub struct FakeModel {
+    description: ModelDescription,
+    answer: Option<String>,
+    hangs: bool,
+    fails: bool,
+    pub chunks: Vec<ChatMessage>,
+    pub prompts: Mutex<Vec<String>>,
+    pub chats: Mutex<Vec<(Vec<ChatMessage>, CompletionOptions)>>,
+}
+
+impl FakeModel {
+    pub fn answering(text: &str) -> Self {
+        Self { answer: Some(text.into()), ..Default::default() }
+    }
+    pub fn failing() -> Self {
+        Self::default()
+    }
+    pub fn hanging() -> Self {
+        Self { hangs: true, ..Default::default() }
+    }
+    /// A chat that ends with an error when there are no `chunks`.
+    pub fn chatting(chunks: &[&str]) -> Self {
+        // The edit prompts for this family are chats.
+        let description = ModelDescription { model: "claude".into(), ..Default::default() };
+        Self { description, chunks: chunks.iter().map(|chunk| ChatMessage::assistant(*chunk)).collect(), fails: chunks.is_empty(), ..Default::default() }
+    }
+}
+
+#[async_trait]
+impl Llm for FakeModel {
+    fn description(&self) -> &ModelDescription {
+        &self.description
+    }
+    fn unique_id(&self) -> &str {
+        "fake"
+    }
+    fn context_length(&self) -> u64 {
+        1000
+    }
+    async fn stream_chat(&self, messages: Vec<ChatMessage>, _: CancellationToken, options: CompletionOptions) -> Result<ChatStream> {
+        self.chats.lock().unwrap().push((messages, options));
+        if self.fails {
+            return Err(anyhow!("no answer"));
+        }
+        Ok(Box::pin(futures::stream::iter(self.chunks.clone().into_iter().map(|chunk| Ok(ChatStreamItem::Chunk(chunk))))))
+    }
+    async fn stream_complete(&self, _: String, _: CancellationToken, _: CompletionOptions) -> Result<TextStream> {
+        Err(anyhow!("not used"))
+    }
+    async fn chat(&self, _: Vec<ChatMessage>, _: CancellationToken, _: CompletionOptions) -> Result<ChatMessage> {
+        Err(anyhow!("not used"))
+    }
+    async fn complete(&self, prompt: String, _: CancellationToken, _: CompletionOptions) -> Result<String> {
+        self.prompts.lock().unwrap().push(prompt);
+        if self.hangs {
+            std::future::pending::<()>().await;
+        }
+        self.answer.clone().ok_or_else(|| anyhow!("no answer"))
+    }
+    async fn list_models(&self) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+    fn count_tokens(&self, text: &str) -> usize {
+        text.split_whitespace().count()
+    }
+    fn supports_images(&self) -> bool {
+        false
+    }
+    fn supports_completions(&self) -> bool {
+        true
+    }
+    fn supports_prefill(&self) -> bool {
+        false
+    }
+}
+
+struct NothingToAdd;
+
+#[async_trait]
+impl Complete for NothingToAdd {
+    async fn complete(&self, _: &mut KnoxConfig, _: &mut Vec<ConfigValidationError>) {}
+}
+
+/// A window, and the events its chat got.
+pub fn open_window(shared: &Arc<Shared>, editor: &Arc<FakeEditor>) -> (Arc<Window>, Arc<Mutex<Vec<UiEvent>>>) {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = events.clone();
+    let ui = Arc::new(move |event| sink.lock().unwrap().push(event));
+    (Window::new(shared.clone(), editor.clone(), Arc::new(NothingToAdd), ui), events)
+}
+
+/// Waits for something that other threads do.
+pub async fn eventually(done: impl Fn() -> bool) {
+    for _ in 0..500 {
+        if done() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    panic!("it did not happen in five seconds");
 }

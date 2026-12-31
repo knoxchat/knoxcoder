@@ -37,13 +37,12 @@ const LOG: Logger = Logger("ide");
 
 pub struct EditorIde {
     editor: Arc<dyn Editor>,
-    secrets: SecretStorage,
+    secrets: Arc<SecretStorage>,
 }
 
 impl EditorIde {
-    /// `storage` is Knox's folder below `globalStorage`.
-    pub fn new(editor: Arc<dyn Editor>, storage: PathBuf) -> Self {
-        Self { secrets: SecretStorage::new(storage, editor.clone()), editor }
+    pub fn new(editor: Arc<dyn Editor>, secrets: Arc<SecretStorage>) -> Self {
+        Self { editor, secrets }
     }
 
     async fn folders(&self) -> Result<Vec<PathBuf>> {
@@ -639,10 +638,11 @@ mod tests {
     use crate::testing::FakeEditor;
     use knox_util::testing::TempDir;
     use serde_json::json;
+    use std::sync::Mutex;
 
     fn ide(editor: FakeEditor) -> (EditorIde, Arc<FakeEditor>) {
         let editor = Arc::new(editor);
-        (EditorIde::new(editor.clone(), PathBuf::from("/nonexistent")), editor)
+        (EditorIde::new(editor.clone(), Arc::new(SecretStorage::new(PathBuf::from("/nonexistent"), editor.clone()))), editor)
     }
 
     fn at(line: u32, character: u32) -> Position {
@@ -802,7 +802,7 @@ mod tests {
             ("knoxchat.verifyMode", json!("command")),
             ("knoxchat.networkAllowlist", json!(["a.example"])),
         ];
-        let (ide, _) = ide(FakeEditor { settings: settings.into(), ..Default::default() });
+        let (ide, _) = ide(FakeEditor { settings: Mutex::new(settings.into()), ..Default::default() });
         let settings = ide.ide_settings().await.unwrap();
         assert_eq!(
             (settings.jev_enabled, settings.memory_brain_enabled, settings.defer_tools, settings.org_enabled),

@@ -84,6 +84,11 @@ impl InlineDiff {
         blocks
     }
 
+    pub fn span_at(&self, line: usize) -> Option<&Span> {
+        let index = self.spans.partition_point(|span| span.lines.end <= line);
+        self.spans.get(index).filter(|span| span.lines.start <= line)
+    }
+
     /// The line the stream is at and the lines it has yet to reach.
     pub fn progress(&self) -> Option<(usize, Range<usize>)> {
         (self.received.is_some() && self.cursor < self.region.end).then(|| (self.cursor, self.cursor + 1..self.region.end))
@@ -164,6 +169,12 @@ impl InlineDiff {
         edits
     }
 
+    /// The document or the change is gone: nothing is left to settle.
+    pub fn forget(&mut self) {
+        self.spans.clear();
+        self.received = None;
+    }
+
     /// Follows an edit of somebody else: what was typed between two lines of a span belongs to it, and what was typed
     /// before or after it does not.
     pub fn changed(&mut self, change: Change) {
@@ -230,7 +241,8 @@ mod tests {
 
     /// `text` with each line's sign: ` `, `-` or `+`.
     fn shown(diff: &InlineDiff, text: &[String]) -> Vec<String> {
-        let side = |index: usize| diff.spans().iter().find(|span| span.lines.contains(&index)).map_or(' ', |span| if span.side == Side::Old { '-' } else { '+' });
+        let side =
+            |index: usize| diff.spans().iter().find(|span| span.lines.contains(&index)).map_or(' ', |span| if span.side == Side::Old { '-' } else { '+' });
         text.iter().enumerate().map(|(index, line)| format!("{}{line}", side(index))).collect()
     }
 

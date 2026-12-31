@@ -104,12 +104,13 @@ impl Build {
 /// The feed of a release channel (port addition, `update.releaseChannel`) under product.json `updateUrl`, a GitHub
 /// repository's releases URL: `latest` is the newest release not marked pre-release (GitHub's `releases/latest`);
 /// `pre-release` is the asset every release also puts on the release tagged `pre-release`. Each `platform` (VS Code's
-/// target platform the app was built for, `darwin-arm64` or `darwin-x64`) has its own feed.
+/// target platform the app was built for, as `darwin-arm64`; on Windows also how it is installed) has its own feed, which
+/// KnoxCoder 2.x reads too.
 pub fn feed_url(update_url: &str, platform: &str, channel: &str) -> String {
     let update_url = update_url.trim_end_matches('/');
     match channel {
-        "pre-release" => format!("{update_url}/download/pre-release/{platform}-prerelease.json"),
-        _ => format!("{update_url}/latest/download/{platform}.json"),
+        "pre-release" => format!("{update_url}/download/pre-release/latest-{platform}-prerelease.json"),
+        _ => format!("{update_url}/latest/download/latest-{platform}.json"),
     }
 }
 
@@ -163,8 +164,8 @@ struct Config {
     bundle: PathBuf,
     /// `<ShipIt>/update`: the download and its extracted bundle; the setup's cache folder on Windows.
     staging: PathBuf,
-    /// The feed's platform: the target platform, `-user` after it for a Windows user setup install
-    /// (updateService.win32.ts `buildUpdateFeedUrl`).
+    /// The feed's platform: the target platform, and on Windows how the app is installed after it, `-user`, `-system` or
+    /// `-archive` (updateService.win32.ts `buildUpdateFeedUrl`).
     platform: String,
     /// The update is downloaded and installed by the app (macOS, the Windows user setup), not opened in the browser.
     in_place: bool,
@@ -183,7 +184,11 @@ impl Config {
             let staging = std::env::temp_dir().join(format!("{}-{quality}-user-{platform}", crate::product::get("applicationName").as_str().unwrap_or_default()));
             return Ok(Config { update_url: update_url.to_owned(), build, bundle, staging, platform: format!("{platform}-user"), in_place: true });
         }
-        Ok(Config { update_url: update_url.to_owned(), build, bundle, staging: install::shipit_dir().join("update"), platform: platform.to_owned(), in_place: cfg!(target_os = "macos") })
+        let platform = match crate::product::get("target").as_str() {
+            _ if !cfg!(windows) => platform.to_owned(),
+            target => format!("{platform}-{}", target.unwrap_or("archive")),
+        };
+        Ok(Config { update_url: update_url.to_owned(), build, bundle, staging: install::shipit_dir().join("update"), platform, in_place: cfg!(target_os = "macos") })
     }
 }
 

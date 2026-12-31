@@ -5,6 +5,7 @@ use super::session::SessionKeys;
 use super::*;
 use crate::testing::{Received, Reply, Server};
 use anyhow::bail;
+use futures::FutureExt;
 use serde_json::json;
 use std::collections::BTreeMap;
 use url::Url;
@@ -71,7 +72,7 @@ impl App {
             secrets: self.secrets.clone(),
             state: self.state.clone(),
             open_browser: Box::new(move |url| {
-                let url = Url::parse(url)?;
+                let url = Url::parse(&url).unwrap();
                 let state = url.query_pairs().find(|(name, _)| name == "state").map(|(_, value)| value.into_owned()).unwrap_or_default();
                 opened.lock().unwrap().push(url);
                 if let Some(answer) = &answer {
@@ -80,7 +81,7 @@ impl App {
                         async move { crate::http::Http::new(None).send(crate::http::Request::get(callback), &CancellationToken::new()).await.unwrap() },
                     );
                 }
-                Ok(())
+                async { Ok(()) }.boxed()
             }),
             callback_page: Box::new(|| CallbackPage { lang: "en".into(), title: "KnoxCoder".into(), body: "close".into() }),
             status_changed: Box::new(move |shown| {
@@ -242,7 +243,7 @@ async fn failures_leave_nothing_behind() {
     }
 
     let mut host = app.host(port, None);
-    host.open_browser = Box::new(|_| bail!("no browser"));
+    host.open_browser = Box::new(|_| async { bail!("no browser") }.boxed());
     let sign_in = SignIn::new(OpenRouter::at(&server.url(""), port), SessionKey::default(), host);
     sign_in.start().await;
     assert_eq!(app.events(), ["opening_browser", "failed open_browser"]);

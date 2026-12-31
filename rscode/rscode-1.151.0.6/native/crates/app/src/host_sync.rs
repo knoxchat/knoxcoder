@@ -42,6 +42,13 @@ pub struct HostMessage {
     pub extensions: Option<(Job, ExtensionsReply)>,
 }
 
+/// To the host, whose thread is gone once it exits; what a provider written in Rust answers does not go there.
+fn deliver(sender: &WakingSender<HostMessage>, message: HostMessage) {
+    if let Some(message) = crate::native_providers::answer(message) {
+        let _ = sender.send(message);
+    }
+}
+
 /// The answer of one `$activateByEvent`, shared by every caller that asks for the same event.
 pub type Activation = Shared<oneshot::Receiver<Result<Value, Value>>>;
 
@@ -558,7 +565,7 @@ impl HostSync {
     pub fn notifier(&self) -> impl Fn(&'static str, &'static str, Vec<Value>) + 'static {
         let sender = self.sender.clone();
         move |proxy, method, args| {
-            let _ = sender.send(HostMessage { proxy, method, args, reply: None, cancellable: false, files: None, extensions: None });
+            deliver(&sender, HostMessage { proxy, method, args, reply: None, cancellable: false, files: None, extensions: None });
         }
     }
 
@@ -568,14 +575,13 @@ impl HostSync {
         let sender = self.sender.clone();
         move |proxy, method, args| {
             let (reply, receiver) = oneshot::channel();
-            let _ = sender.send(HostMessage { proxy, method, args, reply: Some(reply), cancellable: true, files: None, extensions: None });
+            deliver(&sender, HostMessage { proxy, method, args, reply: Some(reply), cancellable: true, files: None, extensions: None });
             receiver
         }
     }
 
     pub(crate) fn send(&self, proxy: &'static str, method: &'static str, args: Vec<Value>) {
-        // The session thread is gone once the host exits; the workbench keeps working without it.
-        let _ = self.sender.send(HostMessage { proxy, method, args, reply: None, cancellable: false, files: None, extensions: None });
+        deliver(&self.sender, HostMessage { proxy, method, args, reply: None, cancellable: false, files: None, extensions: None });
     }
 
     /// mainThreadWorkspace.ts `_onDidChangeWorkspace`: the session's search folders, then `$acceptWorkspaceData`.
@@ -671,7 +677,7 @@ impl HostSync {
     /// Sends a request whose answer arrives on the receiver; a host that is gone drops the sender.
     pub fn call(&self, proxy: &'static str, method: &'static str, args: Vec<Value>) -> oneshot::Receiver<Result<Value, Value>> {
         let (reply, receiver) = oneshot::channel();
-        let _ = self.sender.send(HostMessage { proxy, method, args, reply: Some(reply), cancellable: false, files: None, extensions: None });
+        deliver(&self.sender, HostMessage { proxy, method, args, reply: Some(reply), cancellable: false, files: None, extensions: None });
         receiver
     }
 
@@ -685,7 +691,7 @@ impl HostSync {
     /// `call` of a host method that takes a `CancellationToken`: dropping the receiver cancels the request.
     pub fn call_cancellable(&self, proxy: &'static str, method: &'static str, args: Vec<Value>) -> oneshot::Receiver<Result<Value, Value>> {
         let (reply, receiver) = oneshot::channel();
-        let _ = self.sender.send(HostMessage { proxy, method, args, reply: Some(reply), cancellable: true, files: None, extensions: None });
+        deliver(&self.sender, HostMessage { proxy, method, args, reply: Some(reply), cancellable: true, files: None, extensions: None });
         receiver
     }
 }

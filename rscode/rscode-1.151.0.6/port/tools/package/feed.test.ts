@@ -72,10 +72,10 @@ test("a package holds KnoxCoder's license and RSCode's license and notice", () =
 	expect(read('licenses/rscode/NOTICE.txt')).toStartWith('RSCode\n');
 }));
 
-test("Knox's resources are optional", () => inTemp(async dir => {
-	copyKnoxResources(join(dir, 'none'), join(dir, 'missing'));
-	expect(existsSync(join(dir, 'none'))).toBe(false);
-	await Bun.write(join(dir, 'resources/skills/rust/SKILL.md'), 'skill');
-	copyKnoxResources(join(dir, 'app'), join(dir, 'resources'));
-	expect(readFileSync(join(dir, 'app/knox/skills/rust/SKILL.md'), 'utf8')).toBe('skill');
+test("a package holds Knox's grammars", () => inTemp(async dir => {
+	expect(() => copyKnoxResources(join(dir, 'app'), join(dir, 'missing'))).toThrow('treeSitterGrammars.mts');
+	await Bun.write(join(dir, 'grammars/tree-sitter-rust.wasm'), 'wasm');
+	await Bun.write(join(dir, 'grammars/notes.txt'), 'notes');
+	copyKnoxResources(join(dir, 'app'), join(dir, 'grammars'));
+	expect(readdirSync(join(dir, 'app/knox/tree-sitter'))).toEqual(['tree-sitter-rust.wasm']);
 }));

@@ -149,7 +149,7 @@ impl Workbench {
             self.commands.dispose(&id, registration);
         }
         // MainThreadLanguageFeatures, MainThreadSCM, MainThreadWebview*, MainThreadUrls, MainThreadUriOpeners.
-        self.language_features = Default::default();
+        self.language_features.retain_native();
         self.register_builtin_providers();
         self.folding_providers = Default::default();
         self.scm_extension_host_stopping();

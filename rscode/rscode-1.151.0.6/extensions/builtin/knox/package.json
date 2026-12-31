@@ -598,30 +598,6 @@
 				"group": "Knox"
 			},
 			{
-				"command": "knoxchat.acceptSuggestion",
-				"category": "Knox",
-				"title": "Accept Suggestion",
-				"group": "Knox"
-			},
-			{
-				"command": "knoxchat.rejectSuggestion",
-				"category": "Knox",
-				"title": "Reject Suggestion",
-				"group": "Knox"
-			},
-			{
-				"command": "knoxchat.acceptAllSuggestions",
-				"category": "Knox",
-				"title": "Accept All Suggestions",
-				"group": "Knox"
-			},
-			{
-				"command": "knoxchat.rejectAllSuggestions",
-				"category": "Knox",
-				"title": "Reject All Suggestions",
-				"group": "Knox"
-			},
-			{
 				"command": "knoxchat.focusEdit",
 				"category": "Knox",
 				"title": "Generate Code",

@@ -105,6 +105,7 @@ impl Workbench {
         self.auto_save_markers_changed(&resources, cx);
         self.code_actions_markers_changed(&resources, cx);
         self.problems_quick_fix_markers_changed(&resources);
+        self.knox_problems_changed(&resources, cx);
         cx.notify();
     }
 

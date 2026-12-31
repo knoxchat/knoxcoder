@@ -95,6 +95,8 @@ jobs:
         with:
           root: rscode/rscode-1.151.0.6
           save-rust-cache: 'false'
+      - name: Grammars
+        run: bun ../../extensions/knox/scripts/treeSitterGrammars.mts
       - name: Packaging tools
         run: >-
           sudo apt-get install -y --no-install-recommends squashfs-tools zsync zstd patchelf glib-networking libglib2.0-bin
@@ -156,6 +158,8 @@ jobs:
           root: rscode/rscode-1.151.0.6
           macos-reference: 'true'
           save-rust-cache: 'false'
+      - name: Grammars
+        run: bun ../../extensions/knox/scripts/treeSitterGrammars.mts
       - name: Build
         working-directory: rscode/rscode-1.151.0.6/native
         run: |
@@ -214,6 +218,8 @@ jobs:
         with:
           root: rscode/rscode-1.151.0.6
           save-rust-cache: 'false'
+      - name: Grammars
+        run: bun ../../extensions/knox/scripts/treeSitterGrammars.mts
       - name: Build
         working-directory: rscode/rscode-1.151.0.6/native
         run: cargo build --release -p app --locked

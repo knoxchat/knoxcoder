@@ -11,9 +11,14 @@ workspace = true
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 anyhow.workspace = true
 async-trait = "0.1"
+futures = "0.3"
 getrandom = "0.4"
 indexmap = "2"
+knox_agent = { path = "../knox_agent" }
+knox_config = { path = "../knox_config" }
+knox_llm = { path = "../knox_llm" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
+serde.workspace = true
 serde_json.workspace = true
-tokio = { version = "1", features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "time"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "time"] }

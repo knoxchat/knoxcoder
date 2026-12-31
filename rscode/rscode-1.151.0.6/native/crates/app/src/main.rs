@@ -82,6 +82,7 @@ mod markers_filter;
 mod menus;
 mod merge_editor;
 mod multi_diff_editor;
+mod native_providers;
 mod nls;
 mod outline_model;
 mod metered_connection;
@@ -140,6 +141,8 @@ use config::uri;
 mod user_data_profile;
 #[cfg(target_os = "windows")]
 mod win32;
+#[cfg(windows)]
+mod windows_identity;
 mod windows_state;
 mod workbench;
 mod workspace_trust;
@@ -236,6 +239,7 @@ fn main() -> anyhow::Result<()> {
     workbench::command_line::USER_DATA.set(user_data.clone()).expect("set once");
     zed_extensions::set_cache_directory(user_data.join("CachedData/zed-extensions"));
     treesitter::set_module_cache_directory(user_data.join("CachedData/tree-sitter"));
+    knox_host::set_resources(app_root.join("knox"));
     log_panics_to(exthost::session::window_logs_path(&user_data).parent().expect("a session folder").join("main.log"));
     if args.iter().any(|arg| arg == "--version" || arg == "-v") {
         println!("{}", cli::version_message());
@@ -252,6 +256,11 @@ fn main() -> anyhow::Result<()> {
     let launches = launch::listen(&socket);
     #[cfg(unix)]
     let listening = launches.is_some();
+    // Only macOS has an `open-url` event: elsewhere `--open-url <url>` hands the url in.
+    let (args, urls) = argv::take_urls(&args);
+    let open_url = urls.into_iter().next();
+    #[cfg(windows)]
+    windows_identity::announce();
     let screenshot = flag_value("--screenshot").map(PathBuf::from);
     let screenshot_input = flag_value("--screenshot-input").unwrap_or_default();
     // Typed before the capture, as port/tools/reference/ref-screenshot types KEYS into the reference.
@@ -283,8 +292,6 @@ fn main() -> anyhow::Result<()> {
     // opens an empty window with the file.
     let command_line = workbench::command_line::CommandLine::from_args(&parsed, &working_dir);
     let development = ExtensionDevelopment::from_args(&args)?;
-    // An unbundled build gets no `open-url` event: `--open-url <url>` hands the url in.
-    let open_url = flag_value("--open-url");
     let shell_env_error = apply_shell_env(args.iter().any(|arg| arg == "--force-disable-user-env"), &user_data);
     #[cfg(target_os = "linux")]
     use_shared_memory_webview_frames();
@@ -978,6 +985,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     workbench.set_installed_extensions(builtins.clone(), user_extensions.clone_for_profile(), developed.clone(), cx);
     let user_data = cx.global::<AppState>().user_data.clone();
     workbench.start_knox(&user_data, window, cx);
+    workbench.load_knox_config();
     workbench.import_electron_secrets(user_data.clone(), cx);
     workbench.start_extensions_watcher(cx);
     workbench.set_user_data_profiles(profile, cx);

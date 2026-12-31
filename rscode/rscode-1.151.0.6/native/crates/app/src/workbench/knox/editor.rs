@@ -10,22 +10,27 @@ use config::service::Settings;
 use exthost::main_thread_secret_state::MainThreadSecretState;
 use futures::StreamExt;
 use futures::channel::{mpsc, oneshot};
-use gpui::{Context, Window};
+use gpui::{Context, PromptLevel, Window};
 use knox_host::Editor;
-use knox_host::editor::{DebugSession, ShowDocument, Tab};
-use knox_types::{CurrentFile, DebugThread, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType};
+use knox_host::editor::{ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, Input, Pick, PickItem, Provider, Selection, ShowDocument, StartDiff, StartedDiff, Tab};
+use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType};
+use search::ripgrep::Cancellation;
 use serde_json::{Value, json};
+use storage::Storage;
 
 use super::KNOX_SCHEME;
+use crate::anything_quick_access::file_search_results;
 use crate::commands::Outcome;
 use crate::debug::BreakpointData;
 use crate::editor::{OpenEditor, TextDocument};
 use crate::markers::{Marker, ReadOptions};
 use crate::notifications::Severity;
+use crate::quick_input::{self, Entry, Item, Kind, QuickInput};
 use crate::terminal::ShellLaunchConfig;
 use crate::uri::Uri;
 use crate::workbench::Workbench;
 use crate::workbench::debug_task_runner::DebugTasks;
+use crate::workbench::explorer_actions::confirm;
 use crate::workbench::host_requests::uri_parts;
 use crate::workbench::quick_access::workspace_symbols;
 use crate::workbench::auto_save::SaveReason;
@@ -35,7 +40,7 @@ pub(in crate::workbench) const VIRTUAL_SCHEME: &str = "knoxchat";
 /// The extension id Knox had in 2.x: its secrets and its storage folder are below it.
 pub(super) const EXTENSION_ID: &str = "vscode.knox";
 
-type Job = Box<dyn FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send>;
+pub(super) type Job = Box<dyn FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send>;
 type Listener = Arc<dyn Fn(String) + Send + Sync>;
 
 /// Who wants to hear of another active text editor, and the last one they heard of.
@@ -50,7 +55,22 @@ pub(super) struct WorkbenchEditor {
     settings: Arc<Mutex<Settings>>,
     /// The folder with `User/globalStorage/storage.json`, which has the machine's id, and the secrets of 2.x.
     user_data: PathBuf,
+    /// The default profile's.
+    application: Arc<Mutex<Storage>>,
     active_file: Arc<ActiveFile>,
+    setting_listeners: SettingListeners,
+}
+
+/// Who wants to hear of a setting, by its key.
+pub(super) type SettingListeners = Arc<Mutex<Vec<(&'static str, Arc<dyn Fn() + Send + Sync>)>>>;
+
+#[derive(Default)]
+struct CancelOnDrop(Arc<Cancellation>);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
 }
 
 fn message(error: &Value) -> anyhow::Error {
@@ -61,6 +81,10 @@ fn components(uri: &str) -> Result<Value> {
     Uri::parse(uri).map(|uri| uri.to_json()).map_err(anyhow::Error::msg)
 }
 
+fn system_dialog(dialog: FileDialog) -> crate::file_dialog::FileDialog {
+    crate::file_dialog::FileDialog { title: dialog.title, button_label: dialog.button, filters: dialog.filters, default_path: dialog.default_path, ..Default::default() }
+}
+
 async fn answer(outcome: Outcome) -> Result<Value> {
     let result = match outcome {
         Outcome::Ready(result) => result,
@@ -69,11 +93,11 @@ async fn answer(outcome: Outcome) -> Result<Value> {
     result.map_err(|error| message(&error))
 }
 
-fn uri_text(editor: &OpenEditor) -> String {
+pub(super) fn uri_text(editor: &OpenEditor) -> String {
     Uri::from_json(&editor.document().uri()).map_or_else(|_| editor.document().uri_string(), |uri| uri.to_string(false))
 }
 
-fn text_of(document: &TextDocument) -> String {
+pub(super) fn text_of(document: &TextDocument) -> String {
     document.lines.join(document.eol)
 }
 
@@ -93,6 +117,11 @@ fn problem(marker: &Marker) -> Problem {
     }
 }
 
+/// The `globalState` of Knox, which 2.x kept for the default profile; an account belongs to all of them.
+fn stored_state(storage: &Storage) -> serde_json::Map<String, Value> {
+    storage.get(EXTENSION_ID).and_then(|state| serde_json::from_str(state).ok()).unwrap_or_default()
+}
+
 /// Runs on a thread of its own: the system may ask the user to unlock the keychain.
 async fn with_keychain<T: Send + 'static>(user_data: PathBuf, run: impl FnOnce(&mut MainThreadSecretState) -> Result<T, String> + Send + 'static) -> Result<T> {
     let result = tokio::task::spawn_blocking(move || {
@@ -103,9 +132,14 @@ async fn with_keychain<T: Send + 'static>(user_data: PathBuf, run: impl FnOnce(&
 }
 
 impl WorkbenchEditor {
-    pub fn new(settings: Arc<Mutex<Settings>>, user_data: PathBuf, active_file: Arc<ActiveFile>) -> (Self, mpsc::UnboundedReceiver<Job>) {
+    pub fn new(workbench: &Workbench, user_data: PathBuf) -> (Self, mpsc::UnboundedReceiver<Job>) {
         let (jobs, receiver) = mpsc::unbounded();
-        (Self { jobs, settings, user_data, active_file }, receiver)
+        let (settings, application) = (workbench.settings.clone(), workbench.application_storage.clone());
+        (Self { jobs, settings, user_data, application, active_file: workbench.knox.active_file.clone(), setting_listeners: workbench.knox.setting_listeners.clone() }, receiver)
+    }
+
+    pub fn jobs(&self) -> mpsc::UnboundedSender<Job> {
+        self.jobs.clone()
     }
 
     /// Does `job` on the window's thread; an error once the window is closed.
@@ -146,6 +180,10 @@ impl Editor for WorkbenchEditor {
         self.settings.lock().unwrap().get_value(Some(key), &Default::default()).unwrap_or_default()
     }
 
+    fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>) {
+        self.setting_listeners.lock().unwrap().push((key, callback));
+    }
+
     async fn is_extension_active(&self, id: &str) -> Result<bool> {
         Ok(crate::perf::activation(id).is_some())
     }
@@ -181,8 +219,42 @@ impl Editor for WorkbenchEditor {
         .await
     }
 
+    async fn find_files(&self, query: &str, limit: usize) -> Result<Vec<String>> {
+        let query = crate::fuzzy_scorer::prepare_query(query);
+        // Stops the search when nobody waits for it any more.
+        let cancellation = CancelOnDrop::default();
+        let search = cancellation.0.clone();
+        let list = self.run(move |workbench, _, _| workbench.list_files(search)).await?;
+        let found = knox_host::runtime().spawn_blocking(move || file_search_results(&list(), &query)).await?;
+        Ok(found.iter().take(limit).map(|path| knox_util::uri::editor_uri(path)).collect())
+    }
+
     fn on_did_change_active_file(&self, callback: Listener) {
         self.active_file.listeners.lock().unwrap().push(callback);
+    }
+
+    async fn selection(&self) -> Result<Option<Selection>> {
+        self.run(|workbench, _, _| {
+            let editor = workbench.knox_active_file()?;
+            let selection = editor.selections.first()?;
+            let document = editor.document();
+            let place = |cursor: crate::editor::cursor::Position| {
+                let line: String = document.lines.get(cursor.line).map(|line| line.chars().take(cursor.column).collect()).unwrap_or_default();
+                Position { line: cursor.line as u32, character: line.encode_utf16().count() as u32 }
+            };
+            let range = Range { start: place(selection.start()), end: place(selection.end()) };
+            Some(Selection { uri: uri_text(editor), language: document.language_id.clone(), range })
+        })
+        .await
+    }
+
+    async fn insert_text(&self, text: &str) -> Result<()> {
+        let text = text.to_owned();
+        self.run(move |workbench, _, cx| workbench.insert_for_knox(text, cx)).await
+    }
+
+    async fn mark_edit(&self, lines: Option<(String, std::ops::Range<u32>)>) -> Result<()> {
+        self.run(move |workbench, _, cx| workbench.mark_edit(lines, cx)).await
     }
 
     async fn document_text(&self, uri: &str) -> Result<Option<String>> {
@@ -194,6 +266,23 @@ impl Editor for WorkbenchEditor {
             let (scheme, path) = uri_parts(&uri).ok()?;
             let model = workbench.editors.model(scheme, &path).filter(|model| model.document().open_error.is_none())?;
             Some(text_of(&model.document()))
+        })
+        .await
+    }
+
+    async fn excerpt(&self, uri: &str, lines: std::ops::Range<u32>, max_chars: usize) -> Result<Option<Excerpt>> {
+        let uri = components(uri)?;
+        self.run(move |workbench, _, _| {
+            let (scheme, path) = uri_parts(&uri).ok()?;
+            let model = workbench.editors.model(scheme, &path).filter(|model| model.document().open_error.is_none())?;
+            let document = model.document();
+            // Stops counting where it is too much.
+            let mut left = max_chars + 1;
+            for line in &document.lines {
+                left = left.checked_sub(knox_util::js::len(line) + 1)?;
+            }
+            let last = document.lines.len().min(lines.end as usize);
+            Some(Excerpt { language: document.language_id.to_string(), lines: document.lines[last.min(lines.start as usize)..last].to_vec() })
         })
         .await
     }
@@ -219,6 +308,11 @@ impl Editor for WorkbenchEditor {
         let uri = components(uri)?;
         let saved = self.run(move |workbench, _, cx| workbench.try_save_document(&uri, cx)).await?.map_err(|error| message(&error))?;
         saved.await.map(drop).map_err(|_| anyhow!("Canceled"))
+    }
+
+    async fn close_document(&self, uri: &str) -> Result<()> {
+        let uri = uri.to_owned();
+        self.run(move |workbench, window, cx| workbench.close_for_knox(&uri, window, cx)).await?.map_err(|error| anyhow!(error))
     }
 
     async fn show_document(&self, request: ShowDocument) -> Result<()> {
@@ -259,6 +353,77 @@ impl Editor for WorkbenchEditor {
         .await
     }
 
+    async fn start_diff(&self, request: StartDiff) -> Result<Option<StartedDiff>> {
+        self.run(move |workbench, _, cx| workbench.start_inline_diff(request, cx)).await
+    }
+
+    async fn drop_diff(&self, id: u64) -> Result<()> {
+        self.run(move |workbench, _, cx| workbench.drop_diff(id, cx)).await
+    }
+
+    async fn push_diff_lines(&self, id: u64, lines: Vec<DiffLine>) -> Result<bool> {
+        self.run(move |workbench, _, cx| workbench.push_diff_lines(id, lines, cx)).await
+    }
+
+    async fn finish_diff(&self, id: u64) -> Result<()> {
+        self.run(move |workbench, _, cx| workbench.finish_inline_diff(id, cx)).await
+    }
+
+    async fn pending_diffs(&self) -> Result<Vec<(String, u32)>> {
+        self.run(|workbench, _, _| workbench.pending_diffs()).await
+    }
+
+    async fn settle_diff(&self, uri: &str, accept: bool) -> Result<bool> {
+        let uri = uri.to_owned();
+        self.run(move |workbench, _, cx| workbench.settle_diff(&uri, accept, cx)).await
+    }
+
+    fn on_diff_event(&self, callback: Arc<dyn Fn(DiffEvent) + Send + Sync>) {
+        let listen = move |workbench: &mut Workbench, _: &mut Window, _: &mut Context<Workbench>| workbench.knox.diffs.listeners.push(callback);
+        // A window that is closed has no changes to tell of.
+        let _ = self.jobs.unbounded_send(Box::new(listen));
+    }
+
+    async fn add_provider(&self, provider: Provider) -> Result<u64> {
+        self.run(move |workbench, _, cx| {
+            let handle = crate::native_providers::add(provider.answer);
+            let mut args = [vec![json!(handle)], provider.args].concat();
+            if provider.method == "$registerCodeLensSupport" {
+                // The handle of its `onDidChangeCodeLenses`.
+                args[2] = json!(handle);
+            }
+            workbench.language_features.register(provider.method, args);
+            workbench.language_providers_changed(provider.method, cx);
+            workbench.knox.providers.push(handle);
+            if provider.follows_problems {
+                workbench.knox.problem_lenses.push(handle);
+            }
+            handle
+        })
+        .await
+    }
+
+    async fn remove_provider(&self, handle: u64) -> Result<()> {
+        self.run(move |workbench, _, cx| {
+            crate::native_providers::remove(handle);
+            workbench.knox.providers.retain(|known| *known != handle);
+            workbench.knox.problem_lenses.retain(|known| *known != handle);
+            if let Some(method) = workbench.language_features.unregister(handle) {
+                workbench.language_providers_changed(&method, cx);
+            }
+        })
+        .await
+    }
+
+    async fn code_lenses_changed(&self, handle: u64) -> Result<()> {
+        self.run(move |workbench, _, cx| workbench.code_lens_provider_changed(handle, cx)).await
+    }
+
+    async fn run_command(&self, id: &str, args: Vec<Value>) -> Result<Value> {
+        let id = id.to_owned();
+        answer(self.run(move |workbench, window, cx| workbench.execute_command(&id, args, window, cx)).await?).await
+    }
+
     async fn open_external(&self, url: &str) -> Result<()> {
         let (uri, url) = (components(url)?, url.to_owned());
         answer(self.run(move |workbench, window, cx| workbench.api_open_uri(&[uri, json!(url), json!({})], window, cx)).await?).await.map(drop)
@@ -279,6 +444,75 @@ impl Editor for WorkbenchEditor {
         // Closed without a choice, the sender is dropped or answers null.
         let index = choice.await?.await.ok().and_then(Result::ok).and_then(|index| index.as_u64());
         Ok(index.and_then(|index| actions.get(index as usize)).cloned())
+    }
+
+    async fn pick(&self, pick: Pick) -> Result<Option<usize>> {
+        let picked = self.run(move |workbench, window, cx| {
+            let mut input = QuickInput::new(0, Kind::QuickPick);
+            input.title = pick.title;
+            input.placeholder = Some(pick.placeholder);
+            input.match_on_description = true;
+            input.match_on_detail = true;
+            let item = |(handle, item): (usize, PickItem)| Entry::Item(Item { handle: handle as i64, label: item.label, description: item.description, detail: item.detail, ..Item::default() });
+            input.set_items(pick.items.into_iter().enumerate().map(item).collect());
+            workbench.choose(input, window, cx)
+        });
+        Ok(answer(Outcome::Pending(picked.await?)).await?.as_u64().map(|index| index as usize))
+    }
+
+    async fn input(&self, input: Input) -> Result<Option<String>> {
+        let typed = self.run(move |workbench, window, cx| {
+            let mut shown = QuickInput::new(0, Kind::InputBox);
+            shown.title = input.title;
+            shown.prompt = Some(input.prompt);
+            shown.placeholder = input.placeholder;
+            shown.input_box.value = input.value;
+            shown.password = input.password;
+            shown.ignore_focus_out = input.keep_open;
+            if input.problem.is_some() {
+                shown.validation_message = input.problem;
+                shown.severity = quick_input::Severity::Error;
+            }
+            workbench.ask_input(shown, window, cx)
+        });
+        Ok(answer(Outcome::Pending(typed.await?)).await?.as_str().map(str::to_owned))
+    }
+
+    async fn confirm(&self, message: &str, button: &str) -> Result<bool> {
+        let (message, button) = (message.to_owned(), button.to_owned());
+        let answered = self.run(move |_, window, cx| {
+            let (sender, receiver) = oneshot::channel();
+            let workbench = cx.weak_entity();
+            cx.spawn_in(window, async move |_, cx| {
+                let _ = sender.send(confirm(&workbench, cx, PromptLevel::Warning, message, None, &button).await);
+            })
+            .detach();
+            receiver
+        });
+        // The window closed.
+        Ok(answered.await?.await.unwrap_or(false))
+    }
+
+    async fn open_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>> {
+        let picked = self.run(move |workbench, _, cx| {
+            let folder = dialog.folder;
+            workbench.show_open_dialog(crate::file_dialog::FileDialog { files: !folder, folders: folder, ..system_dialog(dialog) }, cx)
+        });
+        Ok(picked.await?.await.unwrap_or_default().into_iter().next())
+    }
+
+    async fn save_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>> {
+        let picked = self.run(move |workbench, _, cx| workbench.show_save_dialog(system_dialog(dialog), cx));
+        Ok(picked.await?.await.unwrap_or_default())
+    }
+
+    async fn copy_text(&self, text: &str) -> Result<()> {
+        let text = text.to_owned();
+        self.run(move |_, _, cx| cx.write_to_clipboard(gpui::ClipboardItem::new_string(text))).await
+    }
+
+    async fn chat_state(&self) -> Result<ChatState> {
+        self.run(|workbench, window, cx| ChatState { has_focus: workbench.knox.chat_focus.contains_focused(window, cx), has_messages: false }).await
     }
 
     async fn show_log(&self) -> Result<()> {
@@ -413,6 +647,21 @@ impl Editor for WorkbenchEditor {
         let (key, value) = (key.to_owned(), value.to_owned());
         with_keychain(self.user_data.clone(), move |keychain| keychain.write(EXTENSION_ID, &key, &value)).await
     }
+
+    async fn global_state(&self, key: &str) -> Result<Option<Value>> {
+        Ok(stored_state(&self.application.lock().unwrap()).remove(key))
+    }
+
+    async fn set_global_state(&self, key: &str, value: Option<Value>) -> Result<()> {
+        let mut storage = self.application.lock().unwrap();
+        let mut state = stored_state(&storage);
+        match value {
+            Some(value) => drop(state.insert(key.to_owned(), value)),
+            None => drop(state.remove(key)),
+        }
+        storage.set(EXTENSION_ID, Value::Object(state).to_string());
+        Ok(())
+    }
 }
 
 impl Workbench {
@@ -434,7 +683,8 @@ impl Workbench {
     }
 
     /// `onDidChangeActiveTextEditor`.
-    pub(in crate::workbench) fn knox_editors_changed(&self) {
+    pub(in crate::workbench) fn knox_editors_changed(&mut self) {
+        self.drop_closed_diffs();
         let Some(uri) = self.knox_active_file().map(uri_text) else { return };
         let active_file = &self.knox.active_file;
         if active_file.uri.lock().unwrap().replace(uri.clone()).as_ref() != Some(&uri) {

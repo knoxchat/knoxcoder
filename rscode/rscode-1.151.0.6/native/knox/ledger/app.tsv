@@ -1,5 +1,5 @@
 file	lines	tests	rust	status	note
-extensions/knox/src/host/KnoxGUIWebviewViewProvider.ts	287			todo	
+extensions/knox/src/host/KnoxGUIWebviewViewProvider.ts	287			dropped	the webview of old builds
 extensions/knox/src/host/VsCodeIde.ts	1821		knox_host::ide, app workbench::knox::editor	partial	the window answers an Editor trait and EditorIde builds the Ide on it; no goto cache; file_stats skips missing files; closed notebooks are read from their JSON; only file: is read from disk; errors carry the codes of Node; a virtual document reuses its tab by title; "Show Log" opens the logs picker. To do: a Knox output channel, and showing and streaming diffs (with diff/)
 extensions/knox/src/host/activation/InlineTipManager.ts	390			todo	
 extensions/knox/src/host/activation/KnoxExtensionImpl.ts	61			todo	
@@ -7,22 +7,22 @@ extensions/knox/src/host/activation/activate.ts	129			todo
 extensions/knox/src/host/activation/api.ts	84			todo	
 extensions/knox/src/host/activation/copyBuffer.test.ts	48	3	knox_host::ide::tests, app workbench::knox::tests	partial	the cases of clipboardCache/add follow with it
 extensions/knox/src/host/activation/copyBuffer.ts	55		knox_host::ide, app workbench::knox	partial	the copied text and its time are kept; clipboardCache/add follows with the messenger of the window
-extensions/knox/src/host/activation/electronRebuild.test.ts	80	4		todo	
+extensions/knox/src/host/activation/electronRebuild.test.ts	80	4		dropped	about the native modules of Electron
 extensions/knox/src/host/activation/inlineTip.test.ts	153	4		todo	
 extensions/knox/src/host/activation/inlineTip.ts	124			todo	
-extensions/knox/src/host/activation/installRemoteNativeAddons.ts	56			todo	
+extensions/knox/src/host/activation/installRemoteNativeAddons.ts	56			dropped	Knox has no JavaScript modules any more
 extensions/knox/src/host/activation/knoxPublicApi.test.ts	157	6		todo	
 extensions/knox/src/host/activation/knoxPublicApi.ts	197			todo	
-extensions/knox/src/host/activation/knoxUriHandler.test.ts	148	6		todo	
-extensions/knox/src/host/activation/knoxUriHandler.ts	109			todo	
-extensions/knox/src/host/activation/knoxUriHandler.vitest.ts	53	3		todo	
+extensions/knox/src/host/activation/knoxUriHandler.test.ts	148	6	knox_util::links	ported	
+extensions/knox/src/host/activation/knoxUriHandler.ts	109		knox_util::links, app workbench::knox	ported	a transcript on another machine (UNC path) is not opened from a link; the path is decoded once
+extensions/knox/src/host/activation/knoxUriHandler.vitest.ts	53	3	knox_util::links	ported	
 extensions/knox/src/host/activation/marketplaceConflict.test.ts	67	4		todo	
 extensions/knox/src/host/activation/marketplaceConflict.ts	28			todo	
 extensions/knox/src/host/activation/packaging.test.ts	454	18		todo	
-extensions/knox/src/host/activation/remoteNativeAddons.test.ts	146	6		todo	
-extensions/knox/src/host/activation/remoteNativeAddons.ts	162			todo	
+extensions/knox/src/host/activation/remoteNativeAddons.test.ts	146	6		dropped	as installRemoteNativeAddons.ts
+extensions/knox/src/host/activation/remoteNativeAddons.ts	162			dropped	as installRemoteNativeAddons.ts
 extensions/knox/src/host/activation/treeSitterGrammars.vitest.ts	204	11		todo	
-extensions/knox/src/host/ambient-modules.d.ts	4			todo	
+extensions/knox/src/host/ambient-modules.d.ts	4			dropped	types of TypeScript
 extensions/knox/src/host/checkpoints/BlameDecorator.ts	212			todo	
 extensions/knox/src/host/checkpoints/CheckpointCommands.ts	368			todo	
 extensions/knox/src/host/checkpoints/CheckpointGraphView.ts	34			todo	
@@ -38,28 +38,28 @@ extensions/knox/src/host/checkpoints/notifyRestore.ts	129			todo
 extensions/knox/src/host/checkpoints/openFileDiff.ts	157			todo	
 extensions/knox/src/host/checkpoints/registerCommands.ts	918			todo	
 extensions/knox/src/host/checkpoints/shareCommands.ts	202			todo	
-extensions/knox/src/host/commands.ts	1067			todo	
+extensions/knox/src/host/commands.ts	1067		knox_host::commands::{edit, chat, product}	partial	the commands of the chat, of edits, of accounts and of the files. Left: the logs, the agents and the checkpoints, whose parts are not ported (NOT_PORTED in knox/tests.rs of the app). Selecting files for the chat also adds files, not only folders
 extensions/knox/src/host/debug/debug.ts	80		knox_host::debug	ported	
 extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::debug::tests	partial	the threads are the workbench's to track; the two cases of the submenu refresh follow with it
 extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::debug	partial	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter; refreshing the debugger submenu of the chat follows with the messenger of the window
-extensions/knox/src/host/diff/applyToFile.test.ts	304	8		todo	
-extensions/knox/src/host/diff/applyToFile.ts	289			todo	
-extensions/knox/src/host/diff/applyToFileHost.ts	158			todo	
-extensions/knox/src/host/diff/batchDiff/BatchDiffManager.ts	151			todo	
-extensions/knox/src/host/diff/batchDiff/BatchDiffView.ts	19			todo	
-extensions/knox/src/host/diff/batchDiff/batchDiff.test.ts	154	4		todo	
-extensions/knox/src/host/diff/batchDiff/batchDiff.ts	141			todo	
-extensions/knox/src/host/diff/vertical/decorations.ts	232			todo	
-extensions/knox/src/host/diff/vertical/editorForUri.ts	39			todo	
-extensions/knox/src/host/diff/vertical/handler.ts	569			todo	
-extensions/knox/src/host/diff/vertical/lineRanges.test.ts	81	4		todo	
-extensions/knox/src/host/diff/vertical/lineRanges.ts	120			todo	
-extensions/knox/src/host/diff/vertical/manager.ts	524			todo	
+extensions/knox/src/host/diff/applyToFile.test.ts	304	8	knox_host::commands::tests	partial	the cases of the shadow workspace follow with it; the ids are types
+extensions/knox/src/host/diff/applyToFile.ts	289		knox_host::commands::edit	partial	the preview in the shadow workspace follows with it. The template of an apply is only used when there is new code
+extensions/knox/src/host/diff/applyToFileHost.ts	158		knox_host::commands::edit	partial	as applyToFile.ts. Applying to an empty file and overwriting save the file
+extensions/knox/src/host/diff/batchDiff/BatchDiffManager.ts	151		knox_host::window	ported	
+extensions/knox/src/host/diff/batchDiff/BatchDiffView.ts	19		knox_view, knox_host::window	dropped	its page is one of knox_view
+extensions/knox/src/host/diff/batchDiff/batchDiff.test.ts	154	4	knox_host::window	ported	
+extensions/knox/src/host/diff/batchDiff/batchDiff.ts	141		knox_host::window	ported	
+extensions/knox/src/host/diff/vertical/decorations.ts	232		app workbench::knox::inline_diff	ported	drawn by the editor itself; the text of red lines keeps its syntax colors instead of gray
+extensions/knox/src/host/diff/vertical/editorForUri.ts	39			dropped	a change belongs to a document, not to one of its editors
+extensions/knox/src/host/diff/vertical/handler.ts	569		knox_host::inline_diff, app workbench::knox::inline_diff	ported	old lines stay in the text instead of being deleted and inserted again, so a reject in the middle of a stream brings back the text as it was; edits of the user during a stream no longer break the lines after them
+extensions/knox/src/host/diff/vertical/lineRanges.test.ts	81	4	knox_host::inline_diff	ported	covered by the tests of whole changes
+extensions/knox/src/host/diff/vertical/lineRanges.ts	120		knox_host::inline_diff	ported	
+extensions/knox/src/host/diff/vertical/manager.ts	524		knox_host::commands::edit, knox_host::inline_diff	partial	a failed edit sends the status that nothing started. Left: what accepting or rejecting tells the recipes
 extensions/knox/src/host/extension.ts	100			todo	
 extensions/knox/src/host/history/HistoryView.ts	11			todo	
-extensions/knox/src/host/i18n/guiLanguage.ts	56			todo	
+extensions/knox/src/host/i18n/guiLanguage.ts	56		app: workbench/knox.rs (language), workbench/knox/views.rs	ported	kept in the storage of the profile under the key of 2.x; every window follows
 extensions/knox/src/host/i18n/hostI18n.test.ts	46	2		todo	
-extensions/knox/src/host/i18n/index.ts	134			todo	
+extensions/knox/src/host/i18n/index.ts	134		knox_util::i18n	ported	one language for all of Knox
 extensions/knox/src/host/i18n/locales/en/agent.json	57			todo	
 extensions/knox/src/host/i18n/locales/en/checkpoints.json	407			todo	
 extensions/knox/src/host/i18n/locales/en/commands.json	21			todo	
@@ -74,29 +74,29 @@ extensions/knox/src/host/i18n/locales/zh/diff.json	14			todo
 extensions/knox/src/host/i18n/locales/zh/extension.json	9			todo	
 extensions/knox/src/host/i18n/locales/zh/history.json	20			todo	
 extensions/knox/src/host/i18n/locales/zh/ui.json	57			todo	
-extensions/knox/src/host/knoxProductCommands.ts	655			todo	
-extensions/knox/src/host/lang-server/codeActions.ts	103			todo	
-extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.test.ts	94	4		todo	
-extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.ts	194			todo	
-extensions/knox/src/host/lang-server/codeLens/index.ts	5			todo	
-extensions/knox/src/host/lang-server/codeLens/providers/EditAssistCodeLensProvider.ts	79			todo	
-extensions/knox/src/host/lang-server/codeLens/providers/QuickActionsCodeLensProvider.ts	109			todo	
-extensions/knox/src/host/lang-server/codeLens/providers/SuggestionsCodeLensProvider.ts	41			todo	
-extensions/knox/src/host/lang-server/codeLens/providers/VerticalPerLineCodeLensProvider.ts	43			todo	
-extensions/knox/src/host/lang-server/codeLens/providers/index.ts	4			todo	
-extensions/knox/src/host/lang-server/codeLens/registerAllCodeLensProviders.ts	122			todo	
-extensions/knox/src/host/lang-server/promptFileAtMentions.test.ts	37	3		todo	
-extensions/knox/src/host/lang-server/promptFileAtMentions.ts	56			todo	
-extensions/knox/src/host/lang-server/promptFileCompletions.ts	275			todo	
-extensions/knox/src/host/lang-server/promptFileDocumentLinks.ts	57			todo	
-extensions/knox/src/host/lang-server/quickFix.test.ts	93	3		todo	
-extensions/knox/src/host/lang-server/quickFix.ts	109			todo	
-extensions/knox/src/host/lm/inlineCompletionStats.test.ts	41	2		todo	
-extensions/knox/src/host/lm/inlineCompletionStats.ts	90			todo	
+extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	partial	knox.agents.create and list, the log of hooks and of Jev follow with the agent; the trusted key of a share is a pick list
+extensions/knox/src/host/lang-server/codeActions.ts	103		knox_host::language	ported	the setting is read at each request instead of registering again
+extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.test.ts	94	4	knox_host::language	ported	the case of the suggestions is dropped with them
+extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.ts	194		knox_host::language	ported	without the suggestions, which nothing adds
+extensions/knox/src/host/lang-server/codeLens/index.ts	5		knox_host::providers	ported	
+extensions/knox/src/host/lang-server/codeLens/providers/EditAssistCodeLensProvider.ts	79		knox_host::language::edit_assists	ported	
+extensions/knox/src/host/lang-server/codeLens/providers/QuickActionsCodeLensProvider.ts	109		knox_host::language	ported	an empty list of custom actions counts as none
+extensions/knox/src/host/lang-server/codeLens/providers/SuggestionsCodeLensProvider.ts	41			dropped	nothing in 2.x adds a suggestion any more
+extensions/knox/src/host/lang-server/codeLens/providers/VerticalPerLineCodeLensProvider.ts	43		app workbench::knox::inline_diff	ported	shown at once, without the delay of providers
+extensions/knox/src/host/lang-server/codeLens/providers/index.ts	4		knox_host::providers	ported	
+extensions/knox/src/host/lang-server/codeLens/registerAllCodeLensProviders.ts	122		knox_host::providers	ported	
+extensions/knox/src/host/lang-server/promptFileAtMentions.test.ts	37	3	knox_host::language	ported	
+extensions/knox/src/host/lang-server/promptFileAtMentions.ts	56		knox_host::language	ported	
+extensions/knox/src/host/lang-server/promptFileCompletions.ts	275		knox_host::language, app workbench::knox	partial	the search for files behind "@" is given by the caller: the one of the chat (searchWorkspaceMentions.ts) once it is ported
+extensions/knox/src/host/lang-server/promptFileDocumentLinks.ts	57		knox_host::language	ported	
+extensions/knox/src/host/lang-server/quickFix.test.ts	93	3	knox_host::language, knox_host::commands::tests	ported	
+extensions/knox/src/host/lang-server/quickFix.ts	109		knox_host::language, knox_host::commands::chat	ported	
+extensions/knox/src/host/lm/inlineCompletionStats.test.ts	41	2	knox_host::completion	ported	
+extensions/knox/src/host/lm/inlineCompletionStats.ts	90		knox_host::completion	ported	
 extensions/knox/src/host/lm/knoxAssistProvider.ts	185			todo	
-extensions/knox/src/host/lm/knoxInlineCompletion.test.ts	169	7		todo	
-extensions/knox/src/host/lm/knoxInlineCompletion.ts	175			todo	
-extensions/knox/src/host/lm/knoxInlineCompletionProvider.ts	206			todo	
+extensions/knox/src/host/lm/knoxInlineCompletion.test.ts	169	7	knox_host::completion	ported	
+extensions/knox/src/host/lm/knoxInlineCompletion.ts	175		knox_host::completion	ported	
+extensions/knox/src/host/lm/knoxInlineCompletionProvider.ts	206		knox_host::completion	ported	a request that the editor drops stops at the model
 extensions/knox/src/host/lm/knoxLmBridge.test.ts	184	7		todo	
 extensions/knox/src/host/lm/knoxLmBridge.ts	265			todo	
 extensions/knox/src/host/lm/lmApi.ts	184			todo	
@@ -108,38 +108,38 @@ extensions/knox/src/host/nativeParity/desktopRemainingSmoke.test.ts	328	7		todo
 extensions/knox/src/host/nativeParity/guiFeatureParity.test.ts	40	1		todo	
 extensions/knox/src/host/nativeParity/phase17LmParity.test.ts	39	2		todo	
 extensions/knox/src/host/nativeParity/settingsIdsParity.test.ts	62	2		todo	
-extensions/knox/src/host/otherExtensions/git.d.ts	437			todo	
-extensions/knox/src/host/quickEdit/ContextProvidersQuickPick.ts	87			todo	
-extensions/knox/src/host/quickEdit/EditDecorationManager.ts	45			todo	
-extensions/knox/src/host/quickEdit/HistoryQuickPick.ts	44			todo	
-extensions/knox/src/host/quickEdit/ModelSelectionQuickPick.ts	34			todo	
-extensions/knox/src/host/quickEdit/QuickEditQuickPick.ts	587			todo	
-extensions/knox/src/host/quickEdit/editMode.test.ts	105	4		todo	
-extensions/knox/src/host/quickEdit/editMode.ts	104			todo	
-extensions/knox/src/host/suggestions.ts	379			todo	
-extensions/knox/src/host/tsconfig.json	31			todo	
-extensions/knox/src/host/types/glob.d.ts	21			todo	
-extensions/knox/src/host/types/global.d.ts	43			todo	
-extensions/knox/src/host/util/FileSearch.ts	57			todo	
-extensions/knox/src/host/util/fileSearchIndex.test.ts	43	3		todo	
-extensions/knox/src/host/util/fileSearchIndex.ts	99			todo	
+extensions/knox/src/host/otherExtensions/git.d.ts	437			dropped	types of TypeScript
+extensions/knox/src/host/quickEdit/ContextProvidersQuickPick.ts	87			dropped	nothing in 2.x shows the list of quick edits any more: the edit mode of the chat replaced it
+extensions/knox/src/host/quickEdit/EditDecorationManager.ts	45		app: workbench/knox/inline_diff.rs (mark_edit)	ported	
+extensions/knox/src/host/quickEdit/HistoryQuickPick.ts	44			dropped	as ContextProvidersQuickPick.ts
+extensions/knox/src/host/quickEdit/ModelSelectionQuickPick.ts	34			dropped	as ContextProvidersQuickPick.ts
+extensions/knox/src/host/quickEdit/QuickEditQuickPick.ts	587			dropped	as ContextProvidersQuickPick.ts
+extensions/knox/src/host/quickEdit/editMode.test.ts	105	4	knox_host::commands::tests	ported	
+extensions/knox/src/host/quickEdit/editMode.ts	104		knox_host::commands::edit	ported	
+extensions/knox/src/host/suggestions.ts	379			dropped	nothing in 2.x adds a suggestion any more; its four commands are gone from the manifest too
+extensions/knox/src/host/tsconfig.json	31			dropped	about TypeScript
+extensions/knox/src/host/types/glob.d.ts	21			dropped	types of TypeScript
+extensions/knox/src/host/types/global.d.ts	43			dropped	types of TypeScript
+extensions/knox/src/host/util/FileSearch.ts	57			dropped	"@" in prompt files searches as the one in the chat does, without a second index of all files
+extensions/knox/src/host/util/fileSearchIndex.test.ts	43	3		dropped	see FileSearch.ts
+extensions/knox/src/host/util/fileSearchIndex.ts	99			dropped	see FileSearch.ts
 extensions/knox/src/host/util/getTheme.ts	177			todo	
 extensions/knox/src/host/util/guiTheme.test.ts	37	2		todo	
 extensions/knox/src/host/util/guiTheme.ts	34			todo	
 extensions/knox/src/host/util/ideUtils.ts	1281		knox_host::ide, app workbench::knox::editor	partial	the diff and suggestion helpers go with diff/ and suggestions.ts
-extensions/knox/src/host/util/installNativePty.ts	44			todo	
+extensions/knox/src/host/util/installNativePty.ts	44			dropped	knox_shell has the terminals
 extensions/knox/src/host/util/knoxHostExtension.ts	24			todo	
 extensions/knox/src/host/util/lsp.ts	322		knox_host::ide	ported	through the providers of the workbench; one-line ranges have no leading line break and a range past the end does not repeat the last line
-extensions/knox/src/host/util/primaryWorkspace.ts	17			todo	
-extensions/knox/src/host/util/suppressKnownDeprecations.ts	32			todo	
+extensions/knox/src/host/util/primaryWorkspace.ts	17		knox_host::ide	ported	
+extensions/knox/src/host/util/suppressKnownDeprecations.ts	32			dropped	about warnings of Node
 extensions/knox/src/host/util/util.ts	126			todo	
-extensions/knox/src/host/util/vscode.ts	148			todo	
+extensions/knox/src/host/util/vscode.ts	148		app: workbench/knox/editor.rs	ported	the nonce, the address of the extension and the development server went with the webview
 extensions/knox/src/host/util/waitForGitApi.ts	56		app workbench::knox::editor	dropped	the workbench knows its repositories without the API of the git extension
 extensions/knox/src/host/util/waitForGitApi.vitest.ts	63	3		dropped	see waitForGitApi.ts
-extensions/knox/src/host/util/workspaceConfig.ts	7			todo	
+extensions/knox/src/host/util/workspaceConfig.ts	7		knox_config::settings	ported	
 extensions/knox/src/host/util/workspaceRoots.ts	34		knox_host::ide	ported	
 extensions/knox/src/host/util/workspaceRoots.vitest.ts	30	4	knox_host::ide::tests	ported	
-extensions/knox/src/host/vitest.config.mts	30			todo	
+extensions/knox/src/host/vitest.config.mts	30			dropped	about TypeScript
 extensions/knox/src/host/webviewHtml.ts	124			todo	
 extensions/knox/src/host/webviewProtocol.ts	216			todo	
 extensions/knox/src/host/webviewWatchdog.driver.vitest.ts	162	4		todo	
@@ -150,13 +150,13 @@ src/vs/workbench/contrib/knox/browser/gui/controller/composer.ts	540		knox_view:
 src/vs/workbench/contrib/knox/browser/gui/controller/config.ts	400		knox_view::controller::config	ported	preferences of a profile load for the first known profile too; not ported: other shapes of the payload, 1.x keys, and rules read from YAML (the host sends them unrolled)
 src/vs/workbench/contrib/knox/browser/gui/controller/helpers.ts	151		knox_view::controller::checkpoints::restore_notice	ported	the readers of unknown JSON are gone: messages have types
 src/vs/workbench/contrib/knox/browser/gui/controller/inbound.ts	467		knox_view::controller::events	ported	FocusSession for the open session does not load it again, which would end its turn; what comes from an autonomous loop after Stop is ignored; the host reads the store in place of isKnoxInputFocused, getWebviewHistoryLength and the like; setTheme, setColors, setInactive and agentStreamingUpdate are gone
-src/vs/workbench/contrib/knox/browser/gui/controller/memory.ts	904		knox_view::controller::stream::build_memory, controller::config::load_memory_mode	partial	the memories of a turn and the mode; the Memory page follows (entry point controller::memory::refresh_memory)
+src/vs/workbench/contrib/knox/browser/gui/controller/memory.ts	904		knox_view::controller::memory, controller::memory::{browser,settings}, controller::stream::build_memory, state::memory	ported	answers of an older load or click are dropped; opening another session clears the history of the last; a bulk archive takes the rows out of the selection; the config is loaded once; the Memory page saves with the session of the chat view
 src/vs/workbench/contrib/knox/browser/gui/controller/models.ts	419		knox_view::controller::models	ported	each provider has its own catalog
 src/vs/workbench/contrib/knox/browser/gui/controller/org.ts	189		knox_view::controller::org	partial	the board for the inbox badge, Department mode and the way of a message to the Department; the page follows
 src/vs/workbench/contrib/knox/browser/gui/controller/orgSettings.ts	168		knox_view::controller::org::load_org_settings	partial	only the entry point, which loads the board
-src/vs/workbench/contrib/knox/browser/gui/controller/panels.ts	414		knox_view::controller::panels, controller::tools (plan)	partial	the lines of the diffs in the git panel are left out: the host counts them
+src/vs/workbench/contrib/knox/browser/gui/controller/panels.ts	414		knox_view::controller::panels, controller::tools (plan), state::panels	ported	no getDiff after getGitChangedFiles: the Rust host always counts the lines itself; the plan is followed off the main thread, at most five times a second
 src/vs/workbench/contrib/knox/browser/gui/controller/persistence.ts	355		knox_view::controller::persistence, persist	ported	
-src/vs/workbench/contrib/knox/browser/gui/controller/recipe.ts	325		knox_view::controller::recipes	partial	the card of a turn; preview, replay and promotion from the Recipes tab and changing the settings follow with it
+src/vs/workbench/contrib/knox/browser/gui/controller/recipe.ts	325		knox_view::controller::recipes, controller::recipes::tab, state::recipes	ported	the error of an action stays after the list was loaded again; a skill made in the Recipes tab has its own result (recipes.skill_result) and no longer replaces the recipe of an open card
 src/vs/workbench/contrib/knox/browser/gui/controller/sessions.ts	699		knox_view::controller::sessions	ported	leaving a chat stops its turn, and a deleted chat is not saved again by it; of two sessions that load, the one asked for last is shown; closing the tab of a chat with messages does not bring the tab back; an export without a workspace goes to the temp folder of the system
 src/vs/workbench/contrib/knox/browser/gui/controller/sharedTurn.ts	358		knox_view::controller::shared_turn	ported	each turn has its own token, so the end of an old one cannot clear a new one; text before the calls was shown twice, in its own reply and in the one with the calls; a retry also drops the reply that was split off; an answer before the end of the turn starts the next one
 src/vs/workbench/contrib/knox/browser/gui/controller/stream.ts	908		knox_view::controller::stream	ported	a message sent while a turn runs is queued from the composer too (K-042); Stop during a turn that was only hinted at a recipe does not record "not this"
@@ -233,25 +233,25 @@ src/vs/workbench/contrib/knox/browser/gui/widget/facade/chromeFacade.ts	112			to
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/composerFacade.ts	185			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/controlsFacade.ts	90			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/markdownFacade.ts	65			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/memoryFacade.ts	40			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/memoryFacade.ts	40			dropped	forwards to widget/memory/*
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/overlaysFacade.ts	69			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/pagesFacade.ts	48			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/panelsFacade.ts	100			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/panelsFacade.ts	100			dropped	forwards to widget/panels.ts
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/toolsFacade.ts	117			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/widgetState.ts	292			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/images.ts	64			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/markdown.ts	1244			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory.ts	20			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/browser.ts	478			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/cards.ts	64			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/filters.ts	116			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/graph.ts	215			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/kit.ts	266			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/overview.ts	519			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/page.ts	88			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/recipes.ts	737			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/sessions.ts	236			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/memory/settings.ts	398			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/memory.ts	20			dropped	re-exports only
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/browser.ts	478		knox_view::memory::browse, controller::memory::browser	partial	the logic; the markup belongs to the drawing agent. What was typed filters the loaded rows only until the core answered (2.x hid matches without the literal text); a memory with an unusual category can be saved
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/cards.ts	64		knox_view::memory::{browse,format}	partial	the logic; the markup belongs to the drawing agent
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/filters.ts	116		knox_view::memory::browse, state::memory (BrowserState::visible)	partial	the logic; the markup belongs to the drawing agent; hiding rows in place is gone
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/graph.ts	215		knox_view::memory::graph, controller::memory	partial	the logic; the markup belongs to the drawing agent
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/kit.ts	266		knox_view::memory::format, state::memory	partial	the logic; the markup belongs to the drawing agent
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/overview.ts	519		knox_view::memory::overview, controller::memory	partial	the logic; the markup belongs to the drawing agent. Health, trends and the invariants are translated; no cycle card without a phase status (2.x showed all rules as failed)
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/page.ts	88		knox_view::state::memory (MemoryTab), controller::memory	partial	the logic; the markup belongs to the drawing agent
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/recipes.ts	737		knox_view::memory::recipes, recipe_card, controller::recipes::tab	partial	the logic; the markup belongs to the drawing agent. A diff with code fences stays inside its block; the checkpoint chip also works in the Memory editor: it runs openCheckpointGraph with {checkpointId}, which that command must read
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/sessions.ts	236		knox_view::memory::sessions, controller::memory	partial	the logic; the markup belongs to the drawing agent
+src/vs/workbench/contrib/knox/browser/gui/widget/memory/settings.ts	398		knox_view::memory::settings, controller::memory::settings	partial	the logic; the markup belongs to the drawing agent. Leaving a number field does not write its rounded value; the hidden settings of 1.x are gone
 src/vs/workbench/contrib/knox/browser/gui/widget/org/board.ts	103			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/org/chart.ts	70			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/org/detail.ts	355			todo	
@@ -262,7 +262,7 @@ src/vs/workbench/contrib/knox/browser/gui/widget/org/page.ts	146			todo
 src/vs/workbench/contrib/knox/browser/gui/widget/org/settings.ts	719			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/overlays.ts	1138			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/pages.ts	793			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/panels.ts	1118			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/panels.ts	1118		knox_view::panels, panels::{git,jobs,memories,meter,review}, task_plan, activity	partial	the logic; the markup belongs to the drawing agent and following the end of a list. A merged job says so, a failed background agent counts as failed; a review shows decoded paths
 src/vs/workbench/contrib/knox/browser/gui/widget/preserve.test.ts	171	10		todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/preserve.ts	295			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/t.ts	11			todo	
@@ -281,12 +281,12 @@ src/vs/workbench/contrib/knox/browser/knox.contributions.ts	108			todo
 src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.test.ts	103	3	app workbench::knox::tests, workbench::view_containers	ported	
 src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.ts	123		app workbench::knox, workbench::panel	ported	the chat is pinned to the secondary side bar, and views cannot be moved there
 src/vs/workbench/contrib/knox/browser/knoxChatViewPane.ts	93		app workbench::knox	partial	the view is there; knox_gui draws it
-src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.css	20			todo	
-src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.test.ts	97	4		todo	
-src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.ts	157			todo	
+src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.css	20		app workbench::knox::inline_diff	ported	
+src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.test.ts	97	4	app workbench::knox::tests::inline_diffs	ported	
+src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.ts	157		app workbench::knox::inline_diff	ported	
 src/vs/workbench/contrib/knox/browser/knoxGuiA11y.test.ts	306	3		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203			todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99	knox_view::controller::tests	partial	left to the pages: Department, the Recipes tab, the checkpoint panel. Dropped: heartbeat, response envelopes, markup, theme, statistics, setInactive, host getters, and Escape in the DOM
+src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99	knox_view::controller::tests	partial	left to the pages: Department, the checkpoint panel. Dropped: heartbeat, response envelopes, markup, theme, statistics, setInactive, host getters, and Escape in the DOM
 src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242		knox_view::controller	ported	the methods of Memory, Checkpoints and the Department follow with their controllers
 src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25			todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297		app workbench::knox	partial	the pages open as editor tabs; knox_gui draws them
@@ -294,9 +294,9 @@ src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8	knox_view::
 src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.ts	179		knox_util::messenger, knox_view::host	ported	requests are calls; no ids, envelopes or heartbeat
 src/vs/workbench/contrib/knox/browser/knoxGuiOrg.test.ts	619	25		todo	
 src/vs/workbench/contrib/knox/browser/knoxGuiOrgModel.test.ts	144	9		todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiParity.test.ts	449	5		todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiParity.test.ts	449	5	knox_view::tests	ported	both languages have every key; dropped: the wording of single texts, and three cases about CSP and CSS files
 src/vs/workbench/contrib/knox/browser/knoxGuiStore.ts	141		knox_view::store, state	ported	
-src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112		todo	
+src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112	knox_view::controller::tests::{memory,panels,recipes}, panels::*::tests, memory::*::tests, recipe_card::tests	partial	the logic of the Memory, recipe and panel cases; checkpoints, the Department and all markup are left
 src/vs/workbench/contrib/knox/browser/knoxNativeInventory.test.ts	109	4		todo	
 src/vs/workbench/contrib/knox/browser/knoxService.ts	124			todo	
 src/vs/workbench/contrib/knox/browser/knoxStatusBar.ts	88		app workbench::knox	ported	
@@ -375,32 +375,32 @@ src/vs/workbench/contrib/knox/common/knoxGuiInput/mutate.ts	267		knox_view::inpu
 src/vs/workbench/contrib/knox/common/knoxGuiInput/slash.ts	155		knox_view::input::slash	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiInput/submit.ts	69		knox_view::input::submit	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiInput/undo.ts	46		knox_view::input::undo	ported	
-src/vs/workbench/contrib/knox/common/knoxGuiMemory.ts	1771			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiMemory.ts	1771		knox_view::memory::{browse,format,graph,overview,sessions,settings}, knox_types::protocol::brain	ported	Markdown exports show a dash for a missing date; the parsers are the types of brain.rs
 src/vs/workbench/contrib/knox/common/knoxGuiOrg.ts	626			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiOrgSettings.ts	312			todo	
 src/vs/workbench/contrib/knox/common/knoxGuiOverlays.ts	1393		knox_view::models::add, models::names, session_list, settings, tools::permission, state::tools	ported	the Safe preset keeps read-only tools allowed; dropped: rule cards and rules from YAML, exploreBlocksButton, package dimensions, provider logos as URIs, and unused MODEL_OVERLAY_ROLES, MODEL_ROLE_LABEL_KEY, MODEL_ROLE_USED_FOR_KEY, addModelPackagesByProvider, OpenRouterKeyLogsUrl, filterKnoxChatModels, promptSlashName, modelUsesChatFallback
-src/vs/workbench/contrib/knox/common/knoxGuiPanels.ts	1258		knox_view::task_plan, links::open_path, controller::events	partial	the text of a plan, paths of the model, compaction and the autonomous loop; the panels themselves follow
-src/vs/workbench/contrib/knox/common/knoxGuiParity.test.ts	2613	52	knox_view::*::tests, controller::tests	partial	the cases of Memory, checkpoints and the panels follow with them; dropped: message catalogs, TextMate and CSS colors, input-only store changes, the window of the transcript, rule cards
-src/vs/workbench/contrib/knox/common/knoxGuiParityItems.test.ts	626	36	knox_view::*::tests	partial	the suites K (checkpoints) and M (Memory) follow with their pages; C-18 is about HTML
+src/vs/workbench/contrib/knox/common/knoxGuiPanels.ts	1258		knox_view::panels, task_plan, links::open_path, controller::events, knox_types::protocol::jobs	ported	fixed: "0 failed" of a test run is no failure; a step that the model left open stays open unless a tool worked on a later one. Dropped: counting lines in a diff (parseDiffStats, mergeDiffEntry, mergeGitChangedWithDiffs), which the host does
+src/vs/workbench/contrib/knox/common/knoxGuiParity.test.ts	2613	52	knox_view::*::tests, controller::tests	partial	the cases of the checkpoints follow with them; dropped: message catalogs, TextMate and CSS colors, input-only store changes, the window of the transcript, rule cards, counting lines in a diff
+src/vs/workbench/contrib/knox/common/knoxGuiParityItems.test.ts	626	36	knox_view::*::tests	partial	the suite K (checkpoints) follows with its page; C-18 is about HTML
 src/vs/workbench/contrib/knox/common/knoxGuiPersist.test.ts	236	15	knox_view::persist::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiPersist.ts	344		knox_view::persist, session_history	ported	images of the user are not saved, as before; dropped, unused: NormalizeWorkspace
-src/vs/workbench/contrib/knox/common/knoxGuiProtocol.ts	383			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiProtocol.ts	383		knox_types::protocol	ported	requests and events are types, so the lists of names and their checks are gone
 src/vs/workbench/contrib/knox/common/knoxGuiQueue.test.ts	54	4	knox_view::queue::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiQueue.ts	97		knox_view::queue	ported	dropped, unused: PromoteQueued
-src/vs/workbench/contrib/knox/common/knoxGuiRecipe.test.ts	222	13	knox_view::state::recipes::tests	partial	the cases of the card of a turn
-src/vs/workbench/contrib/knox/common/knoxGuiRecipe.ts	225		knox_view::state::recipes	partial	the card of a turn; the Recipes tab follows
+src/vs/workbench/contrib/knox/common/knoxGuiRecipe.test.ts	222	13	knox_view::state::recipes::tests, recipe_card::tests, memory::recipes::tests	partial	the case of the metrics belongs to the dashboard of the checkpoints
+src/vs/workbench/contrib/knox/common/knoxGuiRecipe.ts	225		knox_view::state::recipes, recipe_card, memory::recipes	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiRedact.test.ts	45	3	knox_util::redact::tests, knox_view::session_list::tests	ported	
-src/vs/workbench/contrib/knox/common/knoxGuiRedact.ts	50			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiRedact.ts	50		knox_util::redact	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiSessions.test.ts	79	7	knox_view::sessions::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiSessions.ts	82		knox_view::sessions	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiState.ts	1784		knox_view::state	ported	one struct per area; Memory, checkpoints and the Department get theirs with their pages; dropped: the comparisons that spared DOM work, ResolveSessionMode, ShowsYoloNotice
 src/vs/workbench/contrib/knox/common/knoxGuiSubagentMerge.test.ts	29	2	knox_view::tools::subagents::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiSubagentMerge.ts	61		knox_view::tools::subagents	ported	
-src/vs/workbench/contrib/knox/common/knoxGuiTheme.test.ts	98	2		todo	
-src/vs/workbench/contrib/knox/common/knoxGuiTheme.ts	369			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiTheme.test.ts	98	2		dropped	see knoxGuiTheme.ts
+src/vs/workbench/contrib/knox/common/knoxGuiTheme.ts	369			dropped	CSS variables and TextMate rules for the DOM; the window draws with the theme of the editor
 src/vs/workbench/contrib/knox/common/knoxGuiToolCollapse.test.ts	47	4	knox_view::tools::collapse::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiToolCollapse.ts	52		knox_view::tools::collapse	ported	
-src/vs/workbench/contrib/knox/common/knoxGuiToolFilePath.ts	189			todo	
+src/vs/workbench/contrib/knox/common/knoxGuiToolFilePath.ts	189		knox_util::tool_path	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiToolSearch.test.ts	31	2	knox_view::tools::tool_search::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiToolSearch.ts	37		knox_view::tools::tool_search	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiTools.ts	21		knox_view::tools	ported	
@@ -417,7 +417,7 @@ src/vs/workbench/contrib/knox/common/knoxGuiTools/tree.ts	300		knox_view::tools:
 src/vs/workbench/contrib/knox/common/knoxGuiTranscript.ts	1551		knox_view::transcript, activity, stream_text, links, find, session_history	ported	dropped, unused: activityKindCodicon, countTurnToolSteps, resubmitHistory, looksLikeFilePath, fencesForToolbar; helpers that make HTML
 src/vs/workbench/contrib/knox/common/knoxIdeContract.test.ts	240	14		todo	
 src/vs/workbench/contrib/knox/common/knoxLlmContract.test.ts	123	10		todo	
-src/vs/workbench/contrib/knox/common/knoxMemoryContract.test.ts	214	9		todo	
+src/vs/workbench/contrib/knox/common/knoxMemoryContract.test.ts	214	9		dropped	all 9 cases search the TypeScript sources; the two limits of KN-311 are in knox_view::memory, the behaviour belongs to the tests of knox_brain
 src/vs/workbench/contrib/knox/common/knoxMessengerContract.test.ts	95	3		todo	
 src/vs/workbench/contrib/knox/common/knoxOrgContract.test.ts	91	8		todo	
 src/vs/workbench/contrib/knox/common/knoxService.ts	50			todo	

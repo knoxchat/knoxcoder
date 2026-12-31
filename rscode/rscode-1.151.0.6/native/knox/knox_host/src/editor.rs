@@ -3,8 +3,11 @@
 
 use anyhow::Result;
 use async_trait::async_trait;
-use knox_types::{CurrentFile, DebugThread, IdeInfo, Position, Problem, Range, TerminalOptions, ToastType};
+use futures::future::BoxFuture;
+use knox_types::protocol::events::ApplyState;
+use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, Range, TerminalOptions, ToastType};
 use serde_json::Value;
+use std::ops;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -26,6 +29,129 @@ pub struct ShowDocument {
     pub selection: Option<Range>,
 }
 
+/// Lines of a document.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Excerpt {
+    /// The id of its language.
+    pub language: String,
+    pub lines: Vec<String>,
+}
+
+/// A change to show in an open document, line by line as it comes ([`crate::inline_diff`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StartDiff {
+    pub uri: String,
+    /// The lines it is for, counted from 0; `None` for the whole document.
+    pub lines: Option<std::ops::Range<u32>>,
+    /// The answer in the chat that hears how it goes.
+    pub stream_id: Option<String>,
+}
+
+pub struct StartedDiff {
+    pub id: u64,
+    /// The document without the change that was there before.
+    pub text: String,
+}
+
+/// Answers a request for a provider: the method of extHost.protocol.ts `ExtHostLanguageFeaturesShape` and its arguments, of
+/// which the first is the provider's handle. Dropped when nobody waits for the answer any more.
+pub type Answer = Arc<dyn Fn(&'static str, Vec<Value>) -> BoxFuture<'static, Result<Value>> + Send + Sync>;
+
+/// A language provider, such as one of code lenses or of inline completions.
+pub struct Provider {
+    /// The method of `MainThreadLanguageFeaturesShape` that registers it.
+    pub method: &'static str,
+    /// That method's arguments after the handle.
+    pub args: Vec<Value>,
+    /// Its code lenses may be others when the problems of the document change.
+    pub follows_problems: bool,
+    pub answer: Answer,
+}
+
+/// What is selected in the active text editor.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Selection {
+    pub uri: String,
+    pub language: String,
+    pub range: Range,
+}
+
+/// A list to choose from.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Pick {
+    pub title: Option<String>,
+    pub placeholder: String,
+    pub items: Vec<PickItem>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PickItem {
+    pub label: String,
+    pub description: Option<String>,
+    pub detail: Option<String>,
+}
+
+impl PickItem {
+    pub fn new(label: impl Into<String>) -> Self {
+        Self { label: label.into(), ..Self::default() }
+    }
+
+    pub fn description(self, text: impl Into<String>) -> Self {
+        Self { description: Some(text.into()), ..self }
+    }
+
+    pub fn detail(self, text: impl Into<String>) -> Self {
+        Self { detail: Some(text.into()), ..self }
+    }
+}
+
+/// A line to type.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Input {
+    pub title: Option<String>,
+    pub prompt: String,
+    pub placeholder: Option<String>,
+    pub value: String,
+    pub password: bool,
+    /// Stays when the focus goes elsewhere.
+    pub keep_open: bool,
+    /// What is wrong with `value`, which was typed before.
+    pub problem: Option<String>,
+}
+
+/// A dialog of the system for a file or a folder.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FileDialog {
+    pub title: Option<String>,
+    pub button: Option<String>,
+    /// A name and its extensions.
+    pub filters: Vec<(String, Vec<String>)>,
+    pub default_path: Option<PathBuf>,
+    pub folder: bool,
+}
+
+impl FileDialog {
+    pub fn of(kind: &str, extensions: &[&str]) -> Self {
+        Self { filters: vec![(kind.into(), extensions.iter().map(|extension| extension.to_string()).collect())], ..Self::default() }
+    }
+}
+
+/// The chat of the window, as far as commands ask for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ChatState {
+    pub has_focus: bool,
+    pub has_messages: bool,
+}
+
+/// What happened to a change in a document.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DiffEvent {
+    /// `updateApplyState` for the chat.
+    State(ApplyState),
+    /// The user has accepted or rejected the last of it; `accepted` when any of it was accepted.
+    Settled { uri: String, accepted: bool },
+}
+
 /// The debug session that has the focus.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DebugSession {
@@ -43,6 +169,8 @@ pub trait Editor: Send + Sync {
     async fn machine_id(&self) -> Result<String>;
     /// The value of a setting, with its default; null for one that is unknown.
     fn setting(&self, key: &str) -> Value;
+    /// Calls `callback` when the value of the setting may be another.
+    fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>);
     /// Whether the extension is running.
     async fn is_extension_active(&self, id: &str) -> Result<bool>;
     /// A value Knox keeps for this workspace.
@@ -51,23 +179,67 @@ pub trait Editor: Send + Sync {
     async fn workspace_folders(&self) -> Result<Vec<PathBuf>>;
     /// The groups' tabs, the first group first.
     async fn tabs(&self) -> Result<Vec<Vec<Tab>>>;
+    /// The URIs of the files of the workspace whose path fits `query` best, as the editor's own search for a file finds them.
+    async fn find_files(&self, query: &str, limit: usize) -> Result<Vec<String>>;
     async fn active_file(&self) -> Result<Option<CurrentFile>>;
     /// Calls `callback` with the URI of each newly active text editor.
     fn on_did_change_active_file(&self, callback: Arc<dyn Fn(String) + Send + Sync>);
 
+    async fn selection(&self) -> Result<Option<Selection>>;
+    /// Replaces what is selected in the active text editor, or inserts at its cursor.
+    async fn insert_text(&self, text: &str) -> Result<()>;
+    /// Marks the lines the chat is about to edit, and tells the keybindings that the edit mode is on; `None` ends both.
+    async fn mark_edit(&self, lines: Option<(String, ops::Range<u32>)>) -> Result<()>;
+
     /// The text of a document that is open; of a notebook, its cells with an empty line between.
     async fn document_text(&self, uri: &str) -> Result<Option<String>>;
+    /// `lines` of a document that is open, as far as it has them; `None` when it has more than `max_chars` characters.
+    async fn excerpt(&self, uri: &str, lines: ops::Range<u32>, max_chars: usize) -> Result<Option<Excerpt>>;
     /// Replaces the text of an open document and saves it; false when none is open.
     async fn write_document(&self, uri: &str, contents: &str) -> Result<bool>;
     /// Saves an open document that has changes.
     async fn save_document(&self, uri: &str) -> Result<()>;
+    /// Closes the document in every group. Its unsaved changes are lost.
+    async fn close_document(&self, uri: &str) -> Result<()>;
     async fn show_document(&self, request: ShowDocument) -> Result<()>;
     /// A read-only text without a file.
     async fn show_virtual_document(&self, title: &str, contents: &str) -> Result<()>;
+
+    /// Starts a change in an open document, in the place of the one that is there; `None` when it is not open.
+    async fn start_diff(&self, request: StartDiff) -> Result<Option<StartedDiff>>;
+    /// The next lines of a change; false once the user has settled it or closed the document.
+    async fn push_diff_lines(&self, id: u64, lines: Vec<DiffLine>) -> Result<bool>;
+    /// Every line has come.
+    async fn finish_diff(&self, id: u64) -> Result<()>;
+    /// Takes a change back that failed. The user did not settle it, so there is no [`DiffEvent::Settled`].
+    async fn drop_diff(&self, id: u64) -> Result<()>;
+    /// The documents with changes to accept or reject, and how many blocks each has.
+    async fn pending_diffs(&self) -> Result<Vec<(String, u32)>>;
+    /// Accepts or rejects the whole change of a document; false when it has none.
+    async fn settle_diff(&self, uri: &str, accept: bool) -> Result<bool>;
+    fn on_diff_event(&self, callback: Arc<dyn Fn(DiffEvent) + Send + Sync>);
+
+    /// Asks the provider from now on; its handle.
+    async fn add_provider(&self, provider: Provider) -> Result<u64>;
+    async fn remove_provider(&self, handle: u64) -> Result<()>;
+    /// The provider would give other code lenses now.
+    async fn code_lenses_changed(&self, handle: u64) -> Result<()>;
+
+    /// A command of the window or of an extension.
+    async fn run_command(&self, id: &str, args: Vec<Value>) -> Result<Value>;
     async fn open_external(&self, url: &str) -> Result<()>;
     /// The label of the button that was pressed.
     async fn notify(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>>;
     async fn show_log(&self) -> Result<()>;
+    /// The index of the item that was chosen; `None` when the list was closed.
+    async fn pick(&self, pick: Pick) -> Result<Option<usize>>;
+    async fn input(&self, input: Input) -> Result<Option<String>>;
+    /// Asks in a dialog that has to be answered; true for `button`.
+    async fn confirm(&self, message: &str, button: &str) -> Result<bool>;
+    async fn open_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>>;
+    async fn save_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>>;
+    async fn copy_text(&self, text: &str) -> Result<()>;
+    async fn chat_state(&self) -> Result<ChatState>;
 
     async fn run_in_terminal(&self, command: &str, options: TerminalOptions) -> Result<()>;
     /// The active terminal from the prompt of its last command on; `None` without a terminal.
@@ -95,4 +267,8 @@ pub trait Editor: Send + Sync {
     /// Knox's own secrets in the system's keychain; an error when there is none.
     async fn secret(&self, key: &str) -> Result<Option<String>>;
     async fn set_secret(&self, key: &str, value: &str) -> Result<()>;
+    /// A value Knox keeps for all windows and workspaces (`globalState` in 2.x).
+    async fn global_state(&self, key: &str) -> Result<Option<Value>>;
+    /// `None` deletes it.
+    async fn set_global_state(&self, key: &str, value: Option<Value>) -> Result<()>;
 }

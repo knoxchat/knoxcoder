@@ -195,7 +195,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     fn manifest() -> Value {
-        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../extensions/knox/package.json");
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../extensions/builtin/knox/package.json");
         serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap()
     }
 

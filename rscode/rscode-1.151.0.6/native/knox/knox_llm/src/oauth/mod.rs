@@ -20,6 +20,7 @@ pub use openrouter::OpenRouter;
 
 use anyhow::Result;
 use async_trait::async_trait;
+use futures::future::BoxFuture;
 use knox_types::CancellationToken;
 use knox_types::protocol::oauth::{OAuthErrorKind, OAuthState, OAuthStatus};
 use knox_util::log::Logger;
@@ -28,6 +29,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use session::SessionKey;
+use std::pin::pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const LOG: Logger = Logger("oauth");
@@ -52,7 +54,8 @@ pub trait StateStore: Send + Sync {
 pub struct Host<A> {
     pub secrets: Arc<dyn SecretStore>,
     pub state: Arc<dyn StateStore>,
-    pub open_browser: Box<dyn Fn(&str) -> Result<()> + Send + Sync>,
+    /// May take as long as the user needs to allow it.
+    pub open_browser: Box<dyn Fn(String) -> BoxFuture<'static, Result<()>> + Send + Sync>,
     /// The page that the browser shows after the consent.
     pub callback_page: Box<dyn Fn() -> CallbackPage + Send + Sync>,
     pub status_changed: Box<dyn Fn(OAuthStatus<A>) + Send + Sync>,
@@ -239,18 +242,27 @@ impl<P: Provider> SignIn<P> {
         let secrets = Secrets::generate()?;
         // Bound before the browser opens, which can answer at once when the user agreed earlier.
         let listener = loopback::bind(provider.port()).await?;
-        (host.open_browser)(&provider.authorize_url(&secrets.challenge, &secrets.state)).map_err(|error| {
-            LOG.warn(format!("failed to open the browser: {error}"));
-            OAuthErrorKind::OpenBrowser
-        })?;
         let enter = |state| {
             if self.current().generation == generation {
                 self.enter(state, None);
             }
         };
-        enter(OAuthState::WaitingForConsent);
+        let page = (host.callback_page)();
         let state = loopback::ExpectedState { value: &secrets.state, required: P::REQUIRES_STATE };
-        let code = loopback::wait_for_code(listener, state, &(host.callback_page)(), loopback::TIMEOUT, cancel).await?;
+        let mut code = pin!(loopback::wait_for_code(listener, state, &page, loopback::TIMEOUT, cancel));
+        let opened = (host.open_browser)(provider.authorize_url(&secrets.challenge, &secrets.state));
+        let code = tokio::select! {
+            biased;
+            opened = opened => {
+                opened.map_err(|error| {
+                    LOG.warn(format!("failed to open the browser: {error}"));
+                    OAuthErrorKind::OpenBrowser
+                })?;
+                enter(OAuthState::WaitingForConsent);
+                code.await?
+            }
+            code = &mut code => code?,
+        };
         enter(OAuthState::Exchanging);
         tokio::select! {
             biased;

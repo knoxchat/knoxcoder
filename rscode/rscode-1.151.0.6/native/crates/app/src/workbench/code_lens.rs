@@ -59,6 +59,8 @@ struct LensGroup {
 struct Lens {
     /// None for a cached lens, which nothing resolves (`_fakeProvider`).
     handle: Option<u64>,
+    /// Knox's Accept or Reject of a change in the text; no provider's, and not for the cache.
+    own: bool,
     symbol: Value,
 }
 
@@ -105,9 +107,7 @@ impl Workbench {
         let (uri, line_count) = (editor.document().uri_string(), editor.document().lines.len());
         let has_provider = !self.code_lens_providers(editor).is_empty();
         let cached = self.code_lens_cache().iter().find(|item| item.uri == uri && item.line_count == line_count).map(|item| (item.lenses.clone(), item.serial));
-        if let Some((lenses, _)) = &cached {
-            self.render_code_lenses(lenses.clone());
-        }
+        self.render_code_lenses(cached.iter().flat_map(|(lenses, _)| lenses.clone()).collect());
         if has_provider {
             return self.schedule_code_lenses(cx);
         }
@@ -133,7 +133,7 @@ impl Workbench {
             let mut cache = Vec::new();
             for (uri, item) in raw.as_object().into_iter().flatten() {
                 let lines = item["lines"].as_array().into_iter().flatten().filter_map(Value::as_u64);
-                let lenses = lines.map(|line| Lens { handle: None, symbol: json!({ "range": { "startLineNumber": line, "startColumn": 1, "endLineNumber": line, "endColumn": 11 } }) }).collect();
+                let lenses = lines.map(|line| Lens { handle: None, own: false, symbol: json!({ "range": { "startLineNumber": line, "startColumn": 1, "endLineNumber": line, "endColumn": 11 } }) }).collect();
                 self.code_lenses.cache_serial += 1;
                 cache.push(CachedLenses { uri: uri.clone(), line_count: item["lineCount"].as_u64().unwrap_or(0) as usize, lenses, serial: self.code_lenses.cache_serial });
             }
@@ -148,12 +148,12 @@ impl Workbench {
         let Some(editor) = self.editors.active().filter(|editor| Some(editor.model_id) == self.code_lenses.model_id) else { return };
         let (uri, line_count) = (editor.document().uri_string(), editor.document().lines.len());
         let mut lenses = Vec::new();
-        for lens in self.code_lenses.groups.iter().flat_map(|group| &group.lenses) {
+        for lens in self.code_lenses.groups.iter().flat_map(|group| &group.lenses).filter(|lens| !lens.own) {
             let mut symbol = json!({ "range": lens.symbol["range"] });
             if let Some(title) = lens.symbol["command"]["title"].as_str() {
                 symbol["command"] = json!({ "id": "", "title": title });
             }
-            lenses.push(Lens { handle: None, symbol });
+            lenses.push(Lens { handle: None, own: false, symbol });
         }
         self.code_lenses.cache_serial += 1;
         let serial = self.code_lenses.cache_serial;
@@ -222,7 +222,11 @@ impl Workbench {
     pub(super) fn code_lens_registrations_changed(&mut self, cx: &mut Context<Self>) {
         let Some(editor) = self.editors.active() else { return };
         match self.code_lens_providers(editor).is_empty() {
-            true => self.dispose_code_lenses(),
+            true => {
+                self.dispose_code_lenses();
+                self.render_code_lenses(Vec::new());
+                cx.notify();
+            }
             false => self.schedule_code_lenses(cx),
         }
     }
@@ -308,6 +312,7 @@ impl Workbench {
     /// `_renderCodeLensSymbols`: the lenses grouped by line; a group on a line that had one keeps its zone and what
     /// it shows, the others get a zone; the lines in view stay where they were (`StableEditorScrollState`).
     fn render_code_lenses(&mut self, lenses: Vec<Lens>) {
+        let lenses = self.with_own_lenses(lenses);
         let viewport = self.editors.viewport;
         let height = self.code_lens_height();
         let mut old = std::mem::take(&mut self.code_lenses.groups);
@@ -336,7 +341,14 @@ impl Workbench {
             let existing = old.iter().position(|group| editor.view_zone(group.zone_id).and_then(|zone| zone.anchor).is_some_and(|anchor| anchor.line == line));
             match existing {
                 Some(index) => {
-                    let group = old.remove(index);
+                    let mut group = old.remove(index);
+                    let had_own = group.lenses.iter().filter(|lens| lens.own).count();
+                    let own: Vec<_> = lenses.iter().filter(|lens| lens.own).map(|lens| Some(lens.symbol.clone())).collect();
+                    if had_own + own.len() > 0 {
+                        // Known without a resolve, and first in their line.
+                        let provided = group.shown.take().unwrap_or_default().into_iter().skip(had_own);
+                        group.shown = Some(own.into_iter().chain(provided).collect()).filter(|shown: &Vec<_>| !shown.is_empty());
+                    }
                     new_groups.push(LensGroup { lenses, ..group });
                 }
                 None => {
@@ -354,6 +366,35 @@ impl Workbench {
             editor.set_scroll(top, editor.scroll.left, viewport);
         }
         self.code_lenses.groups = new_groups;
+    }
+
+    /// The providers' lenses and Knox's, by line; Knox's are the first of theirs.
+    fn with_own_lenses(&self, mut lenses: Vec<Lens>) -> Vec<Lens> {
+        let Some(editor) = self.editors.active().filter(|editor| Some(editor.model_id) == self.code_lenses.model_id) else { return lenses };
+        let own = self.inline_diff_lenses(editor);
+        if own.is_empty() || self.suggest_setting(editor, "editor.codeLens") == json!(false) {
+            return lenses;
+        }
+        let range = |line: usize| json!({ "startLineNumber": line + 1, "startColumn": 1, "endLineNumber": line + 1, "endColumn": 1 });
+        let mut all: Vec<_> = own.into_iter().map(|(line, command)| Lens { handle: None, own: true, symbol: json!({ "range": range(line), "command": command }) }).collect();
+        all.append(&mut lenses);
+        all.sort_by_key(|lens| lens.symbol["range"]["startLineNumber"].as_u64());
+        all
+    }
+
+    /// Knox's lenses are others now; the providers' stay, on the lines they are on.
+    pub(super) fn refresh_own_code_lenses(&mut self, cx: &mut Context<Self>) {
+        let Some(editor) = self.editors.active().filter(|editor| Some(editor.model_id) == self.code_lenses.model_id) else { return };
+        let mut lenses = Vec::new();
+        for group in &self.code_lenses.groups {
+            let Some(anchor) = editor.view_zone(group.zone_id).and_then(|zone| zone.anchor) else { continue };
+            for mut lens in group.lenses.iter().filter(|lens| !lens.own).cloned() {
+                lens.symbol["range"]["startLineNumber"] = json!(anchor.line + 1);
+                lenses.push(lens);
+            }
+        }
+        self.render_code_lenses(lenses);
+        self.resolve_code_lenses_soon(cx);
     }
 
     /// `_getLayoutInfo`: the lens font is `editor.codeLensFontSize`, or 90% of the editor's; the zone is that size
@@ -631,7 +672,7 @@ async fn collect_code_lenses(calls: Vec<(u64, oneshot::Receiver<Result<Value, Va
             caches.push((handle, cache_id));
         }
         for symbol in list["lenses"].as_array().into_iter().flatten() {
-            lenses.push((rank, Lens { handle: Some(handle), symbol: symbol.clone() }));
+            lenses.push((rank, Lens { handle: Some(handle), own: false, symbol: symbol.clone() }));
         }
     }
     let start = |lens: &Lens, key: &str| lens.symbol["range"][key].as_u64().unwrap_or(0);

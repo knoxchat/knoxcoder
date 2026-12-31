@@ -165,3 +165,14 @@ fn argv_warnings_follow_the_display_language_pack() {
     assert_parse(&["--extensionHomePath", "/e"], json!({ "_": [], "extensions-dir": "/e" }), &["Opcja 'extensionHomePath' jest przestarzała: Użyj extensions-dir zamiast tego."]);
     assert_eq!(parse_and_validate(&strings(&["-g", "a.txt:x"])).unwrap_err(), "Argumenty w trybie `--goto` powinny mieć format `FILE(:LINE(:CHARACTER))`.");
 }
+
+#[test]
+fn links_are_taken_out_of_the_arguments() {
+    let take = |args: &[&str]| take_urls(&strings(args));
+    let link = "knoxcoder://vscode.knox/open-chat";
+    assert_eq!(take(&["app", "--open-url", link]), (strings(&["app"]), strings(&[link])));
+    assert_eq!(take(&["app", "--open-url", "--", link]), (strings(&["app"]), strings(&[link])));
+    assert_eq!(take(&["app", "--open-url", link, "knox://x", "--wait", "a.txt"]), (strings(&["app", "--wait", "a.txt"]), strings(&[link, "knox://x"])));
+    assert_eq!(take(&["app", "--open-url"]), (strings(&["app"]), Vec::new()));
+    assert_eq!(take(&["app", "a.txt"]), (strings(&["app", "a.txt"]), Vec::new()));
+}

@@ -196,10 +196,17 @@ export function copyLicenses(app: string) {
 	}
 }
 
-// What Knox's crates read at runtime (tree-sitter grammars, bundled skills): native/knox/resources as <app root>/knox.
-export function copyKnoxResources(app: string, resources = join(root, 'native/knox/resources')) {
-	if (existsSync(resources)) {
-		cpSync(resources, join(app, 'knox'), { recursive: true });
+const GRAMMARS = 'extensions/knox/.cache/tree-sitter-wasms';
+
+// What Knox reads at runtime, as <app root>/knox: the tree-sitter grammars, without which it would work, but worse.
+export function copyKnoxResources(app: string, grammars = join(knoxcoderSrc, GRAMMARS)) {
+	const names = existsSync(grammars) ? readdirSync(grammars).filter(name => name.endsWith('.wasm')) : [];
+	if (!names.length) {
+		throw new Error(`No grammars in ${grammars}. "bun extensions/knox/scripts/treeSitterGrammars.mts" gets them.`);
+	}
+	mkdirSync(join(app, 'knox/tree-sitter'), { recursive: true });
+	for (const name of names) {
+		cpSync(join(grammars, name), join(app, 'knox/tree-sitter', name));
 	}
 }
 

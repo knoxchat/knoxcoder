@@ -1007,7 +1007,7 @@ impl Workbench {
     }
 
     /// style.css `.line-insert`, `.line-delete`: the whole line, with the text border in high contrast (dashed).
-    pub(super) fn line_background(&self, side: ZoneSide) -> Option<Div> {
+    pub(in crate::workbench) fn line_background(&self, side: ZoneSide) -> Option<Div> {
         let (line, text, border) = match side {
             ZoneSide::Modified => ("diffEditor.insertedLineBackground", "diffEditor.insertedTextBackground", "diffEditor.insertedTextBorder"),
             ZoneSide::Original => ("diffEditor.removedLineBackground", "diffEditor.removedTextBackground", "diffEditor.removedTextBorder"),

@@ -44,7 +44,7 @@ impl Default for OpenRouter {
 }
 
 impl OpenRouter {
-    pub(super) fn at(api: &str, port: u16) -> Self {
+    pub fn at(api: &str, port: u16) -> Self {
         Self { http: Http::new(None), api: api.into(), port }
     }
 

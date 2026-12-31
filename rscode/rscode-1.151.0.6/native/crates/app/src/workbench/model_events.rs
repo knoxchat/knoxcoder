@@ -122,6 +122,7 @@ impl Workbench {
         self.language_detection_content_changed(&scheme, &path, cx);
         self.semantic_tokens_content_changed(&uri_string(&scheme, &path), cx);
         self.cell_status_bar_content_changed(&scheme, &path, cx);
+        self.knox_model_changed(change, cx);
         search
     }
 

@@ -113,6 +113,11 @@ impl LanguageFeatures {
         self.registrations.push(Registration { time: self.clock, ..Registration::decode(method, handle, &args) });
     }
 
+    /// Drops the providers of an extension host that stops.
+    pub fn retain_native(&mut self) {
+        self.registrations.retain(|registration| crate::native_providers::is_native(registration.handle));
+    }
+
     /// Removes the registration of `handle`; answers its method.
     pub fn unregister(&mut self, handle: u64) -> Option<String> {
         let index = self.registrations.iter().position(|registration| registration.handle == handle)?;

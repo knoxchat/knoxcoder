@@ -4,12 +4,20 @@
 //! layouts, tabs and keybindings keep working.
 
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
+use async_trait::async_trait;
+use futures::channel::{mpsc, oneshot};
 use gpui::{AnyElement, Context, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement, Rgba, Styled, Window, div, px};
-use knox_host::EditorIde;
+use knox_config::config::{Complete, KnoxConfig};
 use knox_host::ide::COPY_BUFFER_KEY;
+use knox_host::{Shared, language};
+use knox_types::ConfigValidationError;
 use knox_util::i18n::Language;
+use knox_util::links::{self, Link};
+use knox_view::Scope;
 use serde_json::{Value, json};
 
 use super::Workbench;
@@ -18,16 +26,19 @@ use super::panel::PanelView;
 use super::themes::SettingTarget;
 use crate::commands::Outcome;
 use crate::contextkey::{Expr, KeyContext};
-use crate::editor::{OpenEditor, TextDocument};
+use crate::editor::{ContentChanged, OpenEditor, TextDocument};
 use crate::main_thread_status_bar::StatusEntry;
 use crate::menus::{CommandIcon, MenuId, MenuItem};
 use crate::theme::ThemeKind;
 
 mod editor;
+mod inline_diff;
 #[cfg(test)]
 mod tests;
+mod views;
 
 pub(super) use editor::VIRTUAL_SCHEME;
+use views::Stores;
 
 /// The scheme of a page's resource, `knox:/memory`.
 pub const KNOX_SCHEME: &str = "knox";
@@ -45,6 +56,7 @@ pub(super) const LIGHT_THEME: &str = "Light";
 const OPEN_CHAT: &str = "workbench.action.knox.openChat";
 const TOGGLE_CHAT: &str = "workbench.action.knox.toggleChat";
 const FOCUS_INPUT: &str = "workbench.action.knox.focusInput";
+const IMPORT_SESSION: &str = "knox.session.importTranscript";
 /// The commands the Command Palette lists (`f1: true`): category and title. The rest are contributed by
 /// extensions/builtin/knox, the manifest of Knox's commands, settings, keybindings and menus.
 pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 11] = [
@@ -171,6 +183,14 @@ impl Page {
     }
 }
 
+/// The config as the files have it. The agent's core takes its place, which knows tools, providers and commands.
+struct PlainConfig;
+
+#[async_trait]
+impl Complete for PlainConfig {
+    async fn complete(&self, _: &mut KnoxConfig, _: &mut Vec<ConfigValidationError>) {}
+}
+
 /// What Knox keeps in a window.
 pub struct Knox {
     pub(super) chat_focus: FocusHandle,
@@ -179,13 +199,35 @@ pub struct Knox {
     pub(super) pinned: bool,
     /// Who hears of another active text editor.
     active_file: Arc<editor::ActiveFile>,
-    /// The editor as the agent sees it; `None` until `start_knox`.
-    ide: Option<Arc<EditorIde>>,
+    setting_listeners: editor::SettingListeners,
+    /// `None` until `start_knox`.
+    window: Option<Arc<knox_host::Window>>,
+    diffs: inline_diff::InlineDiffs,
+    /// What Knox wants done in the window.
+    jobs: Option<mpsc::UnboundedSender<editor::Job>>,
+    /// The handles of its language providers in this window.
+    providers: Vec<u64>,
+    /// Those whose code lenses follow the problems of a document.
+    problem_lenses: Vec<u64>,
+}
+
+impl Drop for Knox {
+    fn drop(&mut self) {
+        for handle in &self.providers {
+            crate::native_providers::remove(*handle);
+        }
+    }
 }
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), ide: None }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), setting_listeners: Default::default(), window: None, diffs: Default::default(), jobs: None, providers: Vec::new(), problem_lenses: Vec::new() }
+    }
+
+    fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
+        if let Some(jobs) = &self.jobs {
+            let _ = jobs.unbounded_send(Box::new(job));
+        }
     }
 
     /// `rejectAddedViews` of the chat's container, which its own view does not leave either.
@@ -238,6 +280,8 @@ fn resolve_language(stored: Option<&str>, locale: &str) -> &'static str {
 
 impl Workbench {
     pub(super) fn register_knox(&mut self) {
+        self.register_inline_diffs();
+        self.register_knox_host_commands();
         let titlebar = PAGES.iter().filter_map(|info| Some((info.command?, info.page)));
         for (command, page) in titlebar.chain(PAGE_COMMANDS) {
             self.commands.register(command, move |workbench, _, window, cx| {
@@ -262,7 +306,8 @@ impl Workbench {
         });
         self.commands.register(TOGGLE_LANGUAGE, |workbench, _, _, cx| {
             let next = if workbench.knox_language() == "zh" { "en" } else { "zh" };
-            workbench.profile_storage.lock().unwrap().set(LANGUAGE_KEY, next.to_owned());
+            workbench.knox_stores().set(Scope::Profile, LANGUAGE_KEY, Some(next));
+            // Without Knox nobody hears of it.
             workbench.apply_knox_language();
             cx.notify();
             Outcome::done()
@@ -283,6 +328,39 @@ impl Workbench {
             visible: |_| true,
             badge: |_| None,
         });
+    }
+
+    /// knoxUriHandler.ts: a link to Knox, which the user has allowed.
+    pub(super) fn open_knox_link(&mut self, link: &str, window: &mut Window, cx: &mut Context<Self>) {
+        match links::parse(link) {
+            Some(Link::OpenChat) => self.open_knox_chat(window, cx),
+            Some(Link::ImportSession { path }) => {
+                let args = path.map(|path| json!(path.to_string_lossy())).into_iter().collect();
+                self.run_code_lens_command(IMPORT_SESSION, args, window, cx);
+            }
+            Some(Link::SignIn { query }) => drop(knox_host::runtime().spawn(knox_host::sign_in::forward_callback(query))),
+            None => {}
+        }
+    }
+
+    /// The text of a model changed.
+    pub(super) fn knox_model_changed(&mut self, event: &ContentChanged, cx: &mut Context<Self>) {
+        self.follow_change(event);
+        // promptFileCompletions.ts: a new line in the header of a prompt offers its keys.
+        let model = event.model.borrow();
+        let Some(change) = event.changes.first().filter(|_| model.document.language_id == language::PROMPT_LANGUAGE) else { return };
+        let (line, column) = match change.text.rsplit_once('\n') {
+            Some((above, last)) => (change.start_line + above.matches('\n').count(), last.chars().count()),
+            None => (change.start_line - 1, change.start_column - 1 + change.text.chars().count()),
+        };
+        let shown = self.editors.active().is_some_and(|editor| Rc::ptr_eq(&editor.model, &event.model));
+        if shown && language::starts_prompt_key(&model.document.lines.join("\n"), line, column) {
+            cx.spawn(async move |workbench, cx| {
+                cx.background_executor().timer(Duration::from_millis(50)).await;
+                let _ = workbench.update(cx, |workbench, _| workbench.knox.do_later(|workbench, window, cx| drop(workbench.execute_command("editor.action.triggerSuggest", Vec::new(), window, cx))));
+            })
+            .detach();
+        }
     }
 
     /// `IKnoxService.openChat`: shows the chat and puts the focus in it.
@@ -313,11 +391,60 @@ impl Workbench {
 
     /// `extension.ts` `activate`: Knox runs in this window, with its data in its extension's global storage.
     pub fn start_knox(&mut self, user_data: &Path, window: &Window, cx: &mut Context<Self>) {
-        let (editor, jobs) = editor::WorkbenchEditor::new(self.settings.clone(), user_data.to_owned(), self.knox.active_file.clone());
+        let (editor, jobs) = editor::WorkbenchEditor::new(self, user_data.to_owned());
+        self.knox.jobs = Some(editor.jobs());
         self.serve_knox(jobs, window, cx);
         self.apply_knox_language();
-        self.knox.ide = Some(Arc::new(EditorIde::new(Arc::new(editor), user_data.join("User/globalStorage").join(editor::EXTENSION_ID))));
+        let jobs = editor.jobs();
+        self.knox_stores().listen(Arc::new(move |_, key| {
+            let apply: editor::Job = Box::new(|workbench, _, cx| {
+                workbench.apply_knox_language();
+                cx.notify();
+            });
+            if key == LANGUAGE_KEY { jobs.unbounded_send(apply).is_ok() } else { !jobs.is_closed() }
+        }));
+        knox_host::set_proxy(exthost::request::resolve_proxy);
+        let editor: Arc<dyn knox_host::Editor> = Arc::new(editor);
+        let shared = Shared::of_storage(user_data.join("User/globalStorage").join(editor::EXTENSION_ID), &editor);
+        self.knox.window = Some(knox_host::Window::new(shared, editor, Arc::new(PlainConfig), Arc::new(|_| {})));
         self.pin_knox(cx);
+    }
+
+    /// Reads the user's profiles, which tests do not.
+    pub fn load_knox_config(&self) {
+        let Some(window) = self.knox.window.clone() else { return };
+        knox_host::runtime().spawn(async move {
+            let loaded = window.config.reload_profiles().await;
+            loaded.inspect_err(|error| knox_util::log::Logger("Knox").error(format!("The config did not load: {error:#}")))
+        });
+    }
+
+    fn knox_stores(&self) -> Stores {
+        Stores { profile: self.profile_storage.clone(), workspace: self.workspace_storage.clone() }
+    }
+
+    /// `registerAllCommands`: the commands that only need the editor are in `knox_host`.
+    fn register_knox_host_commands(&mut self) {
+        for id in knox_host::commands::ids() {
+            self.commands.register(id, move |workbench, args, _, _| {
+                let Some(window) = workbench.knox.window.clone() else { return Outcome::done() };
+                let (sender, receiver) = oneshot::channel();
+                knox_host::runtime().spawn(async move {
+                    // Nobody may wait for the result.
+                    let _ = sender.send(Ok(window.run(id, args).await));
+                });
+                Outcome::Pending(receiver)
+            });
+        }
+    }
+
+    pub(super) fn knox_problems_changed(&mut self, resources: &[String], cx: &mut Context<Self>) {
+        let is_shown = |editor: &OpenEditor| resources.contains(&editor.document().uri_string());
+        if !self.knox.problem_lenses.is_empty() && self.editors.active().is_some_and(is_shown) {
+            for handle in self.knox.problem_lenses.clone() {
+                self.code_lens_provider_changed(handle, cx);
+            }
+        }
     }
 
     /// The first start after an update from KnoxCoder 2.x copies its secrets.
@@ -333,6 +460,11 @@ impl Workbench {
             }
         })
         .detach();
+    }
+
+    pub(super) fn knox_settings_changed(&self, affects: impl Fn(&str) -> bool) {
+        let listeners = self.knox.setting_listeners.lock().unwrap().clone();
+        listeners.iter().filter(|(key, _)| affects(key)).for_each(|(_, listener)| listener());
     }
 
     /// `copyBuffer.ts`: the text of the last copy in an editor, for the `@clipboard` context.

@@ -284,37 +284,11 @@ impl Workbench {
     /// `createFileQueryCache`: one search lists the workspace files and the opened files outside it, then the picks
     /// update; the merge delay lets the history picks show alone while it runs.
     fn load_file_query_cache(&self, id: i64, window: &Window, cx: &mut Context<Self>) -> FilePickState {
-        let folders: Vec<PathBuf> = self.workspace().iter().flat_map(|workspace| &workspace.folders).filter_map(|folder| folder.local_path()).map(Path::to_path_buf).collect();
-        let settings = self.settings.clone();
-        let query = search::query::file_query(&folders, &serde_json::json!({ "filePattern": "", "sortByScore": true }), &|folder, key| {
-            settings.lock().unwrap().get_value(Some(key), &Overrides { resource: Some(folder), ..Overrides::default() }).unwrap_or(Value::Null)
-        });
-        // `getOutOfWorkspaceEditorResources`.
-        let extra_files: Vec<FileEntry> = self
-            .editors
-            .editors
-            .iter()
-            .map(|editor| editor.document().path.clone())
-            .filter(|path| !folders.iter().any(|folder| path.starts_with(folder)))
-            .map(|path| FileEntry { relative_path: path.to_string_lossy().into_owned(), path })
-            .collect();
-        let rg = search::ripgrep::rg_path(&self.app_root);
         let cancellation = Arc::new(Cancellation::default());
-        let search_cancellation = cancellation.clone();
+        let list = self.list_files(cancellation.clone());
         let load = cx.spawn_in(window, async move |workbench, cx| {
             let merge_delay = cx.background_executor().timer(MERGE_DELAY);
-            let search = cx.background_spawn(async move {
-                let mut files = extra_files;
-                if !query.folder_queries.is_empty() {
-                    let result = search::file_search::search(&query, &rg, &search_cancellation, &mut |folder, relative_path| {
-                        files.push(FileEntry { relative_path: relative_path.to_owned(), path: folder.join(relative_path) });
-                    });
-                    if let Err(error) = result {
-                        eprintln!("quick open file search: {error}");
-                    }
-                }
-                files
-            });
+            let search = cx.background_spawn(async move { list() });
             let mut search = std::pin::pin!(search);
             let finished = futures::select_biased! {
                 files = futures::FutureExt::fuse(&mut search) => Some(files),
@@ -342,6 +316,37 @@ impl Workbench {
             merge_delay_passed: false,
             cancellation,
             _load: load,
+        }
+    }
+
+    /// Lists the files of the workspace and of the open editors outside it, on the thread that calls the result.
+    pub(super) fn list_files(&self, cancellation: Arc<Cancellation>) -> impl FnOnce() -> Vec<FileEntry> + Send + use<> {
+        let folders: Vec<PathBuf> = self.workspace().iter().flat_map(|workspace| &workspace.folders).filter_map(|folder| folder.local_path()).map(Path::to_path_buf).collect();
+        let settings = self.settings.clone();
+        let query = search::query::file_query(&folders, &serde_json::json!({ "filePattern": "", "sortByScore": true }), &|folder, key| {
+            settings.lock().unwrap().get_value(Some(key), &Overrides { resource: Some(folder), ..Overrides::default() }).unwrap_or(Value::Null)
+        });
+        // `getOutOfWorkspaceEditorResources`.
+        let extra_files: Vec<FileEntry> = self
+            .editors
+            .editors
+            .iter()
+            .map(|editor| editor.document().path.clone())
+            .filter(|path| !folders.iter().any(|folder| path.starts_with(folder)))
+            .map(|path| FileEntry { relative_path: path.to_string_lossy().into_owned(), path })
+            .collect();
+        let rg = search::ripgrep::rg_path(&self.app_root);
+        move || {
+            let mut files = extra_files;
+            if !query.folder_queries.is_empty() {
+                let result = search::file_search::search(&query, &rg, &cancellation, &mut |folder, relative_path| {
+                    files.push(FileEntry { relative_path: relative_path.to_owned(), path: folder.join(relative_path) });
+                });
+                if let Err(error) = result {
+                    eprintln!("quick open file search: {error}");
+                }
+            }
+            files
         }
     }
 

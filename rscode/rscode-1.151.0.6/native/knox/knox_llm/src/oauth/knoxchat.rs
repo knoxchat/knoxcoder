@@ -49,7 +49,7 @@ impl KnoxChat {
         Self::at(&or_env("KNOX_OAUTH_AUTHORIZE_URL", authorize_url), &or_env("KNOX_OAUTH_API_BASE", api), PORT)
     }
 
-    pub(super) fn at(authorize_url: &str, api: &str, port: u16) -> Self {
+    pub fn at(authorize_url: &str, api: &str, port: u16) -> Self {
         Self { http: Http::new(None), authorize_url: authorize_url.into(), api: api.trim_end_matches('/').into(), port }
     }
 

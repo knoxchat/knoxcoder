@@ -156,7 +156,10 @@ pub fn handle_launches(mut launches: UnboundedReceiver<Launch>, cx: &mut App) {
     cx.spawn(async move |cx| {
         while let Some(launch) = launches.next().await {
             let _ = cx.update(|cx| match launch {
-                Launch::Open { args, cwd, launched_from_cli } => crate::workbench::host::start_open_window(args, cwd, false, launched_from_cli, cx),
+                Launch::Open { args, cwd, launched_from_cli } => match crate::argv::take_urls(&args) {
+                    (args, urls) if urls.is_empty() => crate::workbench::host::start_open_window(args, cwd, false, launched_from_cli, cx),
+                    (_, urls) => crate::workbench::url_handler::open_system_urls(urls, cx),
+                },
                 Launch::Status(reply) => drop(reply.send(main_diagnostics(cx))),
             });
         }

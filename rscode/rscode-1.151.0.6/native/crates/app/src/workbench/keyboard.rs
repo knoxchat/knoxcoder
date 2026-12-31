@@ -827,6 +827,7 @@ impl Workbench {
             self.paste_edits_context(&mut context);
             self.commenting_context(&mut context);
             self.code_lens_context(&mut context);
+            self.inline_diff_context(&mut context);
             self.standalone_color_picker_context(&mut context, window);
             self.inline_completions_context(&mut context);
             self.inlay_hints_accessibility_context(&mut context);
