@@ -1,40 +1,40 @@
 file	lines	tests	rust	status	note
-extensions/knox/src/core/tools/agentJobs.test.ts	144	9		todo	
-extensions/knox/src/core/tools/agentJobs.ts	210			todo	
-extensions/knox/src/core/tools/build/classifyTerminalError.test.ts	60	6		todo	
-extensions/knox/src/core/tools/build/classifyTerminalError.ts	247			todo	
-extensions/knox/src/core/tools/build/crossCompile.test.ts	51	4		todo	
-extensions/knox/src/core/tools/build/crossCompile.ts	105			todo	
-extensions/knox/src/core/tools/build/formatShellLog.test.ts	73	5		todo	
-extensions/knox/src/core/tools/build/formatShellLog.ts	109			todo	
-extensions/knox/src/core/tools/build/oracleDetect.test.ts	41	6		todo	
-extensions/knox/src/core/tools/build/oracleDetect.ts	136			todo	
-extensions/knox/src/core/tools/build/parseDiagnostics.test.ts	203	14		todo	
-extensions/knox/src/core/tools/build/parseDiagnostics.ts	702			todo	
-extensions/knox/src/core/tools/build/parseOops.test.ts	88	6		todo	
-extensions/knox/src/core/tools/build/parseOops.ts	310			todo	
-extensions/knox/src/core/tools/build/parseQemuMonitor.test.ts	43	3		todo	
-extensions/knox/src/core/tools/build/parseQemuMonitor.ts	81			todo	
-extensions/knox/src/core/tools/build/parseToolchain.ts	118			todo	
-extensions/knox/src/core/tools/build/rustGate.test.ts	195	12		todo	
-extensions/knox/src/core/tools/build/rustGate.ts	197			todo	
-extensions/knox/src/core/tools/build/rustVerify.test.ts	219	12		todo	
-extensions/knox/src/core/tools/build/rustVerify.ts	153			todo	
-extensions/knox/src/core/tools/build/rustcRemedies.test.ts	74	4		todo	
-extensions/knox/src/core/tools/build/rustcRemedies.ts	73			todo	
-extensions/knox/src/core/tools/build/rustdoc.test.ts	90	5		todo	
-extensions/knox/src/core/tools/build/rustdoc.ts	324			todo	
-extensions/knox/src/core/tools/build/testRunner.test.ts	440	31		todo	
-extensions/knox/src/core/tools/build/testRunner.ts	858			todo	
-extensions/knox/src/core/tools/build/verifyCommand.cargoAction.test.ts	39	3		todo	
-extensions/knox/src/core/tools/build/verifyCommand.test.ts	226	16		todo	
-extensions/knox/src/core/tools/build/verifyCommand.ts	489			todo	
-extensions/knox/src/core/tools/compileCommands.ts	94			todo	
-extensions/knox/src/core/tools/maintainersParse.ts	239			todo	
-extensions/knox/src/core/tools/nativePty.test.ts	105	5		todo	
-extensions/knox/src/core/tools/nativePty.ts	234			todo	
-extensions/knox/src/core/tools/ptySession.ts	115			todo	
-extensions/knox/src/core/tools/shellJobs.test.ts	423	24		todo	
-extensions/knox/src/core/tools/shellJobs.ts	1002			todo	
-extensions/knox/src/core/tools/shellSession.test.ts	88	6		todo	
-extensions/knox/src/core/tools/shellSession.ts	168			todo	
+extensions/knox/src/core/tools/agentJobs.test.ts	144	9	knox_shell::job_board::tests	ported	toSubagentBackgroundJob and "streams child progress" go with subagent/jobs.ts to knox_tools; the subagent of "kills every running job" is a stand-in source here
+extensions/knox/src/core/tools/agentJobs.ts	210		knox_shell::job_board	ported	JobBoard over JobSource values, which knox_tools (subagents), knox_org (seats) and the background runs implement; toBgAgentJob goes with cli/background.ts
+extensions/knox/src/core/tools/build/classifyTerminalError.test.ts	60	6	knox_shell::build::terminal_error::tests, tests/build_logs.rs	ported	
+extensions/knox/src/core/tools/build/classifyTerminalError.ts	247		knox_shell::build::terminal_error	ported	
+extensions/knox/src/core/tools/build/crossCompile.test.ts	51	4	knox_shell::build::cross_compile::tests	ported	
+extensions/knox/src/core/tools/build/crossCompile.ts	105		knox_shell::build::cross_compile	ported	
+extensions/knox/src/core/tools/build/formatShellLog.test.ts	73	5	knox_shell::build::shell_log::tests, tests/build_logs.rs, tests/commands.rs	ported	
+extensions/knox/src/core/tools/build/formatShellLog.ts	109		knox_shell::build::shell_log	ported	the cut at sinceByte is jobs::job_output_since; (?i) in the grep of a model works, where JavaScript searched for it as text; tailCount of compactShellBody was never set and is gone
+extensions/knox/src/core/tools/build/oracleDetect.test.ts	41	6	knox_util::oracle::tests, tests/commands.rs	ported	
+extensions/knox/src/core/tools/build/oracleDetect.ts	136		knox_util::oracle	ported	in knox_util because knox_config needs it too; knox_shell::build::oracle is the same module
+extensions/knox/src/core/tools/build/parseDiagnostics.test.ts	203	14	knox_shell::build::diagnostics::tests, tests/build_logs.rs	ported	
+extensions/knox/src/core/tools/build/parseDiagnostics.ts	702		knox_shell::build::diagnostics	ported	compared on 90 logs of the fixture and about 60,000 random ones; differs only for U+2028 and the long s in a line, and drops the \r of a CRLF that was cut at the end of a log
+extensions/knox/src/core/tools/build/parseOops.test.ts	88	6	knox_shell::build::oops::tests, tests/build_logs.rs	ported	
+extensions/knox/src/core/tools/build/parseOops.ts	310		knox_shell::build::oops	ported	
+extensions/knox/src/core/tools/build/parseQemuMonitor.test.ts	43	3	knox_shell::build::qemu_monitor::tests, tests/build_logs.rs	ported	
+extensions/knox/src/core/tools/build/parseQemuMonitor.ts	81		knox_shell::build::qemu_monitor	ported	looksLikeQemuMonitor is parse_qemu_monitor(..).is_some()
+extensions/knox/src/core/tools/build/parseToolchain.ts	118		knox_shell::build::toolchain	ported	
+extensions/knox/src/core/tools/build/rustGate.test.ts	195	12	knox_shell::build::gate::tests, tests/commands.rs, tests/build_logs.rs	ported	
+extensions/knox/src/core/tools/build/rustGate.ts	197		knox_shell::build::gate	ported	bundled_gate_script gets the folder of the bundled skills from the caller
+extensions/knox/src/core/tools/build/rustVerify.test.ts	219	12	knox_shell::build::cargo::tests, knox_shell::build::verify::tests	ported	
+extensions/knox/src/core/tools/build/rustVerify.ts	153		knox_shell::build::cargo	ported	rustTestCommand and rustMiriCommand had no caller and are gone
+extensions/knox/src/core/tools/build/rustcRemedies.test.ts	74	4	knox_shell::build::remedies::tests	ported	
+extensions/knox/src/core/tools/build/rustcRemedies.ts	73		knox_shell::build::remedies	ported	
+extensions/knox/src/core/tools/build/rustdoc.test.ts	90	5	knox_shell::build::rustdoc::tests, tests/commands.rs	ported	
+extensions/knox/src/core/tools/build/rustdoc.ts	324		knox_shell::build::rustdoc, knox_shell::build::pinned_crates	ported	pinned_crates is the resolvePinnedCrates part of context/cargoCard.ts, for the card to use as well
+extensions/knox/src/core/tools/build/testRunner.test.ts	440	31	knox_shell::build::test_runner::tests, knox_shell::build::test_output::tests, tests/commands.rs, tests/build_logs.rs	ported	
+extensions/knox/src/core/tools/build/testRunner.ts	858		knox_shell::build::test_runner, knox_shell::build::test_output	ported	the caller reads package.json, pyproject.toml and requirements.txt; fixed: a package.json that is null threw, and a "--- FAIL:" line without a name was a go run with 0 failures; shellQuote is process::shell_quote
+extensions/knox/src/core/tools/build/verifyCommand.cargoAction.test.ts	39	3	knox_shell::build::cargo::tests, tests/commands.rs	ported	
+extensions/knox/src/core/tools/build/verifyCommand.test.ts	226	16	knox_shell::build::verify::tests	ported	
+extensions/knox/src/core/tools/build/verifyCommand.ts	489		knox_shell::build::verify, knox_shell::build::cargo	ported	fixed: the oracle line of a failed check counted every error twice; detect_build_command gets detect_workspace_kind of knox_config as a parameter; POST_EDIT_VERIFY_TOOL_NAMES of the hooks is here; the CARGO_CLIPPY and CARGO_TEST constants had no caller
+extensions/knox/src/core/tools/compileCommands.ts	94		knox_shell::compile_commands	ported	isCLikeLspPath was only another name of isLspWeakLanguagePath, which goes to knox_tools
+extensions/knox/src/core/tools/maintainersParse.ts	239		knox_shell::maintainers	ported	has the two parser tests of implementations/maintainers.test.ts, and is compared in tests/commands.rs
+extensions/knox/src/core/tools/nativePty.test.ts	105	5	knox_shell::jobs::tests::pty, knox_shell::pty_session::tests	ported	with real terminals instead of an echo; the tests of finding and wrapping the node-pty module have nothing to test here
+extensions/knox/src/core/tools/nativePty.ts	234		knox_shell::jobs::spawn	ported	portable-pty, so nothing is loaded from the app or the extension; a kill reaches the whole process group and not only the shell, and a shell that a signal killed has exit code 1 and not 0
+extensions/knox/src/core/tools/ptySession.ts	115		knox_shell::pty_session	ported	fixed: ^c, ctrl-c and ^d as text were typed as well as pressed, so ^d did not end the input, and an escaped backslash before n became a backslash and a line break
+extensions/knox/src/core/tools/shellJobs.test.ts	423	24	knox_shell::jobs::tests	ported	
+extensions/knox/src/core/tools/shellJobs.ts	1002		knox_shell::jobs, knox_shell::process	ported	ShellJobs is a value, with a global one; UTF-8 is decoded across chunks; a job ends 2 s after SIGKILL though a process outside its group holds the pipes; what closed its output and ignored SIGTERM is killed too; dropping the registry, the runtime or a wait with kill_on_cancel kills the job; on_output is throttled here
+extensions/knox/src/core/tools/shellSession.test.ts	88	6	knox_shell::session::tests, tests/commands.rs	ported	
+extensions/knox/src/core/tools/shellSession.ts	168		knox_shell::session	ported	TerminalResult is made from a JobSnapshot

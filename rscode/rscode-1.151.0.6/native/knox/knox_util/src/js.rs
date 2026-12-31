@@ -2,6 +2,7 @@
 //! JavaScript behaviour that saved data, hashes and prompts depend on.
 
 use icu_collator::{Collator, CollatorBorrowed, options::CollatorOptions};
+use regex::Regex;
 use serde::Serialize;
 use serde_json::ser::{CompactFormatter, Formatter, PrettyFormatter};
 use std::cmp::Ordering;
@@ -20,14 +21,43 @@ pub fn number_to_string(value: f64) -> String {
         return "0".into();
     }
     let magnitude = value.abs();
+    let sign = if value < 0.0 { "-" } else { "" };
+    let (digits, exponent) = shortest_digits(magnitude);
+    let (count, point) = (digits.len() as i32, exponent + 1);
     if (1e-6..1e21).contains(&magnitude) {
-        return format!("{value}");
+        return if point >= count {
+            format!("{sign}{digits}{}", "0".repeat((point - count) as usize))
+        } else if point > 0 {
+            let (whole, rest) = digits.split_at(point as usize);
+            format!("{sign}{whole}.{rest}")
+        } else {
+            format!("{sign}0.{}{digits}", "0".repeat(-point as usize))
+        };
     }
-    let text = format!("{value:e}");
-    match text.split_once('e') {
-        Some((digits, exponent)) if !exponent.starts_with('-') => format!("{digits}e+{exponent}"),
-        _ => text,
+    let (first, rest) = digits.split_at(1);
+    let dot = if rest.is_empty() { "" } else { "." };
+    format!("{sign}{first}{dot}{rest}e{}{exponent}", if exponent < 0 { "" } else { "+" })
+}
+
+/// The fewest digits that read back as `value`, and the exponent of the first one.
+fn shortest_digits(value: f64) -> (String, i32) {
+    let split = |text: String| {
+        let (digits, exponent) = text.split_once('e').unwrap_or((&text, "0"));
+        (digits.replace('.', ""), exponent.parse().unwrap_or(0))
+    };
+    let (digits, exponent) = split(format!("{value:e}"));
+    // Between two candidates that are equally close Rust takes the upper one and JavaScript the even one.
+    if digits.ends_with(['1', '3', '5', '7', '9']) {
+        let (longer, _) = split(format!("{value:.*e}", digits.len()));
+        if let Some(lower) = longer.strip_suffix('5')
+            && lower != digits
+            && split(format!("{value:.800e}")).0.trim_end_matches('0') == longer
+            && format!("{lower}e{}", exponent + 1 - lower.len() as i32).parse() == Ok(value)
+        {
+            return (lower.trim_end_matches('0').to_string(), exponent);
+        }
     }
+    (digits, exponent)
 }
 
 struct JsNumbers<F>(F);
@@ -106,6 +136,59 @@ pub fn slice(text: &str, start: isize, end: Option<isize>) -> &str {
 /// `text.slice(0, max)`.
 pub fn truncate(text: &str, max: usize) -> &str {
     &text[..byte_index(text, max)]
+}
+
+/// JavaScript's white space: `char::is_whitespace` without U+0085, with U+FEFF.
+pub fn is_space(c: char) -> bool {
+    c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
+}
+
+/// `text.trim()`.
+pub fn trim(text: &str) -> &str {
+    text.trim_matches(is_space)
+}
+
+/// Compiles a constant JavaScript pattern: `\d`, `\w` and `\b` are ASCII, `\s` and `.` are JavaScript's, and `[` and `&`
+/// stand for themselves in a class. Flags go in front, `(?i)`. There is no look-around and no back-reference.
+#[expect(clippy::expect_used, reason = "the patterns are constants, and tests compile them")]
+pub fn regex(pattern: &str) -> Regex {
+    Regex::new(&translate(pattern)).expect("a valid pattern")
+}
+
+/// The pattern for the `regex` crate that [`regex`] compiles.
+pub fn translate(pattern: &str) -> String {
+    const SPACES: &str = r"\t\n\x0B\x0C\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}";
+    let mut out = String::with_capacity(pattern.len() * 2);
+    let mut in_class = false;
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                let Some(escaped) = chars.next() else { break };
+                let class = match escaped {
+                    'd' | 'D' => "0-9",
+                    'w' | 'W' => "0-9A-Za-z_",
+                    's' | 'S' => SPACES,
+                    'b' if !in_class => {
+                        out.push_str(r"(?-u:\b)");
+                        continue;
+                    }
+                    _ => {
+                        out.extend(['\\', escaped]);
+                        continue;
+                    }
+                };
+                out.extend([if escaped.is_ascii_uppercase() { "[^" } else { "[" }, class, "]"]);
+            }
+            '.' if !in_class => out.push_str(r"[^\n\r\x{2028}\x{2029}]"),
+            '[' | '&' | '~' if in_class => out.extend(['\\', c]),
+            _ => {
+                in_class = c == '[' || (in_class && c != ']');
+                out.push(c);
+            }
+        }
+    }
+    out
 }
 
 /// `Math.round`: halves go up, also below zero.
@@ -209,6 +292,10 @@ mod tests {
             (-2.5, "-2.5"),
             (1.7976931348623157e308, "1.7976931348623157e+308"),
             (5e-324, "5e-324"),
+            (687.08038330078125, "687.0803833007812"),
+            (-232.990264892578125, "-232.99026489257812"),
+            (0.000001, "0.000001"),
+            (123456789012345680000.0, "123456789012345680000"),
         ] {
             assert_eq!(number_to_string(value), text);
         }
@@ -225,6 +312,24 @@ mod tests {
         assert_eq!(slice("hello", 1, Some(-1)), "ell");
         assert_eq!(slice("hello", 4, Some(2)), "");
         assert_eq!(truncate("héllo", 2), "hé");
+    }
+
+    #[test]
+    fn patterns_mean_what_they_mean_in_javascript() {
+        assert_eq!(trim("\u{feff} a\u{85}\u{a0}\n"), "a\u{85}");
+        for (pattern, text, found) in [
+            (r"^\s+\S", "\u{feff}\t\u{85}", true),
+            (r"\bé", "é", false),
+            (r"\d", "\u{0663}", false),
+            (r"^[\w.-]+$", "a_b.c-1", true),
+            (r"^[^\s;&[]+$", "a[b", false),
+            (r"^[^\s;&[]+$", "a\u{85}b", true),
+            (r"[\s\S]", "\n", true),
+            ("a.b", "a\rb", false),
+            (r"(?i)^file:\/\/", "FILE://x", true),
+        ] {
+            assert_eq!(regex(pattern).is_match(text), found, "{pattern}");
+        }
     }
 
     #[test]

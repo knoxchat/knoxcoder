@@ -17,6 +17,30 @@ pub fn from_path(path: &Path) -> String {
     Url::from_file_path(path).map_or_else(|()| path.to_string_lossy().into_owned(), String::from)
 }
 
+/// `vscode.Uri.file(path).toString()`, the form that 2.x saved: it encodes all but letters, digits and `-._~/`, and has
+/// the drive letter in lower case.
+pub fn editor_uri(path: &Path) -> String {
+    let path = path.to_string_lossy();
+    let path = if cfg!(windows) { path.replace('\\', "/") } else { path.into_owned() };
+    let (authority, path) = match path.strip_prefix("//") {
+        Some(rest) => rest.split_at(rest.find('/').unwrap_or(rest.len())),
+        None => ("", path.as_str()),
+    };
+    let mut uri = format!("file://{}", authority.to_lowercase());
+    if !path.starts_with('/') {
+        uri.push('/');
+    }
+    let drive = matches!(path.trim_start_matches('/').as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic());
+    for (at, byte) in path.bytes().enumerate() {
+        match byte {
+            b'A'..=b'Z' if drive && at <= 1 => uri.push(byte.to_ascii_lowercase().into()),
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => uri.push(byte.into()),
+            _ => uri.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    uri
+}
+
 /// `\path\to\folder\` as `path/to/folder`, each part encoded.
 pub fn path_to_uri_segment(path: &str) -> String {
     let path = path.replace('\\', "/");
@@ -138,6 +162,15 @@ pub fn describe(uri: &str, dirs: &[String]) -> anyhow::Result<Description> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn editor_uris_are_written_as_vscode_does() {
+        assert_eq!(editor_uri(Path::new("/w/a b@1+(ü).rs")), "file:///w/a%20b%401%2B%28%C3%BC%29.rs");
+        assert_eq!(editor_uri(Path::new("C:/Work/x.rs")), "file:///c%3A/Work/x.rs");
+        assert_eq!(editor_uri(Path::new("/C:/x.rs")), "file:///c%3A/x.rs");
+        assert_eq!(to_path(&editor_uri(Path::new("/w/a b@1+(ü).rs"))), Path::new("/w/a b@1+(ü).rs"));
+        assert!(equal(&editor_uri(Path::new("/w/x.rs")), &from_path(Path::new("/w/x.rs"))));
+    }
 
     #[test]
     fn a_file_is_found_by_whole_folder_names() {

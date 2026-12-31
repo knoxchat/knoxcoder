@@ -2,8 +2,8 @@
 //! The messages between the UI, the core and the editor host (`core/protocol/*`).
 //!
 //! A message is a struct that implements [`Request`]. TypeScript looked handlers up by name over a messenger; here
-//! `knox_core::Messenger` looks them up by type, so a request without a handler is found by one test over [`CORE`] and
-//! [`HOST`] and payloads are not serialized in process. `NAME` keeps the TypeScript name for logs, tests and `ledger.md`.
+//! `knox_util::messenger::Messenger` looks them up by type, so a request without a handler is found by one test over [`CORE`] and
+//! [`HOST`] and payloads are not serialized in process. `NAME` keeps the TypeScript name for logs, tests and the ledger.
 //!
 //! - [`core`]: what the UI and the editor ask the core.
 //! - [`host`]: what the UI asks the editor host (checkpoints, diffs, sign-in, settings).
