@@ -16,6 +16,8 @@ use crate::patch;
 use crate::tool_names as tool;
 use knox_types::{AgentPolicy, ExperimentalConfig, PermissionMode, PolicyAction, PolicyRule, ToolCallError, ToolCallErrorCode};
 use knox_util::js;
+use knox_util::redact::is_sensitive_secret_file;
+use paths::RealPlaces;
 use serde_json::{Map, Value};
 use std::borrow::Cow;
 
@@ -114,6 +116,8 @@ const HARD_PATH_DENY: &[&str] = &["~/.ssh/**", "~/.gnupg/**", "**/.ssh/**"];
 const DESTRUCTIVE_COMMANDS: &[&str] = &["rm -rf *", "rm -fr *", "sudo rm *", "mkfs*", "dd if=*", ":(){*"];
 const CARGO_SOURCES: &[&str] = &["~/.cargo/registry/src/**", "vendor/**"];
 const CARGO_CACHE: &[&str] = &["~/.cargo/registry/**", "~/.cargo/git/**"];
+/// Who writes them starts programs: hooks run without a question. Edits asks about programs, so it asks about these files too.
+const STARTS_PROGRAMS: &[&str] = &["**/.knoxcoder/hooks.json", "**/.knoxcoder/config.yaml", "**/.git/hooks/**", "**/.git/config"];
 
 const COMMAND_PREFIXES: &[&str] = &[
     "git", "npm", "pnpm", "yarn", "bun", "npx", "rm", "sudo", "curl", "wget", "chmod", "chown", "mkfs", "dd", "pip", "pip3", "cargo", "make", "docker",
@@ -327,8 +331,11 @@ fn evaluate_base(input: &PolicyInput) -> PolicyDecision {
     let home = input.home.map_or_else(|| Cow::Owned(paths::home_dir()), Cow::Borrowed);
     let targets = policy_targets(input.tool_name, input.args);
     let mut decision = PolicyDecision::default();
-    let checked = check_command(input, &policy, &targets, &home, &mut decision).and_then(|()| check_paths(input, &targets, &home, &mut decision)).map(|()| {
-        apply_rules(input, &policy, &targets, &home, &mut decision);
+    let places = RealPlaces::new(if targets.paths.is_empty() { &[] } else { input.workspace_dirs }, &home);
+    let real = |path: &String| paths::real_target(path, input.workspace_dirs, &home);
+    let paths: Vec<Target> = targets.paths.iter().map(|path| Target { path, real: real(path), places: &places }).collect();
+    let checked = check_command(input, &policy, &targets, &home, &mut decision).and_then(|()| check_paths(input, &paths, &home, &mut decision)).map(|()| {
+        apply_rules(input, &policy, &targets, &paths, &home, &mut decision);
         apply_project_rules(input, &policy, &targets, &home, &mut decision);
     });
     match checked {
@@ -393,46 +400,69 @@ fn check_command(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTarg
     Ok(())
 }
 
+/// A path of a call.
+struct Target<'a> {
+    path: &'a str,
+    /// Where its links lead.
+    real: String,
+    places: &'a RealPlaces,
+}
+
+impl Target<'_> {
+    /// Whether a rule that asks or denies is about it, by its name or by where its links lead.
+    fn is_restricted_by(&self, pattern: &str, workspace_dirs: &[String], home: &str) -> bool {
+        paths::matches(self.path, pattern, workspace_dirs, home) || self.places.matches(&self.real, pattern)
+    }
+}
+
 /// What no setting can allow. An error is the reason for a denial.
-fn check_paths(input: &PolicyInput, targets: &PolicyTargets, home: &str, decision: &mut PolicyDecision) -> Result<(), String> {
+fn check_paths(input: &PolicyInput, targets: &[Target], home: &str, decision: &mut PolicyDecision) -> Result<(), String> {
     let dirs = input.workspace_dirs;
-    for path in &targets.paths {
-        let real = paths::real_target(path, dirs, home);
-        if let Some(hard) = HARD_PATH_DENY.iter().find(|hard| paths::matches(path, hard, dirs, home) || paths::matches(&real, hard, dirs, home)) {
-            return Err(format!("Sensitive path \"{path}\" is blocked ({hard})"));
+    let is_about = |target: &Target, pattern: &str| target.is_restricted_by(pattern, dirs, home);
+    for target in targets {
+        if let Some(hard) = HARD_PATH_DENY.iter().find(|hard| is_about(target, hard)) {
+            return Err(format!("Sensitive path \"{}\" is blocked ({hard})", target.path));
         }
     }
     let writes = writes_paths(input.tool_name);
     if writes || reads_paths(input.tool_name) {
-        let mut secrets = targets.paths.iter().filter(|path| paths::is_secret(path, dirs, home));
+        let is_named_secret = |target: &&Target| paths::is_secret(target.path, dirs, home);
         if input.tool_name == tool::DELETE_FILE
-            && let Some(path) = secrets.next()
+            && let Some(Target { path, .. }) = targets.iter().find(is_named_secret)
         {
             return Err(format!("Refusing to delete secret file \"{path}\""));
         }
         // K-006: they need approval in Auto too.
-        for path in secrets {
+        for Target { path, .. } in targets.iter().filter(|target| is_named_secret(target) || is_sensitive_secret_file(&target.real)) {
             decision.tighten(PolicyAction::Ask, || format!("\"{path}\" may contain secrets and needs explicit approval"));
             decision.strict_ask = true;
         }
     }
-    if writes && let Some(path) = targets.paths.iter().find(|path| is_cargo_cache(path, home)) {
-        return Err(format!("Writing crates.io / cargo registry source is blocked: {path}"));
+    if writes && let Some(target) = targets.iter().find(|target| CARGO_CACHE.iter().any(|pattern| is_about(target, pattern))) {
+        return Err(format!("Writing crates.io / cargo registry source is blocked: {}", target.path));
+    }
+    if writes && let Some(target) = targets.iter().find(|target| STARTS_PROGRAMS.iter().any(|pattern| is_about(target, pattern))) {
+        decision.tighten(PolicyAction::Ask, || format!("\"{}\" can start programs without a question", target.path));
     }
     Ok(())
 }
 
-fn apply_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTargets, home: &str, decision: &mut PolicyDecision) {
+fn apply_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTargets, paths: &[Target], home: &str, decision: &mut PolicyDecision) {
     let dirs = input.workspace_dirs;
     let word = |action| match action {
         PolicyAction::Allow => "allow",
         PolicyAction::Ask => "ask",
         PolicyAction::Deny => "deny",
     };
-    for path in &targets.paths {
+    for target in paths {
         for PolicyRule { pattern, action } in policy.paths.iter().flatten() {
-            if paths::matches(path, pattern, dirs, home) {
-                decision.tighten(*action, || format!("Path \"{path}\" matched {} {pattern}", word(*action)));
+            let is_match = if *action == PolicyAction::Allow {
+                paths::is_allowed_by(target.path, pattern, dirs, home)
+            } else {
+                target.is_restricted_by(pattern, dirs, home)
+            };
+            if is_match {
+                decision.tighten(*action, || format!("Path \"{}\" matched {} {pattern}", target.path, word(*action)));
             }
         }
     }
@@ -468,11 +498,8 @@ fn apply_project_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &Poli
         // The folder of a command is one of its paths, and a rule for the folder says nothing about the command.
         Some(command) => policy.project_commands.iter().flatten().any(|pattern| glob::matches_command(command, pattern)),
         None if writes_paths(input.tool_name) || reads_paths(input.tool_name) => {
-            let is_allowed = |path: &String| {
-                // As written, `docs/../src` is in `docs`.
-                let path = paths::resolve(path, input.workspace_dirs, home).absolute;
-                policy.project_paths.iter().flatten().any(|pattern| paths::matches(&path, pattern, input.workspace_dirs, home))
-            };
+            let is_allowed =
+                |path: &String| policy.project_paths.iter().flatten().any(|pattern| paths::is_allowed_by(path, pattern, input.workspace_dirs, home));
             !targets.paths.is_empty() && targets.paths.iter().all(is_allowed)
         }
         None => false,
@@ -485,11 +512,6 @@ fn apply_project_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &Poli
 /// `isCargoRegistrySourceReadPath`.
 pub fn is_cargo_source(path: &str, home: &str) -> bool {
     CARGO_SOURCES.iter().any(|pattern| paths::matches(path, pattern, &[], home))
-}
-
-/// `isCargoRegistryWritePath`.
-pub fn is_cargo_cache(path: &str, home: &str) -> bool {
-    CARGO_CACHE.iter().any(|pattern| paths::matches(path, pattern, &[], home))
 }
 
 /// Checks a staged edit again right before it is written (`checkStagedApplyTarget`); the reason when it must not be.

@@ -250,6 +250,28 @@ pub(super) fn escapes_by_link(raw: &str, workspace_dirs: &[String], home: &str) 
     workspace_dirs.iter().any(|dir| is_inside(&absolute, &root(dir, home))) && is_outside_workspace(raw, workspace_dirs, home)
 }
 
+/// The places of an evaluation behind their links, to compare with [`real_target`]: the home folder or the workspace may be a link itself.
+pub(super) struct RealPlaces {
+    dirs: Vec<String>,
+    home: String,
+}
+
+impl RealPlaces {
+    pub fn new(workspace_dirs: &[String], home: &str) -> Self {
+        Self { dirs: workspace_dirs.iter().map(|dir| real_target(dir, &[], home)).collect(), home: real_path_or_self(home) }
+    }
+
+    /// Whether the pattern of a rule fits where the links of a path lead. `real` is of [`real_target`].
+    pub fn matches(&self, real: &str, pattern: &str) -> bool {
+        matches(real, pattern, &self.dirs, &self.home)
+    }
+}
+
+/// [`matches`] for a rule that allows. `docs/../src` is in `src` and not in `docs`, whatever its text begins with.
+pub(super) fn is_allowed_by(raw: &str, pattern: &str, workspace_dirs: &[String], home: &str) -> bool {
+    matches(&resolve(raw, workspace_dirs, home).absolute, pattern, workspace_dirs, home)
+}
+
 /// `pathMatchesPolicy`: a glob against the path in the workspace, the absolute path and the path as given.
 pub fn matches(raw: &str, pattern: &str, workspace_dirs: &[String], home: &str) -> bool {
     let PolicyPath { relative, absolute } = resolve(raw, workspace_dirs, home);

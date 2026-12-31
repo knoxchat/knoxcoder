@@ -47,8 +47,9 @@ Knox does not try to recognize an attack in text. It limits what the agent can d
 |---|---|---|
 | Policy with deny, ask and allow, for paths and commands. Deny wins | `knox_config/src/policy/mod.rs::evaluate` | In every mode. An allow rule of yours lifts the question and a part of the denied commands, see [Commands](#commands) |
 | Allow rules of a project count after your yes, and lift only the question of Edits | `knox_config/src/rules/consent.rs`, `knox_config/src/policy/mod.rs::apply_project_rules` | See [Files that configure Knox](#files-that-configure-knox) |
-| `~/.ssh`, `~/.gnupg` and every `.ssh` folder are denied to file tools | `knox_config/src/policy/mod.rs::evaluate` | On the path as written and with links resolved. `~/.aws` is denied as written only |
-| Secret files ask in every mode; deleting them is refused | `knox_util/src/redact.rs::is_sensitive_secret_file` | By name |
+| `~/.ssh`, `~/.gnupg` and every `.ssh` folder are denied to file tools | `knox_config/src/policy/mod.rs::evaluate` | `~/.aws` too, and no rule lifts that. On the path as written and with links resolved, as every rule that asks or denies |
+| Secret files ask in every mode; deleting them is refused | `knox_util/src/redact.rs::is_sensitive_secret_file` | By name, also by the name of the file that a link leads to. Only the link is deleted, so for that its own name counts |
+| Edits asks before the agent writes a file with hooks, of Knox or of git, or the settings of git | `knox_config/src/policy/mod.rs::check_paths` | Not for commands, which ask in Edits anyway |
 | The boundary of the workspace, with `..` and links resolved | `knox_config/src/policy/paths.rs::is_outside_workspace`, `knox_config/src/policy/paths.rs::escapes_by_link` | Asks in Edits. `external_directory: deny` in the agent's policy refuses in both modes |
 | A write is checked again on the file that it reaches | `knox_tools/src/write.rs::check_place` | Refuses a file outside the workspace that the call did not name |
 | Destructive commands are denied | `knox_config/src/policy/command.rs::dangerous_command` | See [Commands](#commands) |
@@ -84,7 +85,7 @@ The rules about `~/.ssh` and secret files are for file tools. `cat ~/.ssh/id_rsa
 ### Web
 
 - Stopped: private, loopback, link-local and carrier addresses, for each address of a name and after each redirect. The request goes to the address that was checked, so a name that changes in between does not help. Size and time have limits.
-- Not stopped: sending data out in the address of a public page. A fetch asks in no mode. `knoxchat.networkMode` with `deny` or `allowlist` closes this for pages, not for commands.
+- Not stopped: sending data out in the address of a public page. A fetch asks in no mode. `knoxchat.networkMode` with `deny` or `allowlist` closes this for pages and tools over HTTP, not for commands.
 - With a proxy, the proxy looks up the name again, and the check of the address does not hold there.
 
 ### Files that configure Knox
@@ -93,9 +94,10 @@ A repository can bring files that do more than inform the model:
 
 | File | What it can do | What limits it |
 |---|---|---|
-| `.knoxcoder/hooks.json`, `hooks:` in `.knoxcoder/config.yaml` | Run commands with the user's rights when the agent acts. The hook `SessionStart` runs with the first message. The agent can write such a file too, also in Edits without a question, and its hooks run from the next message on | [Workspace Trust](#workspace-trust) |
+| `.knoxcoder/hooks.json`, `hooks:` in `.knoxcoder/config.yaml` | Run commands with the user's rights when the agent acts. The hook `SessionStart` runs with the first message. In Edits the agent asks before it writes such a file, or a hook of git; in Auto it does not | [Workspace Trust](#workspace-trust) |
 | `AGENTS.md`, `CLAUDE.md`, `.knoxrules`, `.knoxcoder/AGENTS.md` | Inform the model. `ask` and `never` make the policy stricter at once. A line `- always: …`, or `always:` in the front matter, is a wish to run something without a question in Edits | An `always` counts only after your yes to this rule of this file in this project. It never lifts a denial, nor the question about secret files and checkpoints. The check after an edit: see [Commands](#commands) |
 | `.knoxcoder/agents/*.md` | Define a subagent. Its list of tools can only be shorter than that of its profile | The mode and the policy of the chat |
+| `.vscode/settings.json` | Set the settings of Knox for this project, among them `knoxchat.permissionDefault`, `knoxchat.networkMode` and `knoxchat.verifyCommand` | Workspace Trust. The mode that you pick below the chat goes before the setting |
 | `skills/` | Inform the model. Commands in a skill are shown to it, never run by themselves | The mode and the policy |
 | `.knoxcoder/org/org.yaml` | Set up the Department, with a command for each fresh checkout | The Department is off by default |
 
@@ -163,7 +165,7 @@ The log of the Department is append only and chained with hashes; an export is s
 
 - Auto is the default mode.
 - Workspace Trust is off by default.
-- The hooks of a project run without a question, as long as Workspace Trust is off.
+- The hooks of a project run without a question, as long as Workspace Trust is off. So do the check after an edit that a project names, and its workspace settings count: they can do no more than its hooks.
 - There is no sandbox for commands.
 - The deny list of commands has gaps.
 - Known secrets are found by shape only.

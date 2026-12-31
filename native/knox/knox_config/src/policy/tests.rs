@@ -321,6 +321,72 @@ fn links_are_followed() {
     assert!(staged_write_problem("file:///home/u/.ssh/config", &roots, Some("/home/u")).unwrap().contains("Sensitive path"));
 }
 
+/// A project can bring links, so a rule also counts for where they lead.
+#[cfg(unix)]
+#[test]
+fn a_link_hides_nothing_from_a_rule() {
+    use std::os::unix::fs::symlink;
+    let dir = TempDir::new("policy-link-rules");
+    let at = |path: &str| dir.path().join(path);
+    for folder in ["data/ws/secret", "data/ws/docs", "data/home/.aws"] {
+        std::fs::create_dir_all(at(folder)).unwrap();
+    }
+    // The workspace and the home folder are links themselves.
+    symlink(at("data/ws"), at("ws")).unwrap();
+    symlink(at("data/home"), at("home")).unwrap();
+    symlink(at("home/.aws"), at("ws/cloud")).unwrap();
+    symlink(at("ws/secret"), at("ws/docs/open")).unwrap();
+    std::fs::write(at("ws/.env"), "").unwrap();
+    symlink(at("ws/.env"), at("ws/notes.txt")).unwrap();
+    let (roots, home) = (dirs(at("ws").to_str().unwrap()), at("home").to_string_lossy().into_owned());
+    let own = AgentPolicy { paths: Some(vec![rule(PolicyAction::Deny, "secret/**"), rule(PolicyAction::Allow, "docs/**")]), ..Default::default() };
+    let policy = merge_policies([Some(&default_policy()), Some(&own)]);
+    let decide = |tool_name: &str, path: &str| {
+        let args = json!({ "filepath": path });
+        evaluate(&PolicyInput { tool_name, args: Some(&args), policy: Some(&policy), workspace_dirs: &roots, home: Some(&home), ..Default::default() })
+    };
+    for (path, action) in [
+        ("cloud/credentials", Some(PolicyAction::Deny)),
+        ("docs/open/a.txt", Some(PolicyAction::Deny)),
+        ("docs/a.md", Some(PolicyAction::Allow)),
+        ("docs/../src/a.rs", None),
+        ("src/../docs/a.md", Some(PolicyAction::Allow)),
+        ("notes.txt", Some(PolicyAction::Ask)),
+        ("src/a.rs", None),
+    ] {
+        assert_eq!(decide(tool::READ_FILE, path).action, action, "{path}");
+    }
+    assert!(decide(tool::READ_FILE, "notes.txt").strict_ask);
+}
+
+/// A hook runs without a question, so in Edits the agent asks before it writes one. In Auto nothing asks.
+#[test]
+fn edits_asks_before_a_file_that_starts_programs() {
+    let roots = dirs("/w");
+    for (tool_name, path, asks) in [
+        (tool::EDIT_FILE, ".knoxcoder/hooks.json", true),
+        (tool::CREATE_NEW_FILE, "/w/packages/a/.knoxcoder/config.yaml", true),
+        (tool::WRITE_FILE, "src/../.git/hooks/pre-commit", true),
+        (tool::EDIT_FILE, ".git/config", true),
+        (tool::READ_FILE, ".knoxcoder/hooks.json", false),
+        (tool::EDIT_FILE, ".knoxcoder/rules/a.md", false),
+        (tool::EDIT_FILE, "src/hooks.json", false),
+        (tool::EDIT_FILE, "src/config.yaml", false),
+    ] {
+        let args = json!({ "filepath": path });
+        let decision = evaluate(&PolicyInput {
+            tool_name,
+            args: Some(&args),
+            policy: Some(&default_policy()),
+            workspace_dirs: &roots,
+            home: Some("/home/u"),
+            ..Default::default()
+        });
+        assert_eq!(decision.blocks_auto_approve(PermissionMode::AcceptEdits), asks, "{tool_name} {path}: {decision:?}");
+        assert!(!decision.blocks_auto_approve(PermissionMode::FullAuto), "{tool_name} {path}");
+    }
+}
+
 #[test]
 fn targets_of_a_call() {
     let targets = policy_targets(tool::EDIT_FILE, Some(&json!({"filepath": " src/a.ts "})));

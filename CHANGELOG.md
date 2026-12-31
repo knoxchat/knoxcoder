@@ -30,7 +30,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Recipes.** A replay stops when a file has changed since its plan, instead of writing over it.
 - **Models.** Anthropic models get every system message, not only the first. The o series keeps its token limit. The time limit in `requestOptions` works. A model without a key gives a clear error.
 - **Chat.** A stopped turn leaves every tool call with a result, so the next message works. A message keeps its pictures when a part of it is shortened. Deleting a chat no longer empties the list when the list was damaged.
-- **Worktrees.** What an agent did in its worktree is still there when the window opens again.
+- **Worktrees.** What an agent did in its worktree is still there when the window opens again. On Windows, removing one no longer deletes what is behind a linked folder, such as one of `npm link`.
 - **Background agents run commands.** In 2.x their terminal always answered that it was on a remote machine, also in Full Auto. They still run nothing that the permission mode, the policy or a hook does not allow, and what they leave running ends with them.
 - **Test results.** The place of a failed test is also read from Node 18 to 22. A test command that failed and then passes no longer holds up the end of a turn when its output says nothing that Knox knows.
 - **Builds.** An error that a build reports twice is counted once.
@@ -43,6 +43,9 @@ All notable changes to KnoxCoder are documented in this file.
 
 - **Folders that you have not trusted.** With Workspace Trust on (`security.workspace.trust.enabled`, off by default as in 2.x), Knox does not run in them. It starts when you trust the folder, without a reload.
 - **Rules of a project need your yes.** A line `- always: …` in the `AGENTS.md`, `CLAUDE.md` or `.knoxrules` of a cloned project allowed commands in Edits without a question, and lifted the denial of `git push --force` and the like in both modes. Now the question about a call shows the rule that would allow it, and it counts only after **Allow Rule**. It never lifts a denial. `ask` and `never` count at once, and the rules in `~/.knoxcoder` as before. *Knox: Review Allow Rules of This Project* changes an answer.
+- **Rules see through links.** A `never` or `ask` rule, and the protection of `~/.aws` and of files with secrets, also count for a link that leads there. An `always` rule for `docs/**` no longer covers `docs/../src`.
+- **Hooks in Edits.** The agent asks before it writes a file with hooks, of Knox or of git, because hooks run without a question.
+- **Windows.** A rule holds for every spelling of a path or a command: another case, `x.`, `x::$DATA`, `\\?\C:\x`, `rd/s/q`, `git.exe`. Quotes in an argument can no longer start a second command.
 - **Builds ask in Edits.** The build and bisect tools ask before they run a command that the model names, or a script of the project such as `make` or `npm run build`. `cargo check`, `go vet` and your own `knoxchat.verifyCommand` run as before. Background agents and the Department, which cannot ask, are refused such builds in Edits.
 - **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
 - **Tools for extensions.** A tool that another extension calls through Knox follows your tool settings, the command policy and the hooks, and asks before it changes something. In 2.x it ran without a question.
