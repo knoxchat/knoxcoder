@@ -11,6 +11,7 @@ use knox_shell::job_board::JobSource;
 use knox_shell::jobs::StartJob;
 use knox_tools::registry::{Offer, basic_tools};
 use knox_types::CancellationToken;
+use knox_types::protocol::jobs::JobStatus;
 use knox_types::{PermissionMode, ToolSetting};
 use knox_util::crypto::sha256_hex;
 use serde_json::json;

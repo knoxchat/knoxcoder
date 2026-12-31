@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{AnyElement, App, AppContext, Context, Entity, Focusable, FontFeatures, FontStyle, HighlightStyle, IntoElement, Keystroke, ParentElement, Rgba, SharedString, Styled, WeakEntity, Window, div, px};
+use gpui::{AnyElement, App, AppContext, Context, Entity, Focusable, FontFeatures, FontStyle, HighlightStyle, IntoElement, Keystroke, Rgba, SharedString, WeakEntity, Window, div};
 use knox_gui::field;
 use knox_gui::look::{Kind, Look};
 use knox_gui::shell::{Highlighter, Shell};
