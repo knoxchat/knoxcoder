@@ -35,7 +35,6 @@ use knox_tools::call::call_tool;
 use knox_tools::context::{CallOptions, ToolContext};
 use knox_tools::registry;
 use knox_types::protocol::events::{ChatTurnEvent, LoopToolCall, StoppedReason};
-use knox_types::protocol::jobs::JobStatus;
 use knox_types::{ChatMessage, ContextItem, Llm, Soul, Tool, ToolCallError, ToolCallErrorCode};
 use knox_util::js;
 use parking_lot::Mutex;
@@ -408,10 +407,6 @@ struct Commands<'a>(&'a Host<'a>);
 
 impl Drop for Commands<'_> {
     fn drop(&mut self) {
-        let jobs = self.0.cx.services.shell_jobs();
-        let is_own = |cwd: &str| self.0.limits.roots.iter().any(|root| Path::new(cwd).starts_with(root));
-        for job in jobs.list().iter().filter(|job| job.status == JobStatus::Running && is_own(&job.cwd)) {
-            jobs.kill(&job.id);
-        }
+        self.0.cx.services.shell_jobs().kill_within(&self.0.limits.roots);
     }
 }

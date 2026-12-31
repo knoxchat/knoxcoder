@@ -17,6 +17,7 @@ use knox_config::hooks::Hooks;
 use knox_config::permissions::PermissionGate;
 use knox_config::policy::config_policy;
 use knox_llm::messages::system_prompt::SystemPrompt;
+use knox_shell::jobs::WaitOptions;
 use knox_tools::context::{CallOptions, ToolContext};
 use knox_tools::deferred::{Active, ToolSet, promotes_lsp};
 use knox_tools::registry::Offer;
@@ -33,6 +34,9 @@ use std::path::PathBuf;
 use std::process;
 use std::sync::Arc;
 use tokio::sync::Mutex;
+
+/// A command that is stopped gets two seconds to end by itself.
+const MAX_END_MS: u64 = 5_000;
 
 /// What an agent is to do, and with what.
 pub(crate) struct Task {
@@ -115,6 +119,10 @@ impl Background {
         job.stopped_reason = Some(stopped.as_str().into());
         job.steps = Some(steps);
         job.summary = Some(summary);
+        // What the agent leaves running could write to the files while they are committed.
+        for id in core.shell_jobs.kill_within(&[&job.worktree]) {
+            let _ = core.shell_jobs.wait(&id, WaitOptions { timeout_ms: Some(MAX_END_MS), ..WaitOptions::default() }).await;
+        }
         job.finish().await;
         if let Err(error) = self.save(&job) {
             super::LOG.error(format_args!("The record of job {} is not written: {error:#}", job.id));
@@ -149,7 +157,8 @@ impl Core {
     /// `runBackgroundAgent`.
     async fn work_in_background(self: &Arc<Self>, job: &Job, task: Task, cancel: CancellationToken) -> LoopResult {
         let tree = job.tree();
-        let ide = tree.ide(Arc::new(FileSystemIde::new(tree.worktree_uri.clone())));
+        // The worktree is on this machine. 2.x did not say so, and the terminal then took it for a remote one and ran nothing.
+        let ide = tree.ide(Arc::new(FileSystemIde::new(tree.worktree_uri.clone()).with_remote_name("local")));
         let kind = WorkspaceKind::of_workspace(&*ide).await;
         let profile = if task.systems { AgentProfile::Systems } else { agent_profile::resolve(Some(AgentProfile::Auto), kind.into()) };
         let tools = Offer::new(task.systems, task.composite, &*ide).await.select(task.config.settings.tools.clone());

@@ -4,8 +4,9 @@
 use super::*;
 use crate::testing::{Setup, World, calls, in_turn, says, until};
 use knox_llm::testing::Reply;
+use knox_shell::jobs::StartJob;
 use knox_types::PermissionMode;
-use knox_types::protocol::core::AgentJobs;
+use knox_types::protocol::core::{AgentJobs, ConfigUpdateSharedConfig};
 use knox_types::protocol::events::UiEvent;
 use knox_types::protocol::jobs::{JobAction, JobsResponse};
 use serde_json::{Value, json};
@@ -203,15 +204,35 @@ async fn stop_ends_the_agents_of_a_window() {
 async fn an_agent_does_only_what_the_user_allowed() {
     let run = |command: &str| calls("c1", TERMINAL, json!({ "command": command }));
     let outside = std::env::temp_dir().join("knox-fixture-outside.txt");
-    let replies =
-        vec![run("echo made > made.txt"), says("No."), run("touch denied.txt"), writes(".env", "x"), writes(outside.to_str().unwrap(), "x"), says("No.")];
-    let setup = Setup { config: "experimental:\n  agentPolicy:\n    commands:\n      deny:\n        - \"touch *\"\n".into(), ..Setup::default() };
-    let world = World::repository(setup, in_turn(replies)).await;
-    let edits = world.worked("run it").await;
+    let first = [run("echo made > made.txt"), says("No."), run("echo made > made.txt"), says("Done.")];
+    let second = [run("echo denied > denied.txt"), writes(".env", "x"), writes(outside.to_str().unwrap(), "x"), says("No.")];
+    let world = World::with_repository(first.into_iter().chain(second).collect()).await;
+    let edits = world.worked("edit only").await;
     assert_eq!((edits.status, edits.changed_files.unwrap().len()), (JobStatus::Done, 0));
-    let job = world.job("touch it", PermissionMode::FullAuto).await;
+    let job = world.job("run it", PermissionMode::FullAuto).await;
+    assert_eq!(world.done(&job.id).await.changed_files.unwrap(), ["made.txt"]);
+    let values = json!({ "agentPolicyCommands": "deny echo *" }).as_object().unwrap().clone();
+    world.ask(ConfigUpdateSharedConfig { values }).await;
+    let job = world.job("run what is denied", PermissionMode::FullAuto).await;
     let job = world.done(&job.id).await;
     assert_eq!((job.changed_files.as_deref(), outside.exists()), (Some(&[][..]), false), "{:?}", world.requests("fake").last().unwrap()["messages"]);
+}
+
+/// The commands of the user go on.
+#[tokio::test]
+async fn commands_of_an_agent_end_with_it() {
+    let hang = if cfg!(windows) { "ping -n 60 127.0.0.1 >nul" } else { "sleep 60" };
+    let start = calls("c1", TERMINAL, json!({ "command": hang, "background": true }));
+    let world = World::with_repository(vec![start, says("It runs.")]).await;
+    let jobs = &world.core.shell_jobs;
+    let of_user = jobs.start(StartJob::new(hang, world.dir.path().to_string_lossy()));
+    let job = world.job("start it", PermissionMode::FullAuto).await;
+    let job = world.done(&job.id).await;
+    let of_agent: Vec<_> = jobs.list().into_iter().filter(|command| command.cwd == job.worktree).collect();
+    assert_eq!(of_agent.iter().map(|command| command.status).collect::<Vec<_>>(), [JobStatus::Killed]);
+    assert!(of_agent[0].ended_at.is_some());
+    assert_eq!(jobs.get(&of_user).unwrap().status, JobStatus::Running);
+    jobs.kill(&of_user);
 }
 
 #[tokio::test]

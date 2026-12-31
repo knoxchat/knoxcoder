@@ -489,6 +489,16 @@ impl ShellJobs {
         running.iter().filter_map(|id| self.kill(id)).collect()
     }
 
+    /// Kills the jobs that run in one of these folders, which an agent leaves; their ids.
+    pub fn kill_within(&self, folders: &[impl AsRef<Path>]) -> Vec<String> {
+        let is_there = |job: &Job| folders.iter().any(|folder| Path::new(&job.cwd).starts_with(folder));
+        let ids: Vec<String> = lock(&self.0.jobs).values().filter(|job| job.running() && is_there(job)).map(|job| job.id.clone()).collect();
+        for id in &ids {
+            self.kill(id);
+        }
+        ids
+    }
+
     /// SIGKILL for every job at once, because this process may end right after. Returns how many there were.
     pub fn kill_all_now(&self) -> usize {
         self.0.kill_all_now()
