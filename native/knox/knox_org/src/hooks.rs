@@ -172,7 +172,8 @@ mod tests {
 
     #[test]
     fn only_pre_land_can_refuse() {
-        let hooks = Hooks::parse(&json!({"PreLand": [{"command": "echo 'CI is red' >&2; exit 2", "matcher": "L2|L3"}]}), None);
+        let refuse = if cfg!(windows) { "echo CI is red>&2& exit 2" } else { "echo 'CI is red' >&2; exit 2" };
+        let hooks = Hooks::parse(&json!({"PreLand": [{"command": refuse, "matcher": "L2|L3"}]}), None);
         let change = serde_json::from_value(json!({
             "schemaVersion": 1, "id": "CR-1", "ticketId": "KX-1", "author": "engineer-1", "branch": "b", "worktree": "/w", "baseCommit": "abcdef1",
             "headDiffHash": "h", "diffstat": {}, "oracles": [], "state": "open", "createdAt": 1, "updatedAt": 1,

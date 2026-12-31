@@ -5,6 +5,7 @@ use crate::process::{job_path, shell, shell_command};
 use anyhow::{Context, Result, ensure};
 use knox_util::log::Logger;
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+use std::ffi::OsStr;
 use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
 use std::process::Stdio;
@@ -45,6 +46,8 @@ pub(super) fn piped(command: &str, cwd: &str, stdin: bool) -> Result<Spawned, St
     let mut child = process.spawn().map_err(|error| {
         let reason = match error.kind() {
             ErrorKind::NotFound => "ENOENT".to_string(),
+            // The working folder does not exist.
+            ErrorKind::NotADirectory if cfg!(windows) => "ENOENT".to_string(),
             ErrorKind::PermissionDenied => "EACCES".to_string(),
             ErrorKind::NotADirectory => "ENOTDIR".to_string(),
             _ => error.to_string(),
@@ -109,10 +112,6 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
         erase_whole_characters(&terminal).context("cannot set up the terminal")?;
     }
     let mut shell = pty_command(command);
-    shell.env_clear();
-    for (name, value) in env::vars_os() {
-        shell.env(name, value);
-    }
     shell.env("PATH", job_path());
     shell.env("TERM", "xterm-256color");
     // The shell then shows the path as given, not the one its links lead to.
@@ -183,10 +182,20 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
     Ok(Spawned { pid, events, input: Some(input) })
 }
 
+/// `program` with the environment of this process: the builder would add what the registry of Windows has.
+fn with_environment(program: impl AsRef<OsStr>) -> CommandBuilder {
+    let mut builder = CommandBuilder::new(program);
+    builder.env_clear();
+    for (name, value) in env::vars_os() {
+        builder.env(name, value);
+    }
+    builder
+}
+
 #[cfg(unix)]
 fn pty_command(command: &str) -> CommandBuilder {
     let shell = env::var_os("SHELL").filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
-    let mut builder = CommandBuilder::new(shell);
+    let mut builder = with_environment(shell);
     builder.args(["-lc", command]);
     builder
 }
@@ -196,7 +205,7 @@ fn pty_command(command: &str) -> CommandBuilder {
 #[cfg(windows)]
 fn pty_command(command: &str) -> CommandBuilder {
     const VARIABLE: &str = "KNOX_PTY_COMMAND";
-    let mut builder = CommandBuilder::new(shell());
+    let mut builder = with_environment(shell());
     builder.args(["/d", "/s", "/c"]);
     if command.contains('"') {
         builder.arg(format!("%{VARIABLE}%"));

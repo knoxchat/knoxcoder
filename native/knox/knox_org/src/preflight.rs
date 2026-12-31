@@ -5,10 +5,9 @@
 use crate::TEXTS;
 use crate::department::RepoPorts;
 use anyhow::Result;
-use knox_util::{git, js};
+use knox_util::{git, js, paths};
 use parking_lot::Mutex;
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -60,7 +59,7 @@ pub async fn check(ports: &RepoPorts, config: &str) -> Result<Preflight> {
 pub async fn repo_problem(root: &Path) -> Option<String> {
     let folder = root.display();
     let Some(top) = git::root(root).await else { return Some(TEXTS.t_with("org.notGit", &[("root", &folder)])) };
-    let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path));
+    let real = |path: &Path| paths::real(path).unwrap_or_else(|_| PathBuf::from(path));
     if real(&top) != real(root) {
         return Some(TEXTS.t_with("org.insideGit", &[("root", &folder), ("top", &top.display())]));
     }
@@ -75,6 +74,7 @@ mod tests {
     use crate::testing::{TestDepartment, UserTree};
     use crate::types::TreeSource;
     use knox_util::testing::TempDir;
+    use std::fs;
     use std::process::Command;
     use std::sync::Arc;
 

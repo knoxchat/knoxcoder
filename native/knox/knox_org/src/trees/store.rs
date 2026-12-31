@@ -24,7 +24,7 @@ use crate::types::{records, texts};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use indexmap::IndexMap;
 use knox_types::{CheckpointCipher, WorkspaceCheckpoints};
-use knox_util::{atomic, crypto, js};
+use knox_util::{atomic, crypto, js, paths};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -281,7 +281,7 @@ fn stays_inside(root: &Path, path: &str, target: &str) -> bool {
         return false;
     }
     // `a/..` is not the folder of `a` when `a` is a link, too.
-    !goes_back || fs::canonicalize(root.join(path)).is_ok_and(|real| real.starts_with(root))
+    !goes_back || paths::real(&root.join(path)).is_ok_and(|real| real.starts_with(root))
 }
 
 /// Folders that are not above another one: making them makes the rest.
@@ -344,7 +344,7 @@ fn create_private_dir(dir: &Path) -> io::Result<()> {
 }
 
 fn remove_dir(dir: &Path) {
-    match fs::remove_dir_all(dir) {
+    match atomic::remove_folder(dir) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => LOG.warn(format_args!("{} is not removed: {error}", dir.display())),
         _ => {}
     }
@@ -674,7 +674,7 @@ impl OpenStore<'_> {
 
     /// The folder as it is now, with its contents in the store. `include` are paths that are in the tree though a rule excludes them.
     pub fn freeze(&self, folder: &Path, include: &[String]) -> Result<TreeBase> {
-        let root = fs::canonicalize(folder).with_context(|| format!("cannot read {}", folder.display()))?;
+        let root = paths::real(folder).with_context(|| format!("cannot read {}", folder.display()))?;
         let stat_file = self.store.dir.join("stat").join(format!("{}.json", &crypto::sha256_hex(root.to_string_lossy().as_bytes())[..32]));
         let (cache, at) = (StatCache::load(&stat_file), now_ms());
         let paths = self.walk(&root, &HashSet::new(), &include.iter().map(String::as_str).collect(), false)?;
@@ -742,7 +742,7 @@ impl OpenStore<'_> {
     /// What the checkout has changed since [`Self::checkout`] of `base`; the new contents are in the store. `exclude` are paths that are
     /// not part of the change.
     pub fn changes(&self, base: &TreeBase, checkout: &Path, exclude: &[String], cone: Cone) -> Result<Vec<TreeChange>> {
-        let root = fs::canonicalize(checkout).with_context(|| format!("cannot read {}", checkout.display()))?;
+        let root = paths::real(checkout).with_context(|| format!("cannot read {}", checkout.display()))?;
         let cache = StatCache::load(&stat_file(checkout));
         let skip: HashSet<&str> = exclude.iter().map(String::as_str).collect();
         let tracked: HashSet<&str> = base.files.keys().map(String::as_str).filter(|path| is_in_cone(path, cone)).collect();

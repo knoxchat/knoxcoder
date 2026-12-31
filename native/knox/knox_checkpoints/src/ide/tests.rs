@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The checkpoint tools of the agent, from the call to the files, and the bisect with a command (`bisect.vitest.ts`).
 
+#[cfg(unix)]
 use crate::manager::CheckpointManager;
 use crate::testing::Window;
 use knox_types::checkpoint::*;
@@ -8,6 +9,7 @@ use knox_types::ide::WorkspaceCheckpoints;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 fn tools(window: &Window) -> Arc<dyn WorkspaceCheckpoints> {

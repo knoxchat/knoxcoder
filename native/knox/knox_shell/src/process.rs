@@ -217,11 +217,34 @@ impl Drop for KillTree {
 pub fn shell_quote(value: &str) -> String {
     if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"_@%+=:,./\\-".contains(&byte)) {
         value.to_string()
-    } else if cfg!(windows) {
-        format!("\"{}\"", value.replace('"', "\\\""))
     } else {
-        format!("'{}'", value.replace('\'', "'\\''"))
+        quoted(value)
     }
+}
+
+/// [`shell_quote`] with quotes also when `value` does not need them.
+pub fn quoted(value: &str) -> String {
+    if cfg!(windows) { quoted_for_cmd(value) } else { format!("'{}'", value.replace('\'', "'\\''")) }
+}
+
+/// `""` is a quote for `cmd` and for the program. With `\"` the quotes end for `cmd`, and what follows could be a command. The
+/// program reads `\\` before a quote as one, and a line break would end the command.
+fn quoted_for_cmd(value: &str) -> String {
+    let mut quoted = String::from("\"");
+    let mut backslashes = 0;
+    for char in value.chars() {
+        match char {
+            '"' => {
+                quoted.extend(std::iter::repeat_n('\\', backslashes));
+                quoted.push_str("\"\"");
+            }
+            '\r' | '\n' => quoted.push(' '),
+            char => quoted.push(char),
+        }
+        backslashes = if char == '\\' { backslashes + 1 } else { 0 };
+    }
+    quoted.extend(std::iter::repeat_n('\\', backslashes));
+    quoted + "\""
 }
 
 /// What makes `arguments` more than arguments when they are put into a command line as they are: another command, a redirection or a
@@ -433,5 +456,10 @@ mod tests {
         assert_eq!(shell_quote("plain-name_1.ts"), "plain-name_1.ts");
         assert_eq!(shell_quote("it's"), if cfg!(windows) { "\"it's\"" } else { "'it'\\''s'" });
         assert_eq!(shell_quote(""), if cfg!(windows) { "\"\"" } else { "''" });
+        for (value, expected) in
+            [(r#"a" & echo b"#, r#""a"" & echo b""#), (r"C:\my dir\", r#""C:\my dir\\""#), (r#"a\"b\c"#, r#""a\\""b\c""#), ("a\nb", "\"a b\"")]
+        {
+            assert_eq!(quoted_for_cmd(value), expected);
+        }
     }
 }

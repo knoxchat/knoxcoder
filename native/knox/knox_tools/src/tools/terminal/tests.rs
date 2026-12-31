@@ -3,14 +3,12 @@
 
 use super::*;
 use crate::context::CallOptions;
-use crate::rust_defaults;
 use crate::testing::{Workshop, context, run};
-use knox_shell::jobs::ShellJobs;
-use knox_shell::process::find_program;
 use knox_types::{AgentPolicy, PolicyAction, PolicyRule, ToolCallErrorCode};
 use knox_util::fs_ide::FileSystemIde;
+use knox_util::testing::TempDir;
+use knox_util::uri;
 use std::sync::Mutex;
-use tokio::time::sleep;
 
 fn code(error: &anyhow::Error) -> ToolCallErrorCode {
     error.downcast_ref::<ToolCallError>().unwrap_or_else(|| panic!("{error}")).code
@@ -64,6 +62,23 @@ async fn output_is_shown_while_the_command_runs() {
     assert!(!shown.iter().any(|text| text.contains(SHELL_META_MARKER)), "{shown:?}");
 }
 
+/// The window names its folder as `file:///d%3A/x`, others as `file:///D:/x`, and the terminal starts in `d:\x`: one folder.
+#[tokio::test]
+async fn a_command_runs_in_the_folder_that_the_window_names() {
+    let dir = TempDir::new("window-folder");
+    let folder = dir.path().to_str().unwrap();
+    let mut names = vec![uri::editor_uri(dir.path()), uri::from_path(dir.path()), folder.to_string()];
+    if cfg!(windows) {
+        // `Uri.fsPath` has a small drive letter, and Windows ignores case.
+        names.extend([folder[..1].to_lowercase() + &folder[1..], folder.to_uppercase(), uri::editor_uri(Path::new(&folder.to_uppercase()))]);
+    }
+    for (at, name) in names.iter().enumerate() {
+        let cx = context(Arc::new(FileSystemIde::new(name.as_str()).with_remote_name("local")));
+        let items = run(&RunTerminalCommand, json!({"command": format!("mkdir made{at}")}), &cx).await.unwrap();
+        assert!(dir.path().join(format!("made{at}")).is_dir(), "{name}: {items:?}");
+    }
+}
+
 /// What `command` is made of stays readable: the check of a composed line is the one of the terminal.
 #[tokio::test]
 async fn the_policy_is_asked_about_composed_commands() {
@@ -82,7 +97,12 @@ async fn the_policy_is_asked_about_composed_commands() {
 #[cfg(unix)]
 mod programs {
     use super::*;
+    use crate::rust_defaults;
+    use knox_shell::jobs::ShellJobs;
+    use knox_shell::process::find_program;
+    use knox_util::testing::Patience;
     use std::time::{Duration, Instant};
+    use tokio::time::sleep;
 
     /// Runs until the file is there, then lets `end` stop it.
     async fn started(workshop: &Workshop, file: &str, work: impl Future<Output = Result<Vec<ContextItem>>>, end: impl FnOnce()) -> Option<anyhow::Error> {
@@ -150,8 +170,9 @@ mod programs {
         run(&RunTerminalCommand, json!({"command": "cd lib"}), &cx).await.unwrap();
         let job = ShellJobs::global().list()[0].id.clone();
         ShellJobs::global().kill(&job);
+        let patience = Patience::default();
         while ShellJobs::global().get(&job).unwrap().ended_at.is_none() {
-            sleep(Duration::from_millis(10)).await;
+            patience.wait().await;
         }
         let items = run(&RunTerminalCommand, json!({"command": "basename \"$PWD\""}), &cx).await.unwrap();
         assert!(items[0].content.ends_with("--- stdout ---\nlib\n"), "{}", items[0].content);

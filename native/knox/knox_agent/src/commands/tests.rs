@@ -157,7 +157,7 @@ async fn transcripts_are_those_of_2_x_without_secrets() {
     let _home = GlobalDir::new();
     let expected = &fixture::<Value>("context_commands.json")["share"];
     let dir = TempDir::new("share");
-    let output = dir.path().join("new/folder");
+    let output = dir.path().join("new").join("folder");
     let mut run = Run::new(World::named("app"), Vec::new());
     run.cx.history = serde_json::from_value(expected["history"].clone()).unwrap();
     let texts = run.command("share", "/share", json!({ "outputDir": output })).await.unwrap();
@@ -168,8 +168,11 @@ async fn transcripts_are_those_of_2_x_without_secrets() {
     assert_eq!(re!(r"Exported: .*").replace(&written, "Exported: DATE"), expected["body"].as_str().unwrap());
     let folder = output.to_string_lossy().into_owned();
     let encoded = knox_util::js::encode_uri_component(&folder);
-    let texts: Vec<String> =
-        texts.iter().map(|text| re!(r"\d{8}T\d{6}").replace_all(&text.replace(&encoded, "DIR").replace(&folder, "DIR"), "TIME").into_owned()).collect();
+    let as_there = |text: &String| {
+        let text = text.replace(&encoded, "DIR").replace(&folder, "DIR").replace(r"DIR\", "DIR/").replace("DIR%5C", "DIR%2F");
+        re!(r"\d{8}T\d{6}").replace_all(&text, "TIME").into_owned()
+    };
+    let texts: Vec<String> = texts.iter().map(as_there).collect();
     assert_eq!(json!(texts), expected["texts"]);
 
     let secret = format!("ghp_{}", "A".repeat(36));
@@ -196,7 +199,8 @@ async fn where_transcripts_go() {
         (json!("/elsewhere"), "/elsewhere".into()),
         (json!("~/chats"), format!("{home}/chats")),
     ] {
-        assert_eq!(folder(output).await, expected);
+        let slashes = |path: String| if cfg!(windows) { path.replace('\\', "/") } else { path };
+        assert_eq!(slashes(folder(output).await), slashes(expected));
     }
 }
 

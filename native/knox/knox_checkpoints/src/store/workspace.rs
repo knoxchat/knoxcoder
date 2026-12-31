@@ -88,6 +88,34 @@ mod tests {
         }
     }
 
+    /// From `workspaceStore.ts` with the `path` and `url` of Node for Windows.
+    #[test]
+    fn keys_are_those_of_2x_on_windows() {
+        for (path, folder, key) in [
+            (r"c:\Users\knox\proj", r"c:\users\knox\proj", "f4e1dbf41dab6c40"),
+            (r"C:\Users\Knox\proj\", r"c:\users\knox\proj", "f4e1dbf41dab6c40"),
+            ("C:/Users/knox/proj", r"c:\users\knox\proj", "f4e1dbf41dab6c40"),
+            (r"c:\Users\knox\proj\..\x", r"c:\users\knox\x", "34c3a839f30c11f4"),
+            (r"\\server\share\proj", r"\\server\share\proj", "289e4848cf3b4716"),
+            (r"c:\", "c:", "826c0d7d3c42f5c5"),
+            ("C:\\Projekte\\GR\u{d6}\u{1e9e}E", "c:\\projekte\\gr\u{f6}\u{df}e", "251a45f830da3cf7"),
+        ] {
+            assert_eq!(canonicalize_in(Style::Windows, true, path), folder);
+            assert_eq!(&crypto::sha256_hex(folder)[..16], key, "{path}");
+        }
+        #[cfg(windows)]
+        for (path, key) in [
+            (r"C:\Users\Knox\proj\", "f4e1dbf41dab6c40"),
+            ("file:///c%3A/Users/knox/proj", "f4e1dbf41dab6c40"),
+            ("file:///C:/Users/knox/proj", "f4e1dbf41dab6c40"),
+            ("file:///c%3A/Users/knox/my%20proj", "e83c2076a8033fe3"),
+            ("file://server/share/proj", "289e4848cf3b4716"),
+            ("file:///c%3A/Projekte/Gr%C3%B6%C3%9Fe", "251a45f830da3cf7"),
+        ] {
+            assert_eq!(storage_key(path), key, "{path}");
+        }
+    }
+
     #[test]
     fn folders_are_compared_by_their_identity() {
         assert_eq!(canonicalize_in(Style::Posix, false, "/tmp/Foo/"), "/tmp/Foo");

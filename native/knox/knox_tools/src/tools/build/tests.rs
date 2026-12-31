@@ -88,10 +88,12 @@ async fn arguments_are_not_commands() {
     let workshop = Workshop::new().await;
     workshop.write("Makefile", "all:\n");
     workshop.write("package.json", r#"{"scripts": {"test": "node --test"}}"#);
+    // `;` and `$(id)` are nothing special for `cmd`.
+    let (next, inner) = if cfg!(windows) { ("all & echo x", "> log") } else { ("all; echo x", "$(id)") };
     for args in [
-        json!({"target": "all; echo x"}),
+        json!({"target": next}),
         json!({"extraArgs": "| tee log"}),
-        json!({"action": "clippy", "extraArgs": "$(id)", "command": "true"}),
+        json!({"action": "clippy", "extraArgs": inner, "command": "true"}),
         json!({"action": "test", "extraArgs": "&& echo x"}),
     ] {
         let error = run(&Build, args.clone(), &workshop.context()).await.unwrap_err().to_string();

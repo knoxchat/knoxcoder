@@ -18,6 +18,7 @@ fn paths(files: &[WrittenFile]) -> Vec<String> {
     files.iter().map(|file| file.path.clone()).collect()
 }
 
+#[cfg(unix)]
 fn token(bytes: &[u8]) -> String {
     binary_token(&crypto::sha256_hex(bytes))
 }

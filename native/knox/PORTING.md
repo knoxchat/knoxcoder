@@ -56,10 +56,19 @@ JavaScript behaviour that is easy to get wrong; `knox_util::js` has helpers:
 - `\b`, `\w` and `\d` are ASCII in JavaScript: `(?-u:\b)` in `regex`. Patterns are compiled once, in a `LazyLock`. Prefer `regex`, which is linear; where look-around is needed, check it in code, or use `fancy-regex` with its `try_` functions, because it gives up on long input.
 - `||` replaces an empty string and 0, `??` does not.
 
+Windows, which nobody sees on a Linux machine; each has one helper:
+
+- Paths: `paths::real`, never `fs::canonicalize`, which answers `\\?\C:\…`. `/` and `\` both divide a path, and case, trailing dots and `file:stream` do not make another file (`paths::windows_name`, `paths::fold_case`).
+- A file has several URIs (`file:///c%3A/x` of the editor, `file:///C:/x` of Node): compare them with `uri::equal`, `uri::find_in_dirs` or `uri::like_dirs`, not as text. `uri::shown` is the path for people and models.
+- Keys and folders made from a path are hashed in the form of 2.x: `c:\…` (Department, worktrees), all of it in lower case (checkpoints), or `uri::editor_uri` (Memory Brain).
+- Commands run in `cmd`: `knox_shell::process::quoted` for an argument, `find_program` for `npm.cmd`.
+- A file that somebody has open cannot be replaced or deleted at once: `atomic::rename`, `atomic::remove_folder`.
+
 ## Tests
 
 - Port every test of a TypeScript file with its Rust version: same cases, same expected values. Cases that differ only in data become one table. Tests of GUI markup, of bundling and of TypeScript itself are left out, with the reason in the ledger.
 - Tests go in `#[cfg(test)] mod tests` beside the code, or in `tests/` when they are long. `knox_util::testing` has temporary folders and an empty `~/.knoxcoder` for one thread, so no test touches real data or the network.
+- A test that waits in a loop uses `testing::Patience`, which fails after 20 seconds. `testing::like_fixture` gives paths of Windows the form of a fixture made on Linux. What needs a POSIX shell, modes or links is `#[cfg(unix)]`.
 - To see what the TypeScript does, run it: `cd knoxcoder/extensions/knox && npx vitest run --config src/core/vitest.config.ts <file>` (`src/host/vitest.config.mts` for `src/host`), or a small script outside the repository. For scoring, hashing, diffs and parsers, save its output as a fixture and compare. A test that only repeats the Rust code proves nothing.
 - Data written by TypeScript must open in Rust: at least one fixture per file format and database.
 

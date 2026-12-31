@@ -128,7 +128,7 @@ async fn hooks_come_from_the_user_and_each_folder() {
     write(app.path(), ".knoxcoder/hooks.json", r#"{"hooks":{"SessionStart":[{"command":"echo json"}]}}"#);
     write(lib.path(), ".knoxcoder/hooks.json", r#"{"SessionStart":[{"command":"pwd"}]}"#);
     let ide = FileSystemIde::new(uri::from_path(app.path())).with_workspace_dir(uri::from_path(lib.path()));
-    let real = |dir: &TempDir| dir.path().canonicalize().unwrap().display().to_string();
+    let real = |dir: &TempDir| knox_util::paths::real(dir.path()).unwrap().display().to_string();
     let user = format!("global\n{}", real(&app));
 
     let context = |hooks: Option<Hooks>| async move { hooks.unwrap().run(HookEvent::SessionStart, HookInput::default()).await.additional_context };

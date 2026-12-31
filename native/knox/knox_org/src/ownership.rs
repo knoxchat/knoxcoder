@@ -86,7 +86,7 @@ fn normalize(path: &str) -> String {
 
 /// Whether the whole relative path matches, not only its last part.
 pub fn path_matches(path: &str, glob: &str) -> bool {
-    Glob::new(glob).is_match(&normalize(path))
+    Glob::rule(glob).is_match(&normalize(path))
 }
 
 /// The path, then every folder above it: `a/b/c.ts`, `a/b`, `a`. Not the root, which says nothing about who knows a file.
@@ -137,7 +137,7 @@ impl OwnershipMap {
     pub fn new(teams: &[Team], landings: &[PastLanding]) -> Self {
         let mut rules: Vec<Rule> = Vec::new();
         for team in teams {
-            let rule = |glob: &String| Rule { team: team.id.clone(), lead: team.lead.clone(), glob: glob.clone(), pattern: Glob::new(glob) };
+            let rule = |glob: &String| Rule { team: team.id.clone(), lead: team.lead.clone(), glob: glob.clone(), pattern: Glob::rule(glob) };
             rules.extend(team.owned_paths.iter().map(rule));
         }
         // The sort is stable, so the order of the teams decides at last.

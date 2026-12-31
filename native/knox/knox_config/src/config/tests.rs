@@ -6,7 +6,7 @@ use crate::policy::config_policy;
 use async_trait::async_trait;
 use knox_types::{AgentProfile, ConfigValidationError, IdeSettings, ModelDescription, SlashCommandDescription};
 use knox_util::fs_ide::FileSystemIde;
-use knox_util::testing::{GlobalDir, TempDir};
+use knox_util::testing::{GlobalDir, TempDir, value_like_fixture};
 use knox_util::{js, uri};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -73,7 +73,7 @@ async fn files_load_as_before() {
         let handler = ConfigHandler::new(Arc::new(ide), Arc::new(NoModels));
         handler.reload_profiles().await.unwrap();
         if let Some(profile) = case["profile"].as_str() {
-            handler.select_profile(Some(profile.replace("$ROOT/global", &global.path().display().to_string()))).await.unwrap();
+            handler.select_profile(Some(profile.replace("file://$ROOT/global", &uri::from_path(global.path())))).await.unwrap();
         }
 
         let ui = handler.for_ui().await;
@@ -107,9 +107,8 @@ async fn files_load_as_before() {
             "globalContext": read("globalContext.json").map(|text| serde_json::from_str::<Value>(&text).unwrap()),
             "configFile": read("config.yaml"),
         });
-        let text =
-            result.to_string().replace(&global.path().display().to_string(), "$ROOT/global").replace(&workspace.path().display().to_string(), "$ROOT/ws");
-        let mut result: Value = serde_json::from_str(&text).unwrap();
+        let result = value_like_fixture(&result, global.path(), "$ROOT/global");
+        let mut result = value_like_fixture(&result, workspace.path(), "$ROOT/ws");
         let mut expected = case["result"].clone();
         for value in [&mut result, &mut expected] {
             drop_unset(value);

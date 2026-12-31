@@ -2,12 +2,12 @@
 //! One writer at a time for a store that several windows share (`storeLock.ts`): manifests, the index, garbage
 //! collection and retention.
 
-use knox_util::lock::{Options, with_file_lock_sync};
+use knox_util::lock::{Options, set_time, with_file_lock_sync};
 use std::cell::Cell;
 use std::path::Path;
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
 use std::time::{Duration, SystemTime};
-use std::{fs, thread};
 
 pub const DIRNAME: &str = ".store.lock";
 
@@ -47,7 +47,7 @@ fn nested<T>(work: impl FnOnce() -> T) -> T {
 fn renew(lock: &Path, period: Duration, stopped: mpsc::Receiver<()>) {
     while stopped.recv_timeout(period) == Err(RecvTimeoutError::Timeout) {
         // Losing the lock is noticed by nobody; failing to renew it once is no reason to stop either.
-        let _ = fs::File::open(lock).and_then(|folder| folder.set_modified(SystemTime::now()));
+        let _ = set_time(lock, SystemTime::now());
     }
 }
 
@@ -55,6 +55,7 @@ fn renew(lock: &Path, period: Duration, stopped: mpsc::Receiver<()>) {
 mod tests {
     use super::*;
     use knox_util::testing::TempDir;
+    use std::fs;
 
     #[test]
     fn the_lock_nests_is_renewed_and_released() {
@@ -68,7 +69,7 @@ mod tests {
         assert!(!lock.exists());
 
         fs::create_dir(&lock).unwrap();
-        fs::File::open(&lock).unwrap().set_modified(SystemTime::UNIX_EPOCH).unwrap();
+        set_time(&lock, SystemTime::UNIX_EPOCH).unwrap();
         let (done, stopped) = mpsc::channel();
         thread::scope(|scope| {
             let lock = &lock;

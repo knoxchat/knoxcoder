@@ -6,8 +6,10 @@
 //!
 //! K-091: encoded payloads for an interpreter (`python -c "exec(...)"`) and `make` recipes stay open on purpose.
 
-use knox_util::js;
+use super::glob;
+use knox_util::{js, paths};
 use regex::Regex;
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -204,6 +206,109 @@ fn options_length(tokens: &[String], with_value: &[&str]) -> usize {
     at
 }
 
+/// Commands of `cmd` itself, which needs no space before their switches: `rd/s/q x`.
+const CMD_BUILTINS: &[&str] = &["cmd", "del", "erase", "format", "rd", "rmdir"];
+
+/// Commands of `cmd` that run the command after them.
+const CMD_PREFIXES: &[&str] = &["call", "do", "else", "for", "forfiles", "if", "start", "sudo"];
+
+/// How many words a command line with one of [`CMD_PREFIXES`] may have. `cmd` itself takes 8191 characters.
+const MAX_CMD_WORDS: usize = 500;
+
+/// The simple commands of a line as `cmd` reads it: only `"` is a quote, `^` makes the next character an ordinary one, and `\` is an
+/// ordinary character. The other reading, that of `sh`, finds fewer commands in `echo ' & del x` and in `echo \& del x`.
+fn split_for_cmd(command: &str) -> Vec<Vec<String>> {
+    #[derive(Default)]
+    struct Line {
+        commands: Vec<Vec<String>>,
+        words: Vec<String>,
+        word: Option<String>,
+        has_builtin: bool,
+    }
+    impl Line {
+        fn is_builtin(&self) -> bool {
+            self.has_builtin || self.word.as_ref().is_some_and(|word| CMD_BUILTINS.contains(&word.to_lowercase().as_str()))
+        }
+        fn end_word(&mut self) {
+            self.has_builtin = self.is_builtin();
+            self.words.extend(self.word.take());
+        }
+        fn end_command(&mut self) {
+            self.end_word();
+            self.has_builtin = false;
+            self.commands.push(std::mem::take(&mut self.words));
+        }
+        fn word(&mut self) -> &mut String {
+            self.word.get_or_insert_default()
+        }
+    }
+    let mut line = Line::default();
+    let (mut quoted, mut before) = (false, ' ');
+    let mut chars = command.chars();
+    while let Some(char) = chars.next() {
+        match char {
+            '\n' | '\r' => {
+                quoted = false;
+                line.end_command();
+            }
+            '"' => {
+                quoted = !quoted;
+                line.word();
+            }
+            _ if quoted => line.word().push(char),
+            '^' => line.word().extend(chars.next()),
+            // `2>&1`
+            '&' if before == '>' => line.word().push(char),
+            '&' | '|' | '(' | ')' => line.end_command(),
+            '@' if line.word.is_none() && line.words.last().is_none_or(|word| CMD_PREFIXES.contains(&word.to_lowercase().as_str())) => {}
+            _ if char.is_whitespace() => line.end_word(),
+            ',' | ';' | '=' if line.is_builtin() => line.end_word(),
+            '/' if line.is_builtin() => {
+                line.end_word();
+                line.word().push(char);
+            }
+            '<' | '>' if !matches!(before, '<' | '>') => {
+                line.end_word();
+                line.word().push(char);
+            }
+            _ => line.word().push(char),
+        }
+        before = char;
+    }
+    line.end_command();
+    line.commands.retain(|words| !words.is_empty());
+    line.commands
+}
+
+/// The command line as `cmd` runs it: without `^`, and without the extension of the program. Rules are compared with it.
+fn plain_for_cmd(command: &str) -> String {
+    let command = js::trim(command).trim_start_matches('@');
+    let mut plain = String::with_capacity(command.len());
+    let mut quoted = false;
+    let mut chars = command.chars();
+    while let Some(char) = chars.next() {
+        match char {
+            '^' if !quoted => plain.extend(chars.next()),
+            _ => {
+                quoted ^= char == '"';
+                plain.push(char);
+            }
+        }
+    }
+    let end = plain.find(char::is_whitespace).unwrap_or(plain.len());
+    let name = plain[..end].trim_matches('"');
+    let short = [".exe", ".cmd", ".bat", ".com"].iter().find_map(|extension| {
+        let at = name.len().checked_sub(extension.len())?;
+        name.get(at..)?.eq_ignore_ascii_case(extension).then(|| name[..at].to_string())
+    });
+    short.map_or(plain.clone(), |short| short + &plain[end..])
+}
+
+/// `matchCommandPattern` for a rule that asks or denies. On Windows every spelling of the command counts.
+pub(super) fn is_restricted_by(command: &str, pattern: &str) -> bool {
+    glob::matches_command(command, pattern) || (cfg!(windows) && glob::matches_command(&plain_for_cmd(command), pattern))
+}
+
 #[derive(Default)]
 struct Split {
     commands: Vec<Vec<String>>,
@@ -214,7 +319,28 @@ impl Split {
     fn of(command: &str) -> Self {
         let mut split = Self::default();
         split.add(command, 0, &Env::new());
+        if cfg!(windows) {
+            split.add_for_cmd(command, 0);
+        }
         split
+    }
+
+    fn add_for_cmd(&mut self, command: &str, depth: usize) {
+        for words in split_for_cmd(command) {
+            let name = program_name(&words[0]);
+            if name == "cmd" && depth <= 4 {
+                if let Some(script) = windows_shell_script(&name, &words[1..]) {
+                    self.add_for_cmd(&script, depth + 1);
+                }
+            } else if CMD_PREFIXES.contains(&name.as_str()) {
+                if words.len() > MAX_CMD_WORDS {
+                    self.expanded = MAX_EXPANSION + 1;
+                    return;
+                }
+                self.commands.extend((1..words.len()).map(|at| words[at..].to_vec()));
+            }
+            self.commands.push(words);
+        }
     }
 
     fn too_complex(&self) -> bool {
@@ -308,7 +434,8 @@ fn without_group(segment: &str) -> &str {
     }
 }
 
-/// The simple commands of a command line, each a list of words without environment prefixes and wrappers.
+/// The simple commands of a command line, each a list of words without environment prefixes and wrappers. On Windows those that `cmd`
+/// finds in it come after those that a POSIX shell would run.
 pub fn split_shell_commands(command: &str) -> Vec<Vec<String>> {
     Split::of(command).commands
 }
@@ -329,7 +456,8 @@ fn windows_danger(name: &str, args: &[String]) -> Option<String> {
         return Some("PowerShell -EncodedCommand hides what will run".into());
     }
     let lower: Vec<String> = args.iter().map(|arg| arg.to_lowercase()).collect();
-    let flag = |letter: &str| lower.iter().any(|arg| arg.strip_prefix(['/', '-']) == Some(letter));
+    // `/s /q` or `/s/q`.
+    let flag = |letter: &str| lower.iter().any(|arg| arg.starts_with(['/', '-']) && arg.split(['/', '-']).any(|flag| flag == letter));
     // `-r` can only mean `-Recurse` for Remove-Item; `rm -r` is not Windows.
     let recurse = if matches!(name, "remove-item" | "ri") { re!(r"^-r(e(c(u(r(se?)?)?)?)?)?$") } else { re!(r"^-re(c(u(r(se?)?)?)?)?$") };
     let reason = match name {
@@ -352,11 +480,18 @@ fn windows_danger(name: &str, args: &[String]) -> Option<String> {
 fn windows_shell_script(name: &str, args: &[String]) -> Option<String> {
     let runs_next: &[&str] = match name {
         "cmd" => &["/c", "/k"],
+        "forfiles" => &["/c"],
         "powershell" | "pwsh" => &["-command", "-c"],
         _ => return None,
     };
-    let at = args.iter().position(|arg| runs_next.contains(&arg.to_lowercase().as_str()))?;
-    Some(args[at + 1..].join(" ")).filter(|script| !script.is_empty())
+    let (at, start) = args.iter().enumerate().find_map(|(at, arg)| {
+        let lower = arg.to_ascii_lowercase();
+        // `cmd /s/c x`, and `cmd /c"x"`, which has lost its quotes here.
+        let joined = |flag: &&&str| flag.starts_with('/') && (lower.starts_with(**flag) || lower.ends_with(**flag));
+        runs_next.iter().find(|flag| lower == **flag || joined(flag)).map(|flag| (at, if lower.starts_with(flag) { flag.len() } else { arg.len() }))
+    })?;
+    let script = std::iter::once(&args[at][start..]).chain(args[at + 1..].iter().map(String::as_str)).filter(|part| !part.is_empty());
+    Some(script.collect::<Vec<_>>().join(" ")).filter(|script| !script.is_empty())
 }
 
 /// `-xdf`: one dash and letters.
@@ -496,7 +631,8 @@ fn simple_command_danger(tokens: &[String], nested: &mut u32) -> Option<String> 
         return Some(reason);
     }
     let has = |flag: &str| args.iter().any(|arg| arg == flag);
-    match base_name(first) {
+    // `GIT.EXE` is git on Windows.
+    match if cfg!(windows) { program.as_str() } else { base_name(first) } {
         "git" => git_danger(args),
         "rm" => {
             let recursive = has("--recursive") || has_short_flag(args, 'r') || has_short_flag(args, 'R');
@@ -526,7 +662,18 @@ fn normalize_written(path: &str) -> String {
     let path = re!(r"(?i)^file:\/\/").replace(&path, "");
     let path = js::decode_uri_component(&path).unwrap_or_else(|| path.into_owned());
     let path = re!(r"\/+").replace_all(&path, "/");
-    path.strip_prefix("./").unwrap_or(&path).to_string()
+    let path = path.strip_prefix("./").unwrap_or(&path);
+    if cfg!(windows) {
+        let start = path.rfind('/').map_or(0, |slash| slash + 1);
+        return paths::fold_case(&format!("{}{}", &path[..start], paths::windows_name(&path[start..])));
+    }
+    path.to_string()
+}
+
+/// `name` for `name.bat`, as `cmd` and PowerShell start it.
+fn without_script_extension(name: &str) -> &str {
+    let is_script = |extension: &str| matches!(extension.to_ascii_lowercase().as_str(), "com" | "exe" | "bat" | "cmd" | "vbs" | "js" | "ps1");
+    name.rsplit_once('.').filter(|(_, extension)| is_script(extension)).map_or(name, |(name, _)| name)
 }
 
 fn matches_recent_write(arg: &str, recent_writes: &[String]) -> bool {
@@ -548,7 +695,8 @@ pub fn runs_written_script(command: &str, recent_writes: &[String]) -> Option<St
     let reason = |path: &str| Some(format!("runs a script written earlier this turn ({})", posix_base(path)));
     split_shell_commands(command).iter().find_map(|tokens| {
         let (first, args) = tokens.split_first()?;
-        if matches_recent_write(first, recent_writes) {
+        let starts = |written: &String| without_script_extension(&posix_base(&normalize_written(written))) == posix_base(&normalize_written(first));
+        if matches_recent_write(first, recent_writes) || (cfg!(windows) && recent_writes.iter().any(starts)) {
             return reason(first);
         }
         let program = program_name(first);
@@ -571,8 +719,21 @@ pub fn runs_written_script(command: &str, recent_writes: &[String]) -> Option<St
     })
 }
 
+/// `%TEMP%\x` and `$env:TEMP\x` with the values of `value`. A name without one stays, as in `cmd`. What cannot be told, such as
+/// `%CD:~0,3%x`, becomes a path outside of every workspace.
+fn expand_windows_variables(target: &str, value: impl Fn(&str) -> Option<String>) -> String {
+    let variable = re!(r"(?i)%([^%:]+)%|\$\{env:([^}]+)\}|\$env:(\w+)");
+    let expanded = variable.replace_all(target, |found: &regex::Captures| {
+        let name = found.iter().skip(1).flatten().next().map_or("", |name| name.as_str());
+        value(name).unwrap_or_else(|| found[0].to_string())
+    });
+    if re!(r"%[^%:]+:[^%]*%").is_match(&expanded) { format!("C:\\{expanded}") } else { expanded.into_owned() }
+}
+
 /// Where output redirections and `tee` write.
 pub fn write_targets(command: &str) -> Vec<String> {
+    let command = if cfg!(windows) { Cow::Owned(command.replace('^', "")) } else { Cow::Borrowed(command) };
+    let command = command.as_ref();
     let redirections = re!(r#"(?:^|[^<>&\d])\d?>>?\s*("[^"]+"|'[^']+'|[^\s;|&)]+)"#).captures_iter(command);
     let mut targets: Vec<String> = redirections
         .map(|found| {
@@ -587,5 +748,62 @@ pub fn write_targets(command: &str) -> Vec<String> {
         }
     }
     targets.retain(|target| !matches!(target.as_str(), "" | "/dev/null" | "/dev/stdout" | "/dev/stderr" | "/dev/tty"));
+    if cfg!(windows) {
+        targets.retain(|target| !target.eq_ignore_ascii_case("nul"));
+        for target in &mut targets {
+            *target = expand_windows_variables(target, |name| std::env::var(name).ok());
+        }
+    }
     targets
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cmd_reads_a_line_in_its_own_way() {
+        for (command, expected) in [
+            (r"del /s /q C:\x", vec![vec!["del", "/s", "/q", r"C:\x"]]),
+            ("rd/s/q x", vec![vec!["rd", "/s", "/q", "x"]]),
+            ("@RD;/S,/Q=x", vec![vec!["RD", "/S", "/Q", "x"]]),
+            ("d^el /s x", vec![vec!["del", "/s", "x"]]),
+            ("echo ' & del /s x & echo '", vec![vec!["echo", "'"], vec!["del", "/s", "x"], vec!["echo", "'"]]),
+            (r"echo \& del /s x", vec![vec!["echo", "\\"], vec!["del", "/s", "x"]]),
+            (r#"echo "a & b" ^& c 2>&1"#, vec![vec!["echo", "a & b", "&", "c", "2", ">&1"]]),
+            ("(cd a && dir) || git log --format=%H", vec![vec!["cd", "a"], vec!["dir"], vec!["git", "log", "--format=%H"]]),
+            ("echo \"open\nrd /s x", vec![vec!["echo", "open"], vec!["rd", "/s", "x"]]),
+            ("^", vec![vec![""]]),
+        ] {
+            assert_eq!(split_for_cmd(command), expected, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_rule_is_compared_with_what_cmd_runs() {
+        for (command, plain) in [
+            ("n^pm publish", "npm publish"),
+            ("@npm.CMD publish", "npm publish"),
+            (r#""C:\a b\npm.cmd" publish"#, r#""C:\a b\npm.cmd" publish"#),
+            ("npm publish \"a ^ b\"", "npm publish \"a ^ b\""),
+            ("é.exe", "é"),
+        ] {
+            assert_eq!(plain_for_cmd(command), plain, "{command}");
+        }
+    }
+
+    #[test]
+    fn variables_of_windows_in_a_path() {
+        let value = |name: &str| (name.eq_ignore_ascii_case("userprofile")).then(|| r"C:\Users\me".to_string());
+        for (target, expected) in [
+            (r"%UserProfile%\x", r"C:\Users\me\x"),
+            (r"$env:USERPROFILE\x", r"C:\Users\me\x"),
+            (r"${env:USERPROFILE}\x", r"C:\Users\me\x"),
+            (r"%none%\x", r"%none%\x"),
+            ("100%.txt", "100%.txt"),
+            (r"%CD:~0,3%x", r"C:\%CD:~0,3%x"),
+        ] {
+            assert_eq!(expand_windows_variables(target, value), expected, "{target}");
+        }
+    }
 }

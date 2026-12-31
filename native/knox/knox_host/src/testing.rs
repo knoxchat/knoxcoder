@@ -17,6 +17,7 @@ use knox_types::{
     ModelDescription, Position, Problem, TerminalOptions, TextStream, ToastType,
 };
 use knox_util::js;
+use knox_util::testing::Patience;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::ops::Range;
@@ -683,11 +684,8 @@ pub fn open_window(shared: &Arc<Shared>, editor: &Arc<FakeEditor>) -> (Arc<Windo
 
 /// Waits for something that other threads do.
 pub async fn eventually(done: impl Fn() -> bool) {
-    for _ in 0..500 {
-        if done() {
-            return;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    let patience = Patience::default();
+    while !done() {
+        patience.wait().await;
     }
-    panic!("it did not happen in five seconds");
 }

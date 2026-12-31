@@ -8,6 +8,7 @@ use knox_llm::testing::Reply;
 use knox_types::PermissionMode;
 use knox_types::protocol::core::{ConfigUpdateSharedConfig, HistoryDelete, HistorySave, ToolsCancel};
 use knox_types::protocol::turn::{DoomLoopCall, TurnCompletionOptions};
+use knox_util::testing::Patience;
 use serde_json::json;
 use std::path::Path;
 
@@ -52,16 +53,25 @@ async fn outcome(turn: tokio::task::JoinHandle<Result<ChatTurnOutcome>>) -> Chat
     tokio::time::timeout(Duration::from_secs(5), turn).await.expect("the turn ends").unwrap().unwrap()
 }
 
-/// A command that notes the ids of its shell and of a child in `pids`, and then waits.
-const TREE: &str = "sleep 60 & echo $$ $! > pids; wait";
+/// A command that notes the ids of its shell and of a child in `pids`, and then waits. That of Windows has a child that would write
+/// `survived` after three seconds.
+const TREE: &str = if cfg!(windows) {
+    r#"echo x>pids& cmd /c "ping -n 4 127.0.0.1 >nul & echo x>survived" & ping -n 60 127.0.0.1 >nul"#
+} else {
+    "sleep 60 & echo $$ $! > pids; wait"
+};
 
 /// Waits until [`TREE`] runs, and returns its processes.
 async fn tree(world: &World) -> Vec<String> {
     let pids = until(|| world.read("pids").filter(|pids| pids.ends_with('\n'))).await;
-    pids.split_whitespace().map(Into::into).collect()
+    pids.split_whitespace().map(|pid| if cfg!(windows) { world.dir.path().join("survived").display().to_string() } else { pid.into() }).collect()
 }
 
 async fn have_ended(pids: &[String]) {
+    if cfg!(windows) {
+        tokio::time::sleep(Duration::from_secs(4)).await;
+        return assert!(!pids.iter().any(|file| Path::new(file).exists()));
+    }
     // A process that nobody has waited for yet is a zombie.
     let runs = |pid: &String| std::fs::read_to_string(Path::new("/proc").join(pid).join("stat")).is_ok_and(|stat| !stat.contains(") Z "));
     until(|| (!pids.iter().any(runs)).then_some(())).await;
@@ -118,8 +128,10 @@ async fn permissions_can_change_before_the_first_request() {
     let world = world([runs("echo x"), says("done")]).await;
     let turn = world.start(RunChatTurn { permission_mode: Some(PermissionMode::FullAuto), ..turn("go") });
     // `until` sleeps between two looks, and the request can go out meanwhile.
+    let patience = Patience::default();
     while !world.core.is_turn_running("s1") {
         assert!(!turn.is_finished());
+        patience.check();
         tokio::task::yield_now().await;
     }
     assert!(world.requests("fake").is_empty());

@@ -367,7 +367,8 @@ async fn an_agent_is_created_once_and_opened_from_the_list() {
     std::fs::write(setup.home.path().join("agents/planner.md"), "---\ndescription: Plans\nreadonly: true\n---\nPlan.\n").unwrap();
     setup.answer(&[Some("planner")]);
     setup.run("knox.agents.list", Vec::new()).await;
-    assert_eq!(setup.shown(), [uri::editor_uri(&setup.home.path().join("agents/planner.md"))]);
+    let shown = setup.shown();
+    assert!(shown.len() == 1 && uri::equal(&shown[0], &uri::editor_uri(&setup.home.path().join("agents/planner.md"))), "{shown:?}");
 }
 
 #[tokio::test]

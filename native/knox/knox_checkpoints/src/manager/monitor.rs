@@ -327,6 +327,7 @@ mod tests {
     use crate::engine::health::MissingBlob;
     use crate::manager::SessionKind;
     use crate::testing::{Window, blob_names};
+    use knox_util::testing::Patience;
     use std::fs;
 
     fn event(action: Action, outcome: Outcome, timestamp: &str, ms: f64) -> audit::Event {
@@ -411,6 +412,8 @@ mod tests {
     async fn the_user_chooses_a_recovery() {
         let window = Window::open(&["a"], &[("a/x.ts", "1")]).await;
         let (manager, host) = (&window.manager, &window.host);
+        // On a slow machine the check in the background would come now, and count as a conflict.
+        manager.monitor.task.lock().unwrap().take().unwrap().abort();
         window.checkpoint("1").await;
         manager.use_session(SessionKind::Chat).await.unwrap();
         for recovery in Recovery::ALL {
@@ -441,7 +444,9 @@ mod tests {
                 async move { drop(folder.turn("create").await) }
             }),
         );
+        let patience = Patience::default();
         while waiting.waits_since(0) == 0 {
+            patience.check();
             tokio::task::yield_now().await;
         }
         drop(turn);

@@ -355,7 +355,8 @@ async fn hooks_can_stop_a_turn_or_add_to_it() {
     let _log = hook_log().await;
     let hooks = |config: serde_json::Value| Some(Hooks::parse(&config, Some(Path::new("/"))));
     let mut turn = setup([vec![say("hi")]]);
-    turn.hooks = hooks(json!({"UserPromptSubmit": [{"command": "echo no way >&2; exit 2"}]}));
+    let refuse = if cfg!(windows) { "echo no way >&2& exit 2" } else { "echo no way >&2; exit 2" };
+    turn.hooks = hooks(json!({"UserPromptSubmit": [{"command": refuse}]}));
     let result = turn.run().await;
     assert_eq!((result.stopped, turn.model.count()), (StoppedReason::Aborted, 0));
     assert!(result.summary.starts_with("Blocked by hook: ") && result.summary.contains("no way"), "{}", result.summary);
@@ -376,7 +377,8 @@ async fn hooks_can_stop_a_turn_or_add_to_it() {
 
     let folder = std::env::temp_dir().join(format!("knox-stop-hook-{}", std::process::id()));
     let mut turn = setup([vec![say("bye")]]);
-    turn.hooks = hooks(json!({"Stop": [{"command": format!("cat > '{}'", folder.display())}]}));
+    let copy = if cfg!(windows) { "findstr :" } else { "cat" };
+    turn.hooks = hooks(json!({"Stop": [{"command": format!("{copy} > \"{}\"", folder.display())}]}));
     turn.run().await;
     let input: serde_json::Value = serde_json::from_slice(&std::fs::read(&folder).unwrap()).unwrap();
     std::fs::remove_file(&folder).unwrap();

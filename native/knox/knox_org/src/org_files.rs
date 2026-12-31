@@ -45,7 +45,8 @@ impl OrgFiles {
 
     fn charter(&self, name: &str) -> Result<PathBuf> {
         ensure!(is_name(name), "no charter can be named \"{name}\"");
-        Ok(self.root.join(WORKSPACE_ROLES_DIR).join(format!("{name}.md")))
+        // Part by part: on Windows `join` would leave the `/` in a path that people see.
+        Ok(self.root.join(WORKSPACE_ROLES_DIR.split('/').collect::<PathBuf>()).join(format!("{name}.md")))
     }
 
     pub fn read_charter(&self, name: &str) -> Result<Option<String>> {

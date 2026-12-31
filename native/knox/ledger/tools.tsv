@@ -150,7 +150,7 @@ extensions/knox/src/core/tools/postEditVerification.test.ts	171	7	knox_tools::ve
 extensions/knox/src/core/tools/postEditVerification.ts	259		knox_tools::verify, knox_tools::tool::Effect	ported	Which tools edit, run programs or need a checkpoint is BuiltinTool::effect.
 extensions/knox/src/core/tools/reviewStore.ts	104		knox_tools::review	ported	
 extensions/knox/src/core/tools/ripgrep.test.ts	457	33	knox_tools::ripgrep::tests	ported	Tests with the real program are skipped when there is none; KNOX_REQUIRE_TEST_RG=1 makes that a failure and KNOX_TEST_RG names one.
-extensions/knox/src/core/tools/ripgrep.ts	846		knox_tools::ripgrep	ported	The path of rg comes from Services; nothing searches for it. Fixed: a file that cannot be read no longer loses all matches; a folder in a nested .knoxignore counts at any depth below it; folder names with glob characters are escaped.
+extensions/knox/src/core/tools/ripgrep.ts	846		knox_tools::ripgrep	ported	The path of rg comes from Services; nothing searches for it. Fixed: a file that cannot be read no longer loses all matches; a folder in a nested .knoxignore counts at any depth below it; folder names with glob characters are escaped. Paths have `/` on Windows too, as from the glob tool
 extensions/knox/src/core/tools/rustEditGuard.test.ts	102	6	knox_tools::guards::tests	ported	
 extensions/knox/src/core/tools/rustEditGuard.ts	158		knox_tools::guards	ported	
 extensions/knox/src/core/tools/schemaArgs.test.ts	164	17	knox_tools::args::schema::tests	ported	
@@ -179,4 +179,4 @@ extensions/knox/src/core/tools/truncateOutput.test.ts	75	5	knox_tools::truncate:
 extensions/knox/src/core/tools/truncateOutput.ts	91		knox_tools::truncate	ported	
 extensions/knox/src/core/tools/turnWrites.ts	44		knox_config::permissions::turn_writes	ported	
 extensions/knox/src/core/tools/worktree.test.ts	217	8	knox_tools::worktree::tests	ported	
-extensions/knox/src/core/tools/worktree.ts	407		knox_tools::worktree	ported	Every method of the editor is mapped (2.x: nine). Fixed: writes outside the worktree are refused, also through links; committed work, new files in new folders, binary files and the executable bit are applied; a failed or dropped start leaves nothing.
+extensions/knox/src/core/tools/worktree.ts	407		knox_tools::worktree	ported	Every method of the editor is mapped (2.x: nine). Fixed: writes outside the worktree are refused, also through links; committed work, new files in new folders, binary files and the executable bit are applied; a failed or dropped start leaves nothing. On Windows the folder is not removed by git, which would delete what is behind a junction

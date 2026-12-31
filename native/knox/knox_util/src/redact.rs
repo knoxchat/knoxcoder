@@ -127,9 +127,15 @@ pub fn redact_context_items(items: &mut [ContextItem]) {
 pub const SECRET_FILES: &[&str] =
     &[".env", ".env.*", "*.pem", "*.p12", "*.pfx", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".npmrc", ".netrc", "credentials.json"];
 
+/// `.env` of `C:.env`, which is in the current folder of the drive.
+fn without_drive(name: &str) -> &str {
+    name.split_once(':').filter(|(drive, _)| drive.len() == 1 && drive.starts_with(|c: char| c.is_ascii_alphabetic())).map_or(name, |(_, name)| name)
+}
+
 /// Whether a file is one of [`SECRET_FILES`]. Templates and public keys are not.
 pub fn is_sensitive_secret_file(path: &str) -> bool {
-    let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_ascii_lowercase();
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let name = if cfg!(windows) { crate::paths::windows_name(without_drive(name)) } else { name }.to_ascii_lowercase();
     if [".example", ".sample", ".template", ".dist", ".default", ".defaults", ".pub"].iter().any(|suffix| name.ends_with(suffix)) {
         return false;
     }

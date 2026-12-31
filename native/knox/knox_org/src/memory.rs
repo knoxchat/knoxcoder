@@ -161,6 +161,14 @@ mod tests {
     use crate::testing::{Brain, chart, memo, strings, ticket};
     use std::sync::atomic::Ordering;
 
+    /// `orgStore.ts` hashed the path with the drive in lower case.
+    #[test]
+    fn a_folder_of_windows_has_the_records_of_2x() {
+        let folder = r"c:\Users\knox\proj";
+        assert_eq!(session_id(folder), "org:b4707b419d0396356d95a98dcd706f11");
+        assert_eq!(crate::store::project_id(folder), "b4707b419d0396356d95a98dcd706f11");
+    }
+
     #[test]
     fn a_seat_cites_only_what_it_was_shown() {
         let text = "used [mem:semantic:7] and [mem:semantic:99] and [mem:recipe:8]";

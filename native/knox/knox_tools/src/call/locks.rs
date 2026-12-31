@@ -54,11 +54,17 @@ mod tests {
     use std::time::Duration;
     use tokio::time::timeout;
 
+    /// `path` on the drive of the test.
+    fn here(path: &str) -> String {
+        if cfg!(windows) { std::path::absolute(path).unwrap().to_string_lossy().replace('\\', "/").to_lowercase() } else { path.into() }
+    }
+
     #[test]
     fn each_way_to_name_a_file_is_one_key() {
+        let expected = here("/tmp/ws/src/a.ts");
         let dirs = ["file:///tmp/ws".to_string()];
         for path in ["src/A.ts", "./src/a.ts", "src\\a.ts", "/tmp/ws/src/a.ts", "file:///tmp/ws/src/a.ts", "src/%61.ts"] {
-            assert_eq!(key(path, &dirs), "/tmp/ws/src/a.ts", "{path}");
+            assert_eq!(key(path, &dirs), expected, "{path}");
         }
     }
 
@@ -66,7 +72,7 @@ mod tests {
     async fn one_writer_for_each_file() {
         let files = |names: &[&str]| names.iter().map(|name| format!("/locks/{name}")).collect::<Vec<_>>();
         let first = acquire(&files(&["b", "a", "b"]), &[], &[]).await;
-        assert_eq!(first.keys, ["/locks/a", "/locks/b"]);
+        assert_eq!(first.keys, ["/locks/a", "/locks/b"].map(here));
         let waits = async |held: &[String]| timeout(Duration::from_millis(20), acquire(&files(&["b", "c"]), &[], held)).await.is_err();
         assert!(waits(&[]).await);
         assert!(!waits(&first.keys).await, "a call inside the call that holds the lock");

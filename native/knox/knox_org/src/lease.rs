@@ -197,7 +197,8 @@ mod tests {
     fn a_second_process_waits_until_the_first_is_gone() {
         let dir = TempDir::new("org-lease");
         let file = dir.path().join(FILE);
-        let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+        let (program, args): (_, &[&str]) = if cfg!(windows) { ("ping", &["-n", "60", "127.0.0.1"]) } else { ("sleep", &["60"]) };
+        let mut child = Command::new(program).args(args).stdout(std::process::Stdio::null()).spawn().unwrap();
         holder(child.id(), host(), clock::now_ms()).write(&file).unwrap();
         let taken = LeaseTaken { pid: child.id(), host: host() };
         assert_eq!(foreign(&file), Some(taken.clone()));

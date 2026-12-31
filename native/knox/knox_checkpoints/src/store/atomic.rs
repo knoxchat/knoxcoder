@@ -34,14 +34,23 @@ fn replace(path: &Path, bytes: &[u8], write: impl FnOnce(&Path, &[u8]) -> io::Re
     result
 }
 
-/// `rename`, also where the system refuses to replace a file that is there.
+/// `rename`, also where the system refuses to replace a file that is there, such as a read-only one on Windows. The old file is only
+/// deleted when the new one is in its place.
 pub fn move_over(from: &Path, to: &Path) -> io::Result<()> {
+    let Err(error) = knox_util::atomic::rename(from, to) else { return Ok(()) };
+    let is_refused = matches!(error.kind(), ErrorKind::AlreadyExists | ErrorKind::PermissionDenied);
+    if !is_refused || !fs::symlink_metadata(to).is_ok_and(|data| data.is_file()) {
+        return Err(error);
+    }
+    let aside = from.with_added_extension("old");
+    fs::rename(to, &aside)?;
     match fs::rename(from, to) {
-        Err(error) if matches!(error.kind(), ErrorKind::AlreadyExists | ErrorKind::PermissionDenied) => {
-            fs::remove_file(to)?;
-            fs::rename(from, to)
+        Ok(()) => {
+            // The new file is there, so a leftover is no failure.
+            let _ = fs::remove_file(aside);
+            Ok(())
         }
-        result => result,
+        Err(error) => fs::rename(aside, to).and(Err(error)),
     }
 }
 
@@ -58,6 +67,14 @@ mod tests {
             write(&path, bytes).unwrap();
             assert_eq!(fs::read(&path).unwrap(), bytes);
         }
+        assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+
+        // On Windows a read-only file cannot be replaced directly.
+        let mut permissions = fs::metadata(&path).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&path, permissions).unwrap();
+        write(&path, b"new").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
         assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
 
         // The target is a folder: the error names it and nothing is left.

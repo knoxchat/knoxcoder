@@ -6,6 +6,7 @@
 
 use crate::types::Ticket;
 use knox_config::policy::glob::{self, Glob};
+use knox_util::paths::fold_case;
 use std::collections::{HashMap, HashSet};
 
 const WILD: [char; 2] = ['*', '?'];
@@ -29,7 +30,9 @@ fn segments_overlap(a: &str, b: &str) -> bool {
 
 /// False only when no path can match both globs.
 pub fn globs_overlap(a: &str, b: &str) -> bool {
-    let (a, b) = (glob::normalize(a), glob::normalize(b));
+    // Windows writes `Src/a.ts` and `src/a.ts` to one file.
+    let normalize = |glob: &str| if cfg!(windows) { fold_case(&glob::normalize(glob)) } else { glob::normalize(glob) };
+    let (a, b) = (normalize(a), normalize(b));
     let split = |glob: &str| glob.split('/').filter(|part| !part.is_empty()).map(str::to_string).collect::<Vec<_>>();
     let (a, b) = (split(&a), split(&b));
     // `a**b` can span folders.

@@ -8,7 +8,7 @@ use crate::{TEXTS, Window};
 use anyhow::{Context, Result, bail};
 use knox_config::policy::paths::{home_dir, is_outside_workspace, normalize};
 use knox_types::ToastType;
-use knox_util::{js, uri};
+use knox_util::{atomic, js, uri};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -107,7 +107,7 @@ impl Drop for Staged<'_> {
     fn drop(&mut self) {
         let mut copies = self.shadow.copies();
         copies.waiting.retain(|copy| copy.id != self.id);
-        if let Err(error) = std::fs::remove_dir_all(&self.folder)
+        if let Err(error) = atomic::remove_folder(&self.folder)
             && error.kind() != std::io::ErrorKind::NotFound
         {
             LOG.warn(format!("The copy of a preview stays: {error}"));

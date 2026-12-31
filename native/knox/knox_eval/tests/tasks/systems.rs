@@ -327,12 +327,12 @@ async fn a_guest_that_panics_is_no_success() {
         _ => says("Guest panicked in copy_to_user."),
     };
     let outcome = Task::new("Boot the kernel.", files([("bzImage", "stub\n")]), Model::Answers(Box::new(answers)))
-        .with_commands(|command, _| if command.starts_with("qemu-system-x86_64 -kernel") { exit(1, PANIC) } else { exit(0, "") })
+        .with_commands(|command, _| if command.replace('"', "").starts_with("qemu-system-x86_64 -kernel") { exit(1, PANIC) } else { exit(0, "") })
         .run()
         .await;
     assert_eq!(outcome.names(), [QEMU, QEMU]);
-    assert_ne!(outcome.stopped, StoppedReason::Completed);
     let output = &outcome.calls[1].output;
+    assert_ne!(outcome.stopped, StoppedReason::Completed, "{output}");
     assert!(["Kernel panic", "Oops: panic", "RIP: copy_to_user"].iter().all(|part| output.contains(part)), "{output}");
     assert!(!output.contains("Build diagnostics: clean"), "{output}");
 }

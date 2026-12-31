@@ -4,7 +4,7 @@
 
 use super::{lines, number, strip_ansi};
 use indexmap::{IndexMap, IndexSet};
-use knox_util::js;
+use knox_util::{js, uri};
 use regex::{Captures, Regex};
 use serde::Serialize;
 
@@ -191,7 +191,7 @@ fn parse_node_test(lines: &[&str]) -> Option<TestRun> {
     let matched = places.len() == names.len();
     let failure = |(at, name): (usize, String)| match places.get(at).filter(|_| matched) {
         Some(place) => {
-            let file = place[1].strip_prefix("file://").unwrap_or(&place[1]).to_string();
+            let file = uri::shown(&place[1]);
             TestFailure { name, file: Some(file), line: Some(number(&place[2])), message: None }
         }
         None => {

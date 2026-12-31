@@ -12,8 +12,8 @@ use knox_brain::recipes::{NewRecipe, Precondition, Recipe, Status, Step, StepKin
 use knox_config::policy::command::dangerous_command;
 use knox_config::skills::front_matter::FrontMatter;
 use knox_types::{RecipeControlRequest, RecipeControlResult, RecipeControlRow};
-use knox_util::js;
 use knox_util::redact::{is_sensitive_secret_file, redact_secrets};
+use knox_util::{js, paths};
 use std::path::{Component, Path, PathBuf};
 
 const LISTED: u32 = 12;
@@ -42,7 +42,7 @@ fn inside(root: &Path, path: &str) -> Option<PathBuf> {
         }
     }
     // A link in the workspace may lead out of it.
-    let is_inside = at.starts_with(root) && at.canonicalize().map_or(true, |real| root.canonicalize().is_ok_and(|root| real.starts_with(root)));
+    let is_inside = at.starts_with(root) && paths::real(&at).map_or(true, |real| paths::real(root).is_ok_and(|root| real.starts_with(root)));
     is_inside.then_some(at)
 }
 

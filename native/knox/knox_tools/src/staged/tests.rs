@@ -109,7 +109,7 @@ async fn commands_say_that_they_do_not_see_staged_edits() {
     ide.write_file(A, "b\n").await.unwrap();
     for name in ["builtin_run_terminal_command", "builtin_build", "builtin_debug", "builtin_pty_start", "builtin_pty_send", "builtin_qemu"] {
         let notice = staged.disk_notice(name).unwrap();
-        assert!(notice.starts_with("Note: 1 edit(s) are staged for review and NOT on disk yet (/ws/a.ts)."), "{notice}");
+        assert!(notice.starts_with(&format!("Note: 1 edit(s) are staged for review and NOT on disk yet ({}).", uri::shown(A))), "{notice}");
     }
     assert_eq!(staged.disk_notice("builtin_read_file"), None);
 }

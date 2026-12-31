@@ -6,6 +6,7 @@ use super::*;
 use crate::testing::{Received, Reply, Server};
 use anyhow::bail;
 use futures::FutureExt;
+use knox_util::testing::Patience;
 use serde_json::json;
 use std::collections::BTreeMap;
 use url::Url;
@@ -258,7 +259,9 @@ async fn cancelling_is_silent_and_one_sign_in_runs_at_a_time() {
     let (app, port) = (App::new(), free_port().await);
     let sign_in = SignIn::new(OpenRouter::at("http://127.0.0.1:9", port), SessionKey::default(), app.host(port, None));
     let waiting = async |then: &dyn Fn()| {
+        let patience = Patience::default();
         while sign_in.status().state != OAuthState::WaitingForConsent {
+            patience.check();
             tokio::task::yield_now().await;
         }
         then();

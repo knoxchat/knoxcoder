@@ -42,7 +42,10 @@ pub(super) fn open() -> (Engine, GlobalDir) {
     host.secrets.lock().unwrap().insert(SECRET_ID.into(), "07".repeat(32));
     let shared = Arc::new(Shared::new(host));
     copy(&fixture().join("store"), &crate::store::workspace::store_path(&shared.common, WORKSPACE));
-    (Engine::open(shared, WORKSPACE), global)
+    let mut engine = Engine::open(shared, WORKSPACE);
+    // The key of the folder where the store was made: the same path has another one on Windows.
+    engine.key = "bd0ef274fe819a08".into();
+    (engine, global)
 }
 
 fn text(path: &Path) -> String {

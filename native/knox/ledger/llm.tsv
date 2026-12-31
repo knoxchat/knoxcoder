@@ -97,7 +97,7 @@ extensions/knox/src/core/llm/stream.test.ts	58	5	knox_llm::http::sse	ported
 extensions/knox/src/core/llm/stream.ts	130		knox_llm::http::sse	ported	Merged with pkg/fetch/stream.ts
 extensions/knox/src/core/llm/streamChat.ts	472		knox_core::llm, knox_llm::jev::chat, knox_llm::jev::turn	ported	knox_llm has the judging of the turn, its hints and the check of the answer; knox_core the config, slash commands, skills and the summary of a long chat
 extensions/knox/src/core/llm/systemPrompt.test.ts	60	6	knox_llm::messages::system_prompt	ported	compared with the TypeScript output for 17 sets of options
-extensions/knox/src/core/llm/systemPrompt.ts	113		knox_llm::messages::system_prompt	ported	
+extensions/knox/src/core/llm/systemPrompt.ts	113		knox_llm::messages::system_prompt	ported	folders are `c:\…` on Windows, not `/c:/…`
 extensions/knox/src/core/llm/templates/chat.ts	73		knox_llm::templates	ported	
 extensions/knox/src/core/llm/templates/edit.ts	121		knox_llm::templates	ported	without the prompts for open models: nothing used them
 extensions/knox/src/core/llm/templates/edit/gpt.ts	71		knox_llm::templates	ported	TypeScript bug fixed: when the user's request had several lines, dedent left its own indentation in the prompt

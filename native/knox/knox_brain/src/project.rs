@@ -236,6 +236,15 @@ mod tests {
         repo_id(folder.to_str().unwrap())
     }
 
+    /// What `projectScope.ts` hashed on Windows: the URI of the editor.
+    #[test]
+    fn a_folder_of_windows_has_the_id_of_2x() {
+        let uri = "file:///c%3A/Users/knox/proj";
+        assert_eq!(path_id(uri), "5295fd8c2a370c9209b79138f28ffe1c");
+        #[cfg(windows)]
+        assert_eq!(knox_util::uri::editor_uri(Path::new(r"C:\Users\knox\proj")), uri);
+    }
+
     #[test]
     fn one_form_for_every_way_to_write_a_repository() {
         for url in [

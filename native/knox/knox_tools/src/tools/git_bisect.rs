@@ -4,11 +4,11 @@
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Effect, Spec, number, text};
 use crate::tools::git::{Ran, Repository, revision};
-use crate::tools::terminal::{check_policy, quoted};
+use crate::tools::terminal::check_policy;
 use anyhow::{Result, bail};
 use async_trait::async_trait;
 use knox_config::tool_names;
-use knox_shell::process::shell_command;
+use knox_shell::process::{quoted, shell_command};
 use knox_types::ContextItem;
 use knox_util::js;
 use knox_util::log::Logger;

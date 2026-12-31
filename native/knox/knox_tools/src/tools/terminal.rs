@@ -189,11 +189,6 @@ pub(crate) fn item(name: &str, result: &TerminalResult) -> ContextItem {
     ContextItem::new(name, description, result.format())
 }
 
-/// `shellQuote`: one argument of a command line, which has quotes also when it does not need them.
-pub(crate) fn quoted(value: &str) -> String {
-    if cfg!(windows) { format!("\"{}\"", value.replace('"', "\\\"")) } else { format!("'{}'", value.replace('\'', r"'\''")) }
-}
-
 /// What the model reads when the command did not start.
 fn refusal(command: &str, reason: &str) -> String {
     let job = JobSnapshot {

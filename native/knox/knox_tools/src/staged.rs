@@ -11,7 +11,7 @@ use knox_config::{policy, tool_names as names};
 use knox_types::protocol::core::{FailedStagedFile, StagedFile as StagedSummary};
 use knox_types::{Ide, Range};
 use knox_util::log::Logger;
-use knox_util::{atomic, js, line_diff};
+use knox_util::{atomic, js, line_diff, uri};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -217,7 +217,7 @@ impl StagedEdits {
         if !reads_disk || files.is_empty() {
             return None;
         }
-        let shown: Vec<&str> = files.keys().take(SHOWN).map(|uri| uri.strip_prefix("file://").unwrap_or(uri)).collect();
+        let shown: Vec<String> = files.keys().take(SHOWN).map(|uri| uri::shown(uri)).collect();
         Some(format!(
             "Note: {} edit(s) are staged for review and NOT on disk yet ({}{}). This command ran against the on-disk files, so its result does not include them. Ask the user to apply the staged edits before relying on tests or builds.",
             files.len(),

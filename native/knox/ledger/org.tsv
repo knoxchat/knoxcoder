@@ -141,4 +141,4 @@ extensions/knox/src/core/org/workReconcile.ts	114		knox_org::work	ported	the cat
 extensions/knox/src/core/org/workflow.test.ts	502	16	knox_org::workflow::tests	ported	
 extensions/knox/src/core/org/workflow.ts	629		knox_org::workflow	ported	
 extensions/knox/src/core/org/worktrees.test.ts	208	7	knox_org::trees::tests, patch::tests	ported	
-extensions/knox/src/core/org/worktrees.ts	506		knox_org::trees::git, trees, patch, changes	ported	
+extensions/knox/src/core/org/worktrees.ts	506		knox_org::trees::git, trees, patch, changes	ported	on Windows the folder is not removed by git, which would delete what is behind a junction

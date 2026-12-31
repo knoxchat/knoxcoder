@@ -1,12 +1,15 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 
 use super::*;
-use crate::ports::{CommandRun, CommandVerifier, FileContents, OrgLander, OrgVerifier, VerifyPurpose, VerifyTarget, binary_token};
+use crate::ports::{CommandRun, FileContents, OrgLander};
+#[cfg(unix)]
+use crate::ports::{CommandVerifier, OrgVerifier, VerifyPurpose, VerifyTarget, binary_token};
 use crate::runner::ShellRunner;
 use crate::store::By;
 use crate::testing::project::Project;
 use crate::testing::{self, store_of, strings};
 use knox_tools::testing::git_in;
+#[cfg(unix)]
 use knox_util::crypto;
 use std::time::Duration;
 

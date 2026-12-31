@@ -10,6 +10,7 @@ use crate::types::{OrgRole, TicketType};
 use knox_config::policy::{self, PolicyInput};
 use knox_tools::subagent::agents::CustomAgent;
 use knox_types::PolicyAction;
+#[cfg(unix)]
 use knox_util::testing::TempDir;
 use serde_json::json;
 

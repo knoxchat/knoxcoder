@@ -8,6 +8,7 @@ use anyhow::{anyhow, bail};
 use async_trait::async_trait;
 use futures::future::BoxFuture;
 use knox_config::fetch::{Fetch, Request, Response};
+#[cfg(unix)]
 use knox_config::hooks::Hooks;
 use knox_config::policy::PolicyDecision;
 use knox_types::{CancellationToken, IdeSettings, PolicyAction, ToolFunction};
@@ -121,6 +122,7 @@ async fn a_tool_that_keeps_failing_is_paused_but_not_for_mistakes_of_the_model()
     assert!(!codes(&without).await.contains(&true));
 }
 
+#[cfg(unix)]
 fn hooks(pre: &str, post: &str) -> Option<Arc<Hooks>> {
     let mut raw = json!({});
     for (event, command) in [("PreToolUse", pre), ("PostToolUse", post)] {

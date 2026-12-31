@@ -265,7 +265,7 @@ async fn leave_a_worktree(prepare: impl FnOnce(&Path)) {
     git(dir, &["init", "-q"]);
     git(dir, &["add", "."]);
     git(dir, &["commit", "-qm", "one"]);
-    prepare(knox_tools::worktree::default_path(&std::fs::canonicalize(dir).unwrap(), "s1").parent().unwrap());
+    prepare(knox_tools::worktree::default_path(&knox_util::paths::real(dir).unwrap(), "s1").parent().unwrap());
     let ask = |action: &str| AgentWorktree { action: action.into(), session_id: Some("s1".into()) };
     assert_eq!(world.ask(ask("apply")).await.error.as_deref(), Some("No agent worktree is active."));
     let entered = world.ask(ask("enter")).await;

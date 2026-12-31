@@ -315,8 +315,8 @@ impl Engine {
     /// checkpoint was made; 2.x followed it.
     pub fn writable(&self, relative: &str) -> Result<PathBuf, Escape> {
         let path = sandbox::resolve(self.root_path(), relative)?;
-        let real = |path: &Path| path.ancestors().find_map(|folder| folder.canonicalize().ok());
-        match (path.parent().and_then(real), self.root_path().canonicalize()) {
+        let real = |path: &Path| path.ancestors().find_map(|folder| paths::real(folder).ok());
+        match (path.parent().and_then(real), paths::real(self.root_path())) {
             (Some(folder), Ok(root)) if !folder.starts_with(&root) => Err(Escape("a link leads out of the workspace")),
             _ => Ok(path),
         }

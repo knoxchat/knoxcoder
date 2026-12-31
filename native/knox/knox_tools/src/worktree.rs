@@ -321,17 +321,15 @@ impl Worktree {
         if below(&real(&workspace), &real(self.path())).is_some() {
             bail!("Refusing to remove \"{}\": the workspace is in it.", self.worktree_path);
         }
-        if git(&workspace, &["worktree", "remove", "--force", &self.worktree_path]).await.ok {
+        // Not by git on Windows: it takes a junction, such as one of `npm link`, for a folder and deletes what is behind it.
+        if cfg!(unix) && git(&workspace, &["worktree", "remove", "--force", &self.worktree_path]).await.ok {
             return Ok(());
         }
         // It is no worktree, or a broken one.
         let path = self.path().to_path_buf();
-        match spawn_blocking(|| std::fs::remove_dir_all(path)).await? {
-            Ok(()) => {
-                git(&workspace, &["worktree", "prune"]).await;
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => LOG.warn(format_args!("cannot remove {}: {error}", self.worktree_path)),
+        match spawn_blocking(move || atomic::remove_folder(&path)).await? {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => LOG.warn(format_args!("cannot remove {}: {error}", self.worktree_path)),
+            _ => drop(git(&workspace, &["worktree", "prune"]).await),
         }
         Ok(())
     }

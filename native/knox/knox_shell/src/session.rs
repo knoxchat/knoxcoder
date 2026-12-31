@@ -209,7 +209,7 @@ mod tests {
     async fn a_wrapped_command_reports_its_exit_code_and_folder() {
         let dir = knox_util::testing::TempDir::new("shell-session");
         std::fs::create_dir_all(dir.path().join("it's/sub")).unwrap();
-        let cwd = dir.path().canonicalize().unwrap().join("it's");
+        let cwd = knox_util::paths::real(dir.path()).unwrap().join("it's");
         let run = async |command: &str| {
             let wrapped = wrap_posix_command(command, &cwd.to_string_lossy());
             let output = crate::process::shell_command(&wrapped).output().await.unwrap();

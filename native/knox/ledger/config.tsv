@@ -30,7 +30,7 @@ extensions/knox/src/core/config/profile/IProfileLoader.ts	13			dropped	there is 
 extensions/knox/src/core/config/profile/LocalProfileLoader.ts	72		knox_config::config::handler	ported	
 extensions/knox/src/core/config/profile/doLoadConfig.ts	89		knox_config::config::load	ported	built-in commands and tools come from config::Complete
 extensions/knox/src/core/config/rules.test.ts	303	18	knox_config::rules::tests	ported	
-extensions/knox/src/core/config/rules.ts	747		knox_config::rules, knox_config::rules::consent	ported	braces in applyTo work; 2.x never matched them; always rules in a file of a project are kept apart and count only after the user agreed (rules::consent)
+extensions/knox/src/core/config/rules.ts	747		knox_config::rules, knox_config::rules::consent	ported	braces in applyTo work; 2.x never matched them; always rules in a file of a project are kept apart and count only after the user agreed (rules::consent). Rules of a folder are found for each form of a file URI on Windows
 extensions/knox/src/core/config/selectedModels.ts	77		knox_config::config::load::select_model	ported	
 extensions/knox/src/core/config/settingGroups.test.ts	41	3	knox_config::settings::tests	ported	
 extensions/knox/src/core/config/settingGroups.ts	123		knox_config::settings	ported	
@@ -77,13 +77,13 @@ extensions/knox/src/core/skills/skillsReloadFingerprint.test.ts	29	2	knox_config
 extensions/knox/src/core/skills/types.ts	66		knox_config::skills	ported	
 extensions/knox/src/core/tools/commandGuard.bypass.test.ts	231	6	knox_config::policy::tests	ported	
 extensions/knox/src/core/tools/commandGuard.test.ts	210	14	knox_config::policy::tests	ported	
-extensions/knox/src/core/tools/commandGuard.ts	750		knox_config::policy::command	ported	refuses a command whose variables expand past 1 MiB or that nests more than 64 command lines, where TypeScript took exponential time; compared with TypeScript on 120,000 random cases
+extensions/knox/src/core/tools/commandGuard.ts	750		knox_config::policy::command	ported	refuses a command whose variables expand past 1 MiB or that nests more than 64 command lines, where TypeScript took exponential time; compared with TypeScript on 120,000 random cases. On Windows a command is also split and named as cmd does: `rd/s/q`, `git.exe`, `^`, `cmd /c"…"`, `call`/`start`/`for`/`if`/`do @…`, a script without its extension. In every recorded case it is as strict as 2.x or stricter
 extensions/knox/src/core/tools/globMatch.test.ts	41	6	knox_config::policy::tests	ported	
 extensions/knox/src/core/tools/globMatch.ts	56		knox_config::policy::glob	ported	matches in linear time without a regular expression
 extensions/knox/src/core/tools/networkPolicy.test.ts	59	4	knox_config::policy::tests	ported	
 extensions/knox/src/core/tools/networkPolicy.ts	103		knox_config::policy::network	ported	the policy is a value made from the settings, not global state
 extensions/knox/src/core/tools/toolPolicy.test.ts	355	18	knox_config::policy::tests	ported	
-extensions/knox/src/core/tools/toolPolicy.ts	935		knox_config::policy, knox_config::policy::paths	ported	/../x is /x; a shell write target is normalized before the check for system paths, so > /tmp/../etc/hosts is denied; the always rules of a project are not in the policy until the user agreed (knox_config::rules::consent), and then only answer the question of Edits; in 2.x they allowed at once, and lifted denials
+extensions/knox/src/core/tools/toolPolicy.ts	935		knox_config::policy, knox_config::policy::paths	ported	/../x is /x; a shell write target is normalized before the check for system paths, so > /tmp/../etc/hosts is denied; the always rules of a project are not in the policy until the user agreed (knox_config::rules::consent), and then only answer the question of Edits; in 2.x they allowed at once, and lifted denials. On Windows a rule holds for every spelling of a path: `/`, another case, `C:x`, `\\?\`, 8.3 names, trailing dots and spaces, streams; the folders of Windows are system paths; a share is not looked at before it is allowed
 extensions/knox/src/core/util/ca.ts	29			dropped	knox_llm::http trusts the certificates of the system
 extensions/knox/src/core/util/chatDescriber.ts	54		knox_config::text::chat_title	ported	
 extensions/knox/src/core/util/checkpointIgnore.test.ts	31	4	knox_checkpoints::ignore::presets	ported	
@@ -93,7 +93,7 @@ extensions/knox/src/core/util/constants.ts	3		knox_config::sessions::new_title	p
 extensions/knox/src/core/util/guiThemeContrast.test.ts	135	3		dropped	checks style sheets of the React GUI, which knox_ui replaces
 extensions/knox/src/core/util/history.ts	246		knox_config::sessions	ported	TS bug fixed: deleting a session while sessions.json was damaged emptied the list. The plan of a session (planStore) is loaded and removed by the caller; chats are written for the user alone
 extensions/knox/src/core/util/ideUtils.test.ts	69	6	knox_config::project_path::tests	ported	
-extensions/knox/src/core/util/ideUtils.ts	198		knox_config::project_path	ported	inferResolvedUriFromRelativePath is to_write. TS bugs fixed: b.rs meant the open file ab.rs, an absolute path of the workspace was put below its folder, app/main.py of a package app lost its app, a path with the name of the second folder went to the first
+extensions/knox/src/core/util/ideUtils.ts	198		knox_config::project_path	ported	inferResolvedUriFromRelativePath is to_write. TS bugs fixed: b.rs meant the open file ab.rs, an absolute path of the workspace was put below its folder, app/main.py of a package app lost its app, a path with the name of the second folder went to the first. On Windows an absolute path is known in each form and case
 extensions/knox/src/core/util/ignore.ts	69		knox_config::walk	ported	
 extensions/knox/src/core/util/index.ts	213		knox_config::text	ported	copyOf, deduplicateArray and dedentAndGetCommonWhitespace had no use; dedent was for template strings of TypeScript
 extensions/knox/src/core/util/merge.ts	62			dropped	options of a model are merged in knox_llm::model; the only other use is host/util/getTheme.ts (app.tsv), which gives the React GUI a theme

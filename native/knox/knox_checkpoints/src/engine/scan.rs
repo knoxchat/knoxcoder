@@ -8,6 +8,7 @@ use crate::model::{SkipReason, SkippedFile};
 use crate::parallel;
 use crate::settings::Settings;
 use crate::time::Time;
+use knox_util::paths;
 use std::collections::HashSet;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -82,7 +83,7 @@ pub fn is_left_out(path: &str, tracking: &Tracking, filter: &Filter) -> bool {
 
 fn read_folder(root: &Path, path: &str, settings: &Settings, filter: &Filter) -> io::Result<Folder> {
     let full = root.join(path);
-    let real = full.canonicalize()?;
+    let real = paths::real(&full)?;
     let mut entries = fs::read_dir(&full)?.collect::<io::Result<Vec<_>>>()?;
     entries.sort_by_key(fs::DirEntry::file_name);
     let mut folder = Folder { real, scan: Scan { folders_read: 1, ..Scan::default() }, subfolders: Vec::new() };

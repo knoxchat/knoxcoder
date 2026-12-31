@@ -64,7 +64,7 @@ async fn new_deleted_and_unchanged_files() {
     assert_eq!((repo.read("fresh é.txt").as_deref(), repo.read("sub/deep/b.txt").as_deref()), (Some("x\n"), Some("no end")));
 
     let work =
-        async |child: ToolContext| child.ide.subprocess("git rm -q old.txt && git commit -q -m done -- old.txt; rm -f sub/keep.txt", None).await.unwrap();
+        async |child: ToolContext| child.ide.subprocess("git rm -q old.txt && git commit -q -m done -- old.txt && git rm -q sub/keep.txt", None).await.unwrap();
     let (_, merged) = run_in_worktree(&cx, "gone", work, |_| true).await.unwrap();
     // As in 2.x, what the child committed itself is not in the change.
     assert_eq!((merged.files, repo.read("sub/keep.txt"), repo.read("old.txt").as_deref()), (vec!["sub/keep.txt".to_string()], None, Some("old\n")));
@@ -132,13 +132,21 @@ async fn a_merge_goes_into_the_text_that_is_not_saved() {
 async fn bytes_modes_and_links_go_through_git() {
     let repo = TestRepo::new([("run.sh", "echo\n"), ("text.txt", "text\n")]);
     let cx = repo_context(&repo);
-    let commands = "printf '\\0\\1' > data.bin && chmod +x run.sh && ln -s text.txt link";
-    let work = async |child: ToolContext| child.ide.subprocess(commands, None).await.unwrap();
+    let work = async |child: ToolContext| {
+        let worktree = uri::to_path(&child.options.workspace_dirs.as_ref().unwrap()[0]);
+        fs::write(worktree.join("data.bin"), [0, 1]).unwrap();
+        // Windows has no such mode, and lets only some users make links.
+        #[cfg(unix)]
+        child.ide.subprocess("chmod +x run.sh && ln -s text.txt link", None).await.unwrap();
+    };
     let (_, merged) = run_in_worktree(&cx, "bytes", work, |_| true).await.unwrap();
     assert_eq!((merged.status, merged.message), (MergeStatus::Applied, None));
     assert_eq!(fs::read(repo.path().join("data.bin")).unwrap(), [0, 1]);
-    assert_eq!(fs::read_link(repo.path().join("link")).unwrap(), Path::new("text.txt"));
-    assert_eq!(repo.git(&["diff", "--name-only"]), "run.sh\n");
+    #[cfg(unix)]
+    {
+        assert_eq!(fs::read_link(repo.path().join("link")).unwrap(), Path::new("text.txt"));
+        assert_eq!(repo.git(&["diff", "--name-only"]), "run.sh\n");
+    }
     for (patch, git) in [("GIT binary patch\n", true), ("+GIT binary patch\n", false), ("old mode 100644\n", true), ("new file mode 100644\n", false)] {
         assert_eq!(needs_git(patch), git, "{patch}");
     }
@@ -165,7 +173,7 @@ async fn the_policy_counts_for_the_merge() {
 async fn work_that_cannot_be_read_stays() {
     let repo = TestRepo::new([("a.txt", "a\n")]);
     let cx = repo_context(&repo);
-    let work = async |child: ToolContext| child.ide.subprocess("rm .git", None).await.unwrap();
+    let work = async |child: ToolContext| fs::remove_file(uri::to_path(&child.options.workspace_dirs.as_ref().unwrap()[0]).join(".git")).unwrap();
     let (_, merged) = run_in_worktree(&cx, "broken", work, |_| true).await.unwrap();
     let worktree = repo.git(&["worktree", "list", "--porcelain"]).split("worktree ").nth(2).unwrap().lines().next().unwrap().to_string();
     let text = merged.to_text();

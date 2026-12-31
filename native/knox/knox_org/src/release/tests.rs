@@ -141,8 +141,8 @@ async fn a_release_that_cannot_be_leaves_the_repo_as_it_was() {
         ("CHANGELOG.md has uncommitted edits; commit or discard them, then approve again", |project| project.write(CHANGELOG, "# Mine\n")),
         ("CHANGELOG.md has uncommitted edits; commit or discard them, then approve again", |project| project.edit(CHANGELOG, "# Not saved\n")),
         ("commit failed: no releases on Friday", hook),
+        #[cfg(unix)]
         ("CHANGELOG.md goes through a symlink", |project| {
-            #[cfg(unix)]
             std::os::unix::fs::symlink("package.json", project.root().join(CHANGELOG)).unwrap();
         }),
     ];

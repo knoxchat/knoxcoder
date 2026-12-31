@@ -517,7 +517,8 @@ async fn a_recipe_becomes_a_skill_when_the_ceo_says_so() {
     assert_eq!((effect.kind, effect.target.as_str()), (DecisionEffectKind::SkillPromote, id.as_str()));
     let skills = world.folder.path().join(".knoxcoder/skills");
     let done = promote_skill(world.recipes(), &skills, &effect).unwrap();
-    assert!(done.message.contains(" written to .knoxcoder/skills/") || done.message.contains(" written to skills/"), "{}", done.message);
+    let message = done.message.replace('\\', "/");
+    assert!(message.contains(" written to .knoxcoder/skills/") || message.contains(" written to skills/"), "{message}");
     assert_eq!(std::fs::read_dir(&skills).unwrap().count(), 1);
 
     // The bundle of the team has it once, and a skill that the project wrote itself comes first (ORG-144).

@@ -78,7 +78,7 @@ async fn pull_skill(base: &Url, name: &str, files: &[&str], hash: Option<&str>, 
         return Ok(None);
     }
     if !is_valid() {
-        std::fs::remove_dir_all(&folder).with_context(|| format!("Could not remove {}", folder.display()))?;
+        atomic::remove_folder(&folder).with_context(|| format!("Could not remove {}", folder.display()))?;
         bail!("Integrity check failed (expected sha256 {})", hash.unwrap_or_default());
     }
     Ok(Some(folder))

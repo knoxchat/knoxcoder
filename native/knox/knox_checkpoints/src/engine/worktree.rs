@@ -10,7 +10,7 @@ use crate::store::lock::with_store_lock;
 use crate::{parallel, sandbox};
 use anyhow::{Context, bail, ensure};
 use knox_types::checkpoint::{CheckpointOutcome, WorktreeResult};
-use knox_util::{clock, crypto, js};
+use knox_util::{clock, crypto, js, paths};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::fs;
@@ -39,7 +39,7 @@ pub struct Worktree {
 
 /// The folder with links resolved, as far as it exists.
 fn real(path: &Path) -> PathBuf {
-    let there = path.ancestors().find_map(|folder| Some((folder, folder.canonicalize().ok()?)));
+    let there = path.ancestors().find_map(|folder| Some((folder, paths::real(folder).ok()?)));
     there.map_or_else(|| path.to_path_buf(), |(folder, real)| path.strip_prefix(folder).map_or(real.clone(), |rest| real.join(rest)))
 }
 
@@ -52,7 +52,7 @@ fn is_empty(folder: &Path) -> std::io::Result<bool> {
 }
 
 fn delete_folder(folder: &Path) -> anyhow::Result<()> {
-    match fs::remove_dir_all(folder) {
+    match knox_util::atomic::remove_folder(folder) {
         Err(error) if error.kind() != ErrorKind::NotFound => Err(error).with_context(|| format!("cannot delete {}", folder.display())),
         _ => Ok(()),
     }

@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use knox_config::skills::{file_refs, shell_refs};
 use knox_config::tool_names;
 use knox_types::ContextItem;
-use knox_util::{js, uri};
+use knox_util::{js, paths, uri};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -63,7 +63,7 @@ const SKIPPED_FOLDERS: [&str; 4] = ["node_modules", ".git", "__pycache__", ".ven
 fn bundled_files(folder: &Path) -> Vec<PathBuf> {
     fn walk(folder: &Path, above: &mut Vec<PathBuf>, files: &mut Vec<PathBuf>) {
         // A link to a folder above would never end.
-        let Ok(real) = folder.canonicalize() else { return };
+        let Ok(real) = paths::real(folder) else { return };
         if above.contains(&real) {
             return;
         }
@@ -123,7 +123,7 @@ mod tests {
     use crate::testing::{MemoryIde, args, context};
     use knox_config::skills::{Skills, Sources};
     use knox_types::SkillsConfig;
-    use knox_util::testing::{GlobalDir, TempDir};
+    use knox_util::testing::{GlobalDir, TempDir, like_fixture};
     use serde::Deserialize;
     use std::collections::BTreeMap;
     use std::sync::Arc;
@@ -153,7 +153,7 @@ mod tests {
         for (call, [name, description, content]) in calls {
             let item = Skill.run(args(call.clone()), &cx).await.unwrap().remove(0);
             assert_eq!((item.name, item.description), (name, description), "{call}");
-            assert_eq!(item.content.replace(&*dir.path().to_string_lossy(), "/tmp/knox-fixture/skills"), content, "{call}");
+            assert_eq!(like_fixture(&item.content, dir.path(), "/tmp/knox-fixture/skills"), content, "{call}");
         }
     }
 

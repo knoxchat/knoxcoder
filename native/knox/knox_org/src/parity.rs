@@ -87,9 +87,13 @@ impl DecisionEffects for Effects {
             DecisionEffectKind::CharterChange => retro::apply_charter_change(&self.files, &self.charters, effect),
             _ => return None,
         };
-        // The TypeScript that made the fixture named the files without the folder.
-        let root = format!("{}/", self.files.root().display());
-        Some(done.map(|done| EffectOutcome { message: done.message.replace(&root, ""), ..done }))
+        // The TypeScript that made the fixture named the files without the folder, and with `/`.
+        let root = self.files.root().join("");
+        let message = |message: &str| match message.split_once(&*root.to_string_lossy()) {
+            Some((before, path)) => format!("{before}{}", if cfg!(windows) { path.replace('\\', "/") } else { path.into() }),
+            None => message.into(),
+        };
+        Some(done.map(|done| EffectOutcome { message: message(&done.message), ..done }))
     }
 }
 
@@ -376,7 +380,7 @@ impl Company {
                 };
                 let change = self.department.site(None)?.put_head(head).await?;
                 let mut row = to_value(&change);
-                row["patchPath"] = text_of(&row, "patchPath").replace(&format!("{}/", store.dir().display()), "").into();
+                row["patchPath"] = text_of(&row, "patchPath").replace(&*store.dir().join("").to_string_lossy(), "").replace('\\', "/").into();
                 let reason = store.history(RowKind::ChangeRequest, &change.id)?.pop().and_then(|event| event.reason);
                 json!({ "row": row, "reason": reason, "patch": change.read_patch() })
             }

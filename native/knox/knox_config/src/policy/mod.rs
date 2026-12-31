@@ -16,7 +16,6 @@ use crate::patch;
 use crate::tool_names as tool;
 use knox_types::{AgentPolicy, ExperimentalConfig, PermissionMode, PolicyAction, PolicyRule, ToolCallError, ToolCallErrorCode};
 use knox_util::js;
-use knox_util::redact::is_sensitive_secret_file;
 use serde_json::{Map, Value};
 use std::borrow::Cow;
 
@@ -375,6 +374,9 @@ fn check_command(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTarg
             if re!(r"^\/(etc|usr|bin|sbin|lib|lib64|boot|sys|proc|System|Library|private\/etc)(\/|$)").is_match(&path) {
                 return Err(format!("Sandbox blocked shell write to system path \"{target}\""));
             }
+            if cfg!(windows) && re!(r"(?i)^[a-z]:/(windows|program files( \(x86\))?|programdata)(/|$)").is_match(&paths::normalize(&target)) {
+                return Err(format!("Sandbox blocked shell write to system path \"{target}\""));
+            }
             let temporary = re!(r"^(\/tmp|\/var\/tmp|\/private\/tmp|\/var\/folders)(\/|$)").is_match(&path);
             if !temporary && paths::is_outside_workspace(&target, input.workspace_dirs, home) {
                 decision.tighten(PolicyAction::Ask, || format!("Shell writes outside the workspace: \"{target}\""));
@@ -395,14 +397,14 @@ fn check_command(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTarg
 fn check_paths(input: &PolicyInput, targets: &PolicyTargets, home: &str, decision: &mut PolicyDecision) -> Result<(), String> {
     let dirs = input.workspace_dirs;
     for path in &targets.paths {
-        let real = paths::real_path_or_self(&paths::resolve(path, dirs, home).absolute);
+        let real = paths::real_target(path, dirs, home);
         if let Some(hard) = HARD_PATH_DENY.iter().find(|hard| paths::matches(path, hard, dirs, home) || paths::matches(&real, hard, dirs, home)) {
             return Err(format!("Sensitive path \"{path}\" is blocked ({hard})"));
         }
     }
     let writes = writes_paths(input.tool_name);
     if writes || reads_paths(input.tool_name) {
-        let mut secrets = targets.paths.iter().filter(|path| is_sensitive_secret_file(path));
+        let mut secrets = targets.paths.iter().filter(|path| paths::is_secret(path, dirs, home));
         if input.tool_name == tool::DELETE_FILE
             && let Some(path) = secrets.next()
         {
@@ -436,7 +438,8 @@ fn apply_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTarget
     }
     if let Some(command) = targets.command.as_deref().filter(|command| !command.is_empty()) {
         for PolicyRule { pattern, action } in policy.commands.iter().flatten() {
-            if glob::matches_command(command, pattern) {
+            let is_match = if *action == PolicyAction::Allow { glob::matches_command } else { command::is_restricted_by };
+            if is_match(command, pattern) {
                 decision.tighten(*action, || format!("Command matched {} {pattern}", word(*action)));
             }
         }

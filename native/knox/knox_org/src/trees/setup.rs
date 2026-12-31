@@ -17,7 +17,7 @@ use crate::chart::TreeSetup;
 use crate::department::LOG;
 use crate::ports::{CommandRunner, refused_by_policy};
 use anyhow::{Result, ensure};
-use knox_util::js;
+use knox_util::{js, paths};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::path::Path;
@@ -49,7 +49,7 @@ pub(super) struct Links {
 /// Links packages and the paths of the settings into the checkout. `known` are the files that belong to the tree of the user: a folder with
 /// one of them is content and no install.
 pub(super) fn link(user: &Path, tree: &Path, config: &TreeSetup, known: &[String]) -> Links {
-    let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    let real = |path: &Path| paths::real(path).unwrap_or_else(|_| path.into());
     let (user, tree) = (real(user), real(tree));
     let mut links = Links { linked: Vec::new(), problems: Vec::new() };
     let mut add = |path: String, work: &dyn Fn(&str) -> Result<bool>| match work(&path) {
@@ -110,7 +110,7 @@ fn mirror(source: &Path, dest: &Path, user: &Path, tree: &Path) -> io::Result<()
             mirror(&from, &at, user, tree)?;
         } else if kind.is_symlink() {
             // One that leads nowhere has nothing to offer.
-            let Ok(target) = fs::canonicalize(&from) else { continue };
+            let Ok(target) = paths::real(&from) else { continue };
             match target.strip_prefix(user) {
                 Ok(package) if !package.iter().any(|part| part == OsStr::new(PACKAGES)) => link_to(&tree.join(package), &at)?,
                 _ => link_to(&from, &at)?,

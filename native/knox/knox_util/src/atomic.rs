@@ -84,19 +84,25 @@ pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     retry_while(is_held, || fs::rename(from, to))
 }
 
+/// Removes a folder with everything in it. Windows refuses that while a process that is just ending has a file or the folder open.
+pub fn remove_folder(folder: &Path) -> io::Result<()> {
+    let is_held = |error: &io::Error| is_held(error) || (cfg!(windows) && error.kind() == io::ErrorKind::DirectoryNotEmpty);
+    retry_while(is_held, || fs::remove_dir_all(folder))
+}
+
 fn is_held(error: &io::Error) -> bool {
     // ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
     cfg!(windows) && (error.kind() == io::ErrorKind::PermissionDenied || matches!(error.raw_os_error(), Some(32 | 33)))
 }
 
-fn retry_while(is_held: impl Fn(&io::Error) -> bool, mut rename: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+fn retry_while(is_held: impl Fn(&io::Error) -> bool, mut work: impl FnMut() -> io::Result<()>) -> io::Result<()> {
     for wait in [5, 10, 20, 40, 80, 160, 320, 400] {
-        match rename() {
+        match work() {
             Err(error) if is_held(&error) => std::thread::sleep(Duration::from_millis(wait)),
             result => return result,
         }
     }
-    rename()
+    work()
 }
 
 #[cfg(test)]

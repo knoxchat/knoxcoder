@@ -22,14 +22,13 @@ use knox_types::protocol::turn::{CancelChatTurn, ChatTurnOutcome, RunChatTurn};
 use knox_types::{ChatHistoryItem, ChatMessage, FileType, Ide, IdeSettings, PermissionMode, Problem, ProblemSeverity, Range, WorkspaceCheckpoints};
 use knox_util::fs_ide::FileSystemIde;
 use knox_util::messenger::Messenger;
-use knox_util::testing::{GlobalDir, TempDir};
+use knox_util::testing::{GlobalDir, Patience, TempDir};
 use knox_util::uri;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use tokio::runtime::Handle;
 use tokio::sync::{Mutex as AsyncMutex, MutexGuard};
 use tokio::task::JoinHandle;
@@ -361,13 +360,13 @@ pub fn in_turn(replies: impl Into<Vec<Reply>>) -> impl Fn(&str, usize, &Value) -
 
 /// Waits until `value` has one.
 pub async fn until<T>(value: impl Fn() -> Option<T>) -> T {
-    for _ in 0..1000 {
+    let patience = Patience::default();
+    loop {
         if let Some(value) = value() {
             return value;
         }
-        tokio::time::sleep(Duration::from_millis(5)).await;
+        patience.wait().await;
     }
-    panic!("this did not happen in five seconds");
 }
 
 pub fn user(text: &str) -> ChatHistoryItem {

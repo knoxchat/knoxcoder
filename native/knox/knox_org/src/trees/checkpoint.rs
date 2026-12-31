@@ -15,8 +15,8 @@ use crate::ports::Writes;
 use crate::rounds::needed_contents;
 use crate::types::{Ticket, TreeSource};
 use anyhow::{Context, Result, ensure};
+use knox_util::atomic;
 use std::collections::HashMap;
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -42,7 +42,7 @@ fn remove(path: &Path, linked: &[String]) -> Result<()> {
     files::remove(&Sidecar::file(path))?;
     setup::unlink(path, linked);
     files::remove(&stat_file(path))?;
-    match fs::remove_dir_all(path) {
+    match atomic::remove_folder(path) {
         Err(error) if error.kind() != ErrorKind::NotFound => Err(error).with_context(|| format!("cannot remove {}", path.display())),
         _ => Ok(()),
     }

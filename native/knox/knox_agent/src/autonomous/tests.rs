@@ -1,7 +1,9 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 
 use super::*;
-use crate::testing::{fixture, hook_log};
+use crate::testing::fixture;
+#[cfg(unix)]
+use crate::testing::hook_log;
 use crate::turn::testing::{Model, Piece, call, fail, output, say, tool};
 use anyhow::anyhow;
 use knox_brain::brain::Brain;
@@ -13,7 +15,7 @@ use knox_tools::context::ToolContext;
 use knox_tools::testing::{MemoryIde, context};
 use knox_types::protocol::events::{LoopToolCall, UiEvent};
 use knox_types::{AgentPolicy, ContextItem, PermissionMode, ToolCallError, ToolCallErrorCode, ToolSetting};
-use knox_util::testing::TempDir;
+use knox_util::testing::{Patience, TempDir};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::VecDeque;
@@ -318,7 +320,9 @@ async fn stops_a_model_a_tool_and_a_question_that_never_end() {
         let allowed = permissions(gate);
         let stop = async {
             if session_id == "hangs in the model" {
+                let patience = Patience::default();
                 while window.model.count() == 0 {
+                    patience.check();
                     tokio::task::yield_now().await;
                 }
             } else {

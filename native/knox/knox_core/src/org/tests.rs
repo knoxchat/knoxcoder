@@ -16,8 +16,10 @@ use std::sync::atomic::Ordering;
 const CEO: By<'static> = By { actor: "ceo", reason: None };
 const BIG: &str = "Build a new authentication subsystem across modules";
 
+const CHECK: &str = if cfg!(windows) { r"findstr a src\a.js >nul && echo 1 passing" } else { "sh test.sh" };
+
 fn on() -> IdeSettings {
-    IdeSettings { org_enabled: Some(true), agent_verify_command: Some("sh test.sh".into()), ..IdeSettings::default() }
+    IdeSettings { org_enabled: Some(true), agent_verify_command: Some(CHECK.into()), ..IdeSettings::default() }
 }
 
 /// A repository, with the Department as `settings` say.

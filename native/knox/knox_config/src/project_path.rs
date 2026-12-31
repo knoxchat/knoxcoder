@@ -5,6 +5,7 @@ use crate::policy::paths::normalize;
 use anyhow::{Result, bail};
 use knox_types::Ide;
 use knox_util::i18n::{t, t_with};
+use knox_util::paths::without_verbatim;
 use knox_util::{js, tool_path, uri};
 
 fn is_uri(path: &str) -> bool {
@@ -14,6 +15,10 @@ fn is_uri(path: &str) -> bool {
 /// The URI of an absolute path, encoded like [`uri::join`] does it; `None` for a relative path.
 fn absolute_uri(path: &str) -> Option<String> {
     let path = path.replace('\\', "/");
+    let path = if cfg!(windows) { without_verbatim(&path).map_or(path, |path| path.replace('\\', "/")) } else { path };
+    if let Some(share) = path.strip_prefix("//").filter(|_| cfg!(windows)) {
+        return Some(format!("file://{}", uri::path_to_uri_segment(share)));
+    }
     if path.starts_with('/') {
         return Some(format!("file:///{}", uri::path_to_uri_segment(&path)));
     }
@@ -48,15 +53,13 @@ pub fn candidates(path: &str, dirs: &[String]) -> Vec<String> {
 /// The URI of a file or folder that is there.
 pub async fn existing(ide: &dyn Ide, path: &str) -> Result<Option<String>> {
     let path = js::trim(path);
-    if is_uri(path) && ide.file_exists(path).await? {
-        return Ok(Some(path.into()));
-    }
-    if let Some(uri) = absolute_uri(path)
-        && ide.file_exists(&uri).await?
-    {
-        return Ok(Some(uri));
-    }
     let dirs = ide.workspace_dirs().await?;
+    let absolute = is_uri(path).then(|| path.to_string());
+    for uri in absolute.into_iter().chain(absolute_uri(path)) {
+        if ide.file_exists(&uri).await? {
+            return Ok(Some(uri::in_dirs(&uri, &dirs).unwrap_or(uri)));
+        }
+    }
     for candidate in candidates(path, &dirs) {
         if candidate == "." {
             if let Some(dir) = dirs.first()
@@ -99,10 +102,7 @@ pub async fn to_write(ide: &dyn Ide, path: &str) -> Result<String> {
 
     // 2.x put an absolute path below the workspace folder, which is not the file that the policy had looked at.
     let absolute = if is_uri(path) { Some(path.to_string()) } else { absolute_uri(&normalize(path)) };
-    if let Some(uri) = absolute
-        && let Ok(found) = uri::find_in_dirs(&uri, &dirs)
-        && found.found_in_dir.is_some()
-    {
+    if let Some(uri) = absolute.and_then(|uri| uri::in_dirs(&uri, &dirs)) {
         return Ok(uri);
     }
 

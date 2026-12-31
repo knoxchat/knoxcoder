@@ -19,7 +19,10 @@ fn fixture() -> Fixture {
 
 #[test]
 fn arguments_are_those_of_2x() {
-    for (options, expected) in fixture().args {
+    for (options, mut expected) in fixture().args {
+        if cfg!(windows) {
+            expected.splice(4..4, ["--path-separator".to_string(), "/".to_string()]);
+        }
         assert_eq!(arguments("fn ui(&mut self,", &options), expected, "{options:?}");
     }
     for (name, expected) in fixture().types {
@@ -72,7 +75,8 @@ fn a_path_belongs_to_the_first_folder_that_has_it() {
         assert_eq!(one(path), (expected.0.into(), expected.1.into()), "{path}");
     }
     let outside = temp.path().join("lib/core").to_string_lossy().into_owned();
-    assert_eq!(one(&outside), ("app".into(), outside.clone()), "an absolute path is searched where it is");
+    let searched = if cfg!(windows) { outside.replace('\\', "/") } else { outside.clone() };
+    assert_eq!(one(&outside), ("app".into(), searched), "an absolute path is searched where it is");
     assert_eq!(all("").len(), 2);
     assert_eq!(all(".").len(), 2);
     assert_eq!(roots(&folders, Some("no/such/dir/here")).unwrap_err(), "Search error: path not found: no/such/dir/here");

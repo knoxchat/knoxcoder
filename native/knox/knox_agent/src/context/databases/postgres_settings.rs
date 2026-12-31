@@ -195,8 +195,9 @@ mod tests {
             std::fs::write(dir.path().join(name), text).unwrap();
         }
         for case in fixture::<Value>("databases.json")["postgres_settings"].as_array().unwrap() {
-            let here =
-                |value: &Value| -> Value { serde_json::from_str(&value.to_string().replace("/tmp/knox-fixture", &dir.path().to_string_lossy())).unwrap() };
+            // With `/`, as a URL has it on Windows too.
+            let folder = dir.path().to_string_lossy().replace('\\', "/");
+            let here = |value: &Value| -> Value { serde_json::from_str(&value.to_string().replace("/tmp/knox-fixture", &folder)).unwrap() };
             let variables = params(&case["env"]);
             // There is no password file.
             let environment = |name: &str| if name == "PGPASSFILE" { Some("/tmp/knox-fixture/none".into()) } else { variables.text(name) };

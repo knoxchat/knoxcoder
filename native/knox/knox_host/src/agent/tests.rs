@@ -12,7 +12,7 @@ use knox_types::protocol::host::ApplyToFile;
 use knox_types::protocol::org::OrgRedBuildResult;
 use knox_types::protocol::turn::{AgentModeState, SetAgentMode};
 use knox_types::{CurrentFile, DebugThread, Ide, Location, Position, PostEditVerification, Problem, ProblemSeverity, Range};
-use knox_util::testing::{GlobalDir, TempDir};
+use knox_util::testing::{GlobalDir, Patience, TempDir};
 use knox_util::uri;
 use std::path::Path;
 use std::time::Duration;
@@ -427,8 +427,9 @@ async fn a_check_that_is_cancelled_says_nothing() {
 
     let cancel = CancellationToken::new();
     let (verified, ()) = tokio::join!(verify_until(&setup, cancel.clone()), async {
+        let patience = Patience::default();
         while setup.prompts().is_empty() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            patience.wait().await;
         }
         cancel.cancel();
     });
@@ -494,8 +495,10 @@ async fn commands_check_and_repair_a_file() {
 async fn a_file_has_one_uri() {
     let setup = setup(&[], FakeModel::failing(), |_, _| {});
     let (inside, folder) = (setup.uri("src/a b.ts"), setup.dir.path().join("w"));
+    // Without a drive it is a path of the workspace on Windows, as for the tools.
+    let whole = if cfg!(windows) { (r"C:\tmp\a.ts", "file:///c%3A/tmp/a.ts") } else { ("/tmp/a.ts", "file:///tmp/a.ts") };
     for (file, expected) in [
-        ("/tmp/a.ts", "file:///tmp/a.ts"),
+        whole,
         ("file:///tmp/a.ts", "file:///tmp/a.ts"),
         ("file:///tmp/a b.ts", "file:///tmp/a%20b.ts"),
         ("src/a b.ts", &inside),

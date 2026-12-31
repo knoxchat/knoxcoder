@@ -7,6 +7,7 @@ use crate::engine::restore::{OnConflict, RestoreOptions};
 use crate::testing::Window;
 use knox_types::checkpoint::{DiffRequest, RestoreRequest};
 use knox_types::ide::WorkspaceCheckpoints;
+use knox_util::testing::Patience;
 use serde_json::json;
 
 fn events(window: &Window) -> Arc<Mutex<Vec<Event>>> {
@@ -228,7 +229,9 @@ async fn a_restore_that_asks_can_be_called_off() {
     window.host.answers.lock().unwrap().extend([1, 0]);
     let busy = folder.turn("create").await;
     let release = async {
+        let patience = Patience::default();
         while window.host.shown.lock().unwrap().is_empty() {
+            patience.check();
             tokio::task::yield_now().await;
         }
         assert_eq!(window.read("a/x.ts"), "2");

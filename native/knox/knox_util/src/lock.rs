@@ -5,7 +5,7 @@
 //! is stale when its process is dead (same host) or the time is older than `stale`; it is renamed away before it is
 //! deleted, so a slow contender cannot delete a new lock. The format is that of 2.x, whose windows may be open too.
 
-use crate::{clock, crypto};
+use crate::{atomic, clock, crypto};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -89,6 +89,20 @@ pub fn process_alive(pid: u32) -> bool {
     }
 }
 
+/// Sets the time of a folder. Windows opens folders only when asked to, and not for reading alone when their time is to change.
+pub fn set_time(folder: &Path, time: SystemTime) -> io::Result<()> {
+    let mut options = fs::OpenOptions::new();
+    #[cfg(not(windows))]
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_WRITE_ATTRIBUTES};
+        options.access_mode(FILE_WRITE_ATTRIBUTES).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+    }
+    options.open(folder)?.set_modified(time)
+}
+
 /// Another process has the lock, or is just removing it (Windows reports that as a denied access).
 fn is_contention(error: &io::Error) -> bool {
     error.kind() == io::ErrorKind::AlreadyExists || (cfg!(windows) && (error.kind() == io::ErrorKind::PermissionDenied || error.raw_os_error() == Some(32)))
@@ -108,7 +122,7 @@ fn remove_stale(lock: &Path) {
     aside.push(format!(".stale-{}", crypto::uuid()));
     // A failed rename means that somebody else removed or took it.
     if fs::rename(lock, &aside).is_ok() {
-        let _ = fs::remove_dir_all(&aside);
+        let _ = atomic::remove_folder(Path::new(&aside));
     }
 }
 
@@ -143,7 +157,7 @@ impl Drop for Held {
     fn drop(&mut self) {
         // While this process was suspended, another one may have declared the lock stale and taken it.
         if read_owner(&self.path).is_none_or(|owner| owner.token == self.token) {
-            let _ = fs::remove_dir_all(&self.path);
+            let _ = atomic::remove_folder(&self.path);
         }
     }
 }
@@ -183,7 +197,7 @@ pub async fn with_file_lock<T>(lock: &Path, options: Options, work: impl Future<
     let heartbeat = async move {
         loop {
             tokio::time::sleep(period).await;
-            let _ = fs::File::open(&renewed).and_then(|folder| folder.set_modified(SystemTime::now()));
+            let _ = set_time(&renewed, SystemTime::now());
         }
     };
     let mut inside = HashSet::clone(&outer);
@@ -303,7 +317,7 @@ mod tests {
 
         let old = dir.path().join("old");
         occupy(&old, std::process::id(), "other-host");
-        fs::File::open(&old).unwrap().set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();
+        set_time(&old, SystemTime::now() - Duration::from_secs(60)).unwrap();
         with_file_lock(&old, quick(500), async {}).await.unwrap();
 
         let fresh = dir.path().join("fresh");

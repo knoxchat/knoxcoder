@@ -415,7 +415,8 @@ impl Department {
     fn why_file(&self, folder: &Folder, path: &str) -> Result<OrgWhyFile> {
         let file = uri::to_path(path);
         let (mut repo, mut relative) = (None, file.clone());
-        if file.is_absolute() {
+        // `\x` is absolute on Windows too, for 2.x and for the user.
+        if file.has_root() {
             // The innermost folder that has it.
             let inside = folder.roots.iter().enumerate().filter_map(|(at, root)| Some((at, file.strip_prefix(root).ok()?)));
             let found = inside.filter(|(_, rest)| !rest.as_os_str().is_empty()).min_by_key(|(_, rest)| rest.as_os_str().len());

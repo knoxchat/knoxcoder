@@ -2,7 +2,7 @@
 //! The default system prompt, in sections (K-031). Identity, rules, editing and verification are always there; the others
 //! only with the tools they speak of, so that the default profile does not pay for kernels and QEMU.
 
-use knox_util::js;
+use knox_util::uri;
 
 const IDENTITY: &str = "You are Knox, a coding agent working inside the user's workspace. Be concise and direct. Do what was asked, no more; ask first (builtin_ask_user with questions:[{prompt, options}]) when a choice would change the edits, otherwise proceed.";
 
@@ -90,15 +90,11 @@ impl SystemPrompt<'_> {
 
 /// `describeWorkspaceRoots`: a note for a workspace of several folders.
 pub fn describe_roots(roots: &[String]) -> Option<String> {
-    let path = |root: &String| match root.strip_prefix("file://") {
-        Some(path) => js::decode_uri_component(path).unwrap_or_else(|| path.into()),
-        None => root.clone(),
-    };
     let (primary, others) = roots.split_first().filter(|(_, others)| !others.is_empty())?;
     Some(format!(
         "Multi-root workspace. Primary root (cwd for shell, git, builds and relative paths): {}. Other roots: {}. Use absolute paths to reach files in other roots; builtin_exact_search covers all roots.",
-        path(primary),
-        others.iter().map(path).collect::<Vec<_>>().join(", ")
+        uri::shown(primary),
+        others.iter().map(|root| uri::shown(root)).collect::<Vec<_>>().join(", ")
     ))
 }
 
@@ -115,6 +111,9 @@ mod tests {
             let options = &case["options"];
             let tools: Option<Vec<&str>> = options["tools"].as_array().map(|tools| tools.iter().filter_map(Value::as_str).collect());
             let roots: Vec<String> = options["roots"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+            if cfg!(windows) && roots.iter().any(|root| root.starts_with("file:")) {
+                continue; // They have no drive. The tests of `uri::shown` have some.
+            }
             let prompt = SystemPrompt { systems: options["systems"].as_bool().unwrap_or(true), tools: tools.as_deref(), roots: &roots }.build();
             match case["prompt"].as_str() {
                 Some(expected) => assert_eq!(prompt, expected),

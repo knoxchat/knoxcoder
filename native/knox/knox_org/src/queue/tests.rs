@@ -10,6 +10,7 @@ use crate::testing::{PM, TestDepartment, queue_ticket, ticket};
 use crate::trees::TicketTrees;
 use async_trait::async_trait;
 use futures::future::join_all;
+#[cfg(unix)]
 use knox_config::hooks::Hooks;
 use serde_json::json;
 use std::fs;

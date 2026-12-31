@@ -130,7 +130,7 @@ extensions/knox/src/host/checkpoints/sessionDurability.test.ts	248	5	knox_checkp
 extensions/knox/src/host/checkpoints/shareBundles.test.ts	212	2	knox_checkpoints::engine::tests::transfer, manager::tests_pages	ported	
 extensions/knox/src/host/checkpoints/smartSessionMetrics.test.ts	242	3	knox_checkpoints::manager::smart, manager::session	ported	
 extensions/knox/src/host/checkpoints/store/atomicWrite.test.ts	43	3	knox_checkpoints::store::atomic::tests	ported	
-extensions/knox/src/host/checkpoints/store/atomicWrite.ts	103		knox_checkpoints::store::atomic, knox_util::atomic	ported	only the blocking form, because callers already run on worker threads
+extensions/knox/src/host/checkpoints/store/atomicWrite.ts	103		knox_checkpoints::store::atomic, knox_util::atomic	ported	only the blocking form, because callers already run on worker threads. On Windows a file that cannot be replaced at once is moved aside and comes back when the new one fails, where 2.x deleted it first
 extensions/knox/src/host/checkpoints/store/auditLog.test.ts	120	4	knox_checkpoints::store::audit::tests	ported	
 extensions/knox/src/host/checkpoints/store/auditLog.ts	210		knox_checkpoints::store::audit	ported	the log is parsed as a whole only when its first event is too old or it has too many lines; kept lines are written back as they were
 extensions/knox/src/host/checkpoints/store/blobEncryption.test.ts	67	4	knox_checkpoints::store::encryption::tests	ported	

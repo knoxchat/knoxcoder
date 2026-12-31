@@ -290,9 +290,12 @@ mod tests {
     fn the_prompt_counts_lines_from_one() {
         let no_source = Issue { source: None, severity: ProblemSeverity::Hint, ..issue(0, "odd") };
         let prompt = repair_prompt("file:///src/a.ts", "const x = 1;", &[issue(2, "Cannot find name 'x'"), no_source]);
-        let expected = "Fix the following TypeScript code diagnostics. Return ONLY the complete fixed file content with no explanation, no markdown fences, \
-             no extra text.\n\nFile: /src/a.ts\nDiagnostics to fix:\n  1. Line 3 [error]: Cannot find name 'x' (ts)\n  2. Line 1 [hint]: odd\n\n\
-             Current file content:\nconst x = 1;";
+        let expected = format!(
+            "Fix the following TypeScript code diagnostics. Return ONLY the complete fixed file content with no explanation, no markdown fences, \
+             no extra text.\n\nFile: {}\nDiagnostics to fix:\n  1. Line 3 [error]: Cannot find name 'x' (ts)\n  2. Line 1 [hint]: odd\n\n\
+             Current file content:\nconst x = 1;",
+            uri::shown("file:///src/a.ts")
+        );
         assert_eq!(prompt, expected);
         assert_eq!([language("file:///tmp/main.rs"), language("file:///tmp/a.zig"), language("file:///tmp/Makefile")], ["Rust", "zig", ""]);
     }

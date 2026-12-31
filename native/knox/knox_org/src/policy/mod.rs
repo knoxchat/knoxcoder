@@ -133,7 +133,8 @@ fn may_write(charter: &Charter, kind: WriteKind, ticket: TicketType) -> bool {
 /// whose hooks run on a commit. Only the CEO changes these: no seat writes them and nothing with them lands, whatever the scope.
 pub fn is_protected_path(path: &str) -> bool {
     const GLOBS: &[&str] = &[".knoxcoder/**", ".git", ".git/**", "**/.git", "**/.git/**"];
-    let path = path.to_lowercase();
+    // On Windows `.git.` and `.git::$INDEX_ALLOCATION` are the same folder.
+    let path = paths::normalize(path).to_lowercase();
     GLOBS.iter().any(|glob| path_matches(&path, glob))
 }
 

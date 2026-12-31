@@ -3,11 +3,10 @@
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Effect, Spec, flag, number, text};
-use crate::tools::terminal::quoted;
 use anyhow::{Context as _, Result, anyhow, bail};
 use async_trait::async_trait;
 use knox_config::tool_names;
-use knox_shell::process;
+use knox_shell::process::{self, quoted};
 use knox_types::{ContextItem, Ide};
 use knox_util::i18n::{t, t_with};
 use knox_util::log::Logger;

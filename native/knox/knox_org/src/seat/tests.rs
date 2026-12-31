@@ -370,11 +370,12 @@ async fn a_stopped_run_ends_its_sessions() {
 #[tokio::test]
 async fn commands_of_a_seat_end_with_its_session() {
     let bench = Bench::new();
-    let start = calls(tool::RUN_TERMINAL_COMMAND, json!({"command": "sleep 60", "is_background": true}));
+    let hang = if cfg!(windows) { "ping -n 60 127.0.0.1 >nul" } else { "sleep 60" };
+    let start = calls(tool::RUN_TERMINAL_COMMAND, json!({"command": hang, "is_background": true}));
     let model = Model::with([start, done()]);
     let seats = bench.desk.seats(&bench.office, model);
     let jobs = seats.kit.context.services.shell_jobs().clone();
-    let of_user = jobs.start(StartJob::new("sleep 60", bench.desk.workspace().to_string_lossy()));
+    let of_user = jobs.start(StartJob::new(hang, bench.desk.workspace().to_string_lossy()));
     seats.run(bench.request("engineer-1", OutputKind::ChangeRequest)).await.unwrap();
     let ours: Vec<_> = jobs.list().into_iter().filter(|job| job.cwd.contains(&*bench.desk.checkout().to_string_lossy())).collect();
     assert_eq!(ours.len(), 1);

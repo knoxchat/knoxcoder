@@ -70,7 +70,9 @@ async fn git_line(dir: &Path, args: &[&str]) -> Option<String> {
 
 /// The root of the repository that holds `dir`.
 pub async fn root(dir: &Path) -> Option<PathBuf> {
-    git_line(dir, &["rev-parse", "--show-toplevel"]).await.map(PathBuf::from)
+    let root = git_line(dir, &["rev-parse", "--show-toplevel"]).await.map(PathBuf::from)?;
+    // As the editor has it: git writes `C:/repo`.
+    Some(if cfg!(windows) { uri::to_path(&uri::editor_uri(&root)) } else { root })
 }
 
 /// The repositories of the folders, each once.

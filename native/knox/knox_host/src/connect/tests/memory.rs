@@ -140,6 +140,9 @@ async fn verified_work_is_replayed_and_a_restore_takes_it_back() {
     let init = std::process::Command::new("git").args(["init", "-q"]).current_dir(world.dir.path()).status().unwrap();
     assert!(init.success());
     fs::write(world.dir.path().join("Makefile"), "test:\n\t@grep -q hi greeting.txt\n").unwrap();
+    // Windows has no `make`, and `cmd` looks for programs in the folder first.
+    #[cfg(windows)]
+    fs::write(world.dir.path().join("make.bat"), "@findstr hi greeting.txt >nul\n").unwrap();
     let greeting = world.dir.path().join("greeting.txt");
     world.window.open_checkpoints().await;
     let chat = world.chat().await;

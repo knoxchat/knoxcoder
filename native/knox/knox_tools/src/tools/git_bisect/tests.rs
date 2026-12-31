@@ -99,8 +99,9 @@ async fn a_dropped_run_leaves_the_bisection() {
     let oracle = format!("echo started >> '{0}'; sleep 1; echo finished >> '{0}'", marks.display());
     let marked = || std::fs::read_to_string(&marks).unwrap_or_default();
     let started = async {
+        let patience = knox_util::testing::Patience::default();
         while marked().is_empty() {
-            sleep(Duration::from_millis(10)).await;
+            patience.wait().await;
         }
     };
     tokio::select! {

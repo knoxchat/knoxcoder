@@ -8,6 +8,7 @@ use knox_types::ChatMessage;
 use knox_types::protocol::core::BrainResolveAutonomousTool;
 use knox_types::protocol::events::{ChatTurnEvent, LoopStep, LoopToolCall, LoopToolResult};
 use knox_types::protocol::turn::{CancelChatTurn, RunChatTurn};
+use knox_util::testing::value_like_fixture;
 use knox_util::uri;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -205,9 +206,10 @@ fn name_files(value: &mut Value) {
 
 /// Without what is another one in every run: folders, the names of jobs and how long they took.
 fn steady(value: &Value, world: &World) -> Value {
-    let text = value.to_string();
-    let text = text.replace(&*world.home.path().to_string_lossy(), "/tmp/knox-fixture-home");
-    let text = text.replace(&*world.dir.path().to_string_lossy(), "/tmp/knox-fixture");
+    let value = value_like_fixture(value, world.home.path(), "/tmp/knox-fixture-home");
+    let text = value_like_fixture(&value, world.dir.path(), "/tmp/knox-fixture").to_string();
+    // What `cmd` prints.
+    let text = if cfg!(windows) { text.replace(r"\r\n", r"\n") } else { text };
     let text = re!(r"sh_\d+_[a-z0-9]+").replace_all(&text, "sh_1");
     let text = re!(r"Duration: [\d.]+m?s").replace_all(&text, "Duration: 1ms");
     serde_json::from_str(&text).unwrap()
@@ -317,14 +319,19 @@ async fn check(scenario: Scenario, system: &str) {
     let made: Vec<_> = made.map(|(reason, of)| json!({ "turnId": of.split_once(' ').unwrap().1, "reason": reason })).collect();
     assert_eq!(made, expected.checkpoints, "{name}");
     for (file, text) in &expected.files {
-        assert_eq!(world.read(file).as_ref(), Some(text), "{name}: {file}");
+        // `echo made > made.txt` of cmd.
+        let read = world.read(file).map(|text| if cfg!(windows) { text.replace(" \r\n", "\n") } else { text });
+        assert_eq!(read.as_ref(), Some(text), "{name}: {file}");
     }
     assert_eq!(std::fs::read_dir(world.dir.path()).unwrap().count(), expected.files.len(), "{name}: files");
 }
 
 #[tokio::test]
 async fn turns_run_as_they_did_in_2_x() {
-    let recorded: Recorded = serde_json::from_str(include_str!("../../../fixtures/turns.json")).unwrap();
+    let recorded = include_str!("../../../fixtures/turns.json");
+    // Windows has no `sleep`.
+    let recorded = if cfg!(windows) { recorded.replace("sleep 30", "ping -n 30 127.0.0.1 >nul") } else { recorded.into() };
+    let recorded: Recorded = serde_json::from_str(&recorded).unwrap();
     for scenario in recorded.turns {
         check(scenario, &recorded.system).await;
     }

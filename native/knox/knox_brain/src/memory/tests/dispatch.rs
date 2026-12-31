@@ -4,7 +4,9 @@
 use super::*;
 use crate::testing::fixture;
 use fancy_regex::Regex;
+use knox_util::testing::like_fixture;
 use serde::Deserialize;
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct Call {
@@ -16,11 +18,12 @@ struct Call {
 }
 
 /// Times, sizes and the folder of the test, as the recorder wrote them.
-fn masked(text: &str, dir: &str) -> String {
+fn masked(text: &str, dir: &Path) -> String {
     let rules =
         [(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+Z?)?Z?", "<time>"), (r"[\d.]+ KB", "<size> KB"), (r"\d{4}-\d\d-\d\d", "<day>"), (r"\d{10,}", "<ms>")];
     let rules = rules.into_iter().chain([(r"Fragmentation: [\d.]+%", "Fragmentation: <part>%")]);
-    rules.fold(text.replace(dir, "<dir>"), |text, (rule, name)| Regex::new(rule).unwrap().replace_all(&text, name).into_owned())
+    // The answers of 2.x have `<dir>` already.
+    rules.fold(like_fixture(text, dir, "<dir>"), |text, (rule, name)| Regex::new(rule).unwrap().replace_all(&text, name).into_owned())
 }
 
 /// Where an answer differs on purpose.
@@ -72,7 +75,7 @@ fn in_any_order(action: &str, answer: &str) -> Vec<String> {
 #[tokio::test]
 async fn answers_and_events_are_those_of_2x() {
     let app = App::new();
-    let dir = app.dir.path().to_string_lossy().into_owned();
+    let dir = app.dir.path().to_path_buf();
     let calls: Vec<Call> = fixture("turn/dispatch.json");
     let mut wrong = Vec::new();
     for Call { action, args, answer, error, events } in calls {

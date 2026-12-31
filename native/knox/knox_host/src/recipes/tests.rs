@@ -66,6 +66,9 @@ impl Place {
             blob_size: Box::new(|_| 0),
             switches: Switches { recipes: true, ..Switches::default() },
         });
+        // The first look at the store, a second after it was opened, deletes blobs that nobody needs.
+        let brain = memory.brain().clone();
+        window.checkpoints.manager.shared.pins.register_blobs(store::BLOB_PINS, Arc::new(move || store::pinned_blobs(&*brain.db()?)));
         let recipes = WindowRecipes::new(memory, editor.clone(), Handle::current());
         recipes.serve(&window);
         let calls: Arc<Mutex<Vec<(String, Value)>>> = Arc::default();

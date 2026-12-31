@@ -2,6 +2,7 @@
 //! Where the user's data is (`core/util/paths.ts`): `~/.knoxcoder`, or `KNOX_GLOBAL_DIR`. Never `~/.knox`, which belongs
 //! to the Knox marketplace extension. Folders are created when asked for.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
@@ -28,6 +29,55 @@ pub fn carried<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
     move || {
         let _restore = dir.map(|dir| Restore(set_override(Some(dir))));
         work()
+    }
+}
+
+/// `C:\x` of Windows' `\\?\C:\x`, and `\\server\share` of `\\?\UNC\server\share`: other programs do not take the long form, and
+/// it never equals the plain one. `None` when `path` is in no long form that has a plain one.
+pub fn without_verbatim(path: &str) -> Option<String> {
+    let start: String = path.get(..4)?.replace('/', r"\");
+    let rest = &path[4..];
+    if !matches!(start.as_str(), r"\\?\" | r"\\.\" | r"\??\") {
+        return None;
+    }
+    if rest.get(..4).is_some_and(|unc| unc.replace('/', r"\").eq_ignore_ascii_case(r"UNC\")) {
+        return Some(format!(r"\\{}", &rest[4..]));
+    }
+    matches!(rest.as_bytes(), [letter, b':'] | [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic()).then(|| rest.to_owned())
+}
+
+/// `text` as Windows compares names: in upper case, letter by letter. A letter outside ASCII never becomes one inside.
+pub fn fold_case(text: &str) -> String {
+    let fold = |c: char| {
+        let mut upper = c.to_uppercase();
+        match (upper.next(), upper.next()) {
+            (Some(upper), None) if c.is_ascii() || !upper.is_ascii() => upper,
+            _ => c,
+        }
+    };
+    text.chars().map(fold).collect()
+}
+
+/// The plain form of a path of this system.
+pub fn plain(path: &Path) -> Cow<'_, Path> {
+    let plain = if cfg!(windows) { path.to_str().and_then(without_verbatim) } else { None };
+    plain.map_or(Cow::Borrowed(path), |path| Cow::Owned(path.into()))
+}
+
+/// `fs.realpathSync.native`: `fs::canonicalize` in the plain form. Use it for every path that is shown, compared, stored or given to
+/// another program.
+pub fn real(path: &Path) -> io::Result<PathBuf> {
+    fs::canonicalize(path).map(|real| plain(&real).into_owned())
+}
+
+/// The file that Windows opens for the name `name` of a path: `.env` for `.env.`, `.env ` and the stream `.env::$DATA`.
+pub fn windows_name(name: &str) -> &str {
+    let file = name.split(':').next().unwrap_or(name);
+    match file.trim_end_matches(['.', ' ']) {
+        "" if file.trim_end_matches(' ') == ".." => "..",
+        "" if name == file || file.is_empty() => name,
+        "" => file,
+        plain => plain,
     }
 }
 
@@ -171,6 +221,50 @@ pub fn migrate_v1_dev_data() {
 mod tests {
     use super::*;
     use crate::testing::GlobalDir;
+
+    #[test]
+    fn long_forms_of_windows_have_a_plain_one() {
+        for (path, plain) in [
+            (r"\\?\C:\a b\c", Some(r"C:\a b\c")),
+            ("//?/c:/a", Some("c:/a")),
+            (r"\\?\D:", Some("D:")),
+            (r"\\?\UNC\server\share\a", Some(r"\\server\share\a")),
+            (r"\\?\Volume{0}\a", None),
+            (r"\\.\pipe\a", None),
+            (r"\\.\C:\a", Some(r"C:\a")),
+            (r"\??\C:\a", Some(r"C:\a")),
+            (r"C:\a", None),
+            (r"\\server\share", None),
+        ] {
+            assert_eq!(without_verbatim(path).as_deref(), plain, "{path}");
+        }
+        let dir = crate::testing::TempDir::new("real");
+        assert!(!real(dir.path()).unwrap().to_string_lossy().contains('?'));
+    }
+
+    #[test]
+    fn names_are_compared_in_upper_case() {
+        assert_eq!(fold_case("aÖß/k\u{212a}\u{131}"), "AÖß/K\u{212a}\u{131}");
+        assert_ne!(fold_case("k"), fold_case("\u{212a}"), "the Kelvin sign");
+    }
+
+    #[test]
+    fn windows_opens_one_file_by_several_names() {
+        for (name, file) in [
+            (".env", ".env"),
+            (".env.", ".env"),
+            (".env . .", ".env"),
+            (".env::$DATA", ".env"),
+            ("a.txt:notes.", "a.txt"),
+            (".ssh::$INDEX_ALLOCATION", ".ssh"),
+            ("..", ".."),
+            (".. ", ".."),
+            ("...", "..."),
+            ("", ""),
+        ] {
+            assert_eq!(windows_name(name), file, "{name}");
+        }
+    }
 
     #[test]
     fn folders_are_made_under_the_data_folder() {

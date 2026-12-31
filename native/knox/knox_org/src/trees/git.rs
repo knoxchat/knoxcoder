@@ -15,7 +15,7 @@ use anyhow::{Context, Result, bail, ensure};
 use indexmap::IndexMap;
 use knox_tools::subagent::isolation;
 use knox_tools::worktree::{EnterOptions, Worktree};
-use knox_util::js;
+use knox_util::{atomic, js};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::ErrorKind;
@@ -108,12 +108,18 @@ pub(super) async fn remove_worktree(workspace: &Path, path: &Path, linked: Vec<S
         return Ok(());
     }
     let branch = git(path, &["symbolic-ref", "--short", "-q", "HEAD"]).await.unwrap_or_default();
-    let is_removed = path.join(".git").exists() && git(workspace, &["worktree", "remove", "--force", "--force", "--", &path.to_string_lossy()]).await.is_ok();
+    let by_git = async || git(workspace, &["worktree", "remove", "--force", "--force", "--", &path.to_string_lossy()]).await.is_ok();
+    // On Windows the folder goes first: git takes a junction for a folder, and would delete what is behind one that could not be unlinked.
+    let is_removed = cfg!(unix) && path.join(".git").exists() && by_git().await;
     if !is_removed || path.exists() {
-        let path = path.to_path_buf();
-        match spawn_blocking(move || fs::remove_dir_all(path)).await? {
+        let folder = path.to_path_buf();
+        match spawn_blocking(move || atomic::remove_folder(&folder)).await? {
             Err(error) if error.kind() != ErrorKind::NotFound => return Err(error.into()),
             _ => {}
+        }
+        if cfg!(windows) {
+            // `prune` leaves one that git was still making when it was killed.
+            by_git().await;
         }
         if let Err(error) = git(workspace, &["worktree", "prune"]).await {
             LOG.info(format_args!("the worktrees are not pruned: {error}"));

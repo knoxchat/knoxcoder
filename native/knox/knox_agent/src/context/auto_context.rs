@@ -121,8 +121,8 @@ struct Workspace<'a> {
 impl Workspace<'_> {
     /// The file with this path in the first workspace folder that has one. A path that leads out of the workspace is none.
     async fn find(&self, path: &str) -> Option<String> {
-        if path.starts_with('/') {
-            let file = uri::from_path(Path::new(path));
+        if path.starts_with('/') || Path::new(path).is_absolute() {
+            let file = uri::like_dirs(&uri::from_path(Path::new(path)), self.dirs);
             return if self.dirs.iter().any(|dir| is_inside(&file, dir)) { self.existing(file).await } else { None };
         }
         let mut names: Vec<&str> = Vec::new();

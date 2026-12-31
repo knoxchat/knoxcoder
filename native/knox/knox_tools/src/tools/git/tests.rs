@@ -6,6 +6,7 @@ use crate::layer::{IdeLayer, Layered};
 use crate::testing::{Workshop, context, run};
 use knox_util::fs_ide::FileSystemIde;
 use std::sync::Arc;
+#[cfg(unix)]
 use std::time::Duration;
 
 /// An editor that knows the state of the repository, or fails to.
@@ -121,8 +122,9 @@ async fn a_dropped_commit_ends_its_hook() {
     workshop.write(".git/hooks/pre-commit", "#!/bin/sh\ntouch started\nsleep 1\ntouch finished\n");
     let cx = workshop.context();
     let started = async {
+        let patience = knox_util::testing::Patience::default();
         while workshop.read("started").is_none() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            patience.wait().await;
         }
     };
     tokio::select! {

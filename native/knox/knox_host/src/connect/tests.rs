@@ -216,7 +216,7 @@ async fn a_turn_from_the_chat_to_the_model_and_back() {
     chat.approve_tool("c1", false);
     let is_idle = || chat.store.read(|state| !state.chat.is_streaming && state.chat.history.iter().any(|item| item.content == "I made it."));
     eventually(is_idle).await;
-    assert_eq!(fs::read_to_string(world.dir.path().join("made.txt")).unwrap(), "made\n");
+    assert_eq!(fs::read_to_string(world.dir.path().join("made.txt")).unwrap(), if cfg!(windows) { "made \r\n" } else { "made\n" });
     assert_eq!(chat.store.read(|state| tool(&state.chat, "c1")).unwrap().0, ToolStatus::Done);
     assert!(world.prompts.lock().unwrap().iter().all(|entry| entry.starts_with(&format!("{0}\n{0}\n", "=".repeat(74)))));
     assert!(world.prompts.lock().unwrap().iter().any(|entry| entry.contains("make a file")));
@@ -328,7 +328,7 @@ async fn a_staged_edit_is_shown_beside_the_text_before() {
     world.window.messenger.request(request).await.unwrap();
     let (command, args) = world.editor.commands.lock().unwrap().last().cloned().unwrap();
     assert_eq!((&*command, &args[2]), ("_workbench.diff", &json!("a b.ts (staged)")));
-    let [before, after] = [0, 1].map(|side: usize| PathBuf::from(args[side]["path"].as_str().unwrap()));
+    let [before, after] = [0, 1].map(|side: usize| uri::to_path(&format!("file://{}", args[side]["path"].as_str().unwrap())));
     assert_eq!((fs::read_to_string(&before).unwrap(), fs::read_to_string(&after).unwrap()), (String::new(), "new\n".into()));
     world.window.messenger.request(OpenGitChange { uri: "file:///w/a.ts".into(), staged: false }).await.unwrap();
     assert_eq!(world.editor.commands.lock().unwrap().last().unwrap().0, "git.openChange");

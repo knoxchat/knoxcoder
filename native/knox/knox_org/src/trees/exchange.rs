@@ -82,9 +82,27 @@ async fn diffs(rounds: &Rounds) -> Vec<String> {
     diffs
 }
 
-fn check(change: &CapturedChange) {
+/// The fixture is from Linux. No file is executable on Windows, for 2.x neither.
+fn on_this_system(patch: &str) -> String {
+    if cfg!(windows) { patch.replace("100755", "100644") } else { patch.into() }
+}
+
+fn recorded_diffs() -> Vec<String> {
+    RECORDED.diffs.iter().map(|diff| on_this_system(diff)).collect()
+}
+
+/// `began_on_linux`: the ticket knows that `run.sh` was executable.
+fn check(change: &CapturedChange, began_on_linux: bool) {
     let Change { patch, files, diff_hash } = &RECORDED.change;
-    assert_eq!((&change.patch, &change.files, &change.diff_hash), (patch, files, diff_hash));
+    let (mut patch, mut files, mut diff_hash) = (on_this_system(patch), files.clone(), diff_hash.clone());
+    if cfg!(windows) {
+        if began_on_linux {
+            patch += "diff --git a/src/run.sh b/src/run.sh\nold mode 100755\nnew mode 100644\n";
+            files.push("src/run.sh".into());
+        }
+        diff_hash = crate::patch::diff_hash(&patch);
+    }
+    assert_eq!((&change.patch, &change.files, &change.diff_hash), (&patch, &files, &diff_hash));
 }
 
 #[tokio::test]
@@ -99,7 +117,7 @@ async fn a_ticket_of_2x_goes_on() {
     let trees = project.trees(TreeSource::Checkpoint);
     let tree = trees.open(&ticket()).await.unwrap();
     assert!(tree.reused);
-    check(&trees.capture(&tree).await.unwrap());
+    check(&trees.capture(&tree).await.unwrap(), true);
     let rounds = Rounds(trees.checkouts().store().clone());
     assert_eq!((rounds.list("KX-1").len(), diffs(&rounds).await), (2, RECORDED.diffs.clone()));
     let versions = rounds.versions("KX-1", 2).await.unwrap();
@@ -130,12 +148,14 @@ async fn the_files_are_those_of_2x() {
         };
         assert!(rounds.save(round, &change, versions).await.is_some());
     }
-    check(&trees.capture(&tree).await.unwrap());
-    assert_eq!(diffs(&rounds).await, RECORDED.diffs);
+    check(&trees.capture(&tree).await.unwrap(), false);
+    assert_eq!(diffs(&rounds).await, recorded_diffs());
     let store = store_of(&project.root());
     journals().0.write(&store, None).unwrap();
     journals().1.write(&store, None).unwrap();
-    for (path, text) in &RECORDED.files {
+    // On Windows no manifest says that a file is executable, so its name is another one too.
+    let is_same = |text: &str| cfg!(unix) || !text.contains("\"exec\"") && !text.contains("\"base\"");
+    for (path, text) in RECORDED.files.iter().filter(|(_, text)| is_same(text)) {
         assert_eq!(fs::read_to_string(department.join(path)).ok().as_ref(), Some(text), "{path}");
     }
     for dir in ["lanes", "manifests"] {

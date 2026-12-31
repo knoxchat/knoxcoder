@@ -116,6 +116,19 @@ async fn the_whole_process_tree_dies() {
     gone(inner).await;
 }
 
+/// `taskkill` ends what the command started too, which would write the file after two seconds.
+#[cfg(windows)]
+#[tokio::test]
+async fn the_whole_process_tree_dies() {
+    let test = fixture();
+    let id = test.start(r#"cmd /c "ping -n 3 127.0.0.1 >nul & echo x>survived" & echo never"#);
+    sleep(Duration::from_millis(500)).await;
+    test.jobs.kill(&id);
+    assert!(!test.finished(&id).await.stdout.contains("never"));
+    sleep(Duration::from_secs(4)).await;
+    assert!(!test.dir.path().join("survived").exists());
+}
+
 #[cfg(unix)]
 async fn gone(pid: u32) {
     for _ in 0..1000 {
@@ -317,7 +330,10 @@ async fn callbacks_get_the_output_and_the_end() {
     let job = test.end(&id).await;
     assert_eq!(job.command, "shown");
     let line = job.stdout.to_string();
-    assert_eq!(*lock(&seen), [(JobStatus::Running, line.clone()), (JobStatus::Exited, line)]);
+    let mut seen = lock(&seen).clone();
+    // `cmd` may write the end of the line on its own.
+    seen.retain(|(_, text)| *text == line);
+    assert_eq!(seen, [(JobStatus::Running, line.clone()), (JobStatus::Exited, line)]);
 }
 
 #[tokio::test]
@@ -511,6 +527,19 @@ mod pty {
         assert_ne!(job.exit_code, Some(0));
         if cfg!(unix) {
             assert!(job.stdout.contains("24 80") && job.stdout.contains("xterm-256color"), "{}", job.stdout);
+        }
+    }
+
+    /// `cmd` answers 9009 for a command that it does not know.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn commands_with_and_without_quotes_run() {
+        let test = fixture();
+        for command in ["exit /b 7", r#"cd "." & exit /b 7"#, r#"echo "a b">"made it" & if exist "made it" exit /b 7"#] {
+            let id = test.jobs.start(StartJob { pty: true, ..StartJob::new(command, test.cwd()) });
+            let job = test.end(&id).await;
+            assert!(job.pty_native);
+            assert_eq!((job.status, job.exit_code), (JobStatus::Exited, Some(7)), "{command}: {}", job.stdout);
         }
     }
 

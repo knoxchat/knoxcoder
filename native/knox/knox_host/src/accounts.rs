@@ -191,7 +191,7 @@ mod tests {
     use knox_agent::ast::Grammars;
     use knox_llm::Models;
     use knox_types::protocol::oauth::OAuthState;
-    use knox_util::testing::{GlobalDir, TempDir};
+    use knox_util::testing::{GlobalDir, Patience, TempDir};
     use serde_json::json;
 
     /// Nothing listens there, so a provider never confirms anything.
@@ -243,12 +243,15 @@ mod tests {
         let (window, _events) = open_window(&shared, &editor);
         window.messenger.request(KnoxOAuthStart {}).await.unwrap();
         let state = async || window.messenger.request(KnoxOAuthStatusGet {}).await.unwrap().state;
+        let patience = Patience::default();
         while state().await != OAuthState::WaitingForConsent {
+            patience.check();
             tokio::task::yield_now().await;
         }
         assert!(editor.opened.lock().unwrap()[0].starts_with("http://127.0.0.1:1/authorize?"));
         window.messenger.request(KnoxOAuthCancel {}).await.unwrap();
         while state().await != OAuthState::Idle {
+            patience.check();
             tokio::task::yield_now().await;
         }
     }

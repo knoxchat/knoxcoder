@@ -860,7 +860,7 @@ mod tests {
     #[tokio::test]
     async fn runs_commands_in_the_first_folder() {
         let dir = TempDir::new("ide-exec");
-        let folder = dir.path().canonicalize().unwrap();
+        let folder = knox_util::paths::real(dir.path()).unwrap();
         let (ide, _) = ide(FakeEditor { folders: vec![folder.clone()], ..Default::default() });
         assert_eq!(ide.subprocess("pwd; echo x >&2", None).await.unwrap(), (format!("{}\n", folder.display()), "x\n".into()));
         assert_eq!(ide.subprocess("pwd", Some("file:///")).await.unwrap().0, "/\n");

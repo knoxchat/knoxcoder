@@ -115,6 +115,17 @@ mod tests {
         assert_eq!(folders.resolve(&at("lib")), at("lib"));
         assert!(folders.holds(&at("lib")) && folders.holds(&at("")));
         assert!(!folders.holds(&folders.resolve("../other")));
+        #[cfg(windows)]
+        for name in ["file:///d%3A/a/ws", "file:///D:/a/ws", r"d:\a\ws", r"\\?\D:\a\ws"] {
+            let folders = Folders::of(&FileSystemIde::new(name)).await.unwrap();
+            // The terminal starts in the folder, and the model names places in it.
+            for path in [&display(folders.root()), r"d:\a\ws", r"D:\A\ws\src", "d:/a/ws/src", &folders.resolve("src")] {
+                assert!(folders.holds(path), "{name}: {path}");
+            }
+            for path in [r"d:\a\ws2", r"c:\a\ws", r"d:\a\ws\..\x", r"\\server\a\ws"] {
+                assert!(!folders.holds(path), "{name}: {path}");
+            }
+        }
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink("/", dir.path().join("link")).unwrap();

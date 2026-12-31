@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Which paths a recipe may name. A recipe can come from somebody else, so every path is hostile until it is checked here.
 
-use knox_util::js;
+use knox_util::{js, paths};
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -35,7 +35,7 @@ fn is_git_dir(segment: &str) -> bool {
 /// Whether what is written to `path` lands below `root`, also when a folder on the way or the file itself is a link. For
 /// [`super::ports::Files::stays_inside`].
 pub fn stays_inside(root: &Path, path: &str) -> bool {
-    let Ok(root) = root.canonicalize() else { return false };
+    let Ok(root) = paths::real(root) else { return false };
     if !is_safe(path) {
         return false;
     }
@@ -47,7 +47,7 @@ pub fn stays_inside(root: &Path, path: &str) -> bool {
             Err(error) if error.kind() == ErrorKind::NotFound => return true,
             Ok(found) if !found.is_symlink() => {}
             // A link to nowhere creates its target when it is written, so it is refused too.
-            _ => match at.canonicalize() {
+            _ => match paths::real(&at) {
                 Ok(target) if target.starts_with(&root) => at = target,
                 _ => return false,
             },
@@ -59,6 +59,7 @@ pub fn stays_inside(root: &Path, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use knox_util::testing::TempDir;
 
     #[test]

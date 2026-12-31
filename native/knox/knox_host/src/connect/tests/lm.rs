@@ -32,8 +32,8 @@ fn choose(world: &World, tool: &str, setting: ToolSetting) {
     world.editor.tool_choices.lock().unwrap().settings.insert(tool.into(), setting);
 }
 
-async fn deny_touch(world: &World) {
-    let values = json!({ "agentPolicyCommands": "deny touch *" }).as_object().unwrap().clone();
+async fn deny_mkdir(world: &World) {
+    let values = json!({ "agentPolicyCommands": "deny mkdir *" }).as_object().unwrap().clone();
     world.window.messenger.request(ConfigUpdateSharedConfig { values }).await.unwrap();
 }
 
@@ -93,12 +93,12 @@ async fn reading_needs_no_question_and_a_command_does() {
     assert_eq!(questions(&world), Vec::<String>::new());
 
     let made = world.dir.path().join("made");
-    let refused = call(&world, TERMINAL, json!({ "command": "touch made" })).await.unwrap_err();
+    let refused = call(&world, TERMINAL, json!({ "command": "mkdir made" })).await.unwrap_err();
     assert_eq!((refused.code, made.exists()), (ToolCallErrorCode::Cancelled, false));
     let asked = questions(&world);
-    assert!(asked.len() == 1 && asked[0].contains("An extension asks") && asked[0].contains("touch made"), "{asked:?}");
+    assert!(asked.len() == 1 && asked[0].contains("An extension asks") && asked[0].contains("mkdir made"), "{asked:?}");
     allow(&world);
-    call(&world, TERMINAL, json!({ "command": "touch made" })).await.unwrap();
+    call(&world, TERMINAL, json!({ "command": "mkdir made" })).await.unwrap();
     assert!(made.exists());
 }
 
@@ -112,15 +112,15 @@ async fn other_names_do_not_avoid_the_question() {
         async move { window.run_tool_command(&params, CancellationToken::new()).await }
     };
     for (name, arguments) in [
-        ("run_terminal_command", "{\"command\":\"touch made\"}"),
-        ("Bash", "{\"command\":\"touch made\"}"),
-        ("tool_name", "{\"command\":\"touch made\"}"),
-        (TERMINAL, "{\"cmd\":\"touch made\"}"),
-        (TERMINAL, "{\"command\":\"touch made\""),
+        ("run_terminal_command", "{\"command\":\"mkdir made\"}"),
+        ("Bash", "{\"command\":\"mkdir made\"}"),
+        ("tool_name", "{\"command\":\"mkdir made\"}"),
+        (TERMINAL, "{\"cmd\":\"mkdir made\"}"),
+        (TERMINAL, "{\"command\":\"mkdir made\""),
     ] {
         assert!(run(name, arguments).await.is_err(), "{name} {arguments}");
         let asked = questions(&world);
-        assert!(asked.len() == 1 && asked[0].contains("touch made"), "{name} {arguments}: {asked:?}");
+        assert!(asked.len() == 1 && asked[0].contains("mkdir made"), "{name} {arguments}: {asked:?}");
         assert!(!world.dir.path().join("made").exists());
     }
 }
@@ -128,20 +128,20 @@ async fn other_names_do_not_avoid_the_question() {
 #[tokio::test]
 async fn the_settings_of_the_user_decide() {
     let world = World::new(Vec::new()).await;
-    let touch = |file: &str| json!({ "command": format!("touch {file}") });
+    let make = |file: &str| json!({ "command": format!("mkdir {file}") });
     choose(&world, TERMINAL, ToolSetting::AllowedWithoutPermission);
-    call(&world, TERMINAL, touch("one")).await.unwrap();
+    call(&world, TERMINAL, make("one")).await.unwrap();
     assert!(world.dir.path().join("one").exists());
     choose(&world, "builtin_read_file", ToolSetting::AllowedWithPermission);
     call(&world, "builtin_read_file", json!({ "filepath": "one" })).await.unwrap_err();
     assert_eq!(questions(&world).len(), 1);
 
     choose(&world, TERMINAL, ToolSetting::Disabled);
-    let off = call(&world, TERMINAL, touch("two")).await.unwrap_err();
+    let off = call(&world, TERMINAL, make("two")).await.unwrap_err();
     assert!(off.code == ToolCallErrorCode::PermissionDenied && off.message.contains("turned"), "{off:?}");
     let group = crate::lm::tools().into_iter().find(|tool| tool.name() == TERMINAL).unwrap().group;
     *world.editor.tool_choices.lock().unwrap() = ToolChoices { excluded_groups: vec![group], ..Default::default() };
-    call(&world, TERMINAL, touch("two")).await.unwrap_err();
+    call(&world, TERMINAL, make("two")).await.unwrap_err();
     assert_eq!(questions(&world), Vec::<String>::new());
     assert!(!world.dir.path().join("two").exists());
 }
@@ -152,7 +152,7 @@ async fn auto_mode_does_not_count_for_extensions() {
     let world = World::new(Vec::new()).await;
     let chat = world.chat().await;
     chat.set_permission_mode(PermissionMode::FullAuto);
-    call(&world, TERMINAL, json!({ "command": "touch made" })).await.unwrap_err();
+    call(&world, TERMINAL, json!({ "command": "mkdir made" })).await.unwrap_err();
     assert_eq!(questions(&world).len(), 1);
     assert!(!world.dir.path().join("made").exists());
 }
@@ -160,10 +160,10 @@ async fn auto_mode_does_not_count_for_extensions() {
 #[tokio::test]
 async fn the_policy_holds_for_extensions_whatever_the_user_answers() {
     let world = World::new(Vec::new()).await;
-    deny_touch(&world).await;
+    deny_mkdir(&world).await;
     choose(&world, TERMINAL, ToolSetting::AllowedWithoutPermission);
     allow(&world);
-    let denied = call(&world, TERMINAL, json!({ "command": "touch made" })).await.unwrap_err();
+    let denied = call(&world, TERMINAL, json!({ "command": "mkdir made" })).await.unwrap_err();
     assert_eq!(denied.code, ToolCallErrorCode::PermissionDenied, "{denied:?}");
     assert_eq!(questions(&world), Vec::<String>::new());
     assert!(!world.dir.path().join("made").exists());
@@ -173,9 +173,9 @@ async fn the_policy_holds_for_extensions_whatever_the_user_answers() {
 #[tokio::test]
 async fn the_policy_holds_for_the_commands() {
     let world = World::new(Vec::new()).await;
-    deny_touch(&world).await;
+    deny_mkdir(&world).await;
     choose(&world, TERMINAL, ToolSetting::AllowedWithoutPermission);
-    let params = json!({ "toolCall": { "function": { "name": TERMINAL, "arguments": "{\"command\":\"touch made\"}" } }, "selectedModelTitle": "fake" });
+    let params = json!({ "toolCall": { "function": { "name": TERMINAL, "arguments": "{\"command\":\"mkdir made\"}" } }, "selectedModelTitle": "fake" });
     let denied = world.window.run_tool_command(&params, CancellationToken::new()).await.unwrap_err();
     assert_eq!(denied.downcast_ref::<ToolCallError>().map(|error| error.code), Some(ToolCallErrorCode::PermissionDenied), "{denied:?}");
     assert!(!world.dir.path().join("made").exists());

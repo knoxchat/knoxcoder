@@ -23,7 +23,25 @@ use std::time::{Duration, Instant};
 
 const MESSAGE: &str = "Add a bye function to src/greet.js with a test";
 /// Needs a dependency that git does not track.
-const CHECK: &str = "grep -q hi node_modules/dep/index.js && grep -q greet src/greet.js && sh test.sh";
+const CHECK: &str = if cfg!(windows) {
+    r"findstr hi node_modules\dep\index.js >nul && findstr greet src\greet.js >nul && call test.bat"
+} else {
+    "grep -q hi node_modules/dep/index.js && grep -q greet src/greet.js && sh test.sh"
+};
+
+/// The tests of the project. `cmd` runs them on Windows.
+const SCRIPT: &str = if cfg!(windows) { "test.bat" } else { "test.sh" };
+
+/// A line of [`SCRIPT`] that fails without `word` in the code.
+fn needs(word: &str) -> String {
+    if cfg!(windows) { format!("findstr {word} src\\greet.js >nul || exit /b 1\n") } else { format!("grep -q {word} src/greet.js || exit 1\n") }
+}
+
+const FIRST_SCRIPT: &str = if cfg!(windows) {
+    "@echo off\nfindstr greet src\\greet.js >nul || exit /b 1\necho 1 passing\n"
+} else {
+    "grep -q greet src/greet.js || exit 1\necho 1 passing\n"
+};
 
 fn json_of(value: Value) -> Answer {
     says(format!("```json\n{value}\n```"))
@@ -34,7 +52,7 @@ fn repo_files() -> [(&'static str, &'static str); 4] {
         ("package.json", "{\"name\":\"app\",\"private\":true}\n"),
         (".gitignore", "node_modules/\n"),
         ("src/greet.js", "exports.greet = () => require('dep').hello;\n"),
-        ("test.sh", "grep -q greet src/greet.js || exit 1\necho 1 passing\n"),
+        (SCRIPT, FIRST_SCRIPT),
     ]
 }
 
@@ -51,7 +69,7 @@ fn scripts() -> Scripts {
     let edit = |file: &str, old: &str, new: &str| calls(tool::EDIT_FILE, json!({"filepath": file, "old_string": old, "new_string": new}));
     let read = |file: &str| calls(tool::READ_FILE, json!({"filepath": file}));
     let plan = json!({"tickets": [{
-        "title": "Add bye", "type": "feature", "description": "greet.js gains bye().", "acceptance": ["bye() returns 'bye'"], "scope": ["src/**", "test.sh"],
+        "title": "Add bye", "type": "feature", "description": "greet.js gains bye().", "acceptance": ["bye() returns 'bye'"], "scope": ["src/**", SCRIPT],
     }]});
     vec![
         ("head-of-engineering", vec![json_of(json!({"title": "Add bye"})), json_of(json!({"summary": "Shipped bye().", "risks": [], "asks": []}))]),
@@ -62,8 +80,8 @@ fn scripts() -> Scripts {
             vec![
                 read("src/greet.js"),
                 edit("src/greet.js", "exports.greet", "exports.bye = () => 'bye';\nexports.greet"),
-                read("test.sh"),
-                edit("test.sh", "echo 1 passing", "grep -q bye src/greet.js || exit 1\necho 2 passing"),
+                read(SCRIPT),
+                edit(SCRIPT, "echo 1 passing", &format!("{}echo 2 passing", needs("bye"))),
                 json_of(json!({"summary": "Added bye() and its test."})),
             ],
         ),
@@ -167,7 +185,7 @@ async fn a_sentence_becomes_verified_bytes() {
     assert!(project.read("src/greet.js").unwrap().contains("exports.bye"));
     assert_eq!(project.read("src/user.js").as_deref(), Some("// mine\n"));
     let change = crew.store.all::<ChangeRequest>().unwrap().remove(0);
-    assert_eq!(change.diffstat.keys().collect::<Vec<_>>(), ["src/greet.js", "test.sh"]);
+    assert_eq!(change.diffstat.keys().collect::<Vec<_>>(), ["src/greet.js", SCRIPT]);
     let oracle = change.oracles.last().unwrap();
     assert_eq!((oracle.passed, oracle.command.as_deref()), (true, Some(CHECK)));
     let epic = crew.store.all::<Epic>().unwrap().remove(0);
@@ -184,7 +202,7 @@ async fn a_folder_that_cannot_be_verified_costs_nothing() {
     let missing = Setup { verify_command: "knox-no-such-command", ..Setup::new(scripts()) };
     let error = run(&crew(&project, &missing).await).await.unwrap_err().to_string();
     assert!(error.contains("cannot verify this workspace"), "{error}");
-    project.write("test.sh", "exit 1\n");
+    project.write(SCRIPT, "exit 1\n");
     let unattended = Setup::new(scripts());
     let error = run(&crew(&project, &unattended).await).await.unwrap_err().to_string();
     assert!(error.contains("already fails in a fresh checkout"), "{error}");
@@ -276,7 +294,9 @@ async fn an_epic_of_2_x_goes_on() {
     rest.push(("product-manager", vec![accept()]));
     rest.push(("head-of-engineering", vec![json_of(json!({"summary": "Done.", "risks": [], "asks": []}))]));
     rest.push(("engineering-manager", vec![json_of(json!({"summary": "One stop.", "actionItems": [], "charterRules": []}))]));
-    let setup = Setup::new(rest);
+    // The project of the fixture has only a `test.sh`.
+    let command = if cfg!(windows) { r"findstr hi node_modules\dep\index.js >nul && findstr bye src\greet.js >nul && echo 2 passing" } else { CHECK };
+    let setup = Setup { verify_command: command, ..Setup::new(rest) };
     let crew = crew(&project, &setup).await;
     assert_eq!(crate::resume::movable_epics(&crew, None).unwrap(), ["EP-1"]);
     let driven = crew.continue_epic("EP-1", &Default::default()).await.unwrap();
@@ -292,7 +312,8 @@ async fn an_epic_of_2_x_goes_on() {
 #[tokio::test]
 async fn a_kill_ends_a_check_that_runs() {
     let project = repo().await;
-    let setup = Setup { verify_command: "sleep 60", ..Setup::new(scripts()) };
+    let command = if cfg!(windows) { "ping -n 60 127.0.0.1 >nul" } else { "sleep 60" };
+    let setup = Setup { verify_command: command, ..Setup::new(scripts()) };
     let crew = crew(&project, &setup).await;
     let (cancel, start) = (setup.cancel.clone(), Instant::now());
     tokio::spawn(async move {

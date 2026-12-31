@@ -213,7 +213,7 @@ async fn several_recipes_stop_at_the_first_that_fails() {
 
     std::fs::remove_file(place.dir.path().join("b.ts")).unwrap();
     let done = place.recipes.replay(&place.project().await, ids, How::default()).await.unwrap().unwrap();
-    assert_eq!((done.status.as_str(), done.applied_paths), ("applied", vec!["b.ts".to_owned(), "c.ts".to_owned()]));
+    assert_eq!((done.status.as_str(), done.applied_paths), ("applied", vec!["b.ts".to_owned(), "c.ts".to_owned()]), "{:?}", done.failure_context);
 }
 
 #[tokio::test]

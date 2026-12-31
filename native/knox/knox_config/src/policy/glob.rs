@@ -61,6 +61,23 @@ impl Glob {
         Self { tokens, ignore_case: false }
     }
 
+    /// The pattern of a rule about paths: where the system does not tell `Src` from `src`, a rule does not either.
+    pub fn rule(pattern: &str) -> Self {
+        Self::new(pattern).in_any_case(cfg!(windows))
+    }
+
+    fn in_any_case(mut self, ignore_case: bool) -> Self {
+        if ignore_case {
+            for token in &mut self.tokens {
+                if let Token::Unit(unit) = token {
+                    *unit = fold(*unit);
+                }
+            }
+        }
+        self.ignore_case = ignore_case;
+        self
+    }
+
     /// `git *`: `*` matches anything and `?` one character, in any case, with white space collapsed.
     pub fn command(pattern: &str) -> Self {
         let token = |unit: u16| match u8::try_from(unit) {
@@ -132,7 +149,7 @@ fn collapse_spaces(text: &str) -> String {
 /// Matches the path, or its last part.
 pub fn matches(relative_path: &str, pattern: &str) -> bool {
     let path = relative_path.replace('\\', "/");
-    let glob = Glob::new(pattern);
+    let glob = Glob::rule(pattern);
     glob.is_match(&path) || glob.is_match(path.rsplit('/').next().unwrap_or(&path))
 }
 

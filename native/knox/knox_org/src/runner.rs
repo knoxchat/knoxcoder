@@ -166,6 +166,7 @@ mod tests {
     use knox_util::testing::TempDir;
     use std::fs;
 
+    #[cfg(unix)]
     async fn run(command: &str, limit: Duration) -> CommandRun {
         ShellRunner::default().run(command, &std::env::temp_dir(), limit).await
     }
@@ -208,6 +209,22 @@ mod tests {
         // One whose caller has gone.
         let _ = timeout(Duration::from_millis(200), ShellRunner::default().run(command, dir.path(), Duration::from_secs(20))).await;
         sleep(Duration::from_millis(1_300)).await;
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn commands_of_windows_answer_and_are_stopped() {
+        let dir = TempDir::new("org-runner");
+        let run = async |command: &str, ms: u64| {
+            let run = ShellRunner::default().run(command, dir.path(), Duration::from_millis(ms)).await;
+            (run.exit_code, run.output, run.reason)
+        };
+        assert_eq!(run("echo out& exit 3", 20_000).await, (Some(3), "out\r\n".into(), None));
+        assert_eq!(run("echo err>&2", 20_000).await, (Some(0), "err\r\n".into(), None));
+        let stopped = run("echo begun& ping -n 3 127.0.0.1 >nul & echo late> late", 1_000).await;
+        assert_eq!(stopped, (None, "begun\r\n".into(), Some("timed out after 1 s".into())));
+        sleep(Duration::from_millis(2_500)).await;
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 

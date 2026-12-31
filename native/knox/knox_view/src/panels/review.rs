@@ -171,7 +171,10 @@ mod tests {
         review.open = Some(("file:///tmp/other/c.json".into(), "@@ -1 +0 @@\n-{}\n".into()));
         let panel = show(&state).unwrap();
         assert_eq!((panel.title.show(Language::English), panel.can_settle_all, panel.is_open), ("2 files waiting for review".into(), true, true));
-        assert_eq!(panel.files.iter().map(|file| file.name.as_str()).collect::<Vec<_>>(), ["src/a b.ts", "/tmp/other/c.json"]);
+        assert_eq!(
+            panel.files.iter().map(|file| file.name.as_str()).collect::<Vec<_>>(),
+            ["src/a b.ts", if cfg!(windows) { r"\tmp\other\c.json" } else { "/tmp/other/c.json" }]
+        );
         let line = |kind, text: &str| (kind, text.to_string());
         let diff = vec![line(LineKind::Same, "@@ -1 +0 @@"), line(LineKind::Removed, "-{}"), line(LineKind::Same, "")];
         assert_eq!((&panel.files[0].diff, &panel.files[1].diff), (&None, &Some(diff)));

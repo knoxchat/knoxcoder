@@ -1,12 +1,16 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 
 use super::*;
+#[cfg(unix)]
 use crate::layer::{IdeLayer, Layered};
 use crate::testing::{Workshop, git_in, run};
 use crate::tools::{git as git_tools, terminal};
+#[cfg(unix)]
 use async_trait::async_trait;
+#[cfg(unix)]
 use knox_types::*;
 use serde_json::json;
+#[cfg(unix)]
 use std::time::Duration;
 
 fn tree(workspace: &str, path: &str) -> Worktree {
@@ -20,6 +24,8 @@ fn names_of_folder_and_branch() {
     assert_eq!(default_branch("--"), "knox/agent-session");
     let path = default_path(Path::new("/tmp/knox-fixture/repo"), "session-worktree-1");
     assert_eq!(path, std::env::temp_dir().join("knox-worktrees/00e4fb9251ea/26a9fe691656"));
+    let path = default_path(Path::new(r"c:\Users\knox\proj"), "s1");
+    assert_eq!(path, std::env::temp_dir().join("knox-worktrees/b4707b419d03/e8bc163c82ee"));
 }
 
 #[cfg(unix)]
@@ -47,6 +53,24 @@ fn paths_of_the_workspace_are_moved() {
         ("../x.ts", "/tmp/x.ts"),
     ] {
         assert_eq!(tree.map(given), mapped, "{given}");
+    }
+}
+
+/// The same files under the names that Windows gives them. What a tool cannot name plainly is never written.
+#[cfg(windows)]
+#[test]
+fn paths_of_the_workspace_are_moved_on_windows() {
+    let tree = tree(r"c:\repo", r"C:\Temp\wt");
+    let same = |a: &str, b: &str| uri::to_path(a) == uri::to_path(b);
+    for given in
+        ["src/a.ts", r"src\a.ts", r"C:\repo\src\a.ts", r"C:/REPO/src/a.ts", r"\repo\src\a.ts", "file:///c%3A/repo/src/a.ts", "file:///C:/repo/src/a.ts"]
+    {
+        let mapped = tree.map(given);
+        assert!(same(&mapped, r"C:\Temp\wt\src\a.ts"), "{given}: {mapped}");
+        assert!(same(&tree.map(&mapped), &mapped) && tree.to_write(given).is_ok(), "{given}");
+    }
+    for given in [r"..\x.ts", r"C:\repository\x.ts", "C:x.ts", r"\\?\C:\repo\a.ts", r"C:\repo.\a.ts", r"D:\x.ts", r"\\host\share\x.ts"] {
+        assert!(tree.to_write(given).is_err(), "{given}: {}", tree.map(given));
     }
 }
 
@@ -195,6 +219,21 @@ async fn links_and_programs() {
     assert!(outside.join("secret").exists());
 }
 
+/// Git would delete what is behind it.
+#[cfg(windows)]
+#[tokio::test]
+async fn the_folder_behind_a_junction_stays() {
+    let workshop = repository().await;
+    let tree = enter(&workshop).await;
+    let outside = workshop.dir().with_file_name("outside");
+    std::fs::create_dir(&outside).unwrap();
+    std::fs::write(outside.join("index.js"), "x").unwrap();
+    knox_util::testing::junction(&outside, &tree.path().join("linked"));
+    tree.discard().await.unwrap();
+    assert!(!tree.path().exists() && outside.join("index.js").exists());
+    assert_eq!(workshop.git(&["worktree", "list"]).lines().count(), 1);
+}
+
 #[tokio::test]
 async fn an_open_worktree_is_kept() {
     let workshop = repository().await;
@@ -236,6 +275,7 @@ async fn only_some_folders_are_checked_out() {
     assert!(Worktree::enter(&workshop.ide(), "sparse", None, options).await.unwrap_err().to_string().contains("starts with a dash"));
 }
 
+#[cfg(unix)]
 async fn until(what: &str, is_done: impl Fn() -> bool) {
     for _ in 0..200 {
         if is_done() {
@@ -277,13 +317,13 @@ async fn errors_of_git_are_told() {
 }
 
 /// The programs of the tools run in the worktree, and git tells its state.
-#[cfg(unix)]
 #[tokio::test]
 async fn tools_run_in_the_worktree() {
     let workshop = repository().await;
     let tree = enter(&workshop).await;
     let cx = tree.context(&workshop.context());
-    let output = run(&terminal::RunTerminalCommand, json!({"command": "pwd; echo x >> readme.md"}), &cx).await.unwrap();
+    let command = if cfg!(windows) { "cd & echo x>> readme.md" } else { "pwd; echo x >> readme.md" };
+    let output = run(&terminal::RunTerminalCommand, json!({ "command": command }), &cx).await.unwrap();
     assert!(output[0].content.contains(&tree.worktree_path), "{}", output[0].content);
     assert_eq!(workshop.read("readme.md").unwrap(), "hello\n");
     let status = run(&git_tools::GitStatus, json!({}), &cx).await.unwrap();
@@ -296,8 +336,10 @@ async fn tools_run_in_the_worktree() {
 }
 
 /// An editor whose language server and open files are those of the workspace.
+#[cfg(unix)]
 struct UsersEditor(Arc<dyn Ide>, Mutex<Vec<String>>);
 
+#[cfg(unix)]
 #[async_trait]
 impl IdeLayer for UsersEditor {
     fn inner(&self) -> &Arc<dyn Ide> {

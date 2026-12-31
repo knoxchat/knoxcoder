@@ -202,6 +202,7 @@ async fn open_files(ide: &dyn Ide) -> Result<Vec<String>> {
 
 /// `uri` and the folders above it, up to a workspace folder. Empty when it is in none.
 fn folders_to_root(uri: &str, workspace_dirs: &[String]) -> Vec<(String, i64)> {
+    let uri = uri::like_dirs(uri, workspace_dirs);
     let uri = uri.trim_end_matches('/');
     let roots = workspace_dirs.iter().map(|dir| dir.trim_end_matches('/'));
     // The innermost folder when one workspace folder holds another.

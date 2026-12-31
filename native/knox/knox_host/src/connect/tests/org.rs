@@ -64,13 +64,27 @@ fn git(world: &World, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
+/// The tests of the project. `cmd` runs them on Windows.
+const SCRIPT: &str = if cfg!(windows) { "test.bat" } else { "test.sh" };
+
+/// A line of [`SCRIPT`] that fails without `word` in the code.
+fn needs(word: &str) -> String {
+    if cfg!(windows) { format!("findstr {word} src\\greet.js >nul || exit /b 1\n") } else { format!("grep -q {word} src/greet.js || exit 1\n") }
+}
+
+const FIRST_SCRIPT: &str = if cfg!(windows) {
+    "@echo off\nfindstr greet src\\greet.js >nul || exit /b 1\necho 1 passing\n"
+} else {
+    "grep -q greet src/greet.js || exit 1\necho 1 passing\n"
+};
+
 /// A window on a repository, with the Department on.
 async fn world(script: Script) -> World {
-    let settings = [("knoxchat.org.enabled", json!(true)), ("knoxchat.verifyCommand", json!("sh test.sh"))];
+    let settings = [("knoxchat.org.enabled", json!(true)), ("knoxchat.verifyCommand", json!(if cfg!(windows) { "call test.bat" } else { "sh test.sh" }))];
     let world = World::on(model(script).await, settings.into_iter().collect()).await;
     fs::create_dir(world.dir.path().join("src")).unwrap();
     fs::write(world.dir.path().join("src/greet.js"), "exports.greet = () => 'hi';\n").unwrap();
-    fs::write(world.dir.path().join("test.sh"), "grep -q greet src/greet.js || exit 1\necho 1 passing\n").unwrap();
+    fs::write(world.dir.path().join(SCRIPT), FIRST_SCRIPT).unwrap();
     git(&world, &["init", "-q", "-b", "main"]);
     git(&world, &["add", "."]);
     git(&world, &["commit", "-q", "-m", "first"]);
@@ -78,13 +92,18 @@ async fn world(script: Script) -> World {
     world
 }
 
+/// The folder as the window names it: its drive is in lower case.
+fn folder(world: &World) -> String {
+    uri::to_path(&uri::editor_uri(world.dir.path())).to_string_lossy().into_owned()
+}
+
 fn store(world: &World) -> OrgStore {
-    OrgStore::open(&world.dir.path().to_string_lossy()).unwrap()
+    OrgStore::open(&folder(world)).unwrap()
 }
 
 /// What is left of a run in the folder of the Department.
 fn left_over(world: &World) -> (Vec<String>, bool, String) {
-    let folder = store_path(&world.dir.path().to_string_lossy()).unwrap().parent().unwrap().to_path_buf();
+    let folder = store_path(&folder(world)).unwrap().parent().unwrap().to_path_buf();
     let checkouts = fs::read_dir(folder.join("worktrees")).into_iter().flatten();
     let mut checkouts: Vec<String> = checkouts.map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned()).collect();
     checkouts.sort();
@@ -115,7 +134,7 @@ fn running(world: &World) -> usize {
 fn script() -> Script {
     let plan = json!({ "tickets": [{
         "title": "Add bye", "type": "feature", "description": "greet.js gains bye().", "acceptance": ["bye() returns 'bye'"],
-        "scope": ["src/**", "test.sh"],
+        "scope": ["src/**", SCRIPT],
     }] });
     let finding = json!({ "file": "src/greet.js", "line": 1, "severity": "major", "message": "bye() needs the text of the shell" });
     vec![
@@ -133,8 +152,8 @@ fn script() -> Script {
             vec![
                 read("src/greet.js"),
                 edit("src/greet.js", "exports.greet", "exports.bye = () => 'bye';\nexports.greet"),
-                read("test.sh"),
-                edit("test.sh", "echo 1 passing", "grep -q bye src/greet.js || exit 1\necho 2 passing"),
+                read(SCRIPT),
+                edit(SCRIPT, "echo 1 passing", &format!("{}echo 2 passing", needs("bye"))),
                 json_of(&json!({ "summary": "Added bye() and its test." })),
                 read("src/greet.js"),
                 edit("src/greet.js", "() => 'bye'", "() => require('child_process').execSync('echo bye').toString()"),

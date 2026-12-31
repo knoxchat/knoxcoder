@@ -92,6 +92,9 @@ fn arguments(query: &str, options: &SearchOptions) -> Vec<String> {
     let mut push = |parts: &[&str]| args.extend(parts.iter().map(|part| part.to_string()));
     // .gitignore also counts in folders without git, such as an unpacked archive.
     push(&["--no-config", "--color", "never", "--no-require-git"]);
+    if cfg!(windows) {
+        push(&["--path-separator", "/"]);
+    }
     push(&[if is_set(options.case_sensitive) { "-s" } else { "-i" }]);
     if is_set(options.whole_word) {
         push(&["-w"]);

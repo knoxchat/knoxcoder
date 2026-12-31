@@ -14,7 +14,7 @@ use crate::store::atomic;
 use anyhow::Context;
 use chrono::{Local, TimeZone};
 use indexmap::IndexSet;
-use knox_util::{clock, crypto, js, tool_path, uri};
+use knox_util::{clock, crypto, js, paths, tool_path, uri};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, Permissions};
@@ -252,7 +252,7 @@ fn write(path: &Path, state: &State) -> anyhow::Result<()> {
         fs::create_dir_all(folder).with_context(|| format!("cannot create {}", folder.display()))?;
     }
     // A link stays a link.
-    let path = fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    let path = paths::real(path).unwrap_or_else(|_| path.into());
     atomic::write(&path, &content.bytes).with_context(|| format!("cannot write {}", path.display()))?;
     fs::set_permissions(&path, content.permissions.clone()).with_context(|| format!("cannot set the permissions of {}", path.display()))
 }

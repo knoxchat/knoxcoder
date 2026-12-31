@@ -111,8 +111,8 @@ pub fn remember(db: &Db, new: &New<'_>) -> Result<i64> {
 pub fn remember_task(db: &Db, task: &str, files: &[String]) -> Result<Option<i64>> {
     let after_first = |at: Option<usize>| at.filter(|at| *at > 0);
     let kinds: IndexSet<&str> = files.iter().filter_map(|file| after_first(file.rfind('.')).map(|dot| &file[dot..])).collect();
-    let dirs: IndexSet<&str> = files.iter().filter_map(|file| after_first(file.rfind('/')).map(|slash| &file[..slash])).collect();
-    let names = dirs.iter().filter_map(|dir| dir.rsplit('/').next()).filter(|name| !name.is_empty());
+    let dirs: IndexSet<&str> = files.iter().filter_map(|file| after_first(file.rfind(['/', '\\'])).map(|slash| &file[..slash])).collect();
+    let names = dirs.iter().filter_map(|dir| dir.rsplit(['/', '\\']).next()).filter(|name| !name.is_empty());
     let keywords = kinds.iter().copied().chain(names).collect::<Vec<_>>().join(", ");
     if keywords.is_empty() {
         return Ok(None);

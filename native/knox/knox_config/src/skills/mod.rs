@@ -191,7 +191,7 @@ impl Skills {
 fn find_files(root: &Path) -> Vec<PathBuf> {
     fn walk(folder: &Path, above: &mut Vec<PathBuf>, found: &mut Vec<PathBuf>) {
         // A link to a folder above would never end.
-        let Ok(real) = folder.canonicalize() else { return };
+        let Ok(real) = paths::real(folder) else { return };
         if above.contains(&real) {
             return;
         }

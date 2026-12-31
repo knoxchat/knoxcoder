@@ -2,6 +2,8 @@
 use super::command::*;
 use super::*;
 use knox_util::testing::TempDir;
+#[cfg(windows)]
+use knox_util::uri;
 use serde_json::json;
 use std::time::{Duration, Instant};
 
@@ -94,6 +96,208 @@ fn paths_in_and_outside_the_workspace() {
     assert!(!paths::is_outside_workspace("/etc/passwd", &[], "/home/u"));
     assert_eq!(paths::normalize("/../../a/./b//c/.."), "/a/b");
     assert_eq!(paths::normalize("../a/../../b"), "../../b");
+}
+
+/// One file under all the names that Windows gives it.
+#[cfg(windows)]
+mod windows {
+    use super::*;
+
+    fn write(ws: &str, path: &str, policy: Option<&AgentPolicy>) -> PolicyDecision {
+        let args = json!({ "filepath": path });
+        let dirs = dirs(ws);
+        evaluate(&PolicyInput {
+            tool_name: tool::EDIT_FILE,
+            args: Some(&args),
+            policy,
+            workspace_dirs: &dirs,
+            home: Some(r"C:\Users\Me"),
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn a_command_is_dangerous_in_every_spelling() {
+        for command in [
+            "rd /s/q build",
+            "RD/S/Q build",
+            "d^el /s /q x",
+            "echo ' & rd /s x & echo '",
+            r"echo \& rd /s x",
+            "@if exist x rd /s x",
+            "for /d %i in (*) do @rd /s/q %i",
+            "call del /s x",
+            r#"start "" /b cmd /c"rd /s /q x""#,
+            "cmd /d/s/c \"cd .. & rd /s x\"",
+            r#"forfiles /p C:\ /c "cmd /c del /s @file""#,
+            "GIT.EXE push --force",
+            r#""C:\Program Files\Git\cmd\git.exe" reset --hard"#,
+            r"C:\msys64\usr\bin\rm.exe -r -f x",
+        ] {
+            assert!(dangerous_command(command).is_some(), "{command}");
+        }
+        for command in
+            ["rd build", "del a.txt", "echo rd /s", "npm test 2>&1 | findstr /s fail", "git commit -m \"rd /s x\"", "cd a/s && dir /s/q", "if exist x type x"]
+        {
+            assert_eq!(dangerous_command(command), None, "{command}");
+        }
+        let hostile = format!("if {}", "a==a if ".repeat(100_000));
+        assert!(dangerous_command(&hostile).is_some());
+    }
+
+    #[test]
+    fn a_rule_holds_for_every_spelling_of_a_command() {
+        let decide = |action: PolicyAction, command: &str| {
+            let policy = AgentPolicy { commands: Some(vec![PolicyRule { pattern: "npm publish*".into(), action }]), ..Default::default() };
+            let args = json!({ "command": command });
+            evaluate(&PolicyInput { tool_name: tool::RUN_TERMINAL_COMMAND, args: Some(&args), policy: Some(&policy), ..Default::default() }).action
+        };
+        for command in ["npm publish", "NPM.cmd publish --tag x", "n^pm pub^lish"] {
+            assert_eq!(decide(PolicyAction::Deny, command), Some(PolicyAction::Deny), "{command}");
+        }
+        assert_eq!(decide(PolicyAction::Allow, "n^pm publish"), None, "an unusual spelling is not allowed by itself");
+    }
+
+    #[test]
+    fn a_redirection_out_of_the_workspace_is_seen() {
+        let dirs = dirs("file:///c%3A/ws");
+        let decide = |command: &str| {
+            let args = json!({ "command": command });
+            let input = PolicyInput {
+                tool_name: tool::RUN_TERMINAL_COMMAND,
+                args: Some(&args),
+                workspace_dirs: &dirs,
+                home: Some(r"C:\Users\Me"),
+                ..Default::default()
+            };
+            evaluate(&input).action
+        };
+        for command in ["dir > out.txt", r"dir > C:\WS\out.txt", "dir > nul 2>&1", "dir >NUL"] {
+            assert_eq!(decide(command), None, "{command}");
+        }
+        for command in
+            [r"dir > D:\x", r"dir > %SystemDrive%\x", r"dir > ..\x", r"dir > %CD:~0,3%x", r"echo x>^C:\x", r"dir > $env:SystemDrive\x", r"dir > \\host\share\x"]
+        {
+            assert_eq!(decide(command), Some(PolicyAction::Ask), "{command}");
+        }
+        for command in [r"dir > C:\Windows\x", r"dir > %SystemRoot%\System32\x", r#"dir > "c:/Program Files/x""#] {
+            assert_eq!(decide(command), Some(PolicyAction::Deny), "{command}");
+        }
+    }
+
+    #[test]
+    fn a_script_that_was_just_written_is_known_without_its_extension() {
+        let written = ["file:///c%3A/ws/Tools/Evil.bat".to_string(), r"C:\ws\go.ps1".to_string()];
+        for command in [
+            "evil",
+            r"tools\EVIL.BAT",
+            "call evil",
+            "cmd /c evil x",
+            r"powershell -ExecutionPolicy Bypass -File .\go.ps1",
+            r"pwsh -Command .\GO.ps1",
+            "start evil.bat",
+        ] {
+            assert!(runs_written_script(command, &written).is_some(), "{command}");
+        }
+        for command in ["good", "type evil.bat"] {
+            assert_eq!(runs_written_script(command, &written), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_file_of_the_workspace_is_inside_by_any_name() {
+        for ws in ["file:///c%3A/Work/My%20ws", "file:///C:/Work/My%20ws", r"C:\Work\My ws", r"\\?\c:\work\my ws\"] {
+            for path in [
+                "src/a.ts",
+                r"src\a.ts",
+                r"C:\Work\My ws\src\a.ts",
+                "c:/work/my ws/SRC/a.ts",
+                "file:///c%3A/Work/My%20ws/src/a.ts",
+                "file:///C:/Work/My%20ws/src/a.ts",
+                r"\\?\C:\Work\My ws\src\a.ts",
+                r"\\.\C:\Work\My ws\src\a.ts",
+                r"\\localhost\c$\Work\My ws\src\a.ts",
+                r"C:\Work\My ws.\src \a.ts. .",
+                r"src\a.ts::$DATA",
+            ] {
+                assert_eq!(write(ws, path, None).action, None, "{ws} {path}");
+                let deny = AgentPolicy { paths: rules(&[(PolicyAction::Deny, "SRC/a.ts")]), ..Default::default() };
+                assert!(write(ws, path, Some(&deny)).is_denied(), "{ws} {path}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_leads_out_of_the_workspace_is_outside_by_any_name() {
+        for path in [
+            r"..\other\a.ts",
+            r"C:\Work\ws2\a.ts",
+            r"D:\Work\ws\a.ts",
+            r"\Work\other\a.ts",
+            "C:a.ts",
+            "Z:a.ts",
+            r"src\..\..\a.ts",
+            r"\\server\share\Work\ws\a.ts",
+            r"\\?\UNC\server\share\a.ts",
+            r"\\?\C:\Windows\a.ts",
+            r"\\.\PhysicalDrive0",
+            "file://server/share/a.ts",
+            "file:///d%3A/Work/ws/a.ts",
+        ] {
+            assert_eq!(write(r"file:///c%3A/Work/ws", path, None).action, Some(PolicyAction::Ask), "{path}");
+        }
+        assert_eq!(write(r"\\server\share\ws", r"\\SERVER\share\ws\a.ts", None).action, None);
+        assert_eq!(write("file://server/share/ws", r"\\server\share\other\a.ts", None).action, Some(PolicyAction::Ask));
+    }
+
+    #[test]
+    fn protected_files_are_protected_by_any_name() {
+        let ws = "file:///c%3A/Work/ws";
+        for path in [
+            "~/.ssh/config",
+            r"~\.SSH\config",
+            r"C:\Users\me\.ssh\id_rsa",
+            r"\\?\C:\Users\Me\.ssh\id_rsa",
+            r"C:\Users\Me\.ssh.\id_rsa",
+            r"C:\Users\Me\.ssh::$INDEX_ALLOCATION\id_rsa",
+            r"\Users\Me\.ssh\id_rsa",
+            r"\\127.0.0.1\C$\Users\Me\.aws\credentials",
+            "C:/users/ME/.aws/credentials",
+            "file:///c%3A/Users/Me/.aws/credentials",
+        ] {
+            assert!(write(ws, path, None).is_denied(), "{path}");
+        }
+        for path in [".env", ".ENV", ".env.", ".env ", ".env::$DATA", r"app\.env.local", "key.PEM ", "id_rsa:x", "C:.env"] {
+            let decision = write(ws, path, None);
+            assert!(decision.action == Some(PolicyAction::Ask) && decision.strict_ask, "{path}");
+        }
+    }
+
+    #[test]
+    fn short_names_are_the_long_ones() {
+        let dir = TempDir::new("policy-short");
+        let (ws, secrets) = (dir.path().join("ws"), dir.path().join("ws").join("secret folder"));
+        std::fs::create_dir_all(&secrets).unwrap();
+        // A volume may be set to give no short names.
+        let listing = std::process::Command::new("cmd").args(["/c", "dir", "/x", ws.to_str().unwrap()]).output().unwrap();
+        let listing = String::from_utf8_lossy(&listing.stdout).into_owned();
+        let Some(short) = listing.split_whitespace().find(|word| word.contains('~')) else { return };
+        let deny = AgentPolicy { paths: rules(&[(PolicyAction::Deny, "secret folder/**")]), ..Default::default() };
+        assert!(write(ws.to_str().unwrap(), &format!("{short}/new.txt"), Some(&deny)).is_denied(), "{short}");
+    }
+
+    #[test]
+    fn a_junction_out_of_the_workspace_is_followed() {
+        let dir = TempDir::new("policy-junction");
+        let (ws, out) = (dir.path().join("ws"), dir.path().join("out"));
+        std::fs::create_dir_all(&ws).unwrap();
+        std::fs::create_dir_all(&out).unwrap();
+        knox_util::testing::junction(&out, &ws.join("away"));
+        let roots = dirs(&uri::editor_uri(&ws));
+        for (path, outside) in [(r"away\new.ts", true), ("AWAY/x/new.ts", true), ("src/new.ts", false)] {
+            assert_eq!(paths::is_outside_workspace(path, &roots, ""), outside, "{path}");
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -462,8 +666,13 @@ fn routine_commands_are_not_denied() {
 
 #[test]
 fn commands_are_split() {
-    assert_eq!(split_shell_commands("A=1 sudo -E ls -l && echo hi | wc"), [vec!["ls", "-l"], vec!["echo", "hi"], vec!["wc"]]);
-    assert_eq!(split_shell_commands("X=rm; $X -rf /"), [["rm", "-rf", "/"]]);
+    let split = |command: &str, expected: &[&[&str]]| {
+        let commands = split_shell_commands(command);
+        // On Windows the commands of cmd follow.
+        assert_eq!(commands[..if cfg!(windows) { expected.len() } else { commands.len() }], *expected);
+    };
+    split("A=1 sudo -E ls -l && echo hi | wc", &[&["ls", "-l"], &["echo", "hi"], &["wc"]]);
+    split("X=rm; $X -rf /", &[&["rm", "-rf", "/"]]);
 }
 
 #[test]
@@ -600,9 +809,28 @@ fn typescript_decides_the_same() {
     for line in cases.lines() {
         let case: Value = serde_json::from_str(line).unwrap();
         let decided = decided(&case);
+        // On Windows the reading of cmd is added to that of a POSIX shell, so a decision is the same or a stricter one.
+        let severity = |case: &Value| ["allow", "ask", "deny"].iter().position(|action| case["action"] == *action).unwrap_or(0);
+        let is_stricter = cfg!(windows) && severity(&decided) > severity(&case);
         for (key, expected) in case.as_object().unwrap() {
-            if decided[key] != *expected {
-                different.push(format!("{key}: expected {expected}, got {}\n  in {line}", decided[key]));
+            // Paths of Linux: on Windows `x:` and `x ` are `x`, and `/ws` has a drive. `mod windows` has its cases.
+            if cfg!(windows) && ["relative", "absolute", "outside", "matches", "glob_matches"].contains(&key.as_str()) {
+                continue;
+            }
+            if cfg!(windows) && expected.is_null() && ["danger", "written"].contains(&key.as_str())
+                || is_stricter && ["action", "reason", "strict"].contains(&key.as_str())
+            {
+                continue;
+            }
+            let decided = &decided[key];
+            let is_same = match (decided.as_array(), expected.as_array()) {
+                (Some(decided), Some(expected)) if cfg!(windows) && ["split", "targets"].contains(&key.as_str()) => decided.starts_with(expected),
+                // Of two dangers the other one may be named.
+                _ if cfg!(windows) && key == "danger" => decided.is_string(),
+                _ => decided == expected,
+            };
+            if !is_same {
+                different.push(format!("{key}: expected {expected}, got {decided}\n  in {line}"));
             }
         }
     }

@@ -92,7 +92,7 @@ async fn candidate_bench() {
     };
     let globs = setting("KNOX_ORG_CANDIDATE_GLOBS").unwrap_or_default();
     let globs: Vec<&str> = globs.split(',').map(str::trim).filter(|glob| !glob.is_empty()).collect();
-    let workspace = std::fs::canonicalize(workspace).unwrap();
+    let workspace = knox_util::paths::real(Path::new(&workspace)).unwrap();
     let (run, question) = candidate(&workspace, &name, &globs).await.unwrap();
     println!("{}", crate::bench::table(&[("without it", run.baseline), (&name, run.with_hire)]));
     println!("{} waits in the inbox", question.unwrap().id);
