@@ -152,10 +152,11 @@ impl Engine {
     }
 
     /// The texts of the files that a checkpoint has in its own manifest, in their order (`hydrateSnapshotContents`). A deleted one has
-    /// none.
+    /// none, nor one that names no content.
     pub fn texts(&self, files: &[FileSnapshot]) -> anyhow::Result<Vec<Option<String>>> {
         let key = self.read_key()?;
-        let text = |file: &FileSnapshot| FileState::of(file).map(|file| anyhow::Ok(self.text(&file, key.as_ref())?.0)).transpose();
+        let state = |file: &FileSnapshot| FileState::of(file).filter(|file| file.hash.is_some() || file.content.is_some());
+        let text = |file: &FileSnapshot| state(file).map(|file| anyhow::Ok(self.text(&file, key.as_ref())?.0)).transpose();
         parallel::map(files, text).into_iter().collect()
     }
 
@@ -299,5 +300,15 @@ mod tests {
         assert_eq!((at(&first, "src\\a.ts"), at(&second, "./src/a.ts")), (FileText::Text("one".into()), FileText::Text("two".into())));
         assert_eq!((at(&first, "logo.png"), at(&second, "logo.png")), (FileText::Missing, FileText::Binary));
         assert_eq!(at("gone", "src/a.ts"), FileText::NoCheckpoint);
+    }
+
+    #[test]
+    fn a_file_without_content_does_not_hide_the_others() {
+        let ws = Workspace::new(&[("a.ts", "one")]);
+        let id = ws.checkpoint("first");
+        let mut files = ws.engine.load(&id).unwrap().file_snapshots;
+        files.push(FileSnapshot { relative_path: "b.ts".into(), hash: None, content: None, ..files[0].clone() });
+        files.push(FileSnapshot { relative_path: "c.ts".into(), deleted: true, ..files[0].clone() });
+        assert_eq!(ws.engine.texts(&files).unwrap(), [Some("one".into()), None, None]);
     }
 }

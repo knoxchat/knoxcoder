@@ -251,6 +251,36 @@ async fn code_of_the_chat_goes_into_an_empty_file_and_needs_a_model_for_another(
 }
 
 #[tokio::test]
+async fn code_of_the_chat_goes_into_the_file_of_the_workspace_that_the_block_names() {
+    let setup = setup("apply-path", "", Range::default());
+    let folder = setup.dir.path();
+    let absolute = folder.join("src/c.rs");
+    let in_folder = format!("{}/src/d.rs", folder.file_name().unwrap().to_str().unwrap());
+    for (named, file) in [("src/a.rs", "src/a.rs"), ("src/b.rs", "src/b.rs"), (absolute.to_str().unwrap(), "src/c.rs"), (&in_folder, "src/d.rs")] {
+        let uri = uri::editor_uri(&folder.join(file));
+        setup.editor.documents.lock().unwrap().insert(uri.clone(), String::new());
+        let request = ApplyToFile { text: "fn a() {}".into(), stream_id: "s".into(), cur_selected_model_title: "Gone".into(), filepath: Some(named.into()) };
+        setup.window.messenger.request(request).await.unwrap();
+        let events = std::mem::take(&mut *setup.events.lock().unwrap());
+        let Some(UiEvent::ApplyState(state)) = events.last() else { panic!("{events:?}") };
+        assert!(uri::equal(state.filepath.as_deref().unwrap(), &uri), "{named}: {state:?}");
+        assert_eq!((state.status.as_deref(), setup.toasts()), (Some("closed"), Vec::new()));
+        assert_eq!(setup.editor.documents.lock().unwrap()[&uri], "fn a() {}", "{named}");
+    }
+}
+
+#[tokio::test]
+async fn without_a_folder_a_block_with_a_path_goes_nowhere() {
+    let setup = setup("apply-nowhere", "", Range::default());
+    let editor = Arc::new(FakeEditor::default());
+    let (window, events) = open_window(&setup.window.shared, &editor);
+    let request = ApplyToFile { text: "x".into(), stream_id: "s".into(), cur_selected_model_title: String::new(), filepath: Some("src/a.rs".into()) };
+    window.messenger.request(request).await.unwrap();
+    assert_eq!(editor.toasts.lock().unwrap().len(), 1);
+    assert!(matches!(events.lock().unwrap().last(), Some(UiEvent::ApplyState(state)) if state.status.as_deref() == Some("closed")));
+}
+
+#[tokio::test]
 async fn a_written_file_is_taken_back_and_a_new_one_deleted() {
     let setup = setup("undo", "after", Range::default());
     let undo = |filepath: &str, before: Option<&str>| OverwriteFile { filepath: filepath.into(), prev_file_content: before.map(str::to_owned) };

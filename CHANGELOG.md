@@ -24,7 +24,7 @@ All notable changes to KnoxCoder are documented in this file.
 
 ### Fixed
 
-- **Apply and edits.** A function that only looks like another one no longer replaces it. Text that you changed while a model was answering is kept. What a model thinks is no longer written into the file. Diffs with a line break at the end, or with a removed line that starts with `--`, apply.
+- **Apply and edits.** *Apply* on a code block changes the file that the block names, such as `src/a.rs`. In 2.x it looked for that path at the root of the disk. A function that only looks like another one no longer replaces it. Text that you changed while a model was answering is kept. What a model thinks is no longer written into the file. Diffs with a line break at the end, or with a removed line that starts with `--`, apply.
 - **Checkpoints.** Files with an unchanged size or time are still compared, and a folder that cannot be read no longer counts as deleted. Restores in one folder run one after the other. The numbers of the monitor are real. A restore, a switch or a merge no longer deletes a file that checkpoints leave out by now.
 - **Memory Brain.** A forgotten fact also leaves the snapshots, so a rollback does not bring it back. "[mem:semantic:3] is wrong" corrects that memory. A fact without a conversation is found again. An import keeps what was forgotten, archived or limited in time.
 - **Recipes.** A replay stops when a file has changed since its plan, instead of writing over it.

@@ -43,7 +43,7 @@ extensions/knox/src/host/debug/debug.ts	80		knox_host::debug	ported
 extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::{debug::tests, connect::tests}	ported	the threads are the workbench's to track
 extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::{debug, connect}, app workbench::debug_service	ported	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter
 extensions/knox/src/host/diff/applyToFile.test.ts	304	8	knox_host::commands::tests, knox_host::agent::tests	ported	the ids are types
-extensions/knox/src/host/diff/applyToFile.ts	289		knox_host::commands::edit	ported	the template of an apply is only used when there is new code. After the preview the text of the file is read again
+extensions/knox/src/host/diff/applyToFile.ts	289		knox_host::commands::edit	ported	the template of an apply is only used when there is new code. After the preview the text of the file is read again; fixed: a relative path is one of the workspace (project_path::to_write), 2.x took it for one from the root of the disk
 extensions/knox/src/host/diff/applyToFileHost.ts	158		knox_host::commands::edit, knox_host::agent::shadow	ported	applying to an empty file and overwriting save the file
 extensions/knox/src/host/diff/batchDiff/BatchDiffManager.ts	151		knox_host::window	ported	
 extensions/knox/src/host/diff/batchDiff/BatchDiffView.ts	19		knox_view, knox_host::window	dropped	its page is one of knox_view

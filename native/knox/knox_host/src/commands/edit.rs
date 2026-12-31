@@ -12,6 +12,7 @@ use knox_agent::edit::assist::{NextEditState, next_edit_prompt, should_offer_nex
 use knox_agent::edit::lazy::apply_instantly;
 use knox_agent::edit::stream_diff_lines;
 use knox_config::config::KnoxConfig;
+use knox_config::project_path;
 use knox_config::text::fence_language;
 use knox_llm::messages::content::text_of;
 use knox_llm::messages::tokens::{prune_lines_from_bottom, prune_lines_from_top};
@@ -23,6 +24,7 @@ use knox_util::{js, uri};
 use serde::Deserialize;
 use serde_json::Value;
 use std::ops;
+use std::path::Path;
 use std::sync::Arc;
 
 const NEXT_EDIT_SETTING: &str = "knoxchat.editAssist.nextEdit";
@@ -229,6 +231,11 @@ impl Window {
         Ok(Some(written))
     }
 
+    /// The file that a block of the chat names. Models write the path in the workspace, which 2.x took for one from the root of the disk.
+    async fn file_of_block(&self, file: &str) -> Result<String> {
+        if file.contains("://") || Path::new(file).is_absolute() { Ok(resource(file)) } else { project_path::to_write(&*self.ide, file).await }
+    }
+
     /// Puts code of the chat into a file, or into the active one: without a model when it is certain where it goes.
     async fn apply_to_file(&self, request: ApplyToFile) -> Result<()> {
         let ApplyToFile { text, stream_id, cur_selected_model_title, filepath } = request;
@@ -245,7 +252,14 @@ impl Window {
         state("streaming", text.clone(), filepath.clone());
         let uri = match filepath.as_deref().filter(|file| !file.is_empty()) {
             Some(file) => {
-                let uri = resource(file);
+                let uri = match self.file_of_block(file).await {
+                    Ok(uri) => uri,
+                    Err(error) => {
+                        self.show_error(format!("{error:#}")).await?;
+                        state("closed", text, filepath);
+                        return Ok(());
+                    }
+                };
                 if !self.ide.file_exists(&uri).await? {
                     self.ide.write_file(&uri, "").await?;
                 }
