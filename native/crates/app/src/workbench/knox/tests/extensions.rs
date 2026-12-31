@@ -125,8 +125,10 @@ pub(super) fn write_machine_id(user_data: &Path) {
     std::fs::write(folder.join("storage.json"), json!({ "telemetry.machineId": "knox-fixture-machine" }).to_string()).unwrap();
 }
 
-/// Waits for the config of Knox, and for the chat, which turns the agent mode on.
+/// Waits for the config of Knox, and for the chat, which turns the agent mode on. Questions are drawn in the window, where a test sees
+/// them: macOS and Windows have their own for some.
 pub(super) fn load_config(fixture: &Fixture, cx: &mut VisualTestContext) {
+    fixture.workbench.update(cx, |workbench, _| workbench.settings.lock().unwrap().update_value("window.dialogStyle", Some(&json!("custom")), config::service::Target::User, None, &[]).unwrap());
     let window = fixture.workbench.read_with(cx, |workbench, _| workbench.knox.window.clone().unwrap());
     let loading = knox_host::runtime().spawn(async move { window.config.reload_profiles().await.unwrap() });
     fixture.wait(cx, "the config", |_| loading.is_finished());
