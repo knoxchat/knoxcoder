@@ -15,6 +15,9 @@ use std::time::UNIX_EPOCH;
 /// Searches `folder`; `knox_tools` has the one over ripgrep.
 pub type Search = Arc<dyn Fn(PathBuf, String, SearchOptions) -> Pin<Box<dyn Future<Output = Result<String>> + Send>> + Send + Sync>;
 
+/// Answers a shell command with its standard output.
+type CommandOutput = Arc<dyn Fn(&str) -> String + Send + Sync>;
+
 #[derive(Clone)]
 pub struct FileSystemIde {
     workspace_dirs: Vec<String>,
@@ -22,12 +25,13 @@ pub struct FileSystemIde {
     open_files: Vec<String>,
     settings: IdeSettings,
     search: Option<Search>,
+    command_output: Option<CommandOutput>,
 }
 
 impl FileSystemIde {
     /// `workspace_dir` is a file URI.
     pub fn new(workspace_dir: impl Into<String>) -> Self {
-        Self { workspace_dirs: vec![workspace_dir.into()], open_files: Vec::new(), settings: IdeSettings::default(), search: None }
+        Self { workspace_dirs: vec![workspace_dir.into()], open_files: Vec::new(), settings: IdeSettings::default(), search: None, command_output: None }
     }
 
     /// One more workspace folder.
@@ -49,6 +53,12 @@ impl FileSystemIde {
 
     pub fn with_search(mut self, search: Search) -> Self {
         self.search = Some(search);
+        self
+    }
+
+    /// What `subprocess` answers. Without it, every command prints nothing.
+    pub fn with_command_output(mut self, output: impl Fn(&str) -> String + Send + Sync + 'static) -> Self {
+        self.command_output = Some(Arc::new(output));
         self
     }
 }
@@ -161,8 +171,8 @@ impl Ide for FileSystemIde {
             None => Err(Unsupported("getSearchResults").into()),
         }
     }
-    async fn subprocess(&self, _command: &str, _cwd: Option<&str>) -> Result<(String, String)> {
-        Ok(Default::default())
+    async fn subprocess(&self, command: &str, _cwd: Option<&str>) -> Result<(String, String)> {
+        Ok((self.command_output.as_ref().map(|output| output(command)).unwrap_or_default(), String::new()))
     }
 
     async fn diff(&self, _include_unstaged: bool) -> Result<Vec<String>> {

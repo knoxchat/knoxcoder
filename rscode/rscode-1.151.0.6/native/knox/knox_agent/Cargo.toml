@@ -1,0 +1,30 @@
+[package]
+name = "knox_agent"
+version = "0.1.0"
+edition.workspace = true
+license = "GPL-3.0-only"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-stream = "0.3"
+futures = "0.3"
+indexmap = { version = "2", features = ["serde"] }
+knox_config = { path = "../knox_config" }
+knox_llm = { path = "../knox_llm" }
+knox_shell = { path = "../knox_shell" }
+knox_types = { path = "../knox_types" }
+knox_util = { path = "../knox_util" }
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+# The names of the files in `~/.knoxcoder/repo-map` are SHA-1 hashes, which 2.x shares.
+sha1 = "0.11"
+tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+treesitter = { path = "../../crates/treesitter" }
+
+[dev-dependencies]
+async-trait = "0.1"
+tokio = { version = "1", features = ["test-util"] }

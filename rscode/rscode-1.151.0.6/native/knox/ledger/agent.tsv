@@ -35,15 +35,15 @@ extensions/knox/src/core/commands/slash/review.ts	73			todo
 extensions/knox/src/core/commands/slash/share.test.ts	49	1		todo	
 extensions/knox/src/core/commands/slash/share.ts	106			todo	
 extensions/knox/src/core/commands/slash/skills.ts	41			todo	
-extensions/knox/src/core/compaction/compaction.test.ts	665	24		todo	
-extensions/knox/src/core/compaction/contextPruner.ts	265			todo	
-extensions/knox/src/core/compaction/deduplicator.ts	177			todo	
-extensions/knox/src/core/compaction/index.ts	687			todo	
-extensions/knox/src/core/compaction/loopState.ts	477			todo	
-extensions/knox/src/core/compaction/summarizer.ts	387			todo	
-extensions/knox/src/core/compaction/tokenBudget.ts	79			todo	
-extensions/knox/src/core/compaction/toolPairs.ts	116			todo	
-extensions/knox/src/core/compaction/types.ts	139			todo	
+extensions/knox/src/core/compaction/compaction.test.ts	665	24	knox_agent::compaction, knox_agent::compaction::*	ported	Also compared with 2.x on random chats (fixtures/compaction.json). The test for E0502 passed in 2.x only because of the verifyCommand bug, see loopState.ts.
+extensions/knox/src/core/compaction/contextPruner.ts	265		knox_agent::compaction::relevance	ported	
+extensions/knox/src/core/compaction/deduplicator.ts	177		knox_agent::compaction::dedup	ported	Fixed: a message keeps its images when a block in it is replaced.
+extensions/knox/src/core/compaction/index.ts	687		knox_agent::compaction, knox_agent::compaction::turn	ported	The plan of the session comes as text in the config instead of its id. HistoryCompactor is the Compactor of knox_llm; TurnCompaction holds the compaction half of context/turnScope.ts.
+extensions/knox/src/core/compaction/loopState.ts	477		knox_agent::compaction::loop_state	ported	Fixed: verifyCommand ends with its line instead of taking the following lines up to the next quote; the build errors keep their code (E0502).
+extensions/knox/src/core/compaction/summarizer.ts	387		knox_agent::compaction::summary	ported	
+extensions/knox/src/core/compaction/tokenBudget.ts	79		knox_agent::compaction	ported	Without exceedsBudget and tokenBreakdown, which nothing uses.
+extensions/knox/src/core/compaction/toolPairs.ts	116		knox_agent::compaction::tool_pairs	ported	
+extensions/knox/src/core/compaction/types.ts	139		knox_agent::compaction, knox_types::protocol::events	ported	
 extensions/knox/src/core/context/autoContext.test.ts	56	1		todo	
 extensions/knox/src/core/context/autoContext.ts	416			todo	
 extensions/knox/src/core/context/cargoCard.test.ts	114	6		todo	
@@ -124,49 +124,49 @@ extensions/knox/src/core/core/startup.ts	240			todo
 extensions/knox/src/core/core/stats.ts	27			todo	
 extensions/knox/src/core/core/terminal.ts	90			todo	
 extensions/knox/src/core/core/tools.ts	270			todo	
-extensions/knox/src/core/diff/myers.ts	44			todo	
-extensions/knox/src/core/diff/streamDiff.ts	83			todo	
-extensions/knox/src/core/diff/streamTransforms/lineStream.test.ts	47	2		todo	
-extensions/knox/src/core/diff/streamTransforms/lineStream.ts	584			todo	
-extensions/knox/src/core/diff/util.ts	141			todo	
-extensions/knox/src/core/edit/assist/editAssist.test.ts	114	8		todo	
-extensions/knox/src/core/edit/assist/editAssist.ts	300			todo	
-extensions/knox/src/core/edit/lazy/applyCodeBlock.ts	47			todo	
-extensions/knox/src/core/edit/lazy/deterministic.ts	458			todo	
-extensions/knox/src/core/edit/lazy/findInAst.ts	21			todo	
-extensions/knox/src/core/edit/lazy/prompts.ts	62			todo	
-extensions/knox/src/core/edit/lazy/replace.test.ts	71	5		todo	
-extensions/knox/src/core/edit/lazy/replace.ts	137			todo	
-extensions/knox/src/core/edit/lazy/streamLazyApply.ts	140			todo	
-extensions/knox/src/core/edit/lazy/unifiedDiffApply.ts	153			todo	
-extensions/knox/src/core/edit/streamDiffLines.ts	145			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-c-tags.scm	9			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-c_sharp-tags.scm	46			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-cpp-tags.scm	15			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-elisp-tags.scm	8			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-elixir-tags.scm	54			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-elm-tags.scm	19			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-go-tags.scm	30			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-java-tags.scm	20			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-javascript-tags.scm	88			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-ocaml-tags.scm	114			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-php-tags.scm	26			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-python-tags.scm	12			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-ql-tags.scm	26			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-ruby-tags.scm	64			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-rust-tags.scm	78			todo	
-extensions/knox/src/core/tag-qry/tree-sitter-typescript-tags.scm	23			todo	
-extensions/knox/src/core/util/ast.ts	96			todo	
-extensions/knox/src/core/util/generateRepoMap.test.ts	268	9		todo	
-extensions/knox/src/core/util/generateRepoMap.ts	385			todo	
-extensions/knox/src/core/util/languageInfo.ts	181			todo	
-extensions/knox/src/core/util/repoMapCache.ts	86			todo	
-extensions/knox/src/core/util/repoMapRank.test.ts	68	5		todo	
-extensions/knox/src/core/util/repoMapRank.ts	149			todo	
-extensions/knox/src/core/util/systemsSignatures.test.ts	41	3		todo	
-extensions/knox/src/core/util/systemsSignatures.ts	185			todo	
-extensions/knox/src/core/util/treeSitter.test.ts	46	2		todo	
-extensions/knox/src/core/util/treeSitter.ts	400			todo	
+extensions/knox/src/core/diff/myers.ts	44		knox_util::line_diff	ported	
+extensions/knox/src/core/diff/streamDiff.ts	83		knox_agent::edit::stream_diff	ported	
+extensions/knox/src/core/diff/streamTransforms/lineStream.test.ts	47	2		dropped	Both tests are for noTopLevelKeywordsMidline, which nothing else uses.
+extensions/knox/src/core/diff/streamTransforms/lineStream.ts	584		knox_agent::edit::lines	ported	Only the filters that edits use. Dropped, as nothing uses them: noTopLevelKeywordsMidline, avoidPathLine, avoidEmptyComments, streamWithNewLines, stopAtSimilarLine, lineIsRepeated, stopAtLinesExact, stopAtRepeatingLines, logLines, showWhateverWeHaveAtXMs, noDoubleNewLine, skipPrefixes.
+extensions/knox/src/core/diff/util.ts	141		knox_agent::edit::stream_diff, knox_agent::edit::lines	ported	Fixed: what a model thinks is left out of the code; 2.x wrote it into the file.
+extensions/knox/src/core/edit/assist/editAssist.test.ts	114	8	knox_agent::edit::assist	ported	
+extensions/knox/src/core/edit/assist/editAssist.ts	300		knox_agent::edit::assist	ported	
+extensions/knox/src/core/edit/lazy/applyCodeBlock.ts	47		knox_agent::edit::lazy::apply_instantly	ported	Gives None instead of the stream of streamLazyApply, which the host drops in favour of streamEdit.
+extensions/knox/src/core/edit/lazy/deterministic.ts	458		knox_agent::edit::lazy::deterministic	ported	Fixed: a function that only looks like another one no longer replaces it when the file has one of its own name; the offsets are right in a file that starts with empty lines; a snippet that ends too early gives None instead of an exception. A .h file with C++ uses the C++ grammar.
+extensions/knox/src/core/edit/lazy/findInAst.ts	21		knox_agent::ast::SyntaxNode::find	ported	
+extensions/knox/src/core/edit/lazy/prompts.ts	62		knox_agent::edit::lazy::stream	ported	Fixed: the prompt no longer has the indentation of its source code.
+extensions/knox/src/core/edit/lazy/replace.test.ts	71	5	knox_agent::edit::lazy::replace	ported	
+extensions/knox/src/core/edit/lazy/replace.ts	137		knox_agent::edit::lazy::replace	ported	
+extensions/knox/src/core/edit/lazy/streamLazyApply.ts	140		knox_agent::edit::lazy::stream_lazy_apply	ported	2.x never uses its result, see applyCodeBlock.ts.
+extensions/knox/src/core/edit/lazy/unifiedDiffApply.ts	153		knox_agent::edit::lazy::unified_diff	ported	Fixed: these made a diff fail that applies: a line break at its end, a removed line that starts with "-- ", "\ No newline at end of file".
+extensions/knox/src/core/edit/streamDiffLines.ts	145		knox_agent::edit::stream_diff_lines	ported	
+extensions/knox/src/core/tag-qry/tree-sitter-c-tags.scm	9		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-c_sharp-tags.scm	46		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it, and it does not compile with the grammar that 2.x ships.
+extensions/knox/src/core/tag-qry/tree-sitter-cpp-tags.scm	15		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-elisp-tags.scm	8		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-elixir-tags.scm	54		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-elm-tags.scm	19		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it, and it does not compile with the grammar that 2.x ships.
+extensions/knox/src/core/tag-qry/tree-sitter-go-tags.scm	30		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-java-tags.scm	20		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-javascript-tags.scm	88		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it, and it does not compile with the grammar that 2.x ships.
+extensions/knox/src/core/tag-qry/tree-sitter-ocaml-tags.scm	114		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it, and it does not compile with the grammar that 2.x ships.
+extensions/knox/src/core/tag-qry/tree-sitter-php-tags.scm	26		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-python-tags.scm	12		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-ql-tags.scm	26			dropped	The grammar for QL cannot be loaded (ABI 10), and nothing uses the query.
+extensions/knox/src/core/tag-qry/tree-sitter-ruby-tags.scm	64		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-rust-tags.scm	78		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/tag-qry/tree-sitter-typescript-tags.scm	23		knox_agent::ast::tags_query	ported	Unchanged. Nothing in 2.x uses it.
+extensions/knox/src/core/util/ast.ts	96		knox_agent::ast::Grammars::parse	ported	Without getTreePathAtCursor and getScopeAroundRange, which nothing uses.
+extensions/knox/src/core/util/generateRepoMap.test.ts	268	9	knox_agent::repo_map	ported	
+extensions/knox/src/core/util/generateRepoMap.ts	385		knox_agent::repo_map	ported	Fixed: a map that is cut says how many files it leaves out; 2.x had the text but never got to it.
+extensions/knox/src/core/util/languageInfo.ts	181		knox_agent::language_info	ported	
+extensions/knox/src/core/util/repoMapCache.ts	86		knox_agent::repo_map::cache	ported	Same files as 2.x.
+extensions/knox/src/core/util/repoMapRank.test.ts	68	5	knox_agent::repo_map::rank	ported	
+extensions/knox/src/core/util/repoMapRank.ts	149		knox_agent::repo_map::rank	ported	
+extensions/knox/src/core/util/systemsSignatures.test.ts	41	3	knox_agent::repo_map::signatures	ported	
+extensions/knox/src/core/util/systemsSignatures.ts	185		knox_agent::repo_map::signatures	ported	
+extensions/knox/src/core/util/treeSitter.test.ts	46	2	knox_agent::ast	ported	Skipped with a message when the grammars are not built.
+extensions/knox/src/core/util/treeSitter.ts	400		knox_agent::ast	ported	Without getQueryForFile, getFullLanguageName and IGNORE_PATH_PATTERNS, which nothing uses. Without QL: its grammar has ABI 10, which neither 2.x nor Rust can load. symbols_of_files gives an unreadable file no symbols instead of failing.
 extensions/knox/src/host/agent/AgentModeManager.ts	614			todo	
 extensions/knox/src/host/agent/CodeIntelligenceService.ts	1052			todo	
 extensions/knox/src/host/agent/CommandHistoryService.ts	381			todo	
@@ -202,7 +202,7 @@ extensions/knox/src/host/agent/screenshot.test.ts	117	6		todo
 extensions/knox/src/host/agent/screenshot.ts	130			todo	
 extensions/knox/src/host/agent/shadowWorkspace.test.ts	334	12		todo	
 extensions/knox/src/host/agent/shadowWorkspace.ts	324			todo	
-extensions/knox/src/host/extension/ConfigYamlDocumentLinkProvider.ts	34			todo	
+extensions/knox/src/host/extension/ConfigYamlDocumentLinkProvider.ts	34		knox_host::language	ported	
 extensions/knox/src/host/extension/VsCodeExtension.ts	751			todo	
 extensions/knox/src/host/extension/VsCodeMessenger.ts	1436			todo	
 extensions/knox/src/host/extension/configYaml.test.ts	80	4		todo	
