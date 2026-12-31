@@ -487,29 +487,16 @@ pub fn module_content(module: &str) -> &'static str {
 const THEME_PICKER: &str = r#"
 <checklist>
 	<div class="theme-picker-row">
-		<checkbox when-checked="setTheme:Dark 2026" checked-on="config.workbench.colorTheme == 'Dark 2026'">
+		<checkbox when-checked="setTheme:Dark" checked-on="config.workbench.colorTheme == 'Dark'">
 			<img width="200" src="./dark.png"/>
-			Dark Modern
+			Dark
 		</checkbox>
-		<checkbox when-checked="setTheme:Light 2026" checked-on="config.workbench.colorTheme == 'Light 2026'">
+		<checkbox when-checked="setTheme:Light" checked-on="config.workbench.colorTheme == 'Light'">
 			<img width="200" src="./light.png"/>
-			Light Modern
-		</checkbox>
-	</div>
-	<div class="theme-picker-row">
-		<checkbox when-checked="setTheme:Default High Contrast" checked-on="config.workbench.colorTheme == 'Default High Contrast'">
-			<img width="200" src="./dark-hc.png"/>
-			Dark High Contrast
-		</checkbox>
-		<checkbox when-checked="setTheme:Default High Contrast Light" checked-on="config.workbench.colorTheme == 'Default High Contrast Light'">
-			<img width="200" src="./light-hc.png"/>
-			Light High Contrast
+			Light
 		</checkbox>
 	</div>
 </checklist>
-<checkbox class="theme-picker-link" when-checked="command:workbench.action.selectTheme" checked-on="false">
-	See More Themes...
-</checkbox>
 "#;
 
 const NOTEBOOK_PROFILE: &str = r#"
@@ -562,7 +549,7 @@ const EMPTY: (&str, &str) = ("markdown:empty", "");
 const BUILT_INS: [BuiltIn; 4] = [
     BuiltIn {
         id: "Setup",
-        title: || crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setup.title"), "Get started with VS Code").into_owned(),
+        title: || crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setup.title"), "Get started with KnoxCoder").into_owned(),
         description: || {
             crate::nls::localize_key(
                 Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setup.description"),
@@ -575,7 +562,7 @@ const BUILT_INS: [BuiltIn; 4] = [
         when: Some("!isWeb"),
         next: Some("Beginner"),
         page_title: || {
-            crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setup.walkthroughPageTitle"), "Setup VS Code").into_owned()
+            crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setup.walkthroughPageTitle"), "Setup KnoxCoder").into_owned()
         },
         steps: &[
             BuiltInStep {
@@ -601,7 +588,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                 || {
                     crate::nls::localize_args(
                         "vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.videoTutorial.description.interpolated",
-                        "Watch the first in a series of short & practical video tutorials for VS Code's key features.\n{0}",
+                        "Watch the first in a series of short & practical video tutorials for KnoxCoder's key features.\n{0}",
                         &[&format!(
                             "[{}](https://aka.ms/vscode-getting-started-video)",
                             crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#watch"), "Watch Tutorial")
@@ -609,7 +596,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                     )
                 },
                 None,
-                ("svg:learn.svg", "VS Code Settings"),
+                ("svg:learn.svg", "KnoxCoder Settings"),
             ),
         ],
     },
@@ -622,7 +609,7 @@ const BUILT_INS: [BuiltIn; 4] = [
         description: || {
             crate::nls::localize_key(
                 Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setupAccessibility.description"),
-                "Learn the tools and shortcuts that make VS Code accessible. Note that some actions are not actionable from within the context of the walkthrough.",
+                "Learn the tools and shortcuts that make KnoxCoder accessible. Note that some actions are not actionable from within the context of the walkthrough.",
             )
             .into_owned()
         },
@@ -633,7 +620,7 @@ const BUILT_INS: [BuiltIn; 4] = [
         page_title: || {
             crate::nls::localize_key(
                 Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.setupAccessibility.walkthroughPageTitle"),
-                "Setup VS Code Accessibility",
+                "Setup KnoxCoder Accessibility",
             )
             .into_owned()
         },
@@ -650,7 +637,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                 || {
                     crate::nls::localize_args(
                         "vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.accessibilityHelp.description.interpolated",
-                        "The accessibility help dialog provides information about what to expect from a feature and the commands/keybindings to operate them.\n With focus in an editor, terminal, notebook, chat response, comment, or debug console, the relevant dialog can be opened with the Open Accessibility Help command.\n{0}",
+                        "The accessibility help dialog provides information about what to expect from a feature and the commands/keybindings to operate them.\n With focus in an editor, terminal, notebook, assist response, comment, or debug console, the relevant dialog can be opened with the Open Accessibility Help command.\n{0}",
                         &[&format!(
                             "[{}](command:editor.action.accessibilityHelp)",
                             crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#openAccessibilityHelp"), "Open Accessibility Help")
@@ -672,7 +659,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                 || {
                     crate::nls::localize_args(
                         "vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.accessibleView.description.interpolated",
-                        "The accessible view is available for the terminal, hovers, notifications, comments, notebook output, chat responses, inline completions, and debug console output.\n With focus in any of those features, it can be opened with the Open Accessible View command.\n{0}",
+                        "The accessible view is available for the terminal, hovers, notifications, comments, notebook output, assist responses, inline completions, and debug console output.\n With focus in any of those features, it can be opened with the Open Accessible View command.\n{0}",
                         &[&format!(
                             "[{}](command:editor.action.accessibleView)",
                             crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#openAccessibleView"), "Open Accessible View")
@@ -716,7 +703,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                 || {
                     crate::nls::localize_args(
                         "vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.commandPaletteAccessibility.description.interpolated",
-                        "Run commands without reaching for your mouse to accomplish any task in VS Code.\n{0}",
+                        "Run commands without reaching for your mouse to accomplish any task in KnoxCoder.\n{0}",
                         &[&format!(
                             "[{}](command:workbench.action.showCommands)",
                             crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#commandPalette"), "Open Command Palette")
@@ -956,7 +943,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                 || {
                     crate::nls::localize_args(
                         "vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#gettingStarted.extensions.description.interpolated",
-                        "Extensions are VS Code's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}",
+                        "Extensions are KnoxCoder's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}",
                         &[&format!(
                             "[{}](command:workbench.extensions.action.showPopularExtensions)",
                             crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent#browsePopular"), "Browse Popular Extensions")
@@ -964,7 +951,7 @@ const BUILT_INS: [BuiltIn; 4] = [
                     )
                 },
                 Some("workspacePlatform != 'webworker'"),
-                ("svg:extensions.svg", "VS Code extension marketplace with featured language extensions"),
+                ("svg:extensions.svg", "KnoxCoder extension marketplace with featured language extensions"),
             ),
             step(
                 "terminal",
@@ -1161,13 +1148,13 @@ pub fn built_in(app_root: &Path) -> Vec<Walkthrough> {
         .enumerate()
         .map(|(index, walkthrough)| Walkthrough {
             id: walkthrough.id.into(),
-            title: branded(&(walkthrough.title)()),
-            description: branded(&(walkthrough.description)()),
+            title: (walkthrough.title)(),
+            description: (walkthrough.description)(),
             is_featured: walkthrough.is_featured,
             next: walkthrough.next.map(Into::into),
             icon: Icon::Codicon(walkthrough.icon),
             when: walkthrough.when.map(Into::into),
-            page_title: branded(&(walkthrough.page_title)()),
+            page_title: (walkthrough.page_title)(),
             order: count - index,
             source: crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService#builtin"), "Built-In").into_owned(),
             steps: walkthrough.steps.iter().map(|step| built_in_step(step, &media_root)).collect(),
@@ -1178,23 +1165,18 @@ pub fn built_in(app_root: &Path) -> Vec<Walkthrough> {
 fn built_in_step(step: &BuiltInStep, media_root: &Path) -> Step {
     let (kind, alt_text) = step.media;
     let media = match kind.split_once(':') {
-        Some(("svg", file)) => Media::Svg { path: media_root.join(file), alt_text: branded(alt_text) },
+        Some(("svg", file)) => Media::Svg { path: media_root.join(file), alt_text: alt_text.to_owned() },
         Some(("markdown", module)) => Media::Markdown { path: media_root.join(module), module: Some(module_name(module)), base: media_root.to_owned(), root: media_root.to_owned() },
         _ => unreachable!("built-in media is svg or markdown"),
     };
     Step {
         id: step.id.into(),
-        title: branded(&(step.title)()),
-        description: parse_description(&branded(&(step.description)())),
+        title: (step.title)(),
+        description: parse_description(&(step.description)()),
         when: step.when.map(Into::into),
         completion_events: step.completion_events.iter().map(|event| event.to_string()).collect(),
         media,
     }
-}
-
-/// Upstream's built-in texts name the app "VS Code" outright; the port names itself.
-fn branded(text: &str) -> String {
-    text.replace("VS Code", crate::product::name_long())
 }
 
 fn module_name(module: &str) -> &'static str {

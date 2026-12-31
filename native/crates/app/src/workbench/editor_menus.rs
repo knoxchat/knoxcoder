@@ -88,14 +88,6 @@ impl Workbench {
         if editor_actions && (!in_title_bar || self.editors.active_index().is_some()) {
             actions = self.editor_title_secondary_actions(&context);
         }
-        // layoutActions.ts `CustomizeLayoutAction`: in `MenuId.LayoutControlMenu`'s `1_layout` group while the editor
-        // actions are in the title bar, but while named layouts are enabled.
-        if in_title_bar && editor_actions && self.setting("workbench.layoutControl.enabled") != json!(false) && !self.named_layouts_control() {
-            if !actions.is_empty() {
-                actions.push(MenuAction::Separator);
-            }
-            actions.push(MenuAction::Command { id: "workbench.action.customizeLayout".into(), title: crate::nls::localize_key(Some("vs/workbench/browser/actions/layoutActions#customizeLayout"), "Customize Layout...").into_owned(), enabled: true, checked: false, alt: None });
-        }
         if in_title_bar {
             let global = self.title_bar_global_secondary_actions(&context);
             if !actions.is_empty() && !global.is_empty() {

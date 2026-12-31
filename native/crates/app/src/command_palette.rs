@@ -37,7 +37,7 @@ pub struct CommandPick {
 /// commandsQuickAccess.ts shows the translated description and indexes both languages.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandDescription {
-    value: std::borrow::Cow<'static, str>,
+    pub value: std::borrow::Cow<'static, str>,
     original: &'static str,
 }
 
@@ -214,10 +214,10 @@ pub struct MenuItem {
 /// The reference's command titles and `MenuId.CommandPalette` items without the extensions' ones, dumped from
 /// 1.147.0 by port/tools/reference/ref-commands. `labels` is what the Keyboard Shortcuts editor shows for each command id.
 /// The dump's `productService.nameShort` (the update commands' category) and `applicationName` (the Shell Command
-/// titles) become the port's.
+/// titles) become the port's, and so does the "VS Code" of the descriptions.
 pub(crate) static REFERENCE: LazyLock<Value> = LazyLock::new(|| {
     let application_name = format!("'{}'", crate::product::get("applicationName").as_str().expect("product.json has applicationName"));
-    let reference = include_str!("command_palette/reference-commands.json").replace("Code - OSS Dev", crate::product::name_short()).replace("'code-oss'", &application_name);
+    let reference = include_str!("command_palette/reference-commands.json").replace("Code - OSS Dev", crate::product::name_short()).replace("'code-oss'", &application_name).replace("VS Code", crate::product::name_long());
     serde_json::from_str(&reference).expect("valid JSON")
 });
 
@@ -303,6 +303,9 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
         let category = Some(crate::product::name_short().to_owned());
         items.push(MenuItem { id: "update.showCurrentReleaseNotes".into(), title: crate::nls::localize_key(Some("vs/workbench/contrib/update/browser/update.contribution#showReleaseNotes"), "Show Release Notes").into_owned(), category, description: None, when: None, precondition: None, source: None });
     }
+    // KnoxCoder's updateModal.ts.
+    let category = Some(crate::product::name_short().to_owned());
+    items.push(MenuItem { id: crate::workbench::update_modal::SHOW_UPDATE_MODAL.into(), title: crate::workbench::update_modal::command_title(), category, description: None, when: None, precondition: None, source: None });
     for (id, category, title) in crate::workbench::knox::PALETTE_COMMANDS {
         items.push(MenuItem { id: id.into(), title: title.into(), category: category.map(str::to_owned), description: None, when: None, precondition: None, source: None });
     }

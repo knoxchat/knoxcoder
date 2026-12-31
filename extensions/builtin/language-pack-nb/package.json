@@ -1,7 +1,7 @@
 {
 	"name": "language-pack-nb",
 	"displayName": "Norwegian Bokmål Language Pack",
-	"description": "Language pack that translates the RSCode UI to Norwegian Bokmål.",
+	"description": "Language pack that translates the KnoxCoder UI to Norwegian Bokmål.",
 	"version": "1.0.0",
 	"publisher": "rscode",
 	"author": {

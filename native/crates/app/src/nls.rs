@@ -34,9 +34,36 @@ pub fn set_language(locale: &str) {
 pub fn init(nls: &Nls) {
     let main = nls.translations.get("vscode").and_then(Value::as_str);
     let Some(text) = main.and_then(|path| std::fs::read_to_string(path).ok()) else { return };
-    let Ok(pack) = serde_json::from_str::<Value>(&text) else { return };
+    let Ok(mut pack) = serde_json::from_str::<Value>(&with_own_name(&text)) else { return };
+    // The product's own packs already say what KnoxCoder's texts say.
+    if pack["product"] != "KnoxCoder" {
+        put_own_texts(&mut pack["contents"], language());
+    }
     let _ = TRANSLATIONS.set(translations_from(INDEX, &pack["contents"]));
-    let _ = CONTENTS.set(pack["contents"].clone());
+    let _ = CONTENTS.set(pack["contents"].take());
+}
+
+/// The packs of the extension gallery translate VS Code and name it; KnoxCoder says its own name.
+fn with_own_name(text: &str) -> String {
+    let name = crate::product::name_long();
+    text.replace("Visual Studio Code", name).replace("VS Code", name)
+}
+
+/// KnoxCoder's texts that VS Code has not, or that say something else there, by language (each in Chinese). A pack made for VS Code
+/// translates VS Code's sentence, which would be wrong here, as where the updates come from.
+static OWN_TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("nls/own-texts.json")).expect("own-texts.json is JSON"));
+
+/// Puts `OWN_TEXTS` over the pack's `contents`. A language without them shows these texts in English.
+fn put_own_texts(contents: &mut Value, language: &str) {
+    let Value::Object(modules) = contents else { return };
+    for id in OWN_TEXTS["zh-cn"].as_object().expect("the texts by module and key").keys() {
+        let (module, key) = id.split_once('#').expect("a module#key");
+        if let Some(text) = OWN_TEXTS[language].get(id) {
+            modules.entry(module).or_insert_with(|| Value::Object(Default::default()))[key] = text.clone();
+        } else if let Some(Value::Object(module)) = modules.get_mut(module) {
+            module.remove(key);
+        }
+    }
 }
 
 /// English message to translation; the first module translating a message wins.
@@ -326,5 +353,7 @@ pub mod test_pack {
     }
 }
 
+#[cfg(test)]
+mod own_name_tests;
 #[cfg(test)]
 mod tests;

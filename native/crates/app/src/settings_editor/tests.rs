@@ -37,17 +37,16 @@ fn setting_key_to_display_format_trims_what_the_group_names() {
 }
 
 #[test]
-fn setting_key_to_display_format_knows_acronyms_terms_and_sandbox_labels() {
+fn setting_key_to_display_format_knows_acronyms_and_terms() {
     assert_eq!(display("css.someCssSetting", ""), pair("CSS", "Some CSS Setting"));
     assert_eq!(display("powershell.somePowerShellSetting", ""), pair("PowerShell", "Some PowerShell Setting"));
     assert_eq!(display("ocaml.server.extendedHover", ""), pair("OCaml \u{203A} Server", "Extended Hover"));
-    assert_eq!(display("chat.agent.sandbox.mcpServers", "chat.agent.sandbox"), pair("", "Sandbox MCP Servers"));
-    let key = "chat.agent.sandbox.fileSystem.allowDevToolAccess";
-    let shown: Vec<_> = ["", "chat", "chat.agent.sandbox", "chat.agent.sandbox.fileSystem"].iter().map(|group| display(key, group)).collect();
+    let key = "debug.agent.sandbox.fileSystem.allowDevToolAccess";
+    let shown: Vec<_> = ["", "debug", "debug.agent.sandbox", "debug.agent.sandbox.fileSystem"].iter().map(|group| display(key, group)).collect();
     assert_eq!(
         shown,
         [
-            pair("Chat \u{203A} Agent \u{203A} Sandbox \u{203A} File System", "Allow Dev Tool Access"),
+            pair("Debug \u{203A} Agent \u{203A} Sandbox \u{203A} File System", "Allow Dev Tool Access"),
             pair("Agent \u{203A} Sandbox \u{203A} File System", "Allow Dev Tool Access"),
             pair("File System", "Allow Dev Tool Access"),
             pair("", "Allow Dev Tool Access"),

@@ -9,7 +9,7 @@ use super::explorer_actions::confirm;
 
 /// The settings `SettingsChangeRelauncher.update` observes on macOS; the chat and agent host ones are left out with
 /// AI (port/notes.md). `window.titleBarStyle` counts only for `native` and `custom`.
-const RELAUNCH_SETTINGS: [&str; 9] = [
+const RELAUNCH_SETTINGS: [&str; 7] = [
     "window.titleBarStyle",
     "window.nativeTabs",
     "window.nativeFullScreen",
@@ -17,8 +17,6 @@ const RELAUNCH_SETTINGS: [&str; 9] = [
     "security.workspace.trust.enabled",
     "security.restrictUNCAccess",
     "accessibility.verbosity.debug",
-    "workbench.enableExperiments",
-    "telemetry.feedback.enabled",
 ];
 /// Observed while the product's quality is not `stable`.
 const PPE_SETTING: &str = "_extensionsGallery.enablePPE";

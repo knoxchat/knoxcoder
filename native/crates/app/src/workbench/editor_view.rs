@@ -803,18 +803,22 @@ impl Workbench {
             Some(_) => (div().debug_selector(move || format!("tab-label-{index}")).flex().min_w_0().overflow_hidden().pr(px(5.)).child(label).children(lock).children(badge), None, None),
             None => (label, lock, badge),
         };
-        // A dirty tab shows a filled circle where the close action goes, also when inactive, and the action itself
-        // while hovered (multieditortabscontrol.css `.dirty .action-label:not(:hover)`); a sticky tab always shows its
-        // unpin action (`pinned`, `pinned-dirty` while dirty).
+        // Each tab's ActionBar is a tab stop of the active group, its action shown while focused.
+        let action_bar = !self.editor_groups.drawing_inactive;
+        let close_focused = action_bar && self.action_bar_focus(TAB_ACTIONS, &index.to_string(), cx).is_focused(window);
+        // A dirty tab shows a filled circle where the close action goes, also when inactive, and the action itself while
+        // the tab is hovered or the action has the focus (tabs.css `.tab.dirty:hover`); a sticky tab always shows its
+        // unpin action (`pinned`, `pinned-dirty` until the action is hovered).
         let dirty = self.tab_shows_dirty(index);
         let sticky = editor.sticky;
-        let action_icon = if sticky { "pinned" } else { "close-small" };
+        let action_icon = if sticky { "pinned" } else { "close" };
         let rest_icon = match (sticky, dirty) {
             (true, true) => "pinned-dirty",
-            (false, true) => "circle-filled",
+            (false, true) if !close_focused => "circle-filled",
             _ => action_icon,
         };
         let action_group = gpui::SharedString::from(format!("tab-action-{index}"));
+        let action_shown_by = if sticky { action_group.clone() } else { tab_group.clone() };
         // tabs.css `--modern-ui-editor-tab-action-button-background`, for connected tabs: hovering the action hovers its tab.
         let button_background = match (pill, active) {
             (false, true) => strokes.button_active_hover,
@@ -822,7 +826,8 @@ impl Workbench {
             (true, _) => None,
         }
         .unwrap_or(self.color("toolbar.hoverBackground"));
-        let action_icon_of = |name: &str| self.styled_icon(name, 20., 16., |icon| icon.text_color(action_foreground).when(!active, |icon| icon.group_hover(tab_group.clone(), |icon| icon.text_color(hover_foreground))));
+        // tabs.css of KnoxCoder: the icon has the size of the label's git letter (`--vscode-fontSize-label1`) in a 16px target.
+        let action_icon_of = |name: &str| self.styled_icon(name, 16., 12., |icon| icon.text_color(action_foreground).when(!active, |icon| icon.group_hover(tab_group.clone(), |icon| icon.text_color(hover_foreground))));
         let close = div()
             .id(("close", index))
             .debug_selector(move || format!("tab-action-{index}"))
@@ -830,8 +835,8 @@ impl Workbench {
             .relative()
             .rounded(px(4.))
             .hover(|action| action.bg(button_background))
-            .child(action_icon_of(rest_icon).group_hover(action_group.clone(), |icon| icon.invisible()))
-            .child(action_icon_of(action_icon).absolute().top_0().left_0().invisible().group_hover(action_group, |icon| icon.visible()))
+            .child(action_icon_of(rest_icon).group_hover(action_shown_by.clone(), |icon| icon.invisible()))
+            .child(action_icon_of(action_icon).absolute().top_0().left_0().invisible().group_hover(action_shown_by, |icon| icon.visible()))
             // The tab's ActionBar has no hover delegate, so it makes an instant one (actionbar.ts).
             .when(sticky, |close| close.child(self.hover_target(("tab-unpin-hover", index), super::hover::HoverContent::Text(crate::nls::localize_key(Some("vs/workbench/browser/parts/editor/editorActions#unpinEditor"), "Unpin Editor").into_owned()), super::hover::HoverOptions::managed())))
             .on_click(cx.listener(move |workbench, _, window, cx| {
@@ -841,10 +846,7 @@ impl Workbench {
                     false => drop(workbench.close_editors(vec![index], window, cx)),
                 }
             }));
-        // Each tab's ActionBar is a tab stop of the active group, its action shown while focused.
-        let action_bar = !self.editor_groups.drawing_inactive;
         let close = if action_bar { self.action_bar_item_with_tab_stop(TAB_ACTIONS, &index.to_string(), true, close, cx) } else { close };
-        let close_focused = action_bar && self.action_bar_focus(TAB_ACTIONS, &index.to_string(), cx).is_focused(window);
         // tabs.css: a pill reserves 28px for its action; multiEditorTabsControl.ts `getFitTabWidth` keeps that width
         // when the action hides, as for connected tabs.
         // connectedEditorTabs.css widens the action padding only `:not(.wrapping)`: a wrapped last row keeps 28px, and
@@ -928,7 +930,8 @@ impl Workbench {
                     (None, true) => (4., 6.5),
                     (None, false) => (5.5, 6.5),
                 };
-                tab.child(div().absolute().top(px(close_top)).right(px(close_right)).when(!(active || dirty || sticky || close_focused), |close| close.opacity(0.).group_hover(tab_group.clone(), |close| close.opacity(1.))).child(close))
+                // The 16px target is in the middle of the 20px one these offsets were measured with.
+                tab.child(div().absolute().top(px(close_top + 2.)).right(px(close_right + 2.)).when(!(active || dirty || sticky || close_focused), |close| close.opacity(0.).group_hover(tab_group.clone(), |close| close.opacity(1.))).child(close))
             });
         let drop_line = self.tab_drop_end_line(self.editors.id, bar, index, cx);
         let slot = || match (sticky_sizing, sizing) {
@@ -4498,9 +4501,8 @@ mod tests {
     }
 
     /// titlebarPart.ts `editorActionsEnabled`: `showTabs: none` with `editorActionsLocation: default` moves the editor
-    /// actions into the title bar before the layout controls, Customize Layout into the title bar's overflow
-    /// (layoutActions.ts `EditorActionsInTitleBar`), and commandCenterControl.ts names the active file; `hidden` shows
-    /// them nowhere.
+    /// actions into the title bar before the layout controls, and commandCenterControl.ts names the active file;
+    /// `hidden` shows them nowhere. Customize Layout is only in the Command Palette, as in KnoxCoder 2.x.
     #[gpui::test]
     fn show_tabs_none_moves_the_editor_actions_into_the_title_bar(cx: &mut TestAppContext) {
         let settings = json!({ "workbench.editor.showTabs": "none" }).to_string();
@@ -4520,7 +4522,7 @@ mod tests {
 
         let (close, customize, more, label) = title_bar(cx);
         assert!(close.expect("the close action is drawn") < gpui::px(35.), "in the title bar");
-        assert!(!customize, "Customize Layout leaves the layout controls");
+        assert!(!customize);
         assert_eq!(label, "a.txt");
         workbench.update_in(cx, |workbench, window, cx| workbench.show_editor_title_menu(more.expect("the title bar overflow"), true, window, cx));
         let overflow = workbench.read_with(cx, |workbench, _| workbench.context_menu.as_ref().expect("the overflow shows").levels[0].actions.clone());
@@ -4529,12 +4531,12 @@ mod tests {
             _ => None,
         }).collect();
         assert_eq!(titles.first(), Some(&"Show Opened Editors"), "the editor actions' secondary ones first: {titles:?}");
-        assert_eq!(titles.last(), Some(&"Customize Layout..."));
+        assert!(!titles.contains(&"Customize Layout..."), "{titles:?}");
         workbench.update_in(cx, |workbench, window, cx| workbench.hide_context_menu(window, cx));
 
         workbench.update_in(cx, |workbench, window, cx| _ = workbench.execute_command("workbench.action.hideEditorActions", Vec::new(), window, cx));
         let (close, customize, more, _) = title_bar(cx);
-        assert_eq!((close, customize, more.is_some()), (None, true, false), "hidden: no editor actions anywhere");
+        assert_eq!((close, customize, more.is_some()), (None, false, false), "hidden: no editor actions anywhere");
 
         workbench.update_in(cx, |workbench, window, cx| _ = workbench.execute_command("workbench.action.showMultipleEditorTabs", Vec::new(), window, cx));
         let (_, _, _, label) = title_bar(cx);

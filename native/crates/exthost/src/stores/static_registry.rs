@@ -155,7 +155,7 @@ fn product_version(text: &str) -> Option<[u64; 4]> {
 pub(crate) fn check_engine(manifest: &Value, product: &str) -> Result<()> {
     if let Some(engine) = manifest["engines"].get("rscode") {
         let minimum = engine.as_str().and_then(|s| s.strip_prefix(">=")).and_then(version).context("Invalid engines.rscode")?;
-        ensure!(product_version(product).is_some_and(|build| build >= minimum), "Extension requires RSCode {engine}");
+        ensure!(product_version(product).is_some_and(|build| build >= minimum), "Extension requires KnoxCoder {engine}");
     }
     Ok(())
 }

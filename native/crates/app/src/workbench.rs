@@ -114,7 +114,8 @@ pub(crate) mod command_line;
 mod shell_command;
 mod relauncher;
 pub(crate) mod title_bar_style;
-mod update;
+pub(crate) mod update;
+pub(crate) mod update_modal;
 mod update_title_bar;
 pub(crate) mod customize_layout;
 mod quick_pick_pin;
@@ -125,6 +126,7 @@ mod process_explorer;
 mod views_welcome;
 pub(crate) mod welcome_page;
 pub mod walkthrough_part;
+mod help_actions;
 mod hover;
 pub(crate) mod host_requests;
 mod input_box_view;
@@ -363,6 +365,24 @@ const TITLE_BAR_LEFT: &str = "title-bar-left";
 /// titlebarpart.css `.mac .titlebar-left`: room for the close, minimize and zoom buttons.
 const MACOS_WINDOW_BUTTONS_WIDTH: f32 = 78.;
 
+/// titlebarpart.css `--knox-titlebar-toggle-active`: the icon of a title bar action that is on, in every theme.
+const TITLE_BAR_ACTION_ON: u32 = 0x159994;
+
+/// The color of a title bar action's icon (`.action-label.checked`).
+fn title_bar_action_color(on: bool, foreground: Rgba) -> Rgba {
+    if on { gpui::rgb(TITLE_BAR_ACTION_ON) } else { foreground }
+}
+
+/// An action of the title bar's layout controls.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct LayoutAction {
+    icon: &'static str,
+    title: &'static str,
+    command: &'static str,
+    /// Its part shows.
+    on: bool,
+}
+
 pub struct Workbench {
     pub theme: Theme,
     /// Whether the rendered theme is a color theme the picker previewed and the user has not accepted: a preview
@@ -453,6 +473,7 @@ pub struct Workbench {
     /// The update service's last state (update.ts `UpdateContribution.state`).
     update_state: crate::update::State,
     update_title_bar: update_title_bar::UpdateTitleBar,
+    update_modals: update_modal::UpdateModals,
     user_activity: user_activity::UserActivity,
     welcome: welcome_page::WelcomePage,
     playground: walkthrough_part::Playground,
@@ -834,6 +855,7 @@ impl Render for Workbench {
         let action_widget = if overlays_here { self.action_widget(window, cx) } else { None };
         let hover = if overlays_here { self.hover_widget(window, cx) } else { None };
         let dialog = if overlays_here { self.custom_dialog_widget(window, cx) } else { None };
+        let update_modal = self.update_modal_widget(viewport, cx);
         let accessible_view = self.accessible_view_widget(window, cx);
         self.schedule_menubar_update(window, cx);
         self.with_group(main_group, |workbench| workbench.sync_window_title(window));
@@ -864,6 +886,7 @@ impl Render for Workbench {
             .children(notifications.map(webview_panels::over_webviews))
             .children(accessible_view.map(webview_panels::over_webviews))
             .children(context_menu.map(webview_panels::over_webviews))
+            .children(update_modal.map(webview_panels::over_webviews))
             .children(dialog.map(webview_panels::over_webviews))
             .children(action_widget.map(webview_panels::over_webviews))
             // Above the editor's deferred content widgets (priority 1), as the debug hover's eye button's "Click to expand".
@@ -958,6 +981,7 @@ impl Workbench {
             window_controls_hidden: false,
             update_state: crate::update::State::Uninitialized,
             update_title_bar: Default::default(),
+            update_modals: Default::default(),
             user_activity: Default::default(),
             welcome: Default::default(),
             playground: Default::default(),
@@ -1309,6 +1333,7 @@ impl Workbench {
         workbench.register_workspace_commands();
         workbench.register_workspace_editing_commands();
         workbench.register_dialog_commands();
+        workbench.register_help_commands();
         #[cfg(unix)]
         workbench.register_shell_command_commands();
         workbench.register_lifecycle_commands();
@@ -1733,19 +1758,19 @@ impl Workbench {
                 }
             }));
         let height = self.title_bar_height(compact);
-        // titlebarpart.css: the items center in the bar above its 1px border, 1.5px higher in a 32px bar than in a 35px one;
-        // the plain window title is a 22px line, 0.5px higher than the 24px command center's middle.
+        // KnoxCoder's modernUI/titlebar.css: the items share the middle of the bar with macOS's window buttons, without
+        // the 2px padding above them that VS Code has there; 1.5px higher in a 32px bar than in a 35px one. The plain
+        // window title is a 22px line, 0.5px higher than the 24px command center's middle.
         let lift = (35. - height) / 2.;
         let (top, line) = match command_center_visible {
-            true => (6.5 - lift, 24.),
-            false => (6.5 - lift + 0.5, 22.),
+            true => (5.5 - lift, 24.),
+            false => (5.5 - lift + 0.5, 22.),
         };
         // titlebarpart.css `.mac .titlebar-container`: line-height 22px.
         // titlebarpart.css `.has-center`: the left and right areas grow equally around the center, whose
         // `min-width: 0` and 10px margins keep it clear of the menu bar and the actions as the window narrows.
         let center = div().mt(px(top)).mx(px(10.)).h(px(line)).flex().flex_shrink(1.).min_w_0().justify_center().items_center().line_height(px(22.)).opacity(opacity).child(title);
-        // titlebarPart.ts `createActionToolBarMenus`: the editor actions and a separator before the layout actions, whose
-        // Customize Layout moves into the overflow then (layoutActions.ts `EditorActionsInTitleBar`).
+        // titlebarPart.ts `createActionToolBarMenus`: the editor actions and a separator before the layout actions.
         let editor_actions = !auxiliary && self.title_bar_has_editor_actions();
         // The editor actions, the global actions' leading and navigation buttons and the overflow share one key context
         // (it clones every setting's context key); a compact window shows no global actions.
@@ -1755,15 +1780,16 @@ impl Workbench {
             editor_action_items = self.editor_title_primary_actions(Some(actions_bar), foreground, &context, window, cx);
             editor_action_items.push(div().w(px(1.)).h(px(16.)).my(px(3.)).mx(px(4.)).bg(disabled).into_any_element());
         }
-        // One allocation sized for every entry: the optional always-on-top action, Customize Layout and the three toggles.
-        let mut layout_actions = Vec::with_capacity(5);
+        // One allocation sized for every entry: the optional always-on-top action and the three toggles.
+        let mut layout_actions = Vec::with_capacity(4);
         // windowActions.ts `DisableWindowAlwaysOnTopAction` (1.150.0, #349285): the main window shows it, order -1, only
         // while it is on top.
         if host::is_always_on_top(window) {
-            layout_actions.push(("pinned", "Turn Off Always on Top", "workbench.action.disableWindowAlwaysOnTop"));
+            layout_actions.push(LayoutAction { icon: "pinned", title: "Turn Off Always on Top", command: "workbench.action.disableWindowAlwaysOnTop", on: false });
         }
-        layout_actions.push(("layout", "Customize Layout...", "workbench.action.customizeLayout"));
-        layout_actions.extend(self.layout_toggles());
+        // titlebarActions.ts `TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT`: KnoxCoder leaves Customize Layout to the Command Palette.
+        let layout_toggles = self.shows_layout_toggles().then(|| self.layout_toggles());
+        layout_actions.extend(layout_toggles.into_iter().flatten());
         // titlebarPart.ts `createActionToolBar`: the editor, layout and global actions are one toolbar, one tab stop.
         let mut actions = Vec::new();
         let global_context = (!compact).then(|| context.get_or_init(|| self.key_context(window)));
@@ -1793,13 +1819,12 @@ impl Workbench {
         // Top stays ahead of it.
         let named_layouts_control = layout_control_enabled && self.named_layouts_control();
         if named_layouts_control {
-            layout_actions.retain(|(_, _, command)| *command == "workbench.action.disableWindowAlwaysOnTop");
+            layout_actions.retain(|action| action.command == "workbench.action.disableWindowAlwaysOnTop");
         }
         if !auxiliary && layout_control_enabled {
             // Toggle Primary Side Bar is in the left toolbar (`title_bar_left_buttons`).
-            let shown = |command: &str| command != TOGGLE_SIDE_BAR && (!editor_actions || command != "workbench.action.customizeLayout");
-            for (name, title, command) in layout_actions.into_iter().filter(|(_, _, command)| shown(command)) {
-                let action = self.icon(name, 22., 16., foreground)
+            for LayoutAction { icon, title, command, on } in layout_actions.into_iter().filter(|action| action.command != TOGGLE_SIDE_BAR) {
+                let action = self.icon(icon, 22., 16., title_bar_action_color(on, foreground))
                     .id(command)
                     .debug_selector(move || command.to_owned())
                     .cursor_pointer()
@@ -1830,37 +1855,17 @@ impl Workbench {
             let global = self.title_bar_global_buttons("navigation", foreground, context, cx);
             actions.extend(global.into_iter().map(|(id, button)| title_item(actions_bar, &id, button, cx)));
         }
-        // titlebarPart.ts: with the activity bar on top or bottom, its global Manage action moves to the title bar.
-        // globalCompositeBar.ts `SimpleGlobalActivityActionViewItem`: a left mouse down opens MenuId.GlobalActivity below it.
-        if !auxiliary && self.compact_activity_bar_location().is_some() {
-            let show_manage_menu = |workbench: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
-                let context = workbench.key_context(window);
-                let actions = crate::menus::menu_actions(&workbench.menus, MenuId::GlobalActivity, &context);
-                workbench.show_context_menu_actions(actions, &context, workbench.manage_bounds.get(), Vec::new(), window, cx);
-            };
-            let manage = self.icon("settings-gear", 22., 16., foreground)
-                .id("manage-title")
-                .cursor_pointer()
-                .child(output_view::bounds_tracker(self.manage_bounds.clone()))
-                .child(self.hover_target("manage-title", HoverContent::Text(crate::nls::localize_key(Some("vs/workbench/browser/parts/titlebar/titlebarActions#manage"), "Manage").into_owned()), HoverOptions::instant()))
-                .on_mouse_down(MouseButton::Left, cx.listener(move |workbench, _, window, cx| show_manage_menu(workbench, window, cx)))
-                .on_click(cx.listener(move |workbench, event: &ClickEvent, window, cx| {
-                    if event.is_keyboard() {
-                        show_manage_menu(workbench, window, cx);
-                    }
-                }));
-            actions.push(title_item(actions_bar, "manage", manage, cx));
-        }
-        // The toolbar's overflow ends it: the editor actions' secondary ones, Customize Layout and the other global groups.
+        // The toolbar's overflow ends it: the editor actions' secondary ones and the other global groups. The global
+        // Manage action is not here with the activity bar on top or bottom (`TITLE_BAR_SHOWS_MANAGE_ACTION`).
         let global_overflow = global_context.is_some_and(|context| !self.title_bar_global_secondary_actions(context).is_empty());
-        if editor_actions && (layout_control_enabled && !named_layouts_control || self.editors.active_index().is_some()) || global_overflow {
+        if editor_actions && self.editors.active_index().is_some() || global_overflow {
             let more = self.editor_title_more_button(foreground, true, cx);
             actions.push(title_item(actions_bar, "more", more, cx));
         }
         let right = div()
             .flex_grow(1.)
             .flex_basis(px(0.))
-            .pt(px(7.5 - lift))
+            .pt(px(6.5 - lift))
             .opacity(opacity)
             .flex()
             .justify_end()
@@ -1883,15 +1888,14 @@ impl Workbench {
         let border = self.theme.color("titleBar.border").filter(|_| auxiliary);
         // titlebarPart.ts `createLeftActionToolBar`: before the app icon, after macOS's window buttons.
         let left_toolbar = (!auxiliary && layout_control_enabled).then(|| {
-            let toggles = self.layout_toggles();
-            let side_bar = toggles.iter().find(|(_, _, command)| *command == TOGGLE_SIDE_BAR).filter(|_| !named_layouts_control).map(|(icon, ..)| *icon);
+            let side_bar = layout_toggles.filter(|_| !named_layouts_control).and_then(|toggles| toggles.into_iter().find(|toggle| toggle.command == TOGGLE_SIDE_BAR));
             let buttons = self.title_bar_left_buttons(side_bar, foreground, cx).into_iter().map(|(id, button)| title_item(TITLE_BAR_LEFT, id, button, cx)).collect::<Vec<_>>();
             let start = if OS == Os::Macintosh && !crate::full_screen::is_full_screen(window) { MACOS_WINDOW_BUTTONS_WIDTH } else { 0. };
             div()
                 .flex_none()
-                .pl(px(start + 8.))
+                .pl(px(start + 4.))
                 .pr(px(4.))
-                .pt(px(7.5 - lift))
+                .pt(px(6.5 - lift))
                 .opacity(opacity)
                 .when(OS == Os::Windows, |toolbar| toolbar.occlude())
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -2652,28 +2656,23 @@ impl Workbench {
         Some(div().h_full().ml(px(margin)).px(px(padding)).flex().items_center().child(message))
     }
 
-    /// The title bar's side bar and panel toggles (icon, title, command) in `MenuId.LayoutControlMenu` order: layoutActions.ts
+    /// The title bar's side bar and panel toggles in `MenuId.LayoutControlMenu` order: layoutActions.ts
     /// `ToggleSidebarVisibilityAction`, panelActions.ts `TogglePanelAction` and auxiliaryBarActions.ts
     /// `ToggleAuxiliaryBarAction`. With `workbench.sideBar.location` right, the primary side bar's toggle is last (order 2)
-    /// with the panel-right icons and the secondary side bar's first (order 0) with the auxiliarybar-left icons.
-    fn layout_toggles(&self) -> [(&'static str, &'static str, &'static str); 3] {
+    /// with the panel-right icon and the secondary side bar's first (order 0) with the panel-left icon. A toggle keeps
+    /// its icon when its part hides: its color tells (`title_bar_action_color`).
+    fn layout_toggles(&self) -> [LayoutAction; 3] {
         let right = self.arrangement().side_bar == layout::Position::Right;
-        let primary = match (right, self.side_bar_visible()) {
-            (false, true) => "layout-sidebar-left",
-            (false, false) => "layout-sidebar-left-off",
-            (true, true) => "layout-sidebar-right",
-            (true, false) => "layout-sidebar-right-off",
-        };
-        let secondary = match (right, self.is_part_visible(layout::Part::AuxiliaryBar)) {
-            (false, true) => "layout-sidebar-right",
-            (false, false) => "layout-sidebar-right-off",
-            (true, true) => "layout-sidebar-left",
-            (true, false) => "layout-sidebar-left-off",
-        };
-        let primary = (primary, "Toggle Primary Side Bar", TOGGLE_SIDE_BAR);
-        let panel = (if self.is_part_visible(layout::Part::Panel) { "layout-panel" } else { "layout-panel-off" }, "Toggle Panel", "workbench.action.togglePanel");
-        let secondary = (secondary, "Toggle Secondary Side Bar", "workbench.action.toggleAuxiliaryBar");
+        let (primary, secondary) = if right { ("layout-sidebar-right", "layout-sidebar-left") } else { ("layout-sidebar-left", "layout-sidebar-right") };
+        let primary = LayoutAction { icon: primary, title: "Toggle Primary Side Bar", command: TOGGLE_SIDE_BAR, on: self.side_bar_visible() };
+        let panel = LayoutAction { icon: "layout-panel", title: "Toggle Panel", command: "workbench.action.togglePanel", on: self.is_part_visible(layout::Part::Panel) };
+        let secondary = LayoutAction { icon: secondary, title: "Toggle Secondary Side Bar", command: "workbench.action.toggleAuxiliaryBar", on: self.is_part_visible(layout::Part::AuxiliaryBar) };
         if right { [secondary, panel, primary] } else { [primary, panel, secondary] }
+    }
+
+    /// `workbench.layoutControl.type`: `menu` shows no toggles.
+    fn shows_layout_toggles(&self) -> bool {
+        self.setting("workbench.layoutControl.type") != "menu"
     }
 
     /// A codicon centered in a square box, or the product icon theme's glyph for it. Drawn as SVG: Wu's text system

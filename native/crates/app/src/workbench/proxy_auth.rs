@@ -266,7 +266,7 @@ fn realm_credentials(auth_info: &Value) -> Option<Credentials> {
 mod stored_credentials {
     use super::Credentials;
 
-    const SERVICE: &str = "Code - OSS Proxy Credentials";
+    const SERVICE: &str = "KnoxCoder Proxy Credentials";
     /// errSecItemNotFound.
     const ITEM_NOT_FOUND: i32 = -25300;
 

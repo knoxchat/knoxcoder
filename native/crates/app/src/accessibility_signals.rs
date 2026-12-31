@@ -184,10 +184,10 @@ pub const SIGNALS: &[Signal] = &[
         false,
     ),
     signal(
-        || localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibilitySignals.chatEditModifiedFile"), "Chat Edit Modified File"),
+        || localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibilitySignals.chatEditModifiedFile"), "assist Edit Modified File"),
         &["chatEditModifiedFile.mp3"],
         "accessibility.signals.chatEditModifiedFile",
-        Some(|| localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibility.signals.chatEditModifiedFile"), "File Modified from Chat Edits")),
+        Some(|| localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibility.signals.chatEditModifiedFile"), "File Modified from assist Edits")),
         false,
     ),
     signal(
@@ -296,10 +296,10 @@ pub const SIGNALS: &[Signal] = &[
         false,
     ),
     signal(
-        || localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibilitySignals.chatUserActionRequired"), "Chat User Action Required"),
+        || localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibilitySignals.chatUserActionRequired"), "assist User Action Required"),
         &["chatUserActionRequired.mp3"],
         "accessibility.signals.chatUserActionRequired",
-        Some(|| localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibility.signals.chatUserActionRequired"), "Chat User Action Required")),
+        Some(|| localize_key(Some("vs/platform/accessibilitySignal/browser/accessibilitySignalService#accessibility.signals.chatUserActionRequired"), "assist User Action Required")),
         false,
     ),
 ];

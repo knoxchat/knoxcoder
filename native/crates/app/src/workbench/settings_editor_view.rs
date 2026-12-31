@@ -69,7 +69,6 @@ const FILTER_ACTIONS: &[(&str, fn() -> String, &str, FilterKind)] = &[
     ("experimentalSettingsSearch", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsSearchMenu#experimental"), "Experimental").into_owned(), "@tag:experimental", FilterKind::Exclusive(&["@stable", "@tag:preview"])),
     ("", String::new, "", FilterKind::Append),
     ("advancedSettingsSearch", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsSearchMenu#advancedSettingsSearch"), "Advanced").into_owned(), "@tag:advanced", FilterKind::Toggle),
-    ("expAssignmentSettingsSearch", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsSearchMenu#expAssignmentSettingsSearch"), "ExP Assigned").into_owned(), "@tag:expassigned", FilterKind::Toggle),
 ];
 
 pub struct SettingsEditor {

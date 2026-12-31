@@ -1,7 +1,7 @@
 //! workbench/contrib/update (update.ts `UpdateContribution` and `ProductContribution`, update.contribution.ts) over
 //! the app's update service (`crate::update`): the update commands, the Manage menu's update items (menus.rs, group
 //! `7_update`) and badge, &crate::nls::localize_key(Some("vs/workbench/contrib/update/browser/update#noUpdatesAvailable"), "There are currently no updates available.") after an explicit check, and the release
-//! notes after an update. The title bar's entry, which shows an explicit check's error, is update_title_bar.rs.
+//! notes after an update. The title bar's entry is update_title_bar.rs, the window in the middle update_modal.rs.
 
 use gpui::{Context, PromptLevel, Window};
 
@@ -19,6 +19,16 @@ impl Workbench {
         self.update_title_bar_state_changed(window, cx);
         cx.subscribe_in(&service, window, |workbench, _, state, window, cx| workbench.update_state_changed(state, window, cx)).detach();
         self.start_unattended_restart(window, cx);
+        self.register_update_modal_commands();
+        // An update that already waits: the new window shows it when it is the one in front.
+        cx.spawn_in(window, async move |workbench, cx| {
+            let _ = workbench.update_in(cx, |workbench, window, cx| {
+                if window.is_window_active() {
+                    workbench.update_modal_state_changed(window, cx);
+                }
+            });
+        })
+        .detach();
         for id in ["update.check", "update.checkForUpdate"] {
             self.commands.register(id, |_, _, _, cx| {
                 crate::update::service(cx).update(cx, |service, cx| service.check_for_updates(true, cx));
@@ -65,8 +75,9 @@ impl Workbench {
     /// `onUpdateStateChange`, then the title bar entry's `onStateChange`.
     pub(super) fn update_state_changed(&mut self, state: &State, window: &mut Window, cx: &mut Context<Self>) {
         self.update_state = state.clone();
-        // Shown by the window that had the focus last.
+        // Shown by the window that had the focus last, when the update window does not say it (update_modal.rs).
         if let State::Idle { error: None, not_available: true } = state
+            && !self.update_modal_handles_idle_result()
             && window.is_window_active()
         {
             drop(crate::dialog::show_message_box(
@@ -81,6 +92,7 @@ impl Workbench {
             ));
         }
         self.update_title_bar_state_changed(window, cx);
+        self.update_modal_state_changed(window, cx);
         cx.notify();
     }
 
@@ -179,7 +191,7 @@ pub(super) fn is_major_minor_update(before: &str, after: &str) -> bool {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use std::path::Path;
     use std::sync::{Arc, Mutex};
 
@@ -187,7 +199,7 @@ pub(super) mod tests {
 
     use super::*;
 
-    pub(in crate::workbench) fn workbench(cx: &mut TestAppContext) -> (gpui::Entity<Workbench>, &mut VisualTestContext) {
+    pub(crate) fn workbench(cx: &mut TestAppContext) -> (gpui::Entity<Workbench>, &mut VisualTestContext) {
         let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
         let themes = exthost::scan::scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap();
         let theme = crate::theme::load_theme(&[themes], "Dark Modern").unwrap();

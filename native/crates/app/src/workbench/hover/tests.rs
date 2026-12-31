@@ -950,6 +950,8 @@ fn show_hover_on_the_update_title_bar_entry_focuses_its_tooltip(cx: &mut TestApp
     let update = crate::update::Update { version: "b".into(), product_version: "1.148.0".into(), timestamp: 2, url: String::new(), sha256hash: String::new() };
     workbench.update_in(cx, |workbench, window, cx| workbench.update_state_changed(&crate::update::State::Downloaded { update }, window, cx));
     cx.run_until_parked();
+    // The update window has the keyboard first.
+    cx.simulate_keystrokes("escape");
     let state = |cx: &mut gpui::VisualTestContext| {
         cx.run_until_parked();
         workbench.update_in(cx, |workbench, window, _| (workbench.focused_action_bar(window), workbench.hovers.sticky_shown(super::super::update_title_bar::TOOLTIP), workbench.update_title_bar.focused_button))
@@ -984,8 +986,8 @@ fn the_title_bar_toolbars_are_tab_stops_in_the_dom_order(cx: &mut TestAppContext
     cx.simulate_keystrokes("shift-tab");
     assert_eq!(bar(cx), Some("title-actions"), "Shift+Tab from the activity bar reaches the action toolbar");
     let layout = workbench.update_in(cx, |workbench, _, cx| workbench.action_bar_focus("title-actions", "workbench.action.togglePanel", cx));
-    // The four Knox pages, then Customize Layout.
-    cx.simulate_keystrokes("right right right right right");
+    // After Knox's four pages and Toggle Primary Side Bar's place at the left end.
+    cx.simulate_keystrokes("right right right right");
     assert!(workbench.update_in(cx, |_, window, _| layout.is_focused(window)), "Right moves to Toggle Panel");
     let item = |cx: &mut gpui::VisualTestContext| {
         cx.run_until_parked();

@@ -228,8 +228,18 @@ pub fn default_themes(extensions: &[ScannedExtension]) -> Vec<(String, Theme)> {
 /// Finds the theme whose settings id (`id`, else `label`, as in `ColorThemeData.fromExtensionTheme`) is `settings_id`.
 pub fn load_theme(extensions: &[ScannedExtension], settings_id: &str) -> anyhow::Result<Theme> {
     let themes = color_themes(extensions)?;
-    let entry = themes.iter().find(|entry| entry.settings_id == settings_id).with_context(|| format!("no extension contributes the color theme {settings_id}"))?;
+    let find = |id: &str| themes.iter().find(|entry| entry.settings_id == id);
+    let entry = find(settings_id).or_else(|| find(renamed_theme(settings_id)?)).with_context(|| format!("no extension contributes the color theme {settings_id}"))?;
     entry.load()
+}
+
+/// `migrateThemeSettingsId`: the theme that stands in for one that settings of earlier versions name and that is gone.
+fn renamed_theme(settings_id: &str) -> Option<&'static str> {
+    match settings_id {
+        "Default Dark Modern" | "Default Dark+" | "One Dark Pro" => Some("Dark"),
+        "Default Light Modern" | "Default Light+" => Some("Light"),
+        _ => None,
+    }
 }
 
 /// `_loadColorTheme`: merges the included file first, so the including theme wins; a file that is not `.json` is a

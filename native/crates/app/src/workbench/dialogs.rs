@@ -72,14 +72,14 @@ impl Workbench {
 
 /// `IOSProperties` as Node's `os` gives them: type, arch and release.
 #[cfg(windows)]
-fn os_properties() -> (String, String, String) {
+pub(super) fn os_properties() -> (String, String, String) {
     let machine = crate::diagnostics::machine();
     (machine.os_type, machine.arch, machine.release)
 }
 
 /// `IOSProperties` as Node's `os` gives them: type, arch and release (nativeHostMainService.ts `getOSProperties`).
 #[cfg(unix)]
-fn os_properties() -> (String, String, String) {
+pub(super) fn os_properties() -> (String, String, String) {
     // SAFETY: uname only writes into the struct it is given, here a zeroed one that outlives the call.
     let name = unsafe {
         let mut name: libc::utsname = std::mem::zeroed();

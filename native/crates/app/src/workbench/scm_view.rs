@@ -1800,12 +1800,15 @@ impl Workbench {
     }
 
     pub(in crate::workbench) fn command_button_with_icon(&self, id: &str, icon: Option<&crate::menus::CommandIcon>, title: String, args: Vec<Value>, foreground: Rgba, cx: &mut Context<Self>) -> gpui::Stateful<Div> {
+        self.bare_command_button(id, icon, title, args, foreground, cx).rounded(px(4.)).hover(|icon| icon.bg(self.color("toolbar.hoverBackground")))
+    }
+
+    /// `command_button_with_icon` without a background under the pointer, as in the title bar.
+    pub(in crate::workbench) fn bare_command_button(&self, id: &str, icon: Option<&crate::menus::CommandIcon>, title: String, args: Vec<Value>, foreground: Rgba, cx: &mut Context<Self>) -> gpui::Stateful<Div> {
         let icon = self.command_icon(icon, &title, foreground);
         let command = id.to_string();
         icon.id(gpui::SharedString::from(format!("command-button-{id}-{}", args.first().map(Value::to_string).unwrap_or_default())))
-            .rounded(px(4.))
             .cursor_pointer()
-            .hover(|icon| icon.bg(self.color("toolbar.hoverBackground")))
             .on_mouse_down(MouseButton::Left, stop_action_mouse_down)
             .on_click(cx.listener(move |workbench, _: &ClickEvent, window, cx| {
                 cx.stop_propagation();

@@ -60,7 +60,7 @@ impl Workbench {
             self.update_title_bar.context = tooltip_visible || actionable;
             return;
         }
-        let show_tooltip = matches!(self.update_state, State::Idle { error: Some(_), .. }) && self.setting("update.titleBar") != json!(false);
+        let show_tooltip = matches!(self.update_state, State::Idle { error: Some(_), .. }) && !self.update_modal_handles_idle_result() && self.setting("update.titleBar") != json!(false);
         self.update_title_bar.context = show_tooltip
             || match &self.update_state {
                 State::Downloading { explicit, .. } => *explicit,
@@ -395,7 +395,7 @@ fn is_actionable(state: &State) -> bool {
     matches!(state, State::AvailableForDownload { .. } | State::Downloaded { .. } | State::Ready { .. })
 }
 
-fn update_of(state: &State) -> Option<&Update> {
+pub(super) fn update_of(state: &State) -> Option<&Update> {
     match state {
         State::AvailableForDownload { update } | State::Downloading { update, .. } | State::Downloaded { update } | State::Ready { update, .. } | State::Restarting { update, .. } => Some(update),
         _ => None,
@@ -613,7 +613,7 @@ fn format_time_remaining(seconds: u64) -> String {
 }
 
 /// `formatBytes`.
-fn format_bytes(bytes: f64) -> String {
+pub(super) fn format_bytes(bytes: f64) -> String {
     if bytes < 1024. {
         return crate::nls::localize_args("vs/workbench/contrib/update/common/updateUtils#update.bytes", "{0} B", &[&bytes.to_string()]);
     }

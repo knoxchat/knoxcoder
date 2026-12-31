@@ -1036,11 +1036,11 @@ impl Workbench {
                 let strokes = self.compact_density().then(|| self.part_top_border());
                 // editorDropTarget.ts: the empty part takes drops too.
                 // A locked lone group's toolbar pushes the full-height watermark box down by its height.
-                // editorgroupview.css: .watermark-container is min(320px, 100% - 48px) wide, the letterpress 24px
+                // editorgroupview.css: .watermark-container is min(272px, 100% - 48px) wide, the letterpress 24px
                 // above the shortcuts, which a group 478px tall or less hides with their gap.
                 let toolbar = self.empty_group_toolbar(group, cx);
                 let shortcuts = (self.editor_groups.part_bounds.get().size.height > 478.).then(|| self.watermark_shortcuts(group, window, cx).unwrap_or_else(div));
-                let container = div().w_full().max_w(px(320.)).flex().flex_col().items_center().gap(px(24.)).child(self.watermark(256.)).children(shortcuts);
+                let container = div().w_full().max_w(px(272.)).flex().flex_col().items_center().gap(px(24.)).child(self.watermark(256.)).children(shortcuts);
                 let watermark = div().absolute().left_0().right_0().h_full().top(px(if toolbar.is_some() { 35. } else { 0. })).px(px(24.)).flex().flex_col().items_center().justify_center().child(container);
                 let empty = div()
                     .flex_1()

@@ -5,26 +5,37 @@ use std::sync::OnceLock;
 use gpui::{ClickEvent, Context, Div, Window, div, prelude::*, px};
 
 use super::Workbench;
+use crate::contextkey::KeyContext;
 
 type Entry = (&'static str, &'static str, &'static str, &'static str);
 
-/// editorGroupWatermark.ts: (label, command id, codicon, localization key).
+/// editorGroupWatermark.ts of KnoxCoder: (label, command id, codicon, localization key).
 const SHOW_COMMANDS: Entry = ("Show All Commands", "workbench.action.showCommands", "list-selection", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.showCommands");
-const OPEN_CHAT: Entry = ("Open Chat", "workbench.action.chat.open", "comment-discussion-sparkle", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openChat");
-const EMPTY_WINDOW_ENTRIES: [Entry; 5] = [
-    OPEN_CHAT,
-    SHOW_COMMANDS,
-    ("Open Recent", "workbench.action.openRecent", "history", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openRecent"),
-    ("Open File or Folder", "workbench.action.files.openFileFolder", "folder-opened", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openFileFolder"),
-    ("New Untitled Text File", "workbench.action.files.newUntitledFile", "new-file", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.newUntitledFile"),
-];
-const WORKSPACE_ENTRIES: [Entry; 2] = [OPEN_CHAT, SHOW_COMMANDS];
-pub(super) const OTHER_ENTRIES: [Entry; 5] = [
-    ("Go to File", "workbench.action.quickOpen", "go-to-file", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.quickAccess"),
+const GO_TO_FILE: Entry = ("Go to File", "workbench.action.quickOpen", "go-to-file", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.quickAccess");
+const START_DEBUGGING: Entry = ("Start Debugging", "workbench.action.debug.start", "run", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.startDebugging");
+const OPEN_RECENT: Entry = ("Open Recent", "workbench.action.openRecent", "history", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openRecent");
+/// The last one shows on macOS only, which opens files and folders in one dialog.
+const EMPTY_WINDOW_ENTRIES: &[Entry] = if cfg!(target_os = "macos") {
+    &[
+        SHOW_COMMANDS,
+        OPEN_RECENT,
+        ("Open File or Folder", "workbench.action.files.openFileFolder", "folder-opened", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openFileFolder"),
+        ("New Untitled Text File", "workbench.action.files.newUntitledFile", "new-file", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.newUntitledFile"),
+    ]
+} else {
+    &[
+        SHOW_COMMANDS,
+        OPEN_RECENT,
+        ("Open File", "workbench.action.files.openFile", "go-to-file", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openFile"),
+        ("Open Folder", "workbench.action.files.openFolder", "folder-opened", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openFolder"),
+    ]
+};
+const WORKSPACE_ENTRIES: &[Entry] = &[SHOW_COMMANDS, GO_TO_FILE, START_DEBUGGING];
+const OTHER_ENTRIES: &[Entry] = &[
+    GO_TO_FILE,
     ("Find in Files", "workbench.action.findInFiles", "search", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.findInFiles"),
-    ("Start Debugging", "workbench.action.debug.start", "run", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.startDebugging"),
+    START_DEBUGGING,
     ("Toggle Terminal", "workbench.action.terminal.toggleTerminal", "terminal", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.toggleTerminal"),
-    ("Open Settings", "workbench.action.openSettings", "settings", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.openSettings"),
 ];
 const MINIMUM_ENTRIES: usize = 3;
 
@@ -39,7 +50,7 @@ impl Workbench {
         let description = self.color("descriptionForeground");
         let hover = self.color("toolbar.hoverBackground");
         let mut shortcuts = div().w_full().flex().flex_col();
-        for (label, command, icon, key) in self.watermark_entries(group) {
+        for (label, command, icon, key) in self.watermark_entries(group, &context) {
             let Some(keybinding) = self.keybindings.resolver.lookup_primary_keybinding(command, &context) else { continue };
             let mut caps = div().flex().items_center().mx(px(-2.)).text_color(foreground);
             for chord in &keybinding.keybinding {
@@ -65,16 +76,15 @@ impl Workbench {
         Some(shortcuts)
     }
 
-    /// The entries before the keybinding check: a workspace fills up to three with a shuffle of the others, fixed
-    /// per group like the reference's per-group render.
-    pub(super) fn watermark_entries(&self, group: u32) -> Vec<Entry> {
-        // Open Chat's `when` is not evaluated: chat is removed by decision (port/notes.md), so its missing command drops it.
-        let registered = |entry: &&Entry| self.commands.get(entry.1).is_some();
+    /// `filterEntries`: the entries whose command is there and has a key. A shuffle of the others, fixed per group,
+    /// fills them up to three.
+    pub(super) fn watermark_entries(&self, group: u32, context: &KeyContext) -> Vec<Entry> {
+        let shown = |entry: &&Entry| self.commands.get(entry.1).is_some() && self.keybindings.resolver.lookup_primary_keybinding(entry.1, context).is_some();
         let has_folder = self.folder.as_ref().is_some_and(|tree| !tree.workspace.folders.is_empty());
-        let candidates = if has_folder { &WORKSPACE_ENTRIES[..] } else { &EMPTY_WINDOW_ENTRIES[..] };
-        let mut entries: Vec<Entry> = candidates.iter().filter(registered).copied().collect();
-        if has_folder && entries.len() < MINIMUM_ENTRIES {
-            let mut others: Vec<Entry> = OTHER_ENTRIES.iter().filter(registered).copied().collect();
+        let candidates = if has_folder { WORKSPACE_ENTRIES } else { EMPTY_WINDOW_ENTRIES };
+        let mut entries: Vec<Entry> = candidates.iter().filter(shown).copied().collect();
+        if entries.len() < MINIMUM_ENTRIES {
+            let mut others: Vec<Entry> = OTHER_ENTRIES.iter().filter(shown).filter(|entry| !entries.contains(entry)).copied().collect();
             others.sort_by_key(|entry| shuffle_key(group, entry.1));
             others.truncate(MINIMUM_ENTRIES - entries.len());
             entries.extend(others);

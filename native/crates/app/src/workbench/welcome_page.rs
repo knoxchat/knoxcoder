@@ -1788,7 +1788,7 @@ mod tests {
         let html = transform_uris(r#"<img src="./dark.png"/> <img src="https://x/y.png"> ![a](img/b.png)"#, Path::new("/media"));
         assert_eq!(html, r#"<img src="https://file+.vscode-resource.vscode-cdn.net/media/dark.png"/> <img src="https://x/y.png"> ![a](https://file+.vscode-resource.vscode-cdn.net/media/img/b.png)"#);
         let rendered = super::super::markdown_document::render_markdown_document(walkthroughs::module_content("theme_picker"), &super::WALKTHROUGH_SANITIZER, |code, _| code.to_owned());
-        assert_eq!(checked_on_expressions(&rendered), ["config.workbench.colorTheme == 'Dark 2026'", "config.workbench.colorTheme == 'Light 2026'", "config.workbench.colorTheme == 'Default High Contrast'", "config.workbench.colorTheme == 'Default High Contrast Light'", "false"]);
+        assert_eq!(checked_on_expressions(&rendered), ["config.workbench.colorTheme == 'Dark'", "config.workbench.colorTheme == 'Light'"]);
         assert_eq!(command_args("a.b?%5B1%2C%22x%22%5D"), ("a.b".into(), vec![json!(1), json!("x")]));
         assert_eq!(command_args("notebook.setProfile?%7B%22profile%22%3A%22jupyter%22%7D"), ("notebook.setProfile".into(), vec![json!({ "profile": "jupyter" })]));
     }

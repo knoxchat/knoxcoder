@@ -277,7 +277,7 @@ fn a_deferred_download_starts_once_the_connection_is_not_metered(cx: &mut gpui::
 
 #[gpui::test]
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-fn an_update_found_on_linux_waits_and_download_opens_the_download_page(cx: &mut gpui::TestAppContext) {
+fn an_update_found_on_linux_waits_and_download_opens_its_package(cx: &mut gpui::TestAppContext) {
     let bundle = writable_bundle("linux-download");
     let body = String::from_utf8(release("bbbb", "1.149.0", 2_000)).unwrap();
     let reply: &'static str = Box::leak(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).into_boxed_str());
@@ -288,10 +288,12 @@ fn an_update_found_on_linux_waits_and_download_opens_the_download_page(cx: &mut 
         service.check_for_updates(true, cx);
     });
     cx.run_until_parked();
-    assert_eq!(service.read_with(cx, |service, _| service.state().type_name()), "available for download");
+    let package = service.read_with(cx, |service, _| match service.state() {
+        State::AvailableForDownload { update } => update.url.clone(),
+        state => panic!("the update waits, not {}", state.type_name()),
+    });
     service.update(cx, |service, cx| service.download_update(true, cx));
-    // port/product.json `downloadUrl`: the feed's archive would not upgrade a .deb, .rpm or AppImage install.
-    assert_eq!(cx.opened_url().as_deref(), Some("https://github.com/knoxchat/knoxcoder/releases/latest"));
+    assert_eq!(cx.opened_url(), Some(package));
     assert_eq!(service.read_with(cx, |service, _| service.state().type_name()), "idle");
 }
 

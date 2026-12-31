@@ -505,9 +505,12 @@ impl Workbench {
     /// container here; over a part without an active view the title and the message take `editorGroup.dropBackground`.
     fn pane_composite_part(&mut self, part: Part, actions: Vec<GlobalAction>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let active = self.active_container_in(part);
+        let background = if part == Part::AuxiliaryBar { "sideBar.background" } else { "panel.background" };
+        if self.is_bare_part(part) {
+            return self.bare_part(part, active, background, window, cx);
+        }
         let shown = self.tabs_that_fit(part, active, window);
         self.composite_bar(part).actions_view.set(active);
-        let background = if part == Part::AuxiliaryBar { "sideBar.background" } else { "panel.background" };
         let tabs_bar = title_bars(part)[0];
         let mut tabs: Vec<AnyElement> = Vec::new();
         let mut overflowing = Vec::new();
@@ -586,6 +589,22 @@ impl Workbench {
             false => card.child(strip).child(title).child(content),
             true => card.child(title).child(content).child(strip),
         }
+    }
+
+    /// auxiliaryBarPart.ts of KnoxCoder: the secondary side bar is the chat's alone, which takes its whole height,
+    /// without the part's title, tabs and actions.
+    fn is_bare_part(&self, part: Part) -> bool {
+        part == Part::AuxiliaryBar && self.knox.pinned
+    }
+
+    fn bare_part(&mut self, part: Part, active: Option<&'static str>, background: &'static str, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        for bar in title_bars(part) {
+            self.forget_action_bar_items(bar);
+        }
+        let content = active.map(|container| self.panel_container_content(container, window, cx).0);
+        let progress_bars: Vec<_> = active.into_iter().filter_map(|scope| self.scoped_progress_bar(scope)).collect();
+        let bounds = size_tracker(self.composite_bar(part).content_bounds.clone());
+        self.pane_composite_card(part, background).child(div().relative().flex_1().min_h_0().flex().flex_col().child(bounds).children(content).children(progress_bars))
     }
 
     /// auxiliaryBarPart.ts `shouldShowCompositeBar`: with `workbench.activityBar.autoHide` the secondary side bar

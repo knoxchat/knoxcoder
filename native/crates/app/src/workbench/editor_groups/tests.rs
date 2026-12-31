@@ -1040,15 +1040,16 @@ fn edt_lists_each_groups_editors_under_its_label(cx: &mut TestAppContext) {
     assert_eq!(picks(ALL_PREFIX, "zzz", cx), ["No matching editors"]);
 }
 
-/// editorGroupWatermark.ts `otherEntries`: a workspace fills its watermark from Go to File, Find in Files, Start
-/// Debugging (the `run` icon since 1.148), Toggle Terminal and Open Settings, all registered.
+/// editorGroupWatermark.ts `workspaceEntries`: what KnoxCoder suggests in an empty group, which is never another chat.
 #[gpui::test]
-fn the_workspace_watermark_fills_up_from_the_other_entries(cx: &mut TestAppContext) {
-    let (_dir, workbench, cx) = workbench_with("watermark-workspace", &["a.txt"], cx);
-    use super::super::editor_group_watermark::OTHER_ENTRIES;
-    let registered = workbench.read_with(cx, |workbench, _| OTHER_ENTRIES.iter().filter(|entry| workbench.commands.get(entry.1).is_some()).count());
-    assert_eq!(registered, 5, "every other entry's command is registered");
-    assert!(OTHER_ENTRIES.contains(&("Start Debugging", "workbench.action.debug.start", "run", "vs/workbench/browser/parts/editor/editorGroupWatermark#watermark.startDebugging")));
+fn the_workspace_watermark_suggests_commands_files_and_debugging(cx: &mut TestAppContext) {
+    let (dir, workbench, cx) = workbench_with("watermark-workspace", &["a.txt"], cx);
+    let entries = workbench.update_in(cx, |workbench, window, _| {
+        workbench.folder = Some(crate::explorer::FileTree::new(config::workspace::Workspace::folder(dir), workbench.settings.clone()));
+        let context = workbench.key_context(window);
+        workbench.watermark_entries(workbench.editors.id, &context)
+    });
+    assert_eq!(entries.iter().map(|entry| entry.0).collect::<Vec<_>>(), ["Show All Commands", "Go to File", "Start Debugging"]);
 }
 
 /// editorDropTarget.ts `dropIntoPromptElement`: a drag over the middle of a group with a code editor says how to drop

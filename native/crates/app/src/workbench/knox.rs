@@ -279,14 +279,26 @@ pub(super) fn icon_svg(id: &str) -> Option<&'static [u8]> {
 
 /// The title bar's buttons: Memory, Checkpoint Graph, History, then Settings, left of the layout toggles.
 pub fn menus() -> Vec<MenuItem> {
-    let commands = PAGES.iter().filter_map(|info| Some((info.command?, format!("Knox {}", info.name))));
+    let commands = PAGES.iter().filter_map(|info| Some((info.command?, info.pane, format!("Knox {}", info.name))));
     commands
         .enumerate()
-        .map(|(order, (id, title))| {
-            let entry = crate::menus::Entry::Command { id: id.into(), precondition: None, toggled: None, alt: None };
+        .map(|(order, (id, pane, title))| {
+            let toggled = crate::menus::Toggled::when(Expr::deserialize(&format!("activeEditor == '{pane}'")));
+            let entry = crate::menus::Entry::Command { id: id.into(), precondition: None, toggled, alt: None };
             MenuItem { menu: MenuId::TitleBar, entry, title, group: super::title_bar_actions::TITLE_BAR_LEADING_GROUP.into(), order: order as f64, when: Expr::deserialize("!isAuxiliaryWindow") }
         })
         .collect()
+}
+
+/// knoxTitlebarActions.ts: what the buttons say under the pointer.
+pub(super) fn title_bar_tooltip(command: &str) -> Option<&'static str> {
+    Some(match command.strip_prefix("workbench.action.knox.titlebar.")? {
+        "openMemory" => "Knox memory — click to open Memory",
+        "openCheckpointGraph" => "Knox checkpoint graph — click to open",
+        "openHistory" => "Knox history — click to open conversation history",
+        "openSettings" => "Knox settings — General, Models, Tools, Prompts, and Rules",
+        _ => return None,
+    })
 }
 
 pub fn command_icons() -> impl Iterator<Item = (String, CommandIcon)> {
@@ -698,15 +710,24 @@ impl Workbench {
     }
 
     /// titlebarPart.ts `createLeftActionToolBar`: Toggle Primary Side Bar, then the chat language while the secondary
-    /// side bar shows, then the light and dark theme toggle. Named layouts take the place of the first.
-    pub(super) fn title_bar_left_buttons(&self, side_bar_icon: Option<&'static str>, foreground: Rgba, cx: &mut Context<Self>) -> Vec<(&'static str, gpui::Stateful<Div>)> {
-        let codicon = |name: &str| CommandIcon::Codicon(name.into());
-        let mut buttons: Vec<_> = side_bar_icon.map(|icon| (super::TOGGLE_SIDE_BAR, codicon(icon), "Toggle Primary Side Bar")).into_iter().collect();
-        if self.is_part_visible(Part::AuxiliaryBar) {
-            buttons.push((TOGGLE_LANGUAGE, codicon("globe"), if self.knox_language() == "zh" { "Chinese" } else { "Toggle Chat Language" }));
+    /// side bar shows, then the light and dark theme toggle. Named layouts take the place of the first. A button that is
+    /// on has the color of one: with the side bar shown, the chat in Chinese and the dark theme.
+    pub(super) fn title_bar_left_buttons(&self, side_bar: Option<super::LayoutAction>, foreground: Rgba, cx: &mut Context<Self>) -> Vec<(&'static str, gpui::Stateful<Div>)> {
+        let mut buttons = Vec::with_capacity(3);
+        buttons.extend(side_bar.map(|toggle| (toggle.command, toggle.icon, toggle.title, toggle.on)));
+        // `titlebarToggleWhen`
+        if self.shows_layout_toggles() {
+            if self.is_part_visible(Part::AuxiliaryBar) {
+                let chinese = self.knox_language() == "zh";
+                buttons.push((TOGGLE_LANGUAGE, "globe", if chinese { "Chinese" } else { "Toggle Chat Language" }, chinese));
+            }
+            let dark = self.theme.settings_id == DARK_THEME;
+            buttons.push((TOGGLE_COLOR_THEME, "color-mode", if dark { "Dark" } else { "Toggle Light/Dark Theme" }, dark));
         }
-        buttons.push((TOGGLE_COLOR_THEME, codicon("color-mode"), if self.theme.settings_id == DARK_THEME { "Dark" } else { "Toggle Light/Dark Theme" }));
-        let button = |(id, icon, title): (&'static str, CommandIcon, &str)| (id, self.command_button_with_icon(id, Some(&icon), title.to_owned(), Vec::new(), foreground, cx).debug_selector(move || id.into()));
+        let button = |(id, icon, title, on): (&'static str, &str, &str, bool)| {
+            let icon = CommandIcon::Codicon(icon.into());
+            (id, self.bare_command_button(id, Some(&icon), title.to_owned(), Vec::new(), super::title_bar_action_color(on, foreground), cx).debug_selector(move || id.into()))
+        };
         buttons.into_iter().map(button).collect()
     }
 }

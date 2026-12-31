@@ -325,10 +325,10 @@ fn the_title_bar_menu_shows_contributed_global_actions(cx: &mut TestAppContext) 
     cx.run_until_parked();
     let left = |selector: &'static str, cx: &mut VisualTestContext| cx.debug_bounds(selector).unwrap_or_else(|| panic!("{selector} is drawn")).left();
     let lead = left("title-bar-action-port.lead", cx);
-    let customize = left("workbench.action.customizeLayout", cx);
+    let panel = left("workbench.action.togglePanel", cx);
     let nav = left("title-bar-action-port.nav", cx);
     let bell = left("title-bar-action-notifications.toggleList", cx);
-    assert!(lead < customize && customize < nav && nav < bell, "{lead:?} {customize:?} {nav:?} {bell:?}");
+    assert!(lead < panel && panel < nav && nav < bell, "{lead:?} {panel:?} {nav:?} {bell:?}");
     let submenu = cx.debug_bounds("title-bar-action-Test").expect("the submenu's dropdown");
     assert!(nav < submenu.left() && submenu.left() < bell, "the submenu sorts after port.nav: {submenu:?}");
     cx.simulate_click(submenu.center(), Modifiers::default());
@@ -594,8 +594,8 @@ fn with_the_side_bar_on_the_right_the_rightmost_layout_toggle_toggles_it(cx: &mu
     }
     assert_eq!(visible(cx), (false, false));
 
-    let toggles = workbench.read_with(cx, |workbench, _| workbench.layout_toggles().map(|(icon, _, command)| (icon, command)));
-    assert_eq!((toggles[0], toggles[2]), (("layout-sidebar-left-off", SECONDARY), ("layout-sidebar-right-off", PRIMARY)));
+    let toggles = workbench.read_with(cx, |workbench, _| workbench.layout_toggles().map(|toggle| (toggle.icon, toggle.command, toggle.on)));
+    assert_eq!((toggles[0], toggles[2]), (("layout-sidebar-left", SECONDARY, false), ("layout-sidebar-right", PRIMARY, false)));
     let (secondary, panel, primary) = (bounds(SECONDARY, cx), bounds(PANEL, cx), bounds(PRIMARY, cx));
     // KnoxCoder's primary side bar toggle is at the left end of the title bar on either side.
     assert!(primary.origin.x < secondary.origin.x && secondary.origin.x < panel.origin.x, "secondary {secondary:?}, panel {panel:?}, primary {primary:?}");
@@ -606,7 +606,113 @@ fn with_the_side_bar_on_the_right_the_rightmost_layout_toggle_toggles_it(cx: &mu
     let secondary = bounds(SECONDARY, cx);
     cx.simulate_click(secondary.center(), Modifiers::default());
     assert_eq!(visible(cx), (true, true));
-    let toggles = workbench.read_with(cx, |workbench, _| workbench.layout_toggles().map(|(icon, _, _)| icon));
-    assert_eq!((toggles[0], toggles[2]), ("layout-sidebar-left", "layout-sidebar-right"));
+    let toggles = workbench.read_with(cx, |workbench, _| workbench.layout_toggles().map(|toggle| (toggle.icon, toggle.on)));
+    assert_eq!((toggles[0], toggles[2]), (("layout-sidebar-left", true), ("layout-sidebar-right", true)), "the color tells it, not the icon");
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The colors the icons inside `selector` are drawn with.
+fn icon_colors(selector: &'static str, cx: &mut VisualTestContext) -> Vec<gpui::Hsla> {
+    let bounds = cx.debug_bounds(selector).unwrap_or_else(|| panic!("{selector} is drawn"));
+    let scale = cx.update(|window, _| window.scale_factor());
+    cx.read_rendered_frame(|scene, _| {
+        let inside = |sprite: &gpui::MonochromeSprite| bounds.contains(&sprite.bounds.center().map(|v| px(v.0 / scale)));
+        scene.monochrome_sprites.iter().filter(|sprite| inside(sprite)).map(|sprite| sprite.color).collect()
+    })
+}
+
+/// titlebarpart.css of KnoxCoder: an action that is on has its own color and keeps its icon, and no action gets a
+/// background under the pointer.
+#[gpui::test]
+fn an_action_that_is_on_has_the_color_of_one(cx: &mut TestAppContext) {
+    const PANEL: &str = "workbench.action.togglePanel";
+    const SETTINGS: &str = "title-bar-action-workbench.action.knox.titlebar.openSettings";
+    let (workbench, cx, ..) = crate::workbench::goto_symbol::tests::open(cx, "title-bar-on", "text");
+    workbench.update(cx, |workbench, cx| {
+        workbench.command_icons = crate::workbench::knox::command_icons().collect();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let on: gpui::Hsla = gpui::rgb(super::super::TITLE_BAR_ACTION_ON).into();
+    let is_on = |selector: &'static str, cx: &mut VisualTestContext| {
+        let colors = icon_colors(selector, cx);
+        assert!(!colors.is_empty(), "{selector} has an icon");
+        colors.iter().all(|color| *color == on)
+    };
+    let shown = workbench.read_with(cx, |workbench, _| workbench.is_part_visible(crate::workbench::layout::Part::Panel));
+    assert_eq!(is_on(PANEL, cx), shown);
+    workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command(PANEL, Vec::new(), window, cx)));
+    cx.run_until_parked();
+    assert_eq!(is_on(PANEL, cx), !shown);
+    assert_eq!(is_on("workbench.action.toggleSidebarVisibility", cx), workbench.read_with(cx, |workbench, _| workbench.side_bar_visible()));
+
+    assert!(!is_on(SETTINGS, cx));
+    let settings = cx.debug_bounds(SETTINGS).unwrap();
+    assert_eq!(settings.size, gpui::size(px(22.), px(22.)), "the button shows its icon, not its tooltip");
+    cx.simulate_mouse_move(settings.center(), None, Modifiers::none());
+    cx.executor().advance_clock(std::time::Duration::from_millis(1500));
+    cx.run_until_parked();
+    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.hovers.shown_text().map(str::to_owned)).as_deref(), Some("Knox settings — General, Models, Tools, Prompts, and Rules"));
+}
+
+/// titlebarActions.ts of KnoxCoder (`TITLE_BAR_SHOWS_MANAGE_ACTION`, `TITLE_BAR_SHOWS_CUSTOMIZE_LAYOUT`): neither is in
+/// the title bar, also not with the activity bar on top, and Customize Layout stays in the Command Palette.
+#[gpui::test]
+fn the_title_bar_has_no_manage_gear_and_no_customize_layout(cx: &mut TestAppContext) {
+    let (workbench, cx, ..) = crate::workbench::goto_symbol::tests::open(cx, "title-bar-less", "text");
+    workbench.update(cx, |workbench, cx| {
+        workbench.update_setting("workbench.activityBar.location", json!("top"));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let keys: Vec<String> = workbench.read_with(cx, |workbench, _| workbench.action_bars.handles.borrow().keys().filter(|(bar, _)| bar.starts_with("title-actions")).map(|(_, key)| key.to_string()).collect());
+    assert!(keys.iter().any(|key| key == "workbench.action.togglePanel"), "{keys:?}");
+    assert!(!keys.iter().any(|key| key == "manage" || key == "workbench.action.customizeLayout"), "{keys:?}");
+    workbench.read_with(cx, |workbench, _| assert!(workbench.commands.get("workbench.action.customizeLayout").is_some()));
+    // `workbench.layoutControl.type`: with `menu` the toggles go.
+    workbench.update(cx, |workbench, cx| {
+        workbench.update_setting("workbench.layoutControl.type", json!("menu"));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("workbench.action.togglePanel").is_none());
+}
+
+/// auxiliaryBarPart.ts of KnoxCoder (`hasTitle: false`): the chat takes the whole secondary side bar.
+#[gpui::test]
+fn the_secondary_side_bar_has_no_title(cx: &mut TestAppContext) {
+    use crate::workbench::layout::Part;
+    let (workbench, cx, ..) = crate::workbench::goto_symbol::tests::open(cx, "bare-secondary-side-bar", "text");
+    let items = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        workbench.read_with(cx, |workbench, _| crate::workbench::panel::AUXILIARY_BAR_TITLE_BARS.iter().map(|bar| workbench.drawn_action_bar_item_count(bar)).sum::<usize>())
+    };
+    workbench.update_in(cx, |workbench, window, cx| {
+        if !workbench.is_part_visible(Part::AuxiliaryBar) {
+            drop(workbench.execute_command("workbench.action.toggleAuxiliaryBar", Vec::new(), window, cx));
+        }
+        cx.notify();
+    });
+    assert!(items(cx) > 0, "a title with actions before Knox starts");
+    workbench.update(cx, |workbench, cx| {
+        workbench.knox.pinned = true;
+        cx.notify();
+    });
+    assert_eq!(items(cx), 0);
+    let new_entries = workbench.read_with(cx, |workbench, _| workbench.is_part_visible(Part::AuxiliaryBar));
+    assert!(new_entries, "it still shows");
+}
+
+/// tabs.css of KnoxCoder: the close action is a 16px target, and a changed file's circle turns into it while the tab,
+/// not only the action, is under the pointer.
+#[gpui::test]
+fn a_tab_closes_by_a_small_target(cx: &mut TestAppContext) {
+    let (workbench, cx, ..) = crate::workbench::goto_symbol::tests::open(cx, "tab-close", "text");
+    let close = cx.debug_bounds("tab-action-0").expect("the close action is drawn");
+    assert_eq!(close.size, gpui::size(px(16.), px(16.)));
+    workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command("type", vec![json!({ "text": "a" })], window, cx)));
+    cx.run_until_parked();
+    cx.simulate_click(close.center(), Modifiers::default());
+    cx.run_until_parked();
+    assert!(workbench.read_with(cx, |workbench, _| workbench.editors.active().is_some()), "a changed file asks first");
 }

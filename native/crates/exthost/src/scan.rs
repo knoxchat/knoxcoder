@@ -61,12 +61,12 @@ pub fn scan_extension(folder: &Path, is_builtin: bool) -> anyhow::Result<Scanned
 pub(crate) fn validate_wasm_entry(manifest: &Value) -> anyhow::Result<()> {
     let Some(wasm) = manifest.get("rscodeWasm") else { return Ok(()) };
     if manifest.get("main").is_some() || manifest.get("browser").is_some() {
-        anyhow::bail!("An RSCode WASM extension cannot also declare main or browser.");
+        anyhow::bail!("A KnoxCoder WASM extension cannot also declare main or browser.");
     }
     let path = wasm["main"].as_str().unwrap_or_default();
     let path = path.strip_prefix("./").unwrap_or(path);
-    anyhow::ensure!(!path.contains(['\\', ':']) && path.ends_with(".wasm") && path.split('/').all(|c| !matches!(c, "" | "." | "..")), "Invalid RSCode WASM entry point");
-    anyhow::ensure!(wasm["apiVersion"] == "1.0.0" && wasm["capabilities"] == json!(["commands"]), "Unsupported RSCode WASM API or capabilities");
+    anyhow::ensure!(!path.contains(['\\', ':']) && path.ends_with(".wasm") && path.split('/').all(|c| !matches!(c, "" | "." | "..")), "Invalid KnoxCoder WASM entry point");
+    anyhow::ensure!(wasm["apiVersion"] == "1.0.0" && wasm["capabilities"] == json!(["commands"]), "Unsupported KnoxCoder WASM API or capabilities");
     Ok(())
 }
 

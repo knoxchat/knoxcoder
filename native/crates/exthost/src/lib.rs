@@ -266,7 +266,7 @@ fn pick_runtime(runtime: Runtime, bun: &Path, node: &Path) -> anyhow::Result<Run
         }
         BunCheck::CannotRun(message) => {
             let (major, minor, _) = MIN_NODE_VERSION;
-            Err(anyhow::anyhow!("{message}. If this CPU cannot run Bun (it needs x86-64-v2), put Node {major}.{minor} or newer on PATH, which KnoxCoder then uses, or start RSCode with --node"))
+            Err(anyhow::anyhow!("{message}. If this CPU cannot run Bun (it needs x86-64-v2), put Node {major}.{minor} or newer on PATH, which KnoxCoder then uses, or start KnoxCoder with --node"))
         }
     }
 }

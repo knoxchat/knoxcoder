@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use gpui::{Bounds, Context, Div, InteractiveElement, Pixels, Point, Rgba, Size, Stateful, Window};
 use serde_json::json;
 
-use super::Workbench;
+use super::{Workbench, title_bar_action_color};
 use crate::commands::Outcome;
 use crate::contextkey;
 use crate::menus::{EDITOR_ACTIONS_TOGGLE, Entry, MenuAction, MenuId, MenuItem, TITLE_BAR_TOGGLES, compare_menu_items, menu_actions, menu_group_actions};
@@ -83,7 +83,13 @@ impl Workbench {
             let title = item.title.clone();
             let (id, button) = match &item.entry {
                 Entry::Command { id, .. } if id == "notifications.toggleList" => (id.clone(), self.notifications_title_bar_item(foreground, cx)),
-                Entry::Command { id, .. } => (id.clone(), self.command_button(id, title, Vec::new(), foreground, cx)),
+                Entry::Command { id, toggled, .. } => {
+                    let on = toggled.as_ref().is_some_and(|toggled| toggled.condition.evaluate(context));
+                    let icon = self.command_icons.get(id);
+                    // Without an icon the button shows the title itself.
+                    let tooltip = icon.and_then(|_| super::knox::title_bar_tooltip(id)).map_or(title, str::to_owned);
+                    (id.clone(), self.bare_command_button(id, icon, tooltip, Vec::new(), title_bar_action_color(on, foreground), cx))
+                }
                 Entry::Submenu { submenu, .. } if menu_actions(&self.menus, *submenu, context).is_empty() => continue,
                 Entry::Submenu { submenu, .. } => (format!("{submenu:?}"), self.submenu_button(*submenu, self.submenu_icons.get(submenu), title, context.clone(), Vec::new(), foreground, cx)),
             };

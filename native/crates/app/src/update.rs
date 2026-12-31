@@ -5,6 +5,7 @@
 //! (updateService.win32.ts) downloads the setup, and Restart to Update runs it. The feed format is in port/notes.md
 //! ("Update feed").
 
+pub mod github_release;
 pub mod install;
 pub mod unattended_restart;
 
@@ -144,16 +145,31 @@ pub fn parse_feed(feed_url: &str, status: u16, body: &[u8], build: &Build) -> an
 
 /// GETs the feed through curl (redirects followed, as a GitHub `releases/latest/download` URL needs): status and body.
 pub fn fetch_feed(url: &str) -> anyhow::Result<(u16, Vec<u8>)> {
-    let mut command = Command::new(CURL);
-    command.args(["-sSL", "--max-time", "30", "-w", "\n%{http_code}", url]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let (curl, _job) = exthost::BackgroundJob::spawn_leaf(&mut command)?;
+    fetch(url, &[])
+}
+
+/// GETs `url` with more curl arguments, such as its headers: status and body.
+fn fetch(url: &str, arguments: &[&str]) -> anyhow::Result<(u16, Vec<u8>)> {
+    let output = curl(Command::new(CURL).args(["-sSL", "--max-time", "30", "-w", "\n%{http_code}"]).args(arguments).arg(url))?;
+    let split = output.iter().rposition(|byte| *byte == b'\n').context("curl wrote no status")?;
+    let status = std::str::from_utf8(&output[split + 1..])?.parse()?;
+    Ok((status, output[..split].to_vec()))
+}
+
+/// HEADs `url`: the headers of every answer up to the last redirect's.
+#[cfg_attr(test, allow(dead_code, reason = "tests answer the request themselves"))]
+fn fetch_headers(url: &str) -> anyhow::Result<String> {
+    let output = curl(Command::new(CURL).args(["-sSIL", "--max-time", "30"]).arg(url))?;
+    Ok(String::from_utf8_lossy(&output).into_owned())
+}
+
+fn curl(command: &mut Command) -> anyhow::Result<Vec<u8>> {
+    let (curl, _job) = exthost::BackgroundJob::spawn_leaf(command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()))?;
     let output = curl.wait_with_output()?;
     if !output.status.success() {
         bail!("{}", String::from_utf8_lossy(&output.stderr).trim());
     }
-    let split = output.stdout.iter().rposition(|byte| *byte == b'\n').context("curl wrote no status")?;
-    let status = std::str::from_utf8(&output.stdout[split + 1..])?.parse()?;
-    Ok((status, output.stdout[..split].to_vec()))
+    Ok(output.stdout)
 }
 
 /// What a check needs: product.json `updateUrl`, the running build and its bundle.
@@ -412,9 +428,9 @@ impl UpdateService {
             return;
         }
         if !self.config.as_ref().is_ok_and(|config| config.in_place) {
-            // updateService.linux.ts: the package type is unknown, so product.json `downloadUrl` beats the archive.
-            let download_url = crate::product::get("downloadUrl").as_str().filter(|url| !url.is_empty()).unwrap_or(&update.url).to_owned();
-            cx.open_url(&download_url);
+            // githubReleaseUpdate.ts `resolveForcedDownloadUrl`: the package itself, not the page of the releases.
+            let url = update.url.clone();
+            cx.open_url(&url);
             self.set_state(State::Idle { error: None, not_available: false }, cx);
             return;
         }
@@ -475,7 +491,7 @@ impl UpdateService {
         true
     }
 
-    #[cfg(all(test, target_os = "macos"))]
+    #[cfg(test)]
     pub(crate) fn set_state_for_tests(&mut self, state: State, cx: &mut Context<Self>) {
         self.set_state(state, cx);
     }

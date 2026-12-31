@@ -235,7 +235,7 @@ fn typed_at_opens_the_search_suggestions_and_enter_inserts_the_selected_one(cx: 
     assert_eq!(search(&workbench, cx), "font @");
     assert!(suggest_open(&workbench, cx));
     cx.simulate_keystrokes("down enter");
-    assert_eq!(search(&workbench, cx), "font @feature:chat ");
+    assert_eq!(search(&workbench, cx), "font @feature:comments ");
     assert!(!suggest_open(&workbench, cx), "accepting does not reopen the widget");
 
     for char in ["@", "x", "y", "z"] {
@@ -248,7 +248,7 @@ fn typed_at_opens_the_search_suggestions_and_enter_inserts_the_selected_one(cx: 
     assert!(suggest_open(&workbench, cx));
     cx.simulate_keystrokes("escape");
     assert!(!suggest_open(&workbench, cx));
-    assert_eq!(search(&workbench, cx), "font @feature:chat @:", "escape closes the widget before it clears the search");
+    assert_eq!(search(&workbench, cx), "font @feature:comments @:", "escape closes the widget before it clears the search");
 }
 
 /// settingsWidgets.ts rows use `setupDelayedHover`: Cmd+K Cmd+I on the focused row shows its hover focused, without

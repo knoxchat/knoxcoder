@@ -1,7 +1,7 @@
 {
 	"name": "language-pack-vi",
 	"displayName": "Vietnamese Language Pack",
-	"description": "Language pack that translates the RSCode UI to Vietnamese.",
+	"description": "Language pack that translates the KnoxCoder UI to Vietnamese.",
 	"version": "1.0.0",
 	"publisher": "rscode",
 	"author": {

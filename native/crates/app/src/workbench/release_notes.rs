@@ -130,16 +130,19 @@ fn release_notes_url() -> &'static str {
     crate::product::get("releaseNotesUrl").as_str().unwrap_or_default()
 }
 
-/// The GitHub API's release `v<version>` of a releases URL: `https://github.com/<owner>/<repo>/releases` becomes
-/// `https://api.github.com/repos/<owner>/<repo>/releases/tags/v<version>`; another host keeps its path.
-fn release_api_url(releases_url: &str, version: &str) -> String {
-    format!("{}/tags/v{version}", releases_url.trim_end_matches('/').replacen("https://github.com/", "https://api.github.com/repos/", 1))
+/// The GitHub API's release `tag` of a releases URL: `https://github.com/<owner>/<repo>/releases` becomes
+/// `https://api.github.com/repos/<owner>/<repo>/releases/tags/<tag>`; another host keeps its path.
+fn release_api_url(releases_url: &str, tag: &str) -> String {
+    format!("{}/tags/{tag}", releases_url.trim_end_matches('/').replacen("https://github.com/", "https://api.github.com/repos/", 1))
 }
 
 /// `loadReleaseNotes`: the release's body, which must start with `# ` as upstream's notes do, else under the
-/// release's name as that heading.
+/// release's name as that heading. A release's tag may have no `v`.
 fn fetch_release_notes(releases_url: &str, version: &str) -> anyhow::Result<String> {
-    let (status, body) = crate::update::fetch_feed(&release_api_url(releases_url, version))?;
+    let (mut status, mut body) = crate::update::fetch_feed(&release_api_url(releases_url, &format!("v{version}")))?;
+    if status == 404 {
+        (status, body) = crate::update::fetch_feed(&release_api_url(releases_url, version))?;
+    }
     ensure!(status == 200, "Failed to fetch release notes");
     let release: Value = serde_json::from_slice(&body)?;
     let notes = release["body"].as_str().unwrap_or_default();
@@ -225,8 +228,8 @@ mod tests {
 
     #[test]
     fn a_github_releases_url_reads_the_releases_api() {
-        assert_eq!(release_api_url("https://github.com/rokartur/rscode/releases", "1.148.0"), "https://api.github.com/repos/rokartur/rscode/releases/tags/v1.148.0");
-        assert_eq!(release_api_url("http://127.0.0.1:8080/o/r/releases/", "1.148.0-insider"), "http://127.0.0.1:8080/o/r/releases/tags/v1.148.0-insider");
+        assert_eq!(release_api_url("https://github.com/rokartur/rscode/releases", "v1.148.0"), "https://api.github.com/repos/rokartur/rscode/releases/tags/v1.148.0");
+        assert_eq!(release_api_url("http://127.0.0.1:8080/o/r/releases/", "v1.148.0-insider"), "http://127.0.0.1:8080/o/r/releases/tags/v1.148.0-insider");
     }
 
     #[test]

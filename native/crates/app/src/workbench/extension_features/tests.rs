@@ -48,7 +48,7 @@ fn invalid_configuration_is_an_extension_message() {
             { "title": 5, "properties": { "test.ok": { "type": "string" }, " ": {}, "[json]": {}, "editor.fontSize": {}, "test.both": { "policy": { "name": "A" }, "policyReference": "B" }, "test.number": 3, "test.agents": { "agentsWindow": { "default": 1 }, "agentHost": { "key": "x" } } } },
             { "properties": "none", "allOf": [{ "properties": { "test.ok": {}, "test.nested": { "type": "boolean" } } }] },
         ],
-        "configurationDefaults": { "editor.fontSize": 20, "chat.useAgentsMdFile": false, "update.mode": "none" },
+        "configurationDefaults": { "editor.fontSize": 20, "launch": {}, "update.mode": "none" },
     } });
     let registry = config::registry::Registry::with_extensions(&[("Test.Configuration", &first)]);
     assert!(registry.property("test.nested").is_some(), "an allOf node's properties register");
@@ -65,7 +65,7 @@ fn invalid_configuration_is_an_extension_message() {
         (Error, "'configuration.properties' must be an object"),
         (Error, "'configuration.allOf' is deprecated and should no longer be used. Instead, pass multiple configuration sections as an array to the 'configuration' contribution point."),
         (Warning, "Cannot register 'test.ok'. This property is already registered."),
-        (Warning, "Cannot register configuration defaults for 'chat.useAgentsMdFile'. This setting does not allow contributing configuration defaults."),
+        (Warning, "Cannot register configuration defaults for 'launch'. This setting does not allow contributing configuration defaults."),
         (Warning, "Cannot register configuration defaults for 'update.mode'. Only defaults for machine-overridable, window, resource and language overridable scoped settings are supported."),
     ]));
 }

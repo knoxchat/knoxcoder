@@ -747,7 +747,8 @@ impl Workbench {
         let current_location = self.container_location(current);
         let mut picks = Vec::new();
         for (part, label) in [(Part::Panel, crate::nls::localize_key(Some("vs/workbench/browser/actions/layoutActions#moveFocusedView.newContainerInPanel"), "New Panel Entry")), (Part::SideBar, crate::nls::localize_key(Some("vs/workbench/browser/actions/layoutActions#moveFocusedView.newContainerInSidebar"), "New Side Bar Entry")), (Part::AuxiliaryBar, crate::nls::localize_key(Some("vs/workbench/browser/actions/layoutActions#moveFocusedView.newContainerInSidePanel"), "New Secondary Side Bar Entry"))] {
-            if !(solo && current_location == part) {
+            // The secondary side bar is the chat's alone while it is pinned there (`exclusiveAtLocation`).
+            if !(solo && current_location == part || part == Part::AuxiliaryBar && self.knox.pinned) {
                 picks.push((None, label.into_owned(), Destination::NewEntry(part)));
             }
         }

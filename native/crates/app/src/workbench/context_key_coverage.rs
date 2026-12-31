@@ -50,6 +50,11 @@ const UNSET: &[&str] = &[
     "terminalChatActiveRequest", "terminalChatAgentRegistered", "terminalChatFocus",
     "terminalChatResponseContainsCodeBlock", "terminalChatResponseContainsMultipleCodeBlocks", "terminalChatVisible",
     "textToSpeechInProgress", "voiceChatInProgress", "withinEditSessionDiff",
+    // Their settings, which KnoxCoder does not have.
+    "config.agents.voice.enabled", "config.agents.voice.showButton", "config.agents.voice.useBYOKVoiceModel",
+    "config.chat.agent.enabled", "config.chat.appWindowScreenshots.enabled",
+    "config.chat.requestQueuing.defaultAction", "config.dictation.showButton", "config.inlineChat.affordance",
+    "config.inlineChat.askInChat",
     // The agents window's layout and mode: unset in a window without them upstream too ("Unset in windows without
     // layout modes"), where `!layoutMode` and `workbenchMode != 'agents'` hold as they do here.
     "layoutMode", "workbenchMode",

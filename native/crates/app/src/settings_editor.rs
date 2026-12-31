@@ -48,11 +48,9 @@ const COMMONLY_USED_SETTINGS: &[&str] = &[
     "editor.fontSize",
     "editor.formatOnSave",
     "files.autoSave",
-    "GitHub.copilot-chat.manageExtension",
     "editor.defaultFormatter",
     "editor.fontFamily",
     "editor.wordWrap",
-    "chat.agent.maxRequests",
     "files.exclude",
     "workbench.colorTheme",
     "editor.tabSize",
@@ -103,85 +101,6 @@ const TOC_DATA: &[TocNode] = &[
     },
     TocNode { id: "window", label: || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#window"), "Window").into_owned(), settings: &["window.*"], children: &[leaf("window/newWindow", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#newWindow"), "New Window").into_owned(), &["window.*newwindow*"])], hide: false },
     TocNode {
-        id: "chat",
-        label: || "Chat".into(),
-        settings: &[],
-        children: &[
-            leaf(
-                "chat/agent",
-                || "Agent".into(),
-                &[
-                    "chat.agent.*",
-                    "chat.checkpoints.*",
-                    "chat.editRequests",
-                    "chat.requestQueuing.*",
-                    "chat.undoRequests.*",
-                    "chat.customAgentInSubagent.*",
-                    "chat.editing.autoAcceptDelay",
-                    "chat.editing.confirmEditRequest*",
-                    "chat.planAgent.defaultModel",
-                ],
-            ),
-            leaf(
-                "chat/appearance",
-                || "Appearance".into(),
-                &[
-                    "chat.editor.*",
-                    "chat.fontFamily",
-                    "chat.fontSize",
-                    "chat.math.*",
-                    "chat.agentsControl.*",
-                    "chat.alternativeToolAction.*",
-                    "chat.codeBlock.*",
-                    "chat.editing.explainChanges.enabled",
-                    "chat.editorAssociations",
-                    "chat.extensionUnification.*",
-                    "chat.inlineReferences.*",
-                    "chat.notifyWindow*",
-                    "chat.statusWidget.*",
-                    "chat.tips.*",
-                    "chat.unifiedAgentsBar.*",
-                    "accessibility.signals.chatUserActionRequired",
-                    "accessibility.signals.chatResponseReceived",
-                ],
-            ),
-            leaf(
-                "chat/sessions",
-                || "Sessions".into(),
-                &["chat.agentSessionProjection.*", "chat.sessions.*", "chat.viewProgressBadge.*", "chat.viewSessions.*", "chat.restoreLastPanelSession", "chat.exitAfterDelegation", "chat.repoInfo.*"],
-            ),
-            leaf("chat/tools", || "Tools".into(), &["chat.tools.*", "chat.extensionTools.*"]),
-            leaf("chat/mcp", || "MCP".into(), &["mcp", "chat.mcp.*", "mcp.*"]),
-            leaf(
-                "chat/context",
-                || "Context".into(),
-                &[
-                    "chat.detectParticipant.*",
-                    "chat.experimental.detectParticipant.*",
-                    "chat.implicitContext.*",
-                    "chat.promptFilesLocations",
-                    "chat.instructionsFilesLocations",
-                    "chat.modeFilesLocations",
-                    "chat.agentFilesLocations",
-                    "chat.agentSkillsLocations",
-                    "chat.hookFilesLocations",
-                    "chat.promptFilesRecommendations",
-                    "chat.useAgentsMdFile",
-                    "chat.useNestedAgentsMdFiles",
-                    "chat.useAgentSkills",
-                    "chat.experimental.useSkillAdherencePrompt",
-                    "chat.useHooks",
-                    "chat.includeApplyingInstructions",
-                    "chat.includeReferencedInstructions",
-                    "chat.useClaudeMdFile",
-                ],
-            ),
-            leaf("chat/inlineChat", || "Inline Chat".into(), &["inlineChat.*"]),
-            leaf("chat/miscellaneous", || "Miscellaneous".into(), &["chat.disableAIFeatures", "chat.allowAnonymousAccess"]),
-        ],
-        hide: false,
-    },
-    TocNode {
         id: "features",
         label: || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#features"), "Features").into_owned(),
         settings: &[],
@@ -215,7 +134,6 @@ const TOC_DATA: &[TocNode] = &[
             leaf("application/http", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#proxy"), "Proxy").into_owned(), &["http.*"]),
             leaf("application/keyboard", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#keyboard"), "Keyboard").into_owned(), &["keyboard.*"]),
             leaf("application/update", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#update"), "Update").into_owned(), &["update.*"]),
-            leaf("application/telemetry", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#telemetry"), "Telemetry").into_owned(), &["telemetry.*"]),
             leaf("application/settingsSync", || "Settings Sync".into(), &["settingsSync.*"]),
             leaf("application/network", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#network"), "Network").into_owned(), &["network.*"]),
             leaf("application/experimental", || crate::nls::localize_key(Some("vs/workbench/contrib/preferences/browser/settingsLayout#experimental"), "Experimental").into_owned(), &["application.experimental.*"]),
@@ -625,26 +543,12 @@ pub fn wordify_key(key: &str) -> String {
 
 /// `settingKeyToDisplayFormat`: the category before the last dot, trimmed of what the group id says, and the label.
 pub fn setting_key_to_display_format(key: &str, group_id: &str, is_language_tag_setting: bool) -> (String, String) {
-    let display_label = match key {
-        "chat.agent.sandbox.network.allowNetwork" => Some("Allow Outbound Connections"),
-        "chat.agent.sandbox.allowUnsandboxedCommands" => Some("Allow Sandbox Bypass"),
-        "chat.agent.sandbox.mcpServers" => Some("Sandbox MCP Servers"),
-        "chat.agent.sandbox.lspServers" => Some("Sandbox LSP Servers"),
-        "chat.agent.sandbox.credentials.authenticategit" => Some("Authenticate git"),
-        "chat.agent.sandbox.credentials.authenticategh" => Some("Authenticate gh"),
-        "chat.agent.sandbox.credentials.envVars" => Some("Masked environment variables"),
-        "chat.agent.sandbox.fileSystem.userConfiguredPaths" => Some("User-Configured Paths"),
-        _ => None,
-    };
     let (category, last) = match key.rfind('.') {
         Some(index) => (&key[..index], &key[index + 1..]),
         None => ("", key),
     };
     let group_id = group_id.replace('/', ".");
     let category = wordify_key(&trim_category_for_group(category, &group_id));
-    if let Some(label) = display_label {
-        return (category, label.to_string());
-    }
     let mut label_key = last.to_string();
     if is_language_tag_setting {
         let plain = label_key.strip_prefix('[').unwrap_or(&label_key);
@@ -1082,7 +986,7 @@ pub fn matches_any_extension(setting: &Setting, filters: &[String]) -> bool {
     filters.iter().any(|filter| filter.to_lowercase() == extension_id.to_lowercase())
 }
 
-/// `matchesAnyFeature`: a core setting under `features/<filter>`, or under any Chat entry for `chat`.
+/// `matchesAnyFeature`: a core setting under `features/<filter>`.
 pub fn matches_any_feature(setting: &Setting, filters: &[String]) -> bool {
     if filters.is_empty() {
         return true;
@@ -1091,12 +995,6 @@ pub fn matches_any_feature(setting: &Setting, filters: &[String]) -> bool {
         return false;
     }
     let matches_node = |node: &TocNode| node.settings.iter().any(|pattern| setting_match_regex(pattern).is_match(&setting.key));
-    if filters.iter().any(|filter| filter == "chat")
-        && let Some(chat) = TOC_DATA.iter().find(|node| node.id == "chat")
-        && chat.children.iter().any(matches_node)
-    {
-        return true;
-    }
     let features = TOC_DATA.iter().find(|node| node.id == "features").expect("tocData has features");
     filters.iter().any(|filter| features.children.iter().find(|feature| feature.id == format!("features/{filter}")).is_some_and(matches_node))
 }
@@ -1125,7 +1023,7 @@ pub fn should_show_setting(setting: &Setting, parsed: &ParsedQuery, raw_query: &
 
 /// `canShowAdvancedSettings`.
 pub fn can_show_advanced(always_show: bool, parsed: &ParsedQuery) -> bool {
-    always_show || parsed.tags.iter().any(|tag| tag == ADVANCED_SETTING_TAG || tag == "expassigned")
+    always_show || parsed.tags.iter().any(|tag| tag == ADVANCED_SETTING_TAG)
 }
 
 /// One row of the settings tree: a group title at its depth (1 for the top level), or a setting with the id of the
@@ -1295,13 +1193,9 @@ const SEARCH_SUGGESTIONS: &[&str] = &[
     "@tag:workspaceTrust",
     "@tag:sync",
     "@tag:usesOnlineServices",
-    "@tag:telemetry",
     "@tag:accessibility",
     "@tag:preview",
     "@tag:experimental",
-    "@tag:expassigned",
-    "@tag:agentMerge",
-    "@tag:chatPermissions",
     "@tag:advanced",
     "@id:",
     "@ext:",
@@ -1318,7 +1212,6 @@ const SEARCH_SUGGESTIONS: &[&str] = &[
     "@feature:remote",
     "@feature:timeline",
     "@feature:notebook",
-    "@feature:chat",
     "@hasPolicy",
 ];
 

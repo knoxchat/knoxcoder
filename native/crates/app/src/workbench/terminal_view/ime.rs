@@ -92,6 +92,7 @@ impl TerminalIme {
             && view.active_instance_id() == Some(self.id)
             && (if view.active_editor.is_some() { workbench.active_terminal_editor() == Some(self.id) } else { workbench.terminal_view_visible() })
             && workbench.dialogs.is_empty()
+            && !workbench.update_modal_shown()
             && workbench.context_menu.is_none()
             && workbench.menubar_focus.state < MenubarState::Focused
             && workbench.quick_inputs.current().is_none()
