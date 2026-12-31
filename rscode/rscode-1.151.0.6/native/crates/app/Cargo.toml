@@ -42,6 +42,7 @@ knox_host = { path = "../../knox/knox_host" }
 knox_types = { path = "../../knox/knox_types" }
 knox_util = { path = "../../knox/knox_util" }
 knox_view = { path = "../../knox/knox_view" }
+log = "0.4"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 serde.workspace = true

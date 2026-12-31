@@ -12,13 +12,15 @@ use futures::StreamExt;
 use futures::channel::{mpsc, oneshot};
 use gpui::{Context, PromptLevel, Window};
 use knox_host::Editor;
-use knox_host::editor::{ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, Input, Pick, PickItem, Provider, Selection, ShowDocument, StartDiff, StartedDiff, Tab};
+use knox_host::editor::{ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, Input, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent};
 use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType};
 use search::ripgrep::Cancellation;
 use serde_json::{Value, json};
 use storage::Storage;
 
 use super::KNOX_SCHEME;
+use super::checkpoints::{ReadMarks, ShownProgress, WindowEvents};
+use super::output::{self, Channels};
 use crate::anything_quick_access::file_search_results;
 use crate::commands::Outcome;
 use crate::debug::BreakpointData;
@@ -40,6 +42,9 @@ pub(in crate::workbench) const VIRTUAL_SCHEME: &str = "knoxchat";
 /// The extension id Knox had in 2.x: its secrets and its storage folder are below it.
 pub(super) const EXTENSION_ID: &str = "vscode.knox";
 
+/// `SIDE_GROUP`: `ViewColumn.Beside`.
+const SIDE_GROUP: i64 = -2;
+
 pub(super) type Job = Box<dyn FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send>;
 type Listener = Arc<dyn Fn(String) + Send + Sync>;
 
@@ -47,7 +52,8 @@ type Listener = Arc<dyn Fn(String) + Send + Sync>;
 #[derive(Default)]
 pub(super) struct ActiveFile {
     listeners: Mutex<Vec<Listener>>,
-    uri: Mutex<Option<String>>,
+    /// With the group that shows it: another editor of the same file is another active one.
+    uri: Mutex<Option<(u32, String)>>,
 }
 
 pub(super) struct WorkbenchEditor {
@@ -59,6 +65,10 @@ pub(super) struct WorkbenchEditor {
     application: Arc<Mutex<Storage>>,
     active_file: Arc<ActiveFile>,
     setting_listeners: SettingListeners,
+    events: Arc<WindowEvents>,
+    files: files::watcher::FileChangesSubscription,
+    texts: crate::native_providers::TextProviders,
+    channels: Channels,
 }
 
 /// Who wants to hear of a setting, by its key.
@@ -79,6 +89,27 @@ fn message(error: &Value) -> anyhow::Error {
 
 fn components(uri: &str) -> Result<Value> {
     Uri::parse(uri).map(|uri| uri.to_json()).map_err(anyhow::Error::msg)
+}
+
+fn changed_file(change: &files::watcher::Change) -> (PathBuf, knox_host::editor::ChangeType) {
+    use files::watcher::ChangeType;
+    let kind = match change.kind {
+        ChangeType::Added => knox_host::editor::ChangeType::Created,
+        ChangeType::Updated => knox_host::editor::ChangeType::Modified,
+        ChangeType::Deleted => knox_host::editor::ChangeType::Deleted,
+    };
+    (change.path.clone(), kind)
+}
+
+fn quick_pick(pick: Pick, checked: &[usize]) -> QuickInput {
+    let mut input = QuickInput::new(0, Kind::QuickPick);
+    input.title = pick.title;
+    input.placeholder = Some(pick.placeholder);
+    input.match_on_description = true;
+    input.match_on_detail = true;
+    let item = |(handle, item): (usize, PickItem)| Entry::Item(Item { handle: handle as i64, label: item.label, description: item.description, detail: item.detail, picked: checked.contains(&handle), ..Item::default() });
+    input.set_items(pick.items.into_iter().enumerate().map(item).collect());
+    input
 }
 
 fn system_dialog(dialog: FileDialog) -> crate::file_dialog::FileDialog {
@@ -135,7 +166,12 @@ impl WorkbenchEditor {
     pub fn new(workbench: &Workbench, user_data: PathBuf) -> (Self, mpsc::UnboundedReceiver<Job>) {
         let (jobs, receiver) = mpsc::unbounded();
         let (settings, application) = (workbench.settings.clone(), workbench.application_storage.clone());
-        (Self { jobs, settings, user_data, application, active_file: workbench.knox.active_file.clone(), setting_listeners: workbench.knox.setting_listeners.clone() }, receiver)
+        let (events, listeners) = (workbench.knox.events.clone(), workbench.knox.setting_listeners.clone());
+        let tell = events.clone();
+        // On the watcher's thread.
+        let files = workbench.file_changes.subscribe(move |changes| tell.tell(&WindowEvent::Files(changes.iter().map(changed_file).collect())));
+        let (texts, channels) = (workbench.host.native_texts.clone(), Channels::new(&user_data));
+        (Self { jobs, settings, user_data, application, active_file: workbench.knox.active_file.clone(), setting_listeners: listeners, events, files, texts, channels }, receiver)
     }
 
     pub fn jobs(&self) -> mpsc::UnboundedSender<Job> {
@@ -184,6 +220,20 @@ impl Editor for WorkbenchEditor {
         self.setting_listeners.lock().unwrap().push((key, callback));
     }
 
+    async fn set_setting(&self, key: &str, value: Option<Value>) -> Result<()> {
+        // `ConfigurationTarget.Global`.
+        let mut request = json!({ "target": config::service::Target::User as u64, "key": key });
+        if let Some(value) = value {
+            request["value"] = value;
+        }
+        self.run(move |workbench, _, cx| workbench.update_configuration(&request, cx)).await?.map_err(anyhow::Error::msg)
+    }
+
+    async fn has_extension(&self, id: &str) -> Result<bool> {
+        let id = id.to_owned();
+        self.run(move |workbench, _, _| workbench.extensions.iter().any(|extension| extension.id.eq_ignore_ascii_case(&id))).await
+    }
+
     async fn is_extension_active(&self, id: &str) -> Result<bool> {
         Ok(crate::perf::activation(id).is_some())
     }
@@ -191,6 +241,34 @@ impl Editor for WorkbenchEditor {
     async fn workspace_state(&self, key: &str) -> Result<Option<String>> {
         let key = key.to_owned();
         self.run(move |workbench, _, _| workbench.workspace_storage.lock().unwrap().get(&key).map(str::to_owned)).await
+    }
+
+    async fn page_state(&self, key: &str) -> Result<Option<Value>> {
+        let key = key.to_owned();
+        self.run(move |workbench, _, _| stored_state(&workbench.workspace_storage.lock().unwrap()).remove(&key)).await
+    }
+
+    async fn set_page_state(&self, key: &str, value: Value) -> Result<()> {
+        let key = key.to_owned();
+        self.run(move |workbench, _, _| {
+            let mut storage = workbench.workspace_storage.lock().unwrap();
+            let mut state = stored_state(&storage);
+            state.insert(key, value);
+            storage.set(EXTENSION_ID, Value::Object(state).to_string());
+        })
+        .await
+    }
+
+    fn on_window_event(&self, callback: Arc<dyn Fn(&WindowEvent) + Send + Sync>) {
+        self.events.listen(callback);
+    }
+
+    fn follow_edits(&self, on: bool) {
+        self.events.edits.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn is_watched(&self, folder: &Path) -> bool {
+        self.files.covers_flat(folder)
     }
 
     async fn workspace_folders(&self) -> Result<Vec<PathBuf>> {
@@ -257,6 +335,37 @@ impl Editor for WorkbenchEditor {
         self.run(move |workbench, _, cx| workbench.mark_edit(lines, cx)).await
     }
 
+    async fn unsaved_documents(&self) -> Result<Vec<String>> {
+        self.run(|workbench, _, _| {
+            let unsaved = workbench.editors.all_editors().filter(|editor| editor.is_dirty()).map(uri_text);
+            unsaved.collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+        })
+        .await
+    }
+
+    async fn visible_documents(&self) -> Result<Vec<String>> {
+        self.run(|workbench, _, _| {
+            let groups = workbench.groups_in_grid_order();
+            groups.into_iter().filter_map(|group| workbench.editors.group_active(group)).map(|(editor, _)| uri_text(editor)).collect::<Vec<_>>()
+        })
+        .await
+    }
+
+    async fn edit_document(&self, uri: &str, edits: Vec<(Range, String)>) -> Result<bool> {
+        let uri = components(uri)?;
+        self.run(move |workbench, _, cx| workbench.edit_for_knox(&uri, edits, cx)).await
+    }
+
+    async fn mark(&self, uri: &str, marks: Vec<Marks>) -> Result<()> {
+        let uri = uri.to_owned();
+        let marks = marks.into_iter().map(ReadMarks::new).collect();
+        self.run(move |workbench, _, cx| workbench.mark_for_knox(&uri, marks, cx)).await
+    }
+
+    async fn clear_marks(&self, kinds: &'static [&'static str]) -> Result<()> {
+        self.run(move |workbench, _, cx| workbench.clear_marks(kinds, cx)).await
+    }
+
     async fn document_text(&self, uri: &str) -> Result<Option<String>> {
         let uri = components(uri)?;
         self.run(move |workbench, _, _| {
@@ -317,6 +426,9 @@ impl Editor for WorkbenchEditor {
 
     async fn show_document(&self, request: ShowDocument) -> Result<()> {
         let uri = components(&request.uri)?;
+        if request.beside {
+            return self.command("_workbench.open", vec![uri, json!([SIDE_GROUP, { "preview": request.preview }])]).await.map(drop);
+        }
         self.run(move |workbench, window, cx| {
             workbench.try_open_text_document(&uri, &Value::Null, &Value::Null, false, cx)?;
             let (scheme, path) = uri_parts(&uri)?;
@@ -351,6 +463,25 @@ impl Editor for WorkbenchEditor {
             workbench.editors_changed(cx);
         })
         .await
+    }
+
+    async fn show_new_document(&self, contents: &str, language: &str) -> Result<()> {
+        let options = json!({ "content": contents, "language": language });
+        self.run(move |workbench, window, cx| {
+            let uri = workbench.try_create_document(&options, cx)?;
+            workbench.try_show_text_document(&uri, &json!({ "pinned": false }), window, cx).map(drop)
+        })
+        .await?
+        .map_err(|error: Value| message(&error))
+    }
+
+    async fn show_diff(&self, diff: ShowDiff) -> Result<()> {
+        let sides = [components(&diff.left)?, components(&diff.right)?, json!(diff.title), json!([SIDE_GROUP, { "preview": true }])];
+        self.command("_workbench.diff", sides.into()).await.map(drop)
+    }
+
+    fn add_text_provider(&self, scheme: &'static str, text: TextProvider) {
+        self.texts.add(scheme, text);
     }
 
     async fn start_diff(&self, request: StartDiff) -> Result<Option<StartedDiff>> {
@@ -441,23 +572,29 @@ impl Editor for WorkbenchEditor {
             cx.notify();
             choice
         });
+        let choice = choice.await?;
+        if actions.is_empty() {
+            return Ok(None);
+        }
         // Closed without a choice, the sender is dropped or answers null.
-        let index = choice.await?.await.ok().and_then(Result::ok).and_then(|index| index.as_u64());
+        let index = choice.await.ok().and_then(Result::ok).and_then(|index| index.as_u64());
         Ok(index.and_then(|index| actions.get(index as usize)).cloned())
     }
 
     async fn pick(&self, pick: Pick) -> Result<Option<usize>> {
+        let picked = self.run(move |workbench, window, cx| workbench.choose(quick_pick(pick, &[]), window, cx));
+        Ok(answer(Outcome::Pending(picked.await?)).await?.as_u64().map(|index| index as usize))
+    }
+
+    async fn pick_many(&self, pick: Pick, checked: &[usize]) -> Result<Option<Vec<usize>>> {
+        let checked = checked.to_vec();
         let picked = self.run(move |workbench, window, cx| {
-            let mut input = QuickInput::new(0, Kind::QuickPick);
-            input.title = pick.title;
-            input.placeholder = Some(pick.placeholder);
-            input.match_on_description = true;
-            input.match_on_detail = true;
-            let item = |(handle, item): (usize, PickItem)| Entry::Item(Item { handle: handle as i64, label: item.label, description: item.description, detail: item.detail, ..Item::default() });
-            input.set_items(pick.items.into_iter().enumerate().map(item).collect());
+            let mut input = quick_pick(pick, &checked);
+            input.can_select_many = true;
             workbench.choose(input, window, cx)
         });
-        Ok(answer(Outcome::Pending(picked.await?)).await?.as_u64().map(|index| index as usize))
+        let picked = answer(Outcome::Pending(picked.await?)).await?;
+        Ok(picked.as_array().map(|handles| handles.iter().filter_map(Value::as_u64).map(|index| index as usize).collect()))
     }
 
     async fn input(&self, input: Input) -> Result<Option<String>> {
@@ -476,6 +613,30 @@ impl Editor for WorkbenchEditor {
             workbench.ask_input(shown, window, cx)
         });
         Ok(answer(Outcome::Pending(typed.await?)).await?.as_str().map(str::to_owned))
+    }
+
+    async fn ask(&self, kind: ToastType, message: &str, buttons: &[String]) -> Result<Option<usize>> {
+        let level = match kind {
+            ToastType::Info => PromptLevel::Info,
+            ToastType::Warning => PromptLevel::Warning,
+            ToastType::Error => PromptLevel::Critical,
+        };
+        let (message, mut labels, choices) = (message.to_owned(), buttons.to_vec(), buttons.len());
+        // mainThreadMessageService.ts adds one, which 2.x showed beside its own.
+        let cancel = crate::nls::localize_key(Some("vs/workbench/api/browser/mainThreadMessageService#cancel"), "Cancel");
+        if ![&*cancel, &knox_host::checkpoints::cancel_label()].iter().any(|cancel| labels.last().is_some_and(|last| last == cancel)) {
+            labels.push(cancel.into_owned());
+        }
+        let pressed = self.run(move |_, window, cx| {
+            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+            crate::dialog::show_message_box(window, crate::dialog::InTests::Refuse, level, &message, None, &labels, None, cx)
+        });
+        // Without an answer the window closed.
+        Ok(pressed.await?.await.ok().map(|(index, _)| index).filter(|index| *index < choices))
+    }
+
+    fn progress(&self, title: &str) -> Box<dyn Progress> {
+        Box::new(ShownProgress::new(self.jobs(), title))
     }
 
     async fn confirm(&self, message: &str, button: &str) -> Result<bool> {
@@ -517,6 +678,33 @@ impl Editor for WorkbenchEditor {
 
     async fn show_log(&self) -> Result<()> {
         self.command("workbench.action.showLogs", Vec::new()).await.map(drop)
+    }
+
+    fn append_output(&self, channel: &'static str, line: String) {
+        self.channels.append(channel, &line);
+        if let Some(channel) = self.channels.add(channel) {
+            let _ = self.jobs.unbounded_send(Box::new(move |workbench, window, cx| workbench.add_output_channel(channel, window, cx)));
+        }
+    }
+
+    async fn show_output(&self, channel: &'static str) -> Result<()> {
+        let added = self.channels.add(channel);
+        self.run(move |workbench, window, cx| {
+            if let Some(added) = added {
+                workbench.add_output_channel(added, window, cx);
+            }
+            workbench.reveal_output_channel(&output::id(channel), true, window, cx);
+        })
+        .await
+    }
+
+    fn set_judgments_item(&self, item: Option<StatusItem>) {
+        let _ = self.jobs.unbounded_send(Box::new(move |workbench, _, cx| workbench.show_judgments_entry(item, cx)));
+    }
+
+    async fn show_status(&self, message: &str, time: std::time::Duration) -> Result<()> {
+        let message = message.to_owned();
+        self.run(move |workbench, window, cx| workbench.show_status(message, time, window, cx)).await
     }
 
     async fn run_in_terminal(&self, command: &str, options: TerminalOptions) -> Result<()> {
@@ -687,7 +875,8 @@ impl Workbench {
         self.drop_closed_diffs();
         let Some(uri) = self.knox_active_file().map(uri_text) else { return };
         let active_file = &self.knox.active_file;
-        if active_file.uri.lock().unwrap().replace(uri.clone()).as_ref() != Some(&uri) {
+        let active = Some((self.editors.id, uri.clone()));
+        if std::mem::replace(&mut *active_file.uri.lock().unwrap(), active.clone()) != active {
             for listener in active_file.listeners.lock().unwrap().iter() {
                 listener(uri.clone());
             }

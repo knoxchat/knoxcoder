@@ -68,17 +68,30 @@ pub struct Diff {
     pub files: Vec<FileDiff>,
 }
 
+/// A path that a page or a menu named, as the tree of a checkpoint has it.
+fn plain(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    path.strip_prefix("./").map(String::from).unwrap_or(path)
+}
+
 impl Diff {
     /// One file of a diff, or the message why there is nothing to show (CPG-07, `selectCheckpointFileDiff`).
     pub fn file<'a>(diff: Option<&'a Diff>, path: &str) -> Result<&'a FileDiff, String> {
-        let plain = |path: &str| {
-            let path = path.replace('\\', "/");
-            path.strip_prefix("./").map(String::from).unwrap_or(path)
-        };
         let diff = diff.ok_or_else(|| TEXTS.t("checkpoint.diff.noSnapshots"))?;
         let file = diff.files.iter().find(|file| plain(&file.path) == plain(path));
         file.filter(|file| file.old_content.is_some() || file.new_content.is_some()).ok_or_else(|| TEXTS.t("checkpoint.diff.noOriginalContent"))
     }
+}
+
+/// A file at a checkpoint.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FileText {
+    /// There is no such checkpoint.
+    NoCheckpoint,
+    /// The checkpoint does not have the file.
+    Missing,
+    Binary,
+    Text(String),
 }
 
 /// The text of a file and the name of its encoding.
@@ -128,6 +141,14 @@ impl Engine {
             _ => file.encoding().decode(&file.bytes(&self.store, key)?),
         };
         Ok((content, file.encoding.clone()))
+    }
+
+    /// The text of a file at a checkpoint.
+    pub fn file_at(&self, id: &str, path: &str) -> anyhow::Result<FileText> {
+        let Some(tree) = self.state_at(id)? else { return Ok(FileText::NoCheckpoint) };
+        let Some(file) = tree.get(&plain(path)) else { return Ok(FileText::Missing) };
+        let (text, encoding) = self.text(file, self.read_key()?.as_ref())?;
+        Ok(if encoding == "base64" { FileText::Binary } else { FileText::Text(text) })
     }
 
     /// The manifests of `ids`, in this order. One that cannot be read shows no changes.
@@ -239,6 +260,7 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::Workspace;
 
     #[test]
     fn a_file_of_a_diff_is_found_or_there_is_a_reason() {
@@ -260,5 +282,18 @@ mod tests {
         for path in ["src/missing.ts", "src/empty.ts"] {
             assert_eq!(Diff::file(Some(&diff), path).unwrap_err(), "No original content to restore");
         }
+    }
+
+    #[test]
+    fn a_file_has_its_text_at_each_checkpoint() {
+        let ws = Workspace::new(&[("src/a.ts", "one")]);
+        let first = ws.checkpoint("first");
+        ws.write("src/a.ts", "two");
+        ws.write("logo.png", b"\x89PNG\0\xff");
+        let second = ws.checkpoint("second");
+        let at = |id: &str, path: &str| ws.engine.file_at(id, path).unwrap();
+        assert_eq!((at(&first, "src\\a.ts"), at(&second, "./src/a.ts")), (FileText::Text("one".into()), FileText::Text("two".into())));
+        assert_eq!((at(&first, "logo.png"), at(&second, "logo.png")), (FileText::Missing, FileText::Binary));
+        assert_eq!(at("gone", "src/a.ts"), FileText::NoCheckpoint);
     }
 }

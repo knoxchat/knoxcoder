@@ -50,9 +50,7 @@ impl Window {
         let title = Some(request.selected_model_title.as_str()).filter(|title| !title.is_empty());
         let result = self.verify_and_repair(file, title, &request.cancel).await;
         // What a model repaired belongs to the edit when that is undone.
-        if let Some(checkpoints) = self.checkpoints()
-            && let Err(error) = checkpoints.refresh_tool_file(file).await
-        {
+        if let Err(error) = self.checkpoints.manager.refresh_tool_file(file).await {
             LOG.warn(format!("The undo of {file} does not know its repair: {error:#}"));
         }
         let (name, text, failed) = match result {

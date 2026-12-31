@@ -461,6 +461,7 @@ impl Workbench {
         let became_clean = was_dirty && !model.is_dirty();
         let model = self.editors.model(scheme, path).expect("found above");
         self.host.send_saved(&self.editors, model, became_clean);
+        self.knox_document_saved(scheme, path);
         // storedFileWorkingCopy.ts saves only a dirty model, and only those saves reach the history tracker.
         if on_disk(scheme) && was_dirty {
             self.add_local_history_entry(scheme, path, cx);

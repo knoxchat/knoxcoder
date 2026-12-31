@@ -23,7 +23,7 @@ fn resolve_paste_file_data_answers_the_files_bytes() {
     session.forward(crate::main_thread_commands::path, move |request| drop(forward.unbounded_send(request.method)), std::sync::mpsc::channel().1);
     let (requests, mut asked) = futures::channel::mpsc::unbounded();
     let extensions = WindowExtensions { builtins: Vec::new(), user: UserExtensions::new(std::env::temp_dir(), "1.148.0"), running: Vec::new(), proposed_api: ProposedApi::unbuilt() };
-    session.main_thread = Some(Box::new(WorkbenchMainThread { events: futures::channel::mpsc::unbounded().0, requests, messages: std::sync::mpsc::channel().1, waiting: Vec::new(), content_providers: Default::default(), extensions }));
+    session.main_thread = Some(Box::new(WorkbenchMainThread { events: futures::channel::mpsc::unbounded().0, requests, messages: std::sync::mpsc::channel().1, waiting: Vec::new(), content_providers: Default::default(), native_texts: Default::default(), extensions }));
 
     let args = vec![Arg::Json(json!(7)), Arg::Json(json!(1)), Arg::Json(json!("file-id"))];
     let request = Message::Request { req: 1, rpc_id: proxy_id("MainThreadLanguageFeatures"), method: "$resolvePasteFileData".into(), args, cancellable: false };
@@ -73,7 +73,7 @@ fn workspace_folders_sent_by_the_workbench_become_the_sessions_search_folders() 
     session.workspace = Some(exthost::main_thread_workspace::MainThreadWorkspace::new(Vec::new(), settings, std::path::Path::new("/app"), waker));
     let (sender, messages) = std::sync::mpsc::channel();
     let extensions = WindowExtensions { builtins: Vec::new(), user: UserExtensions::new(root.clone(), "1.148.0"), running: Vec::new(), proposed_api: ProposedApi::unbuilt() };
-    let mut main_thread = WorkbenchMainThread { events: futures::channel::mpsc::unbounded().0, requests: futures::channel::mpsc::unbounded().0, messages, waiting: Vec::new(), content_providers: Default::default(), extensions };
+    let mut main_thread = WorkbenchMainThread { events: futures::channel::mpsc::unbounded().0, requests: futures::channel::mpsc::unbounded().0, messages, waiting: Vec::new(), content_providers: Default::default(), native_texts: Default::default(), extensions };
 
     crate::host_sync::HostSync::new(sender).send_workspace_data(&config::workspace::Workspace::folder(root.clone()));
     exthost::main_thread::MainThread::flush(&mut main_thread, &mut session);
@@ -95,7 +95,7 @@ fn command_activation_waits_for_the_forwarded_registration() {
     session.forward(crate::main_thread_commands::path, move |request| drop(forward.unbounded_send(HostEvent::Request(request))), std::sync::mpsc::channel().1);
     let (sender, messages) = std::sync::mpsc::channel();
     let extensions = WindowExtensions { builtins: Vec::new(), user: UserExtensions::new(std::env::temp_dir(), "1.151.0"), running: Vec::new(), proposed_api: ProposedApi::unbuilt() };
-    session.main_thread = Some(Box::new(WorkbenchMainThread { events, requests: unbounded().0, messages, waiting: Vec::new(), content_providers: Default::default(), extensions }));
+    session.main_thread = Some(Box::new(WorkbenchMainThread { events, requests: unbounded().0, messages, waiting: Vec::new(), content_providers: Default::default(), native_texts: Default::default(), extensions }));
     let mut activation = HostSync::new(sender).call("ExtHostExtensionService", "$activateByEvent", vec![json!("onCommand:example.typescript.answer"), json!(0)]);
     session.flush_main_thread();
     let registration = Message::Request {

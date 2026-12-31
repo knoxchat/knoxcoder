@@ -105,6 +105,8 @@ impl FileWork {
 
 pub struct HostSync {
     sender: WakingSender<HostMessage>,
+    /// The documents whose texts Knox has.
+    pub native_texts: crate::native_providers::TextProviders,
     /// The documents the host has, in the order they were added: their URI string and `UriComponents`.
     documents: Vec<(String, Value)>,
     /// mainThreadDocuments.ts `_modelReadonlyStates`: the URI strings of the documents the host has as read-only.
@@ -167,7 +169,7 @@ const CODE_EDITOR_ID: &str = "vs.editor.ICodeEditor:1";
 
 impl HostSync {
     pub fn new(sender: impl Into<WakingSender<HostMessage>>) -> Self {
-        HostSync { sender: sender.into(), documents: Vec::new(), readonly_documents: HashSet::new(), editors: Vec::new(), editor_positions: serde_json::Map::new(), editor_options: HashMap::new(), active_editor: None, visible_lines: None, tabs: vec![(0, Vec::new())], active_group: 0, search_tabs: HashMap::new(), terminal_tabs: HashMap::new(), webview_tabs: HashMap::new(), walkthrough_tabs: HashMap::new(), activations: HashMap::new(), activation_events: HashSet::new(), installed_extensions_registered: false, started: false, configuration_scopes: false, untitled_names_from_content: true, notebooks: Default::default(), folder_locations_requested: false }
+        HostSync { sender: sender.into(), native_texts: Default::default(), documents: Vec::new(), readonly_documents: HashSet::new(), editors: Vec::new(), editor_positions: serde_json::Map::new(), editor_options: HashMap::new(), active_editor: None, visible_lines: None, tabs: vec![(0, Vec::new())], active_group: 0, search_tabs: HashMap::new(), terminal_tabs: HashMap::new(), webview_tabs: HashMap::new(), walkthrough_tabs: HashMap::new(), activations: HashMap::new(), activation_events: HashSet::new(), installed_extensions_registered: false, started: false, configuration_scopes: false, untitled_names_from_content: true, notebooks: Default::default(), folder_locations_requested: false }
     }
 
     pub fn editor_ids(&self) -> &[String] {
@@ -677,6 +679,10 @@ impl HostSync {
     /// Sends a request whose answer arrives on the receiver; a host that is gone drops the sender.
     pub fn call(&self, proxy: &'static str, method: &'static str, args: Vec<Value>) -> oneshot::Receiver<Result<Value, Value>> {
         let (reply, receiver) = oneshot::channel();
+        if (proxy, method) == ("workbench", "resolveTextContent") && let Some(text) = args.first().and_then(|uri| self.native_texts.text(uri)) {
+            crate::native_providers::send_text(text, reply);
+            return receiver;
+        }
         deliver(&self.sender, HostMessage { proxy, method, args, reply: Some(reply), cancellable: false, files: None, extensions: None });
         receiver
     }

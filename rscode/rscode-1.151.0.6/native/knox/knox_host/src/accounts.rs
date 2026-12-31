@@ -203,7 +203,8 @@ mod tests {
         // Port 0 is any free one.
         let providers = (KnoxChat::at(&format!("{NOWHERE}/authorize"), NOWHERE, 0), OpenRouter::at(NOWHERE, 0));
         let accounts = Accounts::new(&keys, secrets.clone(), Arc::new(GlobalState(editor.clone())), providers.0, providers.1);
-        Arc::new(Shared { secrets, models: Models::new(keys), accounts: Arc::new(accounts), grammars: Arc::new(Grammars::new("")) })
+        let storage = dir.path().to_owned();
+        Arc::new(Shared { storage, secrets, models: Models::new(keys), accounts: Arc::new(accounts), grammars: Arc::new(Grammars::new("")) })
     }
 
     #[tokio::test]

@@ -217,6 +217,7 @@ impl Workbench {
         let change = self.settings.lock().unwrap().set_registry(config::registry::Registry::with_extensions(&described));
         self.observe_relaunch_settings();
         self.status_entries = crate::main_thread_status_bar::static_entries(&extensions);
+        self.add_judgments_entry();
         self.set_running_extensions(extensions, cx);
         self.configuration_changed(&change, before, cx);
     }
@@ -230,6 +231,7 @@ impl Workbench {
         let (start, mut host) = HostStart::new(self.theme.kind, &self.languages);
         host.configuration_scopes = self.host.configuration_scopes;
         host.untitled_names_from_content = self.host.untitled_names_from_content;
+        host.native_texts = self.host.native_texts.clone();
         host.search_tabs = std::mem::take(&mut self.host.search_tabs);
         host.terminal_tabs = std::mem::take(&mut self.host.terminal_tabs);
         host.walkthrough_tabs = std::mem::take(&mut self.host.walkthrough_tabs);

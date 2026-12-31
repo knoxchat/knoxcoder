@@ -107,9 +107,45 @@ fn the_manifest_has_the_commands_of_the_chat_and_the_palette() {
         "knoxchat.sendToTerminal",
         "knoxchat.focusKnoxSessionId",
         "knox.editAssist.run",
+        "knoxchat.hideInlineTip",
     ];
-    let unlisted: Vec<&str> = ids().filter(|id| !contributed.contains(id) && !internal.contains(id)).collect();
+    // `checkpoints::tests` compares those of the checkpoints.
+    let is_checkpoint = |id: &str| ["knox.checkpoints.", "knox.checkpoint.", "knoxchat.checkpoints."].iter().any(|start| id.starts_with(start));
+    let unlisted: Vec<&str> = ids().filter(|id| !contributed.contains(id) && !internal.contains(id) && !is_checkpoint(id)).collect();
     assert_eq!(unlisted, Vec::<&str>::new());
+}
+
+/// Settings Sync and the keybindings of the users name them (KN-382, `nativeParity/`).
+#[test]
+fn the_manifest_keeps_the_ids_of_the_settings_and_the_keys() {
+    let manifest: Value = serde_json::from_str(include_str!("../../../../../extensions/builtin/knox/package.json")).unwrap();
+    let contributes = &manifest["contributes"];
+    let settings = contributes["configuration"]["properties"].as_object().unwrap();
+    assert!(settings.keys().all(|id| id.starts_with("knoxchat.") || id.starts_with("knox.checkpoints.")));
+    // 71 when KN-382 froze them, and two later ones.
+    assert_eq!(settings.len(), 73);
+    for id in [
+        crate::tips::SETTING,
+        "knoxchat.enableInlineCompletions",
+        "knoxchat.jev.enabled",
+        "knoxchat.memoryBrain.maxBytes",
+        "knox.checkpoints.enableAutoCheckpoints",
+        "knox.checkpoints.auto.enabled",
+        "knox.checkpoints.smart.enableMetrics",
+        "knox.checkpoints.inlineDiff.enabled",
+    ] {
+        assert!(settings.contains_key(id), "{id}");
+    }
+    assert_eq!(settings["knoxchat.enableInlineCompletions"]["default"], false);
+
+    let named = |list: &str| contributes[list].as_array().unwrap().iter().map(|entry| entry["command"].as_str().unwrap()).collect::<HashSet<_>>();
+    let (keys, commands) = (named("keybindings"), named("commands"));
+    for id in ["knoxchat.focusKnoxInput", "knoxchat.acceptDiff", "knoxchat.focusEdit", "knox.checkpoints.create", "knox.checkpoints.undo"] {
+        assert!(keys.contains(id), "{id}");
+    }
+    for id in ["knoxchat.newSession", "knoxchat.applyCodeFromChat", "knoxchat.openConfigPage", "knoxchat.focusKnoxInput"] {
+        assert!(commands.contains(id), "{id}");
+    }
 }
 
 #[test]

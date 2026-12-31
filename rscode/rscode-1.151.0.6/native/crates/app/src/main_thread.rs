@@ -54,6 +54,8 @@ pub struct WorkbenchMainThread {
     /// still has to cancel the request.
     pub waiting: Vec<PendingCall>,
     pub content_providers: ContentProviders,
+    /// The documents whose texts Knox has, which no extension gives.
+    pub native_texts: crate::native_providers::TextProviders,
     pub extensions: WindowExtensions,
 }
 
@@ -255,12 +257,16 @@ impl WorkbenchMainThread {
     }
 
     fn has_content_provider(&self, uri: &Value) -> bool {
-        self.content_providers.has(uri["scheme"].as_str().unwrap_or_default())
+        let scheme = uri["scheme"].as_str().unwrap_or_default();
+        self.native_texts.has(scheme) || self.content_providers.has(scheme)
     }
 
     /// `ResourceModelCollection.ensureResolvedTextModelContent`: the first provider of the scheme that gives a string;
     /// a provider that fails fails the open.
     fn provide_text_content(&self, session: &mut Session, uri: &Value) -> Result<String, String> {
+        if let Some(text) = self.native_texts.text(uri) {
+            return knox_host::runtime().block_on(text).map_err(|error| error.to_string());
+        }
         for handle in self.content_providers.handles(uri["scheme"].as_str().unwrap_or_default()) {
             let args = vec![Arg::Json(handle), Arg::Json(uri.clone())];
             match session.request("ExtHostDocumentContentProviders", "$provideTextDocumentContent", args, None) {

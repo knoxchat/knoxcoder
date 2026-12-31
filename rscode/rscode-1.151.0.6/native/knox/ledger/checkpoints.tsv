@@ -36,12 +36,12 @@ extensions/knox/src/host/checkpoints/checkpointReplay.ts	74		knox_checkpoints::e
 extensions/knox/src/host/checkpoints/checkpointSettings.test.ts	130	5	knox_checkpoints::settings::tests, manager::tests_pages	ported	the defaults are compared with a copy of the settings in package.json; automatic checkpoints read their settings each time, so nothing has to be reloaded
 extensions/knox/src/host/checkpoints/checkpointSettings.ts	197		knox_checkpoints::settings	ported	
 extensions/knox/src/host/checkpoints/checkpointTestHarness.ts	171		knox_checkpoints::testing	ported	test support of the crate
-extensions/knox/src/host/checkpoints/checkpointTree.test.ts	176	10	knox_checkpoints::engine::list	partial	only the kinds of checkpoints; the other cases test the arguments of commands, the groups and the tree itself, which belong to CheckpointTreeProvider.ts and commands.ts in app.tsv
-extensions/knox/src/host/checkpoints/checkpoints.test.ts	540	11	knox_checkpoints::engine::tests, manager::{auto, smart, workspace_session, tests}, inline_diff	partial	agentModeOnly and the strategies of ConflictResolver are dropped, each folder has a store of its own instead of a filter by path, and the gutter command is of InlineDiffDecorator.ts in app.tsv
+extensions/knox/src/host/checkpoints/checkpointTree.test.ts	176	10	knox_checkpoints::engine::list, knox_host::commands::checkpoints::tests, knox_host::checkpoints::documents::tests	partial	the kinds of checkpoints, the arguments of commands and the URIs of a diff; the groups, the counts of a diff and the tree went with CheckpointTreeProvider.ts
+extensions/knox/src/host/checkpoints/checkpoints.test.ts	540	11	knox_checkpoints::engine::tests, manager::{auto, smart, workspace_session, tests}, inline_diff, knox_host::checkpoints::tests	ported	agentModeOnly and the strategies of ConflictResolver are dropped, and each folder has a store of its own instead of a filter by path; the restore from the margin is in knox_host
 extensions/knox/src/host/checkpoints/conflictResolver.test.ts	143	4	knox_checkpoints::manager::tests, manager::monitor	partial	the case of two restores of different files at once is dropped with that behaviour
 extensions/knox/src/host/checkpoints/createApi.test.ts	296	5	knox_checkpoints::engine::tests::create	ported	
 extensions/knox/src/host/checkpoints/fileHistory.test.ts	295	6	knox_checkpoints::engine::file_history, ide::tests	partial	uriFromFileHistoryArg is of the command in app.tsv
-extensions/knox/src/host/checkpoints/graphClickPath.test.ts	129	1		dropped	it tests the status bar item and the panels of the app (commands.ts in app.tsv)
+extensions/knox/src/host/checkpoints/graphClickPath.test.ts	129	1	app workbench::knox::tests::window	ported	the command opens the graph, once; there is no status bar item
 extensions/knox/src/host/checkpoints/graphMessages.ts	600		knox_checkpoints::manager::pages, manager::exchange	ported	each request is a method that answers with a type of knox_types::protocol::host; the state of the page, the clipboard and opening files are of the app; the checkpoint before is the one on the same line, 2.x took the one before in time
 extensions/knox/src/host/checkpoints/historyEvents.ts	32		knox_checkpoints::events	ported	
 extensions/knox/src/host/checkpoints/implementationPlan.test.ts	137	2	knox_checkpoints::engine::tests::restore, manager::smart	ported	
@@ -56,7 +56,7 @@ extensions/knox/src/host/checkpoints/manager/bisect.ts	307		knox_checkpoints::en
 extensions/knox/src/host/checkpoints/manager/bisect.vitest.ts	172	3	knox_checkpoints::engine::bisect, ide::tests	ported	which commands are dangerous is tested in knox_config, the engine only asks
 extensions/knox/src/host/checkpoints/manager/blame.ts	283		knox_checkpoints::engine::blame	ported	lines compared with 2.x; it follows the line of the checkpoint and not the time, so another branch is not blamed; contents of schema 1 are read
 extensions/knox/src/host/checkpoints/manager/blame.vitest.ts	211	7	knox_checkpoints::engine::blame	ported	
-extensions/knox/src/host/checkpoints/manager/blobCrypto.ts	102		knox_checkpoints::engine::{Shared::key, Engine::put_options, Engine::read_key}	ported	
+extensions/knox/src/host/checkpoints/manager/blobCrypto.ts	102		knox_checkpoints::engine::{Shared::key, Engine::put_options, Engine::read_key}	ported	without a keyring only encrypted blobs cannot be read, as in 2.x
 extensions/knox/src/host/checkpoints/manager/blobPins.vitest.ts	138	5	knox_checkpoints::engine::tests::history	ported	
 extensions/knox/src/host/checkpoints/manager/branchLogic.merge.vitest.ts	30	3	knox_checkpoints::engine::merge	ported	
 extensions/knox/src/host/checkpoints/manager/branchLogic.test.ts	177	9	knox_checkpoints::engine::branch, engine::merge, engine::replay, engine::tests::history, id	ported	

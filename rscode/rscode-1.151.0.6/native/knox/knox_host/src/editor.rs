@@ -3,15 +3,16 @@
 
 use anyhow::{Result, bail};
 use async_trait::async_trait;
-use futures::FutureExt;
 use futures::future::BoxFuture;
+pub use knox_checkpoints::host::Progress;
+pub use knox_checkpoints::model::ChangeType;
 use knox_types::protocol::events::ApplyState;
 use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Location, Position, Problem, Range, TerminalOptions, ToastType};
 use serde_json::Value;
 use std::ops;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::task::Poll;
+use std::time::Duration;
 
 /// An editor tab that shows one resource; a diff has none.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,6 +26,8 @@ pub struct ShowDocument {
     pub uri: String,
     /// The first editor group, unless another one shows the file already; else the active group.
     pub first_group: bool,
+    /// The group beside the active one.
+    pub beside: bool,
     /// Whether the tab is a preview; `None` leaves it to the user's settings.
     pub preview: Option<bool>,
     /// Selected and scrolled into view.
@@ -58,6 +61,9 @@ pub struct StartedDiff {
 /// Answers a request for a provider: the method of extHost.protocol.ts `ExtHostLanguageFeaturesShape` and its arguments, of
 /// which the first is the provider's handle. Dropped when nobody waits for the answer any more.
 pub type Answer = Arc<dyn Fn(&'static str, Vec<Value>) -> BoxFuture<'static, Result<Value>> + Send + Sync>;
+
+/// The text of a document, by its URI.
+pub type TextProvider = Arc<dyn Fn(String) -> BoxFuture<'static, Result<String>> + Send + Sync>;
 
 /// A language provider, such as one of code lenses or of inline completions.
 pub struct Provider {
@@ -138,6 +144,58 @@ impl FileDialog {
     }
 }
 
+/// Something that moved in the window.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WindowEvent {
+    /// The workspace has other folders.
+    Folders,
+    /// Files below the folders changed on the disk. An empty list says that the watcher may see more or less than before.
+    Files(Vec<(PathBuf, ChangeType)>),
+    /// A document was written to the disk; its URI.
+    Saved(String),
+    /// The text of a document changed; its URI. Only after [`Editor::follow_edits`].
+    Edited(String),
+}
+
+/// A round sign in the margin with a `+`, a `-` or the like, which 2.x drew as an SVG of 12 by 12 (`gutterIconPath`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sign {
+    /// `0xrrggbb`.
+    pub color: u32,
+    /// The lengths of its two bars in twelfths; 0 for none.
+    pub across: f32,
+    pub down: f32,
+}
+
+/// Marks of one kind in a document. They move with the text until the next ones come.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Marks {
+    /// Names the kind. All marks of a kind look like `style`.
+    pub kind: &'static str,
+    /// `IDecorationRenderOptions` of the extension API.
+    pub style: Value,
+    /// In the margin of the first line of each mark.
+    pub sign: Option<Sign>,
+    /// `IDecorationOptions` of extHost.protocol.ts, with ranges that count from 1.
+    pub ranges: Value,
+}
+
+/// A difference of two texts, which are named by their URIs.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ShowDiff {
+    pub left: String,
+    pub right: String,
+    pub title: String,
+}
+
+/// An entry of the status bar. Its text may have icons, `$(name)`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatusItem {
+    pub text: String,
+    pub tooltip: String,
+    pub command: &'static str,
+}
+
 /// The chat of the window, as far as commands ask for it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ChatState {
@@ -198,20 +256,6 @@ fn cannot<T>(what: &str) -> Result<T> {
     bail!("This window cannot {what}")
 }
 
-/// Shows a message without buttons. It does not wait until the user has closed it, as [`Editor::notify`] does, which would hold up
-/// what comes next.
-pub(crate) async fn show(editor: &Arc<dyn Editor>, kind: ToastType, message: String) -> Result<()> {
-    let editor = editor.clone();
-    let mut shown = async move { editor.notify(kind, &message, &[]).await }.boxed();
-    match futures::poll!(&mut shown) {
-        Poll::Ready(shown) => shown.map(drop),
-        Poll::Pending => {
-            crate::runtime().spawn(shown);
-            Ok(())
-        }
-    }
-}
-
 /// URIs are written as `vscode.Uri.toString()` does ([`knox_util::uri::editor_uri`]): saved data has them in that form.
 #[async_trait]
 pub trait Editor: Send + Sync {
@@ -219,14 +263,27 @@ pub trait Editor: Send + Sync {
     async fn machine_id(&self) -> Result<String>;
     /// The value of a setting, with its default; null for one that is unknown.
     fn setting(&self, key: &str) -> Value;
+    /// Changes a setting of the user; `None` removes it.
+    async fn set_setting(&self, key: &str, value: Option<Value>) -> Result<()>;
     /// Calls `callback` when the value of the setting may be another.
     fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>);
+    /// Whether the extension is installed and enabled.
+    async fn has_extension(&self, id: &str) -> Result<bool>;
     /// Whether the extension is running.
     async fn is_extension_active(&self, id: &str) -> Result<bool>;
     /// A value Knox keeps for this workspace.
     async fn workspace_state(&self, key: &str) -> Result<Option<String>>;
+    /// What a page keeps for this workspace (`workspaceState` in 2.x).
+    async fn page_state(&self, key: &str) -> Result<Option<Value>>;
+    async fn set_page_state(&self, key: &str, value: Value) -> Result<()>;
 
     async fn workspace_folders(&self) -> Result<Vec<PathBuf>>;
+    /// Calls `callback` on the thread of the event, so it must return at once.
+    fn on_window_event(&self, callback: Arc<dyn Fn(&WindowEvent) + Send + Sync>);
+    /// Whether somebody needs [`WindowEvent::Edited`]. At first nobody does.
+    fn follow_edits(&self, on: bool);
+    /// Whether every change below the folder comes as [`WindowEvent::Files`] now.
+    fn is_watched(&self, folder: &Path) -> bool;
     /// The groups' tabs, the first group first.
     async fn tabs(&self) -> Result<Vec<Vec<Tab>>>;
     /// The URIs of the files of the workspace whose path fits `query` best, as the editor's own search for a file finds them.
@@ -241,6 +298,17 @@ pub trait Editor: Send + Sync {
     /// Marks the lines the chat is about to edit, and tells the keybindings that the edit mode is on; `None` ends both.
     async fn mark_edit(&self, lines: Option<(String, ops::Range<u32>)>) -> Result<()>;
 
+    /// The URIs of the documents with changes that are not saved.
+    async fn unsaved_documents(&self) -> Result<Vec<String>>;
+    /// The URIs of the documents that the groups show.
+    async fn visible_documents(&self) -> Result<Vec<String>>;
+    /// Replaces parts of an open document in one step of its undo history. The ranges are those of the text before. False when
+    /// it is not open or cannot be edited.
+    async fn edit_document(&self, uri: &str, edits: Vec<(Range, String)>) -> Result<bool>;
+    /// Draws marks on a document wherever it is shown, in the place of those of the same kinds.
+    async fn mark(&self, uri: &str, marks: Vec<Marks>) -> Result<()>;
+    /// Takes the marks of these kinds from all documents.
+    async fn clear_marks(&self, kinds: &'static [&'static str]) -> Result<()>;
     /// The text of a document that is open; of a notebook, its cells with an empty line between.
     async fn document_text(&self, uri: &str) -> Result<Option<String>>;
     /// `lines` of a document that is open, as far as it has them; `None` when it has more than `max_chars` characters.
@@ -254,6 +322,12 @@ pub trait Editor: Send + Sync {
     async fn show_document(&self, request: ShowDocument) -> Result<()>;
     /// A read-only text without a file.
     async fn show_virtual_document(&self, title: &str, contents: &str) -> Result<()>;
+    /// A new document without a file, as a preview.
+    async fn show_new_document(&self, contents: &str, language: &str) -> Result<()>;
+    /// Beside the active group, as a preview.
+    async fn show_diff(&self, diff: ShowDiff) -> Result<()>;
+    /// Asks `text` for the read-only documents of a URI scheme, whoever opens them.
+    fn add_text_provider(&self, scheme: &'static str, text: TextProvider);
 
     /// Starts a change in an open document, in the place of the one that is there; `None` when it is not open.
     async fn start_diff(&self, request: StartDiff) -> Result<Option<StartedDiff>>;
@@ -282,11 +356,25 @@ pub trait Editor: Send + Sync {
     /// A command of the window or of an extension.
     async fn run_command(&self, id: &str, args: Vec<Value>) -> Result<Value>;
     async fn open_external(&self, url: &str) -> Result<()>;
-    /// The label of the button that was pressed; the answer comes when the message is closed.
+    /// The label of the button that was pressed. Without buttons it does not wait until the user closes the message.
     async fn notify(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>>;
     async fn show_log(&self) -> Result<()>;
+    /// Adds a line to an output channel, which is made with its first one.
+    fn append_output(&self, channel: &'static str, line: String);
+    /// Shows an output channel; the focus stays where it is.
+    async fn show_output(&self, channel: &'static str) -> Result<()>;
+    /// The entry of the judgments at the right of the status bar.
+    fn set_judgments_item(&self, item: Option<StatusItem>);
+    /// Shows a message in the status bar for a while.
+    async fn show_status(&self, message: &str, time: Duration) -> Result<()>;
+    /// Asks in a dialog that has to be answered: the index of the button, `None` when it was closed or called off.
+    async fn ask(&self, kind: ToastType, message: &str, buttons: &[String]) -> Result<Option<usize>>;
+    /// A notification with a bar that the user can cancel. It goes with the value.
+    fn progress(&self, title: &str) -> Box<dyn Progress>;
     /// The index of the item that was chosen; `None` when the list was closed.
     async fn pick(&self, pick: Pick) -> Result<Option<usize>>;
+    /// A list with check boxes: the indices of the checked items. Those in `checked` are at first.
+    async fn pick_many(&self, pick: Pick, checked: &[usize]) -> Result<Option<Vec<usize>>>;
     async fn input(&self, input: Input) -> Result<Option<String>>;
     /// Asks in a dialog that has to be answered; true for `button`.
     async fn confirm(&self, message: &str, button: &str) -> Result<bool>;

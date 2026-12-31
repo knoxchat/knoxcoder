@@ -262,6 +262,7 @@ impl Workbench {
         self.migrate_configurations(cx);
         self.start_file_watcher(cx);
         self.sync_settings_watches();
+        self.knox_folders_changed();
         // An added folder of another scheme waits for its provider's activation, then for its settings.
         if self.host.started {
             self.host.started = false;

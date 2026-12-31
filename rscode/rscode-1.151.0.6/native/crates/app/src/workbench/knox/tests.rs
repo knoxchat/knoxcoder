@@ -40,6 +40,11 @@ impl Drop for Fixture {
 
 /// A window with Knox started in it, and the editor as Knox sees it.
 fn open<'a>(name: &str, cx: &'a mut gpui::TestAppContext) -> (Fixture, &'a mut gpui::VisualTestContext) {
+    open_folder(name, None, cx)
+}
+
+/// The same with a folder of the fixture's as the workspace, and with the settings of Knox.
+fn open_folder<'a>(name: &str, folder: Option<&str>, cx: &'a mut gpui::TestAppContext) -> (Fixture, &'a mut gpui::VisualTestContext) {
     // Knox works on its own threads.
     cx.executor().allow_parking();
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
@@ -47,9 +52,18 @@ fn open<'a>(name: &str, cx: &'a mut gpui::TestAppContext) -> (Fixture, &'a mut g
     let theme = crate::theme::load_theme(&[themes], "Dark Modern").unwrap();
     let dir = std::env::temp_dir().join(format!("knox-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(dir.join(folder.unwrap_or_default())).unwrap();
+    let workspace = folder.map(|folder| config::workspace::Workspace::folder(dir.join(folder)));
+    let settings = match &workspace {
+        Some(workspace) => {
+            let manifest: Value = serde_json::from_str(include_str!("../../../../../../extensions/builtin/knox/package.json")).unwrap();
+            let registry = config::registry::Registry::with_extensions(&[("vscode.knox", &manifest)]);
+            Arc::new(std::sync::Mutex::new(config::service::Settings::load(registry, dir.join("User"), Some(workspace.clone()))))
+        }
+        None => crate::default_settings(),
+    };
     let host = crate::host_sync::HostSync::new(std::sync::mpsc::channel().0);
-    let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root, None, crate::languages::Languages::new(&[]), crate::default_settings(), host, cx));
+    let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root, workspace, crate::languages::Languages::new(&[]), settings, host, cx));
     let editor = workbench.update_in(cx, |workbench, window, cx| {
         workbench.start_knox(&dir, window, cx);
         let (editor, jobs) = editor::WorkbenchEditor::new(workbench, dir.clone());
@@ -106,7 +120,7 @@ fn the_chat_opens_at_the_start_and_keeps_the_secondary_side_bar(cx: &mut gpui::T
 }
 
 /// The commands that wait for the parts of Knox that answer them. The list only gets shorter.
-const NOT_PORTED: [&str; 5] = ["knox.agents.", "knox.checkpoints.", "knoxchat.showHooksLog", "knoxchat.showJevLog", "knoxchat.viewLogs"];
+const NOT_PORTED: [&str; 2] = ["knox.agents.", "knoxchat.showHooksLog"];
 const NOT_PORTED_OF_BATCH_DIFF: [&str; 3] = ["knox.batch.acceptSelected", "knox.batch.rejectSelected", "knox.batch.show"];
 
 #[gpui::test]
@@ -143,7 +157,7 @@ fn knox_opens_edits_and_saves_files_in_the_window(cx: &mut gpui::TestAppContext)
     let hear = heard.clone();
     fixture.editor.on_did_change_active_file(Arc::new(move |uri| hear.lock().unwrap().push(uri)));
     let (a, b) = (fixture.file("a.txt", "one\ntwo\n"), fixture.file("b b.txt", "b"));
-    let show = |uri: &String, selection| knox_host::editor::ShowDocument { uri: uri.clone(), first_group: true, preview: Some(false), selection };
+    let show = |uri: &String, selection| knox_host::editor::ShowDocument { uri: uri.clone(), first_group: true, preview: Some(false), selection, ..Default::default() };
 
     let (uri, other) = (show(&a, None), show(&b, None));
     fixture.ask(cx, |editor| async move { editor.show_document(uri).await });
@@ -217,6 +231,8 @@ fn a_copy_in_an_editor_is_kept_for_the_clipboard_context(cx: &mut gpui::TestAppC
     let state = fixture.ask(cx, |editor| async move { editor.workspace_state(COPY_BUFFER_KEY).await }).unwrap();
     assert_eq!(serde_json::from_str::<Value>(&state).unwrap()["text"], "copied");
 }
+
+mod window;
 
 mod inline_diffs {
     use super::*;

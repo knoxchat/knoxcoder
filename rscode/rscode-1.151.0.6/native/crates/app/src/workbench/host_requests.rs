@@ -488,6 +488,7 @@ impl Workbench {
         }
         let model = self.editors.model(scheme, path).expect("just saved");
         self.host.send_saved(&self.editors, model, true);
+        self.knox_document_saved(scheme, path);
         cx.notify();
         Ok(json!(true))
     }

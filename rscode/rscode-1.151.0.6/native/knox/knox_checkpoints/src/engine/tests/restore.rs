@@ -431,6 +431,27 @@ fn encrypted_checkpoints_need_their_key() {
     }
 }
 
+/// In 2.x the editor kept the secrets in memory then, so nothing failed.
+#[test]
+fn a_machine_without_a_keyring_restores_what_is_not_encrypted() {
+    let ws = Workspace::new(&[("a.ts", "old")]);
+    ws.host.no_keyring.store(true, Ordering::Relaxed);
+    let id = ws.checkpoint("source");
+    ws.write("a.ts", "new");
+    assert!(ws.engine.restore(&id, &DEFAULT()).unwrap().success);
+    assert_eq!(ws.read("a.ts"), "old");
+
+    // The setting can be off again while old blobs are encrypted.
+    let ws = Workspace::with(&[("a.ts", "old")], |settings| settings.encrypt = true);
+    let id = ws.checkpoint("source");
+    ws.engine.shared.change_settings(|settings| settings.encrypt = false);
+    ws.host.no_keyring.store(true, Ordering::Relaxed);
+    ws.write("a.ts", "new");
+    let result = ws.engine.restore(&id, &PLAIN).unwrap();
+    assert!(!result.success && result.failed[0].error.contains("key is unavailable"));
+    assert_eq!(ws.read("a.ts"), "new");
+}
+
 #[test]
 fn a_restore_is_in_the_audit_log() {
     let ws = Workspace::new(&[("a.ts", "1")]);

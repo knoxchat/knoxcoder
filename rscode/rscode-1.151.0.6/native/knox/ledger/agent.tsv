@@ -232,6 +232,6 @@ extensions/knox/src/host/memory/MemoryView.ts	36			todo
 extensions/knox/src/host/memory/hooksLog.ts	28			todo	
 extensions/knox/src/host/memory/memoryEvents.test.ts	27	3		todo	
 extensions/knox/src/host/memory/memoryEvents.ts	53			todo	
-extensions/knox/src/host/memory/statusBar.ts	84			todo	
-extensions/knox/src/host/memory/statusBar.vitest.ts	126	5		todo	
+extensions/knox/src/host/memory/statusBar.ts	84		knox_host::output (show_judgments), app workbench::knox::checkpoints	ported	the agent calls show_judgments with its Jev; until then there is no entry
+extensions/knox/src/host/memory/statusBar.vitest.ts	126	5	knox_host::output::tests	ported	
 extensions/knox/src/core/context/providers/context_provider_server.py	45			dropped	An example for users who write a server for @http, not code of Knox.

@@ -12,6 +12,7 @@ macro_rules! re {
 
 pub mod accounts;
 mod agent;
+pub mod checkpoints;
 pub mod commands;
 pub mod completion;
 mod debug;
@@ -19,12 +20,14 @@ pub mod editor;
 pub mod ide;
 pub mod inline_diff;
 pub mod language;
+pub mod output;
 mod providers;
 pub mod secrets;
 pub mod sign_in;
 mod terminal;
 #[cfg(test)]
 mod testing;
+pub mod tips;
 pub mod window;
 
 pub use editor::Editor;
@@ -80,7 +83,6 @@ macro_rules! locale {
             include_str!(concat!("../locales/", $lang, "/commands.json")),
             include_str!(concat!("../locales/", $lang, "/diff.json")),
             include_str!(concat!("../locales/", $lang, "/extension.json")),
-            include_str!(concat!("../locales/", $lang, "/history.json")),
             include_str!(concat!("../locales/", $lang, "/ui.json")),
         ]
     };

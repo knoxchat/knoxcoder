@@ -3,14 +3,16 @@
 //! [`Window::run`]; the ones that open a page or settle a change are its own.
 
 mod chat;
+mod checkpoint_config;
+mod checkpoint_files;
+mod checkpoints;
 pub(crate) mod edit;
 mod product;
 #[cfg(test)]
 mod tests;
 
-use crate::Window;
 use crate::agent::{debugging, diagnostics, mode, refactoring, screenshot, shadow};
-use crate::editor::show;
+use crate::{Window, output, tips};
 use anyhow::{Context, Result};
 use futures::FutureExt;
 use futures::future::BoxFuture;
@@ -60,6 +62,10 @@ commands! {
     "knoxchat.optimizeCode" => edit::optimize_code,
     "knoxchat.fixGrammar" => edit::fix_grammar,
 
+    "knoxchat.hideInlineTip" => tips::hide,
+    "knoxchat.viewLogs" => output::show_log,
+    "knoxchat.showJevLog" => output::show_judgments_log,
+
     "knox.openSettings" => product::open_settings,
     "knox.team.export" => product::export_team,
     "knox.team.import" => product::import_team,
@@ -102,13 +108,15 @@ commands! {
 }
 
 pub fn ids() -> impl Iterator<Item = &'static str> {
-    COMMANDS.iter().map(|(id, _)| *id)
+    let aliases = checkpoints::ALIASES.iter().map(|(alias, _)| *alias);
+    COMMANDS.iter().chain(checkpoints::COMMANDS).map(|(id, _)| *id).chain(aliases)
 }
 
 impl Window {
     /// Runs a command. When it fails the user is told, and the answer is null.
     pub async fn run(self: &Arc<Self>, id: &str, args: Vec<Value>) -> Value {
-        let result = match COMMANDS.iter().find(|(known, _)| *known == id) {
+        let id = checkpoints::ALIASES.iter().find(|(alias, _)| *alias == id).map_or(id, |(_, id)| id);
+        let result = match COMMANDS.iter().chain(checkpoints::COMMANDS).find(|(known, _)| *known == id) {
             Some((_, run)) => run(self.clone(), args).await,
             None => Err(anyhow::anyhow!("There is no command {id}")),
         };
@@ -126,7 +134,7 @@ impl Window {
     }
 
     pub(crate) async fn show(&self, kind: ToastType, message: String) -> Result<()> {
-        show(&self.editor, kind, message).await
+        self.editor.notify(kind, &message, &[]).await.map(drop)
     }
 
     pub(crate) async fn show_error(&self, message: String) -> Result<()> {

@@ -31,6 +31,8 @@
 
   "inlineTip.chat": "Chat ",
   "inlineTip.edit": "Edit ",
+  "inlineTip.emptyFile": "Use {{key}} + I to generate code",
+  "inlineTip.hide": "Hide hint",
 
   "connection.timeout": "Connection timed out. If you expect the connection to take a long time, you can increase the timeout in config.json by setting \"requestOptions\": { \"timeout\": 10000 }. For details: https://knoxos.com/docs",
   "connection.refused": "Connection refused. There may not be a server running at the URL specified. If you are running your own server, you need to set the \"apiBase\" parameter in config.json. You can set up an OpenAI-compatible server like this: https://knoxos.com/docs",

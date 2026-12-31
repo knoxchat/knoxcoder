@@ -28,7 +28,7 @@ impl Window {
     }
 
     /// Asks until `check` has nothing to say about the answer.
-    async fn ask(&self, mut input: Input, check: impl Fn(&str) -> Option<&'static str>) -> Result<Option<String>> {
+    pub(super) async fn ask<P: Into<String>>(&self, mut input: Input, check: impl Fn(&str) -> Option<P>) -> Result<Option<String>> {
         loop {
             let Some(answer) = self.editor.input(input.clone()).await? else { return Ok(None) };
             let Some(problem) = check(&answer) else { return Ok(Some(answer)) };

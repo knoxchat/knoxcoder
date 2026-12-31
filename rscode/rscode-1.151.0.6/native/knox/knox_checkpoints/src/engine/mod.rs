@@ -146,11 +146,12 @@ impl Shared {
 
     /// The saved encryption key.
     pub fn key(&self) -> anyhow::Result<Option<Key>> {
-        let saved = wait(self.host.secret(SECRET_ID)).map_err(|error| {
-            LOG.warn(format!("The secret store failed: {error:#}"));
-            EncryptionError::NO_KEY
-        })?;
-        Ok(saved.as_deref().and_then(Key::from_hex))
+        Ok(self.saved_key().map_err(no_key)?)
+    }
+
+    /// The same with the reason why the secret store failed.
+    fn saved_key(&self) -> anyhow::Result<Option<Key>> {
+        Ok(wait(self.host.secret(SECRET_ID))?.as_deref().and_then(Key::from_hex))
     }
 
     /// The saved encryption key, or a new one.
@@ -162,6 +163,11 @@ impl Shared {
         wait(self.host.set_secret(SECRET_ID, &key.to_hex())).context("cannot save the checkpoint encryption key")?;
         Ok(key)
     }
+}
+
+fn no_key(error: anyhow::Error) -> EncryptionError {
+    LOG.warn(format!("The secret store failed: {error:#}"));
+    EncryptionError::NO_KEY
 }
 
 /// A file as the newest checkpoint has it.
@@ -346,12 +352,14 @@ impl Engine {
         Ok(blobs::PutOptions { compress: settings.compress, key })
     }
 
-    /// The key for reading blobs (`readBlobOptions`). Fails when blobs are encrypted and there is no key.
+    /// The key for reading blobs (`readBlobOptions`). Fails when blobs are encrypted and there is no key. A machine without
+    /// a keyring has none, and needs none for the others.
     pub fn read_key(&self) -> anyhow::Result<Option<Key>> {
-        if let Some(key) = self.shared.key()? {
+        let key = self.shared.saved_key();
+        if let Ok(Some(key)) = key {
             return Ok(Some(key));
         }
         let encrypted = self.settings().encrypt || blobs::has_encrypted(&self.store).context("cannot look for encrypted blobs")?;
-        if encrypted { Err(EncryptionError::NO_KEY.into()) } else { Ok(None) }
+        if encrypted { Err(key.map_or_else(no_key, |_| EncryptionError::NO_KEY).into()) } else { Ok(None) }
     }
 }

@@ -5,8 +5,7 @@ use super::*;
 use crate::editor::{Breakpoint, DebugSession, FinishedCommand, Selection};
 use crate::testing::{FakeEditor, FakeModel, eventually, open_window};
 use crate::{Editor, Shared};
-use async_trait::async_trait;
-use knox_checkpoints::host::{Choice, Host, Level, Progress, Question};
+use knox_checkpoints::manager::CheckpointManager;
 use knox_types::protocol::core::OrgRedBuild;
 use knox_types::protocol::events::{ApplyState, UiEvent};
 use knox_types::protocol::host::ApplyToFile;
@@ -99,47 +98,11 @@ impl Setup {
         self.model.prompts.lock().unwrap().clone()
     }
 
-    fn with_checkpoints(self) -> (Self, Arc<CheckpointManager>) {
-        let checkpoints = CheckpointManager::new(Arc::new(TestHost(vec![self.dir.path().join("w").to_string_lossy().into_owned()])));
-        self.window.set_checkpoints(checkpoints.clone());
+    /// Opens the checkpoints of the folder.
+    async fn with_checkpoints(self) -> (Self, Arc<CheckpointManager>) {
+        self.window.open_checkpoints().await;
+        let checkpoints = self.window.checkpoints.manager.clone();
         (self, checkpoints)
-    }
-}
-
-struct TestHost(Vec<String>);
-
-#[async_trait]
-impl Host for TestHost {
-    fn workspace_folders(&self) -> Vec<String> {
-        self.0.clone()
-    }
-    fn setting(&self, _: &str) -> Option<Value> {
-        None
-    }
-    async fn set_setting(&self, _: &str, _: Option<Value>) -> Result<()> {
-        Ok(())
-    }
-    fn unsaved_files(&self) -> Vec<String> {
-        Vec::new()
-    }
-    fn machine_id(&self) -> String {
-        "machine".into()
-    }
-    async fn secret(&self, _: &str) -> Result<Option<String>> {
-        Ok(None)
-    }
-    async fn set_secret(&self, _: &str, _: &str) -> Result<()> {
-        Ok(())
-    }
-    fn notify(&self, _: Level, _: &str) {}
-    async fn ask(&self, _: Question) -> Option<usize> {
-        None
-    }
-    async fn choose(&self, _: &str, _: Vec<Choice>) -> Option<usize> {
-        Some(0)
-    }
-    fn progress(&self, _: &str) -> Box<dyn Progress> {
-        unreachable!("no restore")
     }
 }
 
@@ -582,7 +545,7 @@ async fn the_agent_mode_is_told_when_it_changes() {
 
 #[tokio::test]
 async fn checkpoints_follow_the_session_of_the_agent_mode() {
-    let (setup, checkpoints) = setup(&[], FakeModel::failing(), |_, _| {}).with_checkpoints();
+    let (setup, checkpoints) = setup(&[], FakeModel::failing(), |_, _| {}).with_checkpoints().await;
     let set = async |active, session: Option<&str>| {
         setup.window.messenger.request(SetAgentMode { active, session_id: session.map(str::to_owned) }).await.unwrap();
         checkpoints.agent_session()
@@ -592,13 +555,11 @@ async fn checkpoints_follow_the_session_of_the_agent_mode() {
     assert_eq!(set(true, Some("two")).await.as_deref(), Some("two"), "another chat");
     assert_eq!(set(false, None).await, None);
     assert_eq!(set(true, None).await.as_deref(), Some("two"));
-    assert!(setup.window.ide.checkpoints().is_some());
 }
 
 #[tokio::test]
-async fn without_checkpoints_there_is_nothing_to_undo() {
+async fn at_first_there_is_nothing_to_undo() {
     let setup = setup(&[], FakeModel::failing(), |_, _| {});
-    assert!(setup.window.ide.checkpoints().is_none());
     for command in ["knox.undoLastOperation", "knox.enhancedRedo", "knox.showOperationHistory", "knox.clearOperationHistory"] {
         setup.run(command, Value::Null).await;
     }
@@ -755,7 +716,8 @@ async fn a_method_is_extracted_and_that_can_be_undone() {
     let (setup, checkpoints) = setup(&[("a.ts", text)], FakeModel::answering("```ts\nclass B {}\n```"), |editor, uri| {
         *editor.selected.lock().unwrap() = Some(Selection { uri: uri("a.ts"), ..selected });
     })
-    .with_checkpoints();
+    .with_checkpoints()
+    .await;
     let args = json!({ "methodName": "go", "filePath": setup.uri("a.ts") });
     assert_eq!(setup.run("knox.extractMethod", args).await, json!(true));
     let prompt = setup.prompts().remove(0);
@@ -780,7 +742,8 @@ async fn a_method_is_extracted_and_that_can_be_undone() {
     setup.run("knox.extractMethod", json!({ "methodName": "go", "filePath": "b.ts" })).await;
     setup.run("knox.extractMethod", json!({ "methodName": "go", "filePath": "b.ts", "startLine": 7, "endLine": 9 })).await;
     let missing = "Extract method requires a file, line range, and methodName";
-    assert_eq!(setup.toasts(), [missing, "Error extracting method: Selected code range is empty"]);
+    let of_undo = ["Undid: extract_method: go", "Redid: extract_method: go", "Operation history cleared"];
+    assert_eq!(setup.toasts(), [&of_undo[..], &[missing, "Error extracting method: Selected code range is empty"]].concat());
 }
 
 #[tokio::test]
@@ -812,7 +775,7 @@ async fn a_file_moves_with_its_imports() {
         ("d.ts", "import y from 'old';"),
         ("taken.ts", ""),
     ];
-    let (setup, _) = setup(&files, FakeModel::failing(), |editor, uri| open(editor, uri("src/old.ts"), "export const x = 1;\n")).with_checkpoints();
+    let (setup, _) = setup(&files, FakeModel::failing(), |editor, uri| open(editor, uri("src/old.ts"), "export const x = 1;\n")).with_checkpoints().await;
     assert_eq!(setup.run("knox.moveFile", json!({ "sourcePath": "src/old.ts", "targetPath": "taken.ts" })).await, json!(false));
     assert_eq!(setup.run("knox.moveFile", json!({ "sourcePath": "src/gone.ts", "targetPath": "b.ts" })).await, json!(false));
     let toasts = setup.toasts();

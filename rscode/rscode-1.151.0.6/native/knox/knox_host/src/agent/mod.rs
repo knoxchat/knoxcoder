@@ -18,7 +18,6 @@ use crate::Window;
 use crate::ide::uri_text;
 use anyhow::{Result, bail};
 use knox_checkpoints::events::Subscription;
-use knox_checkpoints::manager::CheckpointManager;
 use knox_types::{CancellationToken, CompletionOptions, Llm};
 use knox_util::js;
 use knox_util::log::Logger;
@@ -39,7 +38,8 @@ pub(crate) struct Agent {
     red_builds: red_build::RedBuilds,
     debugging: debugging::Debugging,
     captures: screenshot::Captures,
-    checkpoints: OnceLock<(Arc<CheckpointManager>, Subscription)>,
+    /// Hears when there is something to undo or redo.
+    tool_history: OnceLock<Subscription>,
     /// Answers in place of the models of the config.
     #[cfg(test)]
     pub model: Mutex<Option<Arc<dyn Llm>>>,

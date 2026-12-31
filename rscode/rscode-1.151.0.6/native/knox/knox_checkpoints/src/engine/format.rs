@@ -44,10 +44,14 @@ pub fn latest(checkpoints: &[Checkpoint]) -> Option<Time> {
     checkpoints.iter().map(|checkpoint| checkpoint.created).max()
 }
 
-/// `new Date().toLocaleString()` for English.
+/// `toLocaleString()` for English.
+pub fn local(time: Time) -> String {
+    let time = Local.timestamp_millis_opt(time.0).single().unwrap_or_else(|| DateTime::from(std::time::SystemTime::now()));
+    time.format("%-m/%-d/%Y, %-I:%M:%S %p").to_string()
+}
+
 pub fn local_now() -> String {
-    let now = Local.timestamp_millis_opt(Time::now().0).single().unwrap_or_else(|| DateTime::from(std::time::SystemTime::now()));
-    now.format("%-m/%-d/%Y, %-I:%M:%S %p").to_string()
+    local(Time::now())
 }
 
 #[cfg(test)]
@@ -74,6 +78,12 @@ mod tests {
         for (bytes, text) in [(0, "0 B"), (1023, "1023 B"), (1536, "1.5 KB"), (5_242_880, "5.0 MB"), (3 << 40, "3072.0 GB")] {
             assert_eq!(file_size(bytes), text);
         }
+    }
+
+    #[test]
+    fn a_local_time_is_written_as_in_english() {
+        let time = Local.with_ymd_and_hms(2026, 3, 9, 15, 4, 5).single().unwrap();
+        assert_eq!(local(Time(time.timestamp_millis())), "3/9/2026, 3:04:05 PM");
     }
 
     #[test]

@@ -1534,6 +1534,7 @@ impl Workbench {
         self.send_notebook_changes();
         self.send_host_changes();
         self.knox_editors_changed();
+        self.show_empty_file_tip(cx);
         self.code_actions_model_changed(cx);
         self.code_lens_model_changed(cx);
         self.sync_comment_widgets();

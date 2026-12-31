@@ -160,6 +160,7 @@ impl Workbench {
         self.code_actions_cursor_changed(change.is_some(), cx);
         self.standalone_color_picker_cursor_changed(cx);
         self.linked_editing_editor_changed(change, true, cx);
+        self.knox_selection_changed(cx);
         match change {
             Some(change) => self.inline_completions_edited(change, source, cx),
             None => self.inline_completions_cursor_moved(cx),

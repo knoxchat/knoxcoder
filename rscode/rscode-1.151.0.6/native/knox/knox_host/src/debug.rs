@@ -3,7 +3,7 @@
 //! `getTopLevelCallStackSources` of `host/util/ideUtils.ts`).
 
 use crate::Editor;
-use crate::editor::{DebugSession, show};
+use crate::editor::DebugSession;
 use crate::ide::read_lines;
 use anyhow::{Context, Result};
 use knox_types::{DebugControlRequest, DebugControlResult, DebugStackFrame, Position, Range, ToastType};
@@ -155,7 +155,7 @@ fn format_backtrace(frames: &[DebugStackFrame]) -> String {
 pub async fn mentioned_locals(editor: &Arc<dyn Editor>, thread: i64) -> Result<String> {
     if editor.debug_session().await?.is_none() {
         let message = "No active debug session found, therefore no debug context will be provided for the llm.";
-        show(editor, ToastType::Warning, message.into()).await?;
+        editor.notify(ToastType::Warning, message, &[]).await?;
     }
     locals(&**editor, thread).await
 }

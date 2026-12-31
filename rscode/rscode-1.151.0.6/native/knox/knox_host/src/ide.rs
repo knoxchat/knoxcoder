@@ -435,7 +435,7 @@ impl Ide for EditorIde {
     }
 
     async fn open_file(&self, path: &str) -> Result<()> {
-        self.editor.show_document(ShowDocument { uri: path.into(), first_group: true, preview: Some(false), selection: None }).await
+        self.editor.show_document(ShowDocument { uri: path.into(), first_group: true, preview: Some(false), ..Default::default() }).await
     }
 
     async fn open_url(&self, url: &str) -> Result<()> {
@@ -613,7 +613,7 @@ impl Ide for EditorIde {
     }
 
     fn checkpoints(&self) -> Option<Arc<dyn WorkspaceCheckpoints>> {
-        Some(self.window()?.checkpoints()?.clone())
+        Some(self.window()?.checkpoints.manager.clone())
     }
 
     async fn debug_locals(&self, thread_index: usize) -> Result<String> {

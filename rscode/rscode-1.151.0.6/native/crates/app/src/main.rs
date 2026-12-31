@@ -986,6 +986,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     let user_data = cx.global::<AppState>().user_data.clone();
     workbench.start_knox(&user_data, window, cx);
     workbench.load_knox_config();
+    workbench.start_knox_services(&user_data, window, cx);
     workbench.import_electron_secrets(user_data.clone(), cx);
     workbench.start_extensions_watcher(cx);
     workbench.set_user_data_profiles(profile, cx);

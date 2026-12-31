@@ -170,7 +170,7 @@ impl Window {
         let path = copy_path(file, &self.editor.workspace_folders().await?)?;
         let (staged, decision) = self.agent.shadow.stage(file, &path, proposed)?;
         write(&staged.copy, proposed).await?;
-        self.compare(file, &staged.copy).await;
+        self.show_staged(file, &staged.copy).await;
         self.set_context(VISIBLE_CONTEXT, true).await;
 
         let decided = tokio::select! {
@@ -198,7 +198,7 @@ impl Window {
     }
 
     /// The file on the left, with its unsaved text, and the copy on the right. The user can still decide when this fails.
-    async fn compare(&self, file: &str, copy: &str) {
+    async fn show_staged(&self, file: &str, copy: &str) {
         let title = TEXTS.t_with("agent.shadow.diffTitle", &[("file", &uri::basename(file))]);
         if let Err(error) = self.editor.run_command("_workbench.diff", vec![components(file), components(copy), json!(title)]).await {
             let message = TEXTS.t_with("agent.shadow.errorDiffView", &[("message", &format!("{error:#}"))]);
@@ -264,7 +264,7 @@ pub(crate) async fn show(window: Arc<Window>, args: Vec<Value>) -> Result<Value>
     if let Some(id) = window.preview_of(args.first()).await?
         && let Some((file, copy)) = window.agent.shadow.restore(id)?
     {
-        window.compare(&file, &copy).await;
+        window.show_staged(&file, &copy).await;
     }
     Ok(Value::Null)
 }

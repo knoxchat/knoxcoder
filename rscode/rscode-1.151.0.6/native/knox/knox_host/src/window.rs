@@ -4,6 +4,7 @@
 
 use crate::accounts::{Accounts, GlobalState};
 use crate::agent::{self, Agent};
+use crate::checkpoints::Checkpoints;
 use crate::commands::edit;
 use crate::completion::InlineCompletions;
 use crate::secrets::SecretStorage;
@@ -12,9 +13,9 @@ use anyhow::{Context, Result};
 use knox_agent::ast::Grammars;
 use knox_agent::edit::assist::NextEditState;
 use knox_config::config::{Complete, ConfigHandler};
-use knox_llm::Models;
 use knox_llm::oauth::session::SessionKeys;
 use knox_llm::oauth::{KnoxChat, OpenRouter};
+use knox_llm::{Jev, Models};
 use knox_types::protocol::Request;
 use knox_types::protocol::events::UiSink;
 use knox_types::protocol::host::{
@@ -31,6 +32,8 @@ use std::sync::{Arc, Mutex};
 
 /// What the windows of the app share.
 pub struct Shared {
+    /// Knox's folder below `globalStorage`.
+    pub storage: PathBuf,
     pub secrets: Arc<SecretStorage>,
     /// Makes models of config entries. They use the keys of the accounts, and one list of models per provider.
     pub models: Models,
@@ -55,11 +58,12 @@ impl Shared {
     /// `storage` is Knox's folder below `globalStorage`. Of `editor` only what is no window's own is used: the keychain and the
     /// global state.
     pub fn new(storage: PathBuf, editor: Arc<dyn Editor>) -> Self {
-        let secrets = Arc::new(SecretStorage::new(storage, editor.clone()));
+        let secrets = Arc::new(SecretStorage::new(storage.clone(), editor.clone()));
         let keys = SessionKeys::default();
         let state = Arc::new(GlobalState(editor));
         let accounts = Accounts::new(&keys, secrets.clone(), state, KnoxChat::from_env(false), OpenRouter::default());
-        Self { secrets, models: Models::new(keys), accounts: Arc::new(accounts), grammars: Arc::new(Grammars::new(crate::resources().join("tree-sitter"))) }
+        let grammars = Arc::new(Grammars::new(crate::resources().join("tree-sitter")));
+        Self { storage, secrets, models: Models::new(keys), accounts: Arc::new(accounts), grammars }
     }
 }
 
@@ -70,6 +74,9 @@ pub struct Window {
     pub messenger: Arc<Messenger>,
     pub config: Arc<ConfigHandler>,
     pub completions: Arc<InlineCompletions>,
+    pub checkpoints: Checkpoints,
+    /// Asked by the agent; shown in the status bar.
+    pub(crate) judgments: Mutex<Option<Jev>>,
     /// The edit of a lens that waits for the user to accept it.
     pub(crate) next_edit: Mutex<Option<NextEditState>>,
     pub(crate) agent: Agent,
@@ -81,12 +88,24 @@ impl Window {
         let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone()));
         let config = Arc::new(ConfigHandler::new(ide.clone(), complete));
         let messenger = Arc::new(Messenger::new(ui));
-        let (completions, next_edit, agent) = Default::default();
-        let window = Arc::new(Self { shared, editor, ide, messenger, config, completions, next_edit, agent });
+        let checkpoints = Checkpoints::new(editor.clone(), messenger.clone(), shared.storage.clone());
+        let window = Arc::new(Self {
+            shared,
+            editor,
+            ide,
+            messenger,
+            config,
+            completions: Arc::default(),
+            checkpoints,
+            judgments: Mutex::default(),
+            next_edit: Mutex::default(),
+            agent: Agent::default(),
+        });
         window.ide.set_window(&window);
         window.shared.accounts.serve(&window);
         window.serve_models();
         window.serve_diffs();
+        window.serve_checkpoints();
         edit::serve(&window);
         agent::serve(&window);
         crate::providers::serve(&window, window.completions.clone());

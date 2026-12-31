@@ -183,7 +183,7 @@ impl Moved {
 impl Window {
     /// Changes files as one step that the agent's undo takes back, also what was changed before it failed.
     async fn undoable<T>(&self, tool: &str, description: String, args: Value, files: &[String], change: impl Future<Output = Result<T>>) -> Result<T> {
-        let Some(checkpoints) = self.checkpoints() else { return change.await };
+        let checkpoints = &self.checkpoints.manager;
         let before = checkpoints.capture_files(files.iter().map(|file| path_of(file)).collect()).await?;
         let result = change.await;
         if let Some(before) = before

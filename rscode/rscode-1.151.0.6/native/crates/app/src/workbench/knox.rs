@@ -3,6 +3,7 @@
 //! the secondary side bar, and the title bar's buttons. Ids, URIs and storage keys are the ones 2.x used, so stored
 //! layouts, tabs and keybindings keep working.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -12,6 +13,7 @@ use async_trait::async_trait;
 use futures::channel::{mpsc, oneshot};
 use gpui::{AnyElement, Context, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement, Rgba, Styled, Window, div, px};
 use knox_config::config::{Complete, KnoxConfig};
+use knox_host::editor::{Sign, StatusItem};
 use knox_host::ide::COPY_BUFFER_KEY;
 use knox_host::{Shared, language};
 use knox_types::ConfigValidationError;
@@ -31,10 +33,13 @@ use crate::main_thread_status_bar::StatusEntry;
 use crate::menus::{CommandIcon, MenuId, MenuItem};
 use crate::theme::ThemeKind;
 
+mod checkpoints;
 mod editor;
 mod inline_diff;
+mod output;
 #[cfg(test)]
 mod tests;
+mod tips;
 mod views;
 
 pub(super) use editor::VIRTUAL_SCHEME;
@@ -73,7 +78,7 @@ pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 11] = [
     ("workbench.action.knox.openDepartment", Some("Knox"), "Open Department"),
 ];
 /// The commands that open a page, besides the title bar's.
-const PAGE_COMMANDS: [(&str, Page); 11] = [
+const PAGE_COMMANDS: [(&str, Page); 10] = [
     ("workbench.action.knox.openMemory", Page::Memory),
     ("workbench.action.knox.openCheckpointGraph", Page::CheckpointGraph),
     ("workbench.action.knox.openHistory", Page::History),
@@ -82,7 +87,6 @@ const PAGE_COMMANDS: [(&str, Page); 11] = [
     ("workbench.action.knox.openDepartment", Page::Department),
     ("knoxchat.viewMemory", Page::Memory),
     ("knoxchat.viewRestore", Page::CheckpointGraph),
-    ("knox.checkpoints.view", Page::CheckpointGraph),
     ("knoxchat.viewHistory", Page::History),
     ("knoxchat.openConfigPage", Page::Settings),
 ];
@@ -205,6 +209,13 @@ pub struct Knox {
     diffs: inline_diff::InlineDiffs,
     /// What Knox wants done in the window.
     jobs: Option<mpsc::UnboundedSender<editor::Job>>,
+    /// Who hears of the folders, files and documents.
+    events: Arc<checkpoints::WindowEvents>,
+    /// The signs in the margin, by the kind of the marks they belong to.
+    signs: HashMap<&'static str, Sign>,
+    /// Its entry at the right of the status bar.
+    judgments: Option<StatusItem>,
+    tips: tips::Tips,
     /// The handles of its language providers in this window.
     providers: Vec<u64>,
     /// Those whose code lenses follow the problems of a document.
@@ -221,7 +232,7 @@ impl Drop for Knox {
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), setting_listeners: Default::default(), window: None, diffs: Default::default(), jobs: None, providers: Vec::new(), problem_lenses: Vec::new() }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), setting_listeners: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
     }
 
     fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
@@ -346,6 +357,8 @@ impl Workbench {
     /// The text of a model changed.
     pub(super) fn knox_model_changed(&mut self, event: &ContentChanged, cx: &mut Context<Self>) {
         self.follow_change(event);
+        self.follow_empty_file(event, cx);
+        self.tell_of_edit(event);
         // promptFileCompletions.ts: a new line in the header of a prompt offers its keys.
         let model = event.model.borrow();
         let Some(change) = event.changes.first().filter(|_| model.document.language_id == language::PROMPT_LANGUAGE) else { return };
@@ -404,6 +417,10 @@ impl Workbench {
             if key == LANGUAGE_KEY { jobs.unbounded_send(apply).is_ok() } else { !jobs.is_closed() }
         }));
         knox_host::set_proxy(exthost::request::resolve_proxy);
+        let jobs = editor.jobs();
+        let apply = move || drop(jobs.unbounded_send(Box::new(|workbench, _, cx| workbench.tip_setting_changed(cx))));
+        self.knox.setting_listeners.lock().unwrap().push((knox_host::tips::SETTING, Arc::new(apply)));
+        self.tip_setting_changed(cx);
         let editor: Arc<dyn knox_host::Editor> = Arc::new(editor);
         let shared = Shared::of_storage(user_data.join("User/globalStorage").join(editor::EXTENSION_ID), &editor);
         self.knox.window = Some(knox_host::Window::new(shared, editor, Arc::new(PlainConfig), Arc::new(|_| {})));
@@ -416,6 +433,22 @@ impl Workbench {
         knox_host::runtime().spawn(async move {
             let loaded = window.config.reload_profiles().await;
             loaded.inspect_err(|error| knox_util::log::Logger("Knox").error(format!("The config did not load: {error:#}")))
+        });
+    }
+
+    /// Knox's log, the stores of the checkpoints and the notice about a second Knox. Tests do without them.
+    pub fn start_knox_services(&mut self, user_data: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        let channels = output::Channels::new(user_data);
+        channels.log_here();
+        if let Some(channel) = channels.add(knox_host::output::LOG_CHANNEL) {
+            self.add_output_channel(channel, window, cx);
+        }
+        let Some(knox) = self.knox.window.clone() else { return };
+        let checkpoints = knox.clone();
+        knox_host::runtime().spawn(async move { checkpoints.open_checkpoints().await });
+        knox_host::runtime().spawn(async move {
+            let told = knox.tell_of_marketplace_knox().await;
+            told.inspect_err(|error| knox_util::log::Logger("Knox").warn(format!("Cannot tell of the marketplace's Knox: {error:#}")))
         });
     }
 

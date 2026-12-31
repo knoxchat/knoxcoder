@@ -25,6 +25,8 @@ pub struct TestHost {
     settings: Mutex<HashMap<String, Value>>,
     pub unsaved: Mutex<Vec<String>>,
     pub secrets: Mutex<HashMap<String, String>>,
+    /// The machine has no keyring.
+    pub no_keyring: AtomicBool,
     pub answers: Mutex<VecDeque<usize>>,
     /// Questions, quick picks and messages.
     pub shown: Mutex<Vec<String>>,
@@ -94,10 +96,12 @@ impl Host for TestHost {
     }
 
     async fn secret(&self, id: &str) -> anyhow::Result<Option<String>> {
+        anyhow::ensure!(!self.no_keyring.load(Ordering::Relaxed), "no keyring");
         Ok(self.secrets.lock().unwrap().get(id).cloned())
     }
 
     async fn set_secret(&self, id: &str, value: &str) -> anyhow::Result<()> {
+        anyhow::ensure!(!self.no_keyring.load(Ordering::Relaxed), "no keyring");
         self.secrets.lock().unwrap().insert(id.into(), value.into());
         Ok(())
     }
