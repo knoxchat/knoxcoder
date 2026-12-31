@@ -4,6 +4,7 @@
 //! A pattern is matched by following every state at once, so the time is bounded for any pattern and any text.
 
 use knox_util::js;
+use knox_util::paths::IGNORES_CASE;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Token {
@@ -63,7 +64,7 @@ impl Glob {
 
     /// The pattern of a rule about paths: where the system does not tell `Src` from `src`, a rule does not either.
     pub fn rule(pattern: &str) -> Self {
-        Self::new(pattern).in_any_case(cfg!(windows))
+        Self::new(pattern).in_any_case(IGNORES_CASE)
     }
 
     fn in_any_case(mut self, ignore_case: bool) -> Self {

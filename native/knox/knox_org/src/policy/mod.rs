@@ -214,7 +214,7 @@ impl SeatPolicy<'_> {
         if let Some(cwd) = cwd.filter(|cwd| self.relative(cwd).is_none()) {
             return Err(format!("Command cwd \"{cwd}\" is outside the ticket worktree"));
         }
-        for target in command.map(command::write_targets).unwrap_or_default() {
+        for target in command.map(command::written_paths).unwrap_or_default() {
             if target.starts_with("/tmp/") || target.starts_with("/var/tmp/") || target == "/dev/null" {
                 continue;
             }

@@ -359,6 +359,35 @@ fn a_link_hides_nothing_from_a_rule() {
     assert!(decide(tool::READ_FILE, "notes.txt").strict_ask);
 }
 
+/// `$HOME` leads out of the workspace, also when the shell puts it in.
+#[cfg(unix)]
+#[test]
+fn a_redirection_is_judged_by_the_value_of_its_variable() {
+    let decide = |command: &str| {
+        let args = json!({ "command": command });
+        evaluate(&PolicyInput {
+            tool_name: SHELL,
+            args: Some(&args),
+            policy: Some(&default_policy()),
+            workspace_dirs: &dirs("/w"),
+            home: Some("/home/u"),
+            ..Default::default()
+        })
+    };
+    for command in ["echo x > $HOME/.profile", "echo x >> \"${HOME}/.profile\"", "echo x | tee $HOME/.profile"] {
+        let decision = decide(command);
+        assert!(decision.action == Some(PolicyAction::Ask) && decision.reason.contains("outside the workspace"), "{command}: {decision:?}");
+    }
+    assert_eq!(decide("echo x > $KNOX_TEST_NO_SUCH_VARIABLE/a").action, None);
+}
+
+/// Whether `Src` is `src` depends on the system.
+#[test]
+fn a_rule_ignores_case_where_the_disk_does() {
+    assert_eq!(glob::matches("SRC/a.rs", "src/**"), cfg!(any(windows, target_os = "macos")));
+    assert!(glob::matches("src/a.rs", "src/**"));
+}
+
 /// A hook runs without a question, so in Edits the agent asks before it writes one. In Auto nothing asks.
 #[test]
 fn edits_asks_before_a_file_that_starts_programs() {

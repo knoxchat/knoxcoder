@@ -46,6 +46,9 @@ pub fn without_verbatim(path: &str) -> Option<String> {
     matches!(rest.as_bytes(), [letter, b':'] | [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic()).then(|| rest.to_owned())
 }
 
+/// Whether `Src` and `src` are one folder here, as they are on the usual disk of a Mac too.
+pub const IGNORES_CASE: bool = cfg!(any(windows, target_os = "macos"));
+
 /// `text` as Windows compares names: in upper case, letter by letter. A letter outside ASCII never becomes one inside.
 pub fn fold_case(text: &str) -> String {
     let fold = |c: char| {

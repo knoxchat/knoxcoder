@@ -730,6 +730,22 @@ fn expand_windows_variables(target: &str, value: impl Fn(&str) -> Option<String>
     if re!(r"%[^%:]+:[^%]*%").is_match(&expanded) { format!("C:\\{expanded}") } else { expanded.into_owned() }
 }
 
+/// `$HOME/x` and `${HOME}/x` with the values of `value`. A name without one stays: the command may set it.
+fn expand_variables(target: &str, value: impl Fn(&str) -> Option<String>) -> String {
+    let variable = re!(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))");
+    let expanded = variable.replace_all(target, |found: &regex::Captures| {
+        let name = found.iter().skip(1).flatten().next().map_or("", |name| name.as_str());
+        value(name).unwrap_or_else(|| found[0].to_string())
+    });
+    expanded.into_owned()
+}
+
+/// [`write_targets`] with the values of the variables in them.
+pub fn written_paths(command: &str) -> Vec<String> {
+    let targets = write_targets(command);
+    if cfg!(windows) { targets } else { targets.iter().map(|target| expand_variables(target, |name| std::env::var(name).ok())).collect() }
+}
+
 /// Where output redirections and `tee` write.
 pub fn write_targets(command: &str) -> Vec<String> {
     let command = if cfg!(windows) { Cow::Owned(command.replace('^', "")) } else { Cow::Borrowed(command) };
@@ -789,6 +805,21 @@ mod tests {
             ("é.exe", "é"),
         ] {
             assert_eq!(plain_for_cmd(command), plain, "{command}");
+        }
+    }
+
+    #[test]
+    fn variables_of_a_posix_shell_in_a_path() {
+        let value = |name: &str| (name == "HOME").then(|| "/home/me".to_string());
+        for (target, expected) in [
+            ("$HOME/x", "/home/me/x"),
+            ("${HOME}/x", "/home/me/x"),
+            ("$HOMER/x", "$HOMER/x"),
+            ("$(pwd)/x", "$(pwd)/x"),
+            ("a$", "a$"),
+            ("/tmp/$HOME", "/tmp//home/me"),
+        ] {
+            assert_eq!(expand_variables(target, value), expected, "{target}");
         }
     }
 

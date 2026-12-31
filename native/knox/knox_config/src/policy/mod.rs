@@ -375,7 +375,7 @@ fn check_command(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTarg
         {
             return Err(format!("Sandbox blocked {written}: {command}"));
         }
-        for target in command::write_targets(command) {
+        for target in command::written_paths(command) {
             // TypeScript looked at the text only, so `/tmp/../etc/hosts` passed for a temporary file.
             let path = if target.starts_with('/') { paths::normalize(&target) } else { target.clone() };
             if re!(r"^\/(etc|usr|bin|sbin|lib|lib64|boot|sys|proc|System|Library|private\/etc)(\/|$)").is_match(&path) {
