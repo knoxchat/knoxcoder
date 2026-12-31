@@ -117,7 +117,11 @@ async fn permissions_change_while_a_turn_runs() {
 async fn permissions_can_change_before_the_first_request() {
     let world = world([runs("echo x"), says("done")]).await;
     let turn = world.start(RunChatTurn { permission_mode: Some(PermissionMode::FullAuto), ..turn("go") });
-    until(|| world.core.is_turn_running("s1").then_some(())).await;
+    // `until` sleeps between two looks, and the request can go out meanwhile.
+    while !world.core.is_turn_running("s1") {
+        assert!(!turn.is_finished());
+        tokio::task::yield_now().await;
+    }
     assert!(world.requests("fake").is_empty());
     let stricter = UpdateTurnPermissions { session_id: "s1".into(), permission_mode: Some(PermissionMode::AcceptEdits), ..Default::default() };
     assert!(world.ask(stricter).await);
