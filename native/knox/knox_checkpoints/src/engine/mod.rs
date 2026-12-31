@@ -227,6 +227,8 @@ pub struct Engine {
     /// Where its checkpoints are.
     pub store: PathBuf,
     state: Mutex<State>,
+    /// The index that `state` has everything of.
+    merged: Mutex<Option<index::Stamp>>,
     changes: Mutex<Changes>,
     /// The files that agent tools wrote, for the checkpoints of the agent.
     ai_files: Mutex<IndexSet<String>>,
@@ -244,6 +246,7 @@ impl Engine {
             key: workspace::storage_key(root),
             store,
             state: Mutex::new(State { last_capture: clock::now_ms(), ..State::default() }),
+            merged: Mutex::default(),
             changes: Mutex::default(),
             ai_files: Mutex::default(),
             filter: Mutex::default(),

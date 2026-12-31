@@ -19,6 +19,8 @@ use serde_with::skip_serializing_none;
 use std::collections::HashSet;
 use std::io::ErrorKind;
 use std::path::Path;
+use std::sync::{MutexGuard, PoisonError};
+use std::time::SystemTime;
 use std::{fs, mem};
 
 pub const VERSION: u32 = 1;
@@ -36,6 +38,28 @@ struct IndexFile<'a> {
     active_branch_id: Option<&'a str>,
     detached_from: Option<&'a Detached>,
     last_updated: String,
+}
+
+/// Tells an index file from the one before: every write makes a new file.
+#[derive(PartialEq, Eq)]
+pub(super) struct Stamp {
+    modified: Option<SystemTime>,
+    size: u64,
+    #[cfg(unix)]
+    file: u64,
+}
+
+impl Stamp {
+    /// `None` when there is no file.
+    fn of(file: &Path) -> Option<Self> {
+        let data = fs::metadata(file).ok()?;
+        Some(Self {
+            modified: data.modified().ok(),
+            size: data.len(),
+            #[cfg(unix)]
+            file: std::os::unix::fs::MetadataExt::ino(&data),
+        })
+    }
 }
 
 /// An index as it was read.
@@ -253,6 +277,8 @@ impl Engine {
             state.active_branch = branch::default_branch(&state.branches).map(|branch| branch.id.clone());
             (state.detached, state.history) = (None, history);
         }
+        // The index has the checkpoints whose manifest cannot be read.
+        *self.merged() = None;
         self.save_index();
         self.rebuild_known();
         LOG.info(format!("Made the checkpoint index from {count} manifests"));
@@ -288,10 +314,21 @@ impl Engine {
         state.last_capture = created.unwrap_or(state.last_capture);
     }
 
-    /// Takes in what other windows added since the index was read.
+    fn merged(&self) -> MutexGuard<'_, Option<Stamp>> {
+        self.merged.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Takes in what other windows added since the index was read. It is read again only when another window wrote it: with many
+    /// checkpoints that takes longer than making one. The caller has the lock of the store.
     pub(super) fn merge_foreign(&self) {
-        let Some(index) = read_or_warn(&self.store.join(FILENAME)) else { return };
+        let file = self.store.join(FILENAME);
+        let stamp = Stamp::of(&file);
+        if stamp.is_none() || *self.merged() == stamp {
+            return;
+        }
+        let Some(index) = read_or_warn(&file) else { return };
         let added = self.state().merge(index, |id| self.manifest_path(id).exists());
+        *self.merged() = stamp;
         if added > 0 {
             LOG.info(format!("Took over {added} checkpoints of another window"));
         }
@@ -314,7 +351,10 @@ impl Engine {
                     last_updated: clock::now_iso(),
                 })?
             };
-            atomic::write(&self.store.join(FILENAME), text.as_bytes())
+            let file = self.store.join(FILENAME);
+            atomic::write(&file, text.as_bytes())?;
+            *self.merged() = Stamp::of(&file);
+            Ok(())
         };
         if let Err(error) = with_store_lock(&self.store, save).and_then(|saved| saved) {
             LOG.error(format!("Cannot save the checkpoint history: {error:#}"));

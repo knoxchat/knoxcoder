@@ -193,6 +193,11 @@ fn two_windows_keep_the_checkpoints_of_each_other() {
         ids
     };
     windows.iter().for_each(Engine::save_index);
+    // Each has those of the other one, which wrote last or before.
+    for window in &windows {
+        window.enforce_retention();
+        assert_eq!(window.state().history.len(), 10);
+    }
     let all: Vec<String> = (0..2).flat_map(|window| (1..=5).map(move |round| format!("cp_{window}{round}"))).collect();
     assert_eq!(ids(), all);
 
