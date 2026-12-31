@@ -199,6 +199,10 @@ fn main() -> anyhow::Result<()> {
         // SAFETY: the first statements of main, before any thread starts.
         unsafe { std::env::remove_var("ELECTRON_RUN_AS_NODE") };
     }
+    // The CLI and an update start the app in a process group of its own, where Ctrl-C would do nothing in every terminal.
+    if !cli_start {
+        knox_util::console::allow_ctrl_c();
+    }
     // electron_main_win.cc: `base::RouteStdioToConsole` unless the CLI started the app with ELECTRON_NO_ATTACH_CONSOLE.
     #[cfg(windows)]
     if cli_start || std::env::var_os("ELECTRON_NO_ATTACH_CONSOLE").is_none() {

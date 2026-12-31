@@ -34,7 +34,8 @@ impl Fixture {
         self.jobs.start(StartJob::new(command, self.cwd()))
     }
     async fn end(&self, id: &str) -> JobSnapshot {
-        timeout(Duration::from_secs(10), self.jobs.wait(id, WaitOptions::default())).await.expect("the job ends").unwrap()
+        let end = timeout(Duration::from_secs(10), self.jobs.wait(id, WaitOptions::default())).await;
+        end.unwrap_or_else(|_| panic!("the job does not end: {:?}", self.jobs.get(id))).unwrap()
     }
     /// The job is dead, not only marked so.
     async fn finished(&self, id: &str) -> JobSnapshot {
@@ -507,6 +508,8 @@ mod pty {
 
     #[tokio::test]
     async fn a_terminal_echoes_and_takes_keys() {
+        // As the app does. GitHub's runner starts programs that ignore Ctrl-C.
+        knox_util::console::allow_ctrl_c();
         let test = fixture();
         let program =
             if cfg!(windows) { "set /p line=& call echo %line%& ping -t 127.0.0.1 >nul" } else { "stty size; echo \"$TERM\"; test -t 0 && test -t 1 && cat" };

@@ -5,6 +5,7 @@
 
 pub mod atomic;
 pub mod clock;
+pub mod console;
 pub mod crypto;
 pub mod fs_ide;
 pub mod git;

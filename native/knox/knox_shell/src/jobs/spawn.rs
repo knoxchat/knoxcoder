@@ -135,14 +135,18 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
         "pty-read",
         Box::new(move || {
             let mut buffer = vec![0; CHUNK];
+            let mut beginning = cfg!(windows).then(Vec::new);
             let mut is_heard = true;
+            let send = |bytes: Vec<u8>| bytes.is_empty() || output.blocking_send(Event::Output(Stream::Stdout, bytes)).is_ok();
             loop {
                 match reader.read(&mut buffer) {
                     Err(error) if error.kind() == ErrorKind::Interrupted => {}
-                    Ok(0) | Err(_) => return,
+                    Ok(0) | Err(_) => {
+                        send(without_question(&beginning.unwrap_or_default()));
+                        return;
+                    }
                     Ok(length) if is_heard => {
-                        let bytes = if cfg!(windows) { without_question(&buffer[..length]) } else { buffer[..length].to_vec() };
-                        is_heard = bytes.is_empty() || output.blocking_send(Event::Output(Stream::Stdout, bytes)).is_ok();
+                        is_heard = send(if cfg!(windows) { console_output(&mut beginning, &buffer[..length]) } else { buffer[..length].to_vec() });
                     }
                     // A pseudo console of Windows does not close before somebody has read all of it.
                     Ok(_) if cfg!(windows) => {}
@@ -185,8 +189,41 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
     Ok(Spawned { pid, events, input: Some(input) })
 }
 
-/// Output of a pseudo console without its own question where the cursor is, which is not output of the program: whoever waits for the
-/// first output would have only that.
+/// What a pseudo console of Windows said, for whoever waits for output of the program. It begins with sequences of its own (modes, the
+/// title, the cursor): `beginning` holds them back until there is text, and is `None` from then on.
+fn console_output(beginning: &mut Option<Vec<u8>>, output: &[u8]) -> Vec<u8> {
+    let Some(mut held) = beginning.take() else { return without_question(output) };
+    held.extend_from_slice(output);
+    if has_text(&held) || held.len() > CHUNK {
+        return without_question(&held);
+    }
+    *beginning = Some(held);
+    Vec::new()
+}
+
+/// Whether anything in `output` can be read. A sequence that is not complete yet cannot.
+fn has_text(output: &[u8]) -> bool {
+    let mut bytes = output.iter().copied();
+    while let Some(byte) = bytes.next() {
+        match byte {
+            b'\x1b' => match bytes.next() {
+                Some(b'[') => while bytes.next().is_some_and(|byte| !(0x40..=0x7e).contains(&byte)) {},
+                // The title ends with BEL or `ESC \`.
+                Some(b']') => {
+                    if bytes.find(|byte| [0x07, 0x1b].contains(byte)) == Some(0x1b) {
+                        bytes.next();
+                    }
+                }
+                _ => {}
+            },
+            byte if byte > b' ' && byte != 0x7f => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Output of a pseudo console without its own question where the cursor is, which is not output of the program.
 fn without_question(output: &[u8]) -> Vec<u8> {
     const QUESTION: &[u8] = b"\x1b[6n";
     let mut rest = output;
@@ -278,6 +315,19 @@ mod tests {
     fn the_question_of_the_console_is_no_output() {
         assert_eq!(without_question(b"\x1b[6n"), b"");
         assert_eq!(without_question(b"\x1b[?9001h\x1b[6n\x1b[2Jhello\x1b[6"), b"\x1b[?9001h\x1b[2Jhello\x1b[6");
+    }
+
+    #[test]
+    fn a_console_says_nothing_before_the_program() {
+        let mut beginning = Some(Vec::new());
+        for sequences in [&b"\x1b[?9001h\x1b[?1004h"[..], b"\x1b[6", b"n\x1b[2J\x1b[m\x1b[H\x1b]0;C:\\Windows\\sys", b"tem32\\cmd.exe\x07\x1b[?25h\r\n"] {
+            assert_eq!(console_output(&mut beginning, sequences), b"", "{}", sequences.escape_ascii());
+        }
+        let first = b"\x1b[?9001h\x1b[?1004h\x1b[2J\x1b[m\x1b[H\x1b]0;C:\\Windows\\system32\\cmd.exe\x07\x1b[?25h\r\nhi";
+        assert_eq!(console_output(&mut beginning, b"hi").escape_ascii().to_string(), first.escape_ascii().to_string());
+        // Later it is output of the program.
+        assert_eq!(console_output(&mut beginning, b"\x1b[2J"), b"\x1b[2J");
+        assert!(has_text(b"\x1b]0;title\x1b\\x") && has_text("\x1b[31m\u{e9}".as_bytes()));
     }
 
     #[test]

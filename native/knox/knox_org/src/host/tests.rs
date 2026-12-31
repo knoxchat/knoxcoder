@@ -278,12 +278,13 @@ async fn an_epic_of_2_x_goes_on() {
     unpack(&fixture.join("repo"), &project.root(), &paths);
     unpack(&fixture.join("store"), &store, &paths);
     {
-        // The rows of the change name its checkout and its patch.
+        // The rows of the change name its checkout and its patch, as JSON has them: a path of Windows has backslashes.
+        let in_json = |path: &str| json!(path).to_string().trim_matches('"').to_string();
         let db = rusqlite::Connection::open(store.join("org.sqlite")).unwrap();
         db.execute_batch("DROP TRIGGER org_events_scrub_only").unwrap();
         for (old, new) in paths {
             for table in ["org_rows", "org_events"] {
-                db.execute(&format!("UPDATE {table} SET body = replace(body, ?1, ?2)"), [old, new]).unwrap();
+                db.execute(&format!("UPDATE {table} SET body = replace(body, ?1, ?2)"), [in_json(old), in_json(new)]).unwrap();
             }
         }
     }

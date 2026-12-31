@@ -195,12 +195,14 @@ async fn a_cancelled_call_ends_its_command() {
     let cancel = CancellationToken::new();
     let (window, token) = (world.window.clone(), cancel.clone());
     // No id: the call must get one, or cancelling it would stop everything.
-    let command = json!({ "command": "echo $$ > pid; exec sleep 60" });
+    let command = json!({ "command": if cfg!(windows) { "echo 1 > pid & ping -n 60 127.0.0.1 >nul" } else { "echo $$ > pid; exec sleep 60" } });
     let running = tokio::spawn(async move { window.call_tool_for_extension(tool_call(TERMINAL, &command, Some(" ".into())), "fake".into(), token).await });
     let pid = world.dir.path().join("pid");
     eventually(|| fs::read_to_string(&pid).is_ok_and(|pid| pid.ends_with('\n'))).await;
     cancel.cancel();
     assert_eq!(running.await.unwrap().unwrap_err().code, ToolCallErrorCode::Cancelled);
-    let stat = Path::new("/proc").join(fs::read_to_string(&pid).unwrap().trim()).join("stat");
-    eventually(|| fs::read_to_string(&stat).map_or(true, |stat| stat.contains(") Z "))).await;
+    if cfg!(target_os = "linux") {
+        let stat = Path::new("/proc").join(fs::read_to_string(&pid).unwrap().trim()).join("stat");
+        eventually(|| fs::read_to_string(&stat).map_or(true, |stat| stat.contains(") Z "))).await;
+    }
 }

@@ -148,7 +148,9 @@ async fn cargo_checks_tests_and_explains() {
     workshop.write("src/lib.rs", "pub fn f() -> i32 {\n    \"x\"\n}\n");
     let red = call(&workshop, json!({})).await;
     assert!(red[0].content.starts_with("Command: cargo check --workspace --all-targets --message-format"), "{}", red[0].content);
-    assert!(named(&red, "Build diagnostics").content.contains("src/lib.rs:2:5: error"), "{red:#?}");
+    // The path as cargo prints it.
+    let error = format!("src{}lib.rs:2:5: error", std::path::MAIN_SEPARATOR);
+    assert!(named(&red, "Build diagnostics").content.contains(&error), "{red:#?}");
 
     let explained = call(&workshop, json!({"explain": "e0308"})).await;
     assert_eq!((explained.len(), explained[0].name.as_str()), (1, "Build"));
