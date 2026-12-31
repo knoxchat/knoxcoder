@@ -54,6 +54,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Web access.** The address that was checked is the one that is called, also after a redirect. Behind a proxy that looks up names itself, Knox only refuses what is private on this computer's own lookup.
 - **Your data is for you alone.** On macOS and Linux other users of the computer can no longer open `~/.knoxcoder` and the logs of Knox. A folder that `KNOX_GLOBAL_DIR` names keeps its rights.
 - **Secrets in logs.** The prompt log no longer holds API keys or the values of headers, and the logs of commands and hooks no longer hold known secrets. Old logs are not cleaned: delete them if they may hold a key.
+- **`/share`** no longer writes the system prompt into the transcript, with your rules and the memories that fitted. In 2.x it stood there as words of the assistant.
 - **Secrets in judgments.** Known secrets are blanked in all that is sent for harness judgments. The text of `knoxchat.jev.enabled` now says what that is, parts of files among it.
 - **Secret files.** Checkpoints also leave out `.netrc`, `.git-credentials`, `.pgpass`, `*.ppk`, `id_dsa` and `id_ecdsa`.
 - **GitHub Enterprise.** The menu of `@issue` sends the token to your own server only.

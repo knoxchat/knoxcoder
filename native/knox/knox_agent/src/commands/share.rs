@@ -23,7 +23,8 @@ fn name_languages(text: &str) -> String {
 
 fn transcript(messages: &[ChatMessage], time: &str) -> String {
     let mut text = format!("### [Knox](https://knoxos.com) {}\n Exported: {time}", t("knoxSessionTranscript"));
-    for message in messages {
+    // 2.x wrote the system prompt too, as if the assistant had said it. The rules and memories of the user are in it.
+    for message in messages.iter().filter(|message| message.role() != ChatRole::System) {
         let is_user = message.role() == ChatRole::User;
         let mut content = content::render(message).into_owned();
         if is_user {
@@ -66,7 +67,7 @@ pub fn run(call: Call) -> Output {
         let saved = t_with("sessionTranscriptSaved", &[("path", &file.display())]);
         let link = t_with("sessionTranscriptShareLink", &[("link", &links::share(&file))]);
         yield saved;
-        yield link;
+        yield format!("\n\n{link}");
     }
     .boxed()
 }

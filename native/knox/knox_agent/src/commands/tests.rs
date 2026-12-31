@@ -169,17 +169,20 @@ async fn transcripts_are_those_of_2_x_without_secrets() {
     let folder = output.to_string_lossy().into_owned();
     let encoded = knox_util::js::encode_uri_component(&folder);
     let as_there = |text: &String| {
-        let text = text.replace(&encoded, "DIR").replace(&folder, "DIR").replace(r"DIR\", "DIR/").replace("DIR%5C", "DIR%2F");
+        // The chat shows them as one text.
+        let text = text.trim_start().replace(&encoded, "DIR").replace(&folder, "DIR").replace(r"DIR\", "DIR/").replace("DIR%5C", "DIR%2F");
         re!(r"\d{8}T\d{6}").replace_all(&text, "TIME").into_owned()
     };
+    assert!(texts[1].starts_with("\n\n"));
     let texts: Vec<String> = texts.iter().map(as_there).collect();
     assert_eq!(json!(texts), expected["texts"]);
 
     let secret = format!("ghp_{}", "A".repeat(36));
-    run.cx.history = vec![ChatMessage::user(format!("token {secret}")), ChatMessage::assistant("ok"), ChatMessage::user("/share")];
+    let rules = ChatMessage::system("Rules and memories of the user");
+    run.cx.history = vec![rules, ChatMessage::user(format!("token {secret}")), ChatMessage::assistant("ok"), ChatMessage::user("/share")];
     run.command("share", "/share", Value::Null).await.unwrap();
     let text = run.ide.0.text(run.ide.0.log()[1].strip_prefix("open ").unwrap()).unwrap();
-    assert!(text.contains("token") && !text.contains(&secret), "{text}");
+    assert!(text.contains("token") && !text.contains(&secret) && !text.contains("memories"), "{text}");
 }
 
 #[tokio::test]
