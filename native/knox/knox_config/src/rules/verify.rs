@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 const LOG: Logger = Logger("Verify");
 
 /// `scripts` of a package.json.
-pub(super) fn scripts(package_json: Option<&str>) -> Map<String, Value> {
+pub(crate) fn scripts(package_json: Option<&str>) -> Map<String, Value> {
     let package = package_json.and_then(|text| serde_json::from_str::<Value>(text).ok()).unwrap_or_default();
     package.get("scripts").and_then(Value::as_object).cloned().unwrap_or_default()
 }

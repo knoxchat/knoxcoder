@@ -135,7 +135,7 @@ impl Window {
             CheckpointGraphGet CheckpointWorkingTree CherryPickCheckpoint ComputeCheckpointDiff ConfigAddModel ConfigAddPrompt ConfigDeleteModel
             ConfigGetSerializedProfileInfo ConfigListProfiles ConfigNewPromptFile ConfigOpenProfile ConfigRefreshProfiles ConfigUpdateSelectedModel ConfigUpdateSharedConfig
             CopyCheckpointFilePath CreateCheckpointBranch CreateCheckpointForMessage DeleteCheckpointBranch DeleteCheckpoints DescribeChat
-            DidChangeSelectedProfile EditExit EditSendPrompt EvaluateToolPolicy ExportCheckpoint ExportPatch FinishTurn GetAutoContext GetCheckpointConfig
+            DidChangeSelectedProfile EditExit EditSendPrompt EvaluateToolPolicy AnswerProjectRule ProjectRuleFor ExportCheckpoint ExportPatch FinishTurn GetAutoContext GetCheckpointConfig
             GetCheckpointDetails GetCheckpointForMessage GetCheckpointForStableId GetCheckpointGraphShell GetCheckpointGraphUiState GetCheckpointTimeline
             GetContextItems GetMemoryViewUiState GetPerformanceDashboard GetPreviousCheckpoint GetReasoningEffortPrefs GetSharedCheckpointBundles
             GetSymbolsForFiles HistoryDelete HistoryList HistoryLoad HistorySave HistorySearch HydrateAssistant ImportSharedBundle InsertAtCursor KnoxListModels

@@ -4,7 +4,7 @@ extensions/knox/src/core/agent/autonomousApproval.ts	72		knox_config::permission
 extensions/knox/src/core/agent/permissionGate.test.ts	112	6	knox_config::permissions::tests	ported	
 extensions/knox/src/core/agent/permissionGate.ts	94		knox_config::permissions::PermissionGate::resolve	ported	
 extensions/knox/src/core/agent/permissions.test.ts	194	9	knox_config::permissions::tests	ported	
-extensions/knox/src/core/agent/permissions.ts	192		knox_config::permissions	ported	isHardPolicyDeny and isToolAutoApproved are PermissionGate::decide
+extensions/knox/src/core/agent/permissions.ts	192		knox_config::permissions	ported	isHardPolicyDeny and isToolAutoApproved are PermissionGate::decide; in Edits a build or bisect with a command of its own, or with a script of the project, asks as the terminal does (permissions::builds); 2.x ran it
 extensions/knox/src/core/agent/planMode.test.ts	60	3	knox_config::permissions::tests	ported	
 extensions/knox/src/core/agent/planMode.ts	66		knox_config::permissions::plan_mode	ported	
 extensions/knox/src/core/agent/sessionPermission.test.ts	48	3	knox_config::permissions::tests	ported	
@@ -22,7 +22,7 @@ extensions/knox/src/core/config/default.ts	28		knox_config::config::file::defaul
 extensions/knox/src/core/config/extensionName.ts	0			dropped	empty file
 extensions/knox/src/core/config/getSystemPromptDotFile.ts	28			dropped	only reached for a .knoxrules that rules leave out on purpose, and then put its front matter into the prompt
 extensions/knox/src/core/config/instructionReport.test.ts	118	8	knox_config::rules::tests	ported	
-extensions/knox/src/core/config/instructionReport.ts	165		knox_config::rules::report	ported	
+extensions/knox/src/core/config/instructionReport.ts	165		knox_config::rules::report	ported	also lists the always rules of the project with the answers of the user
 extensions/knox/src/core/config/jevYaml.test.ts	41	2	knox_config::config::tests (load.jsonl)	ported	
 extensions/knox/src/core/config/jevYaml.ts	56		knox_config::config::load::experimental	ported	a secret in jev.apiKey is filled in; 2.x sent the template
 extensions/knox/src/core/config/loadLocalAssistants.ts	73		knox_config::config::handler	ported	files such as about.yaml are found; 2.x matched ignored folder names inside file names
@@ -30,7 +30,7 @@ extensions/knox/src/core/config/profile/IProfileLoader.ts	13			dropped	there is 
 extensions/knox/src/core/config/profile/LocalProfileLoader.ts	72		knox_config::config::handler	ported	
 extensions/knox/src/core/config/profile/doLoadConfig.ts	89		knox_config::config::load	ported	built-in commands and tools come from config::Complete
 extensions/knox/src/core/config/rules.test.ts	303	18	knox_config::rules::tests	ported	
-extensions/knox/src/core/config/rules.ts	747		knox_config::rules	ported	braces in applyTo work; 2.x never matched them
+extensions/knox/src/core/config/rules.ts	747		knox_config::rules, knox_config::rules::consent	ported	braces in applyTo work; 2.x never matched them; always rules in a file of a project are kept apart and count only after the user agreed (rules::consent)
 extensions/knox/src/core/config/selectedModels.ts	77		knox_config::config::load::select_model	ported	
 extensions/knox/src/core/config/settingGroups.test.ts	41	3	knox_config::settings::tests	ported	
 extensions/knox/src/core/config/settingGroups.ts	123		knox_config::settings	ported	
@@ -83,7 +83,7 @@ extensions/knox/src/core/tools/globMatch.ts	56		knox_config::policy::glob	ported
 extensions/knox/src/core/tools/networkPolicy.test.ts	59	4	knox_config::policy::tests	ported	
 extensions/knox/src/core/tools/networkPolicy.ts	103		knox_config::policy::network	ported	the policy is a value made from the settings, not global state
 extensions/knox/src/core/tools/toolPolicy.test.ts	355	18	knox_config::policy::tests	ported	
-extensions/knox/src/core/tools/toolPolicy.ts	935		knox_config::policy, knox_config::policy::paths	ported	/../x is /x; a shell write target is normalized before the check for system paths, so > /tmp/../etc/hosts is denied
+extensions/knox/src/core/tools/toolPolicy.ts	935		knox_config::policy, knox_config::policy::paths	ported	/../x is /x; a shell write target is normalized before the check for system paths, so > /tmp/../etc/hosts is denied; the always rules of a project are not in the policy until the user agreed (knox_config::rules::consent), and then only answer the question of Edits; in 2.x they allowed at once, and lifted denials
 extensions/knox/src/core/util/ca.ts	29			dropped	knox_llm::http trusts the certificates of the system
 extensions/knox/src/core/util/chatDescriber.ts	54		knox_config::text::chat_title	ported	
 extensions/knox/src/core/util/checkpointIgnore.test.ts	31	4	knox_checkpoints::ignore::presets	ported	

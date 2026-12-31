@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 use crate::state::models::{CatalogProvider, ROLES};
 use crate::state::{ChatMode, CodeToEdit, History, HistoryItem, HistorySession, Overlay, SessionTab, SettingsTab, State, Tabs};
-use crate::tools::permission::runs_programs;
+use crate::tools::permission::{builds, runs_programs};
 
 /// The storage keys. The first group belongs to the profile, the second to the open folder.
 pub mod keys {
@@ -47,8 +47,9 @@ fn read_list<T: DeserializeOwned>(value: Option<&Value>) -> Option<Vec<T>> {
     Some(value?.as_array()?.iter().filter_map(|entry| T::deserialize(entry).ok()).collect())
 }
 
-/// 2.x wrote none. It saved every tool as allowed, also those that run programs, so what it says of these is not the user's choice.
-const TOOL_SETTINGS_VERSION: u32 = 3;
+/// 2.x wrote none. It saved every tool as allowed, also those that run programs, so what it says of these is not the user's choice. Version 3
+/// did so with the builds.
+const TOOL_SETTINGS_VERSION: u32 = 4;
 
 /// `knox.gui.uiState`. A field is `None` when it was not saved or is damaged.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -74,8 +75,13 @@ impl SavedUi {
     pub fn from_storage(raw: Option<&str>) -> Self {
         let Some(saved) = object(raw) else { return Self::default() };
         let get = |key: &str| saved.get(key);
-        let is_from_2x = get("toolSettingsVersion").is_none();
-        let is_chosen = |name: &str, setting: ToolSetting| !(is_from_2x && setting == ToolSetting::AllowedWithoutPermission && runs_programs(name));
+        let version = get("toolSettingsVersion").and_then(Value::as_u64).unwrap_or(2);
+        let since = |name: &str| match name {
+            _ if builds(name) => 4,
+            _ if runs_programs(name) => 3,
+            _ => 0,
+        };
+        let is_chosen = |name: &str, setting: ToolSetting| setting != ToolSetting::AllowedWithoutPermission || version >= since(name);
         let settings = |value: &Value| {
             let settings = value.as_object()?.iter().filter_map(|(name, value)| Some((name.clone(), read(Some(value))?)));
             Some(settings.filter(|(name, setting)| is_chosen(name, *setting)).collect())
@@ -304,7 +310,7 @@ mod tests {
     fn the_ui_comes_back() {
         let raw = ui_to_storage(&state());
         let expected = json!({
-            "toolSettings": {"builtin_run_terminal_command": "disabled"}, "toolSettingsVersion": 3, "toolGroupExcluded": ["web"],
+            "toolSettings": {"builtin_run_terminal_command": "disabled"}, "toolSettingsVersion": 4, "toolGroupExcluded": ["web"],
             "webSearchEnabled": true, "permissionMode": "acceptEdits", "permissionNoticeDismissed": false, "memoryNoticeDismissed": false, "mode": "agent", "codeToEdit": [],
             "overlay": null, "addModelModalProvider": "knoxchat", "settingsTab": "general", "addModelRole": null, "addModelBulk": false,
         });
@@ -333,8 +339,12 @@ mod tests {
             of_2x,
             [("builtin_pty_start", Disabled), ("builtin_git_commit", Asks), ("builtin_read_file", Runs)].map(|(name, setting)| (name.into(), setting)).into()
         );
+        saved["toolSettings"]["builtin_build"] = json!("allowedWithoutPermission");
         saved["toolSettingsVersion"] = json!(3);
-        assert_eq!(parse(saved).tool_settings.unwrap()["builtin_run_terminal_command"], Runs);
+        let of_3 = parse(saved.clone()).tool_settings.unwrap();
+        assert_eq!((of_3["builtin_run_terminal_command"], of_3.get("builtin_build")), (Runs, None));
+        saved["toolSettingsVersion"] = json!(4);
+        assert_eq!(parse(saved).tool_settings.unwrap()["builtin_build"], Runs);
     }
 
     #[test]

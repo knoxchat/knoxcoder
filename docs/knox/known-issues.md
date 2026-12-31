@@ -5,8 +5,7 @@ For what the editor does not have yet, see [coverage](../coverage.md). Risks tha
 ## Safety
 
 - **The command guard can be bypassed.** It knows many dangerous commands, but not commands that are hidden in encoded text, in a `make` recipe or in a script. In Auto a script that the agent has just written runs without a question.
-- **Edits mode does not ask for everything that runs.** A build or bisect that the agent starts, and the replay of a [recipe](recipes.md#when-a-recipe-is-applied), do not ask for each command.
-- **The rules of a project can allow commands.** See [Files that configure Knox](threat-model.md#files-that-configure-knox).
+- **Edits mode does not ask for everything that runs.** The check after an edit, hooks, and the replay of a [recipe](recipes.md#when-a-recipe-is-applied) do not ask for each command. The check and the hooks can come from the project: see [Files that configure Knox](threat-model.md#files-that-configure-knox).
 - **Secrets are found by their shape.** One that looks like ordinary text is not replaced, also not in the prompt log and the logs of commands. What Knox 2.x or an earlier 3.0 wrote there is not cleaned afterwards. See [Privacy](privacy.md#secrets-in-text).
 
 ## Agent

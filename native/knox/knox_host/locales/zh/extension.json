@@ -13,5 +13,7 @@
   "lm.askedByExtension": "某个扩展请求 Knox 使用以下参数运行此工具：",
   "lm.leftOut": "另有 {{count}} 个字符未显示。",
   "lm.toolIsOff": "你已在 Knox 的设置中关闭“{{tool}}”。",
-  "lm.toolRefused": "未允许运行“{{tool}}”。"
+  "lm.toolRefused": "未允许运行“{{tool}}”。",
+  "rules.review": "勾选可以让工具不经询问就运行的规则",
+  "rules.none": "此项目的文件中没有允许规则。"
 }

@@ -34,8 +34,9 @@ In a workspace with several folders, the one of the active file is where command
 Switch in the mode menu at the message box or with Shift+Tab. The menu also has the choices below. `knoxchat.permissionDefault` (`auto` or `edits`) is the mode of new chats in a folder where you have not chosen one.
 
 - In both modes Knox asks before it reads or writes a file with secrets, and before it restores or changes checkpoints.
-- Dangerous commands such as `rm -rf` or `git push --force` are denied, but no list is complete. A build or bisect that the agent starts does not ask in Edits either.
-- **Use Edits for a project that you did not write**, and turn on Workspace Trust (`security.workspace.trust.enabled`), which is off by default. Without it the rule files and hooks of a project take effect as soon as Knox works in it, and a rule file can allow commands. The [threat model](threat-model.md#files-that-configure-knox) has the details.
+- Dangerous commands such as `rm -rf` or `git push --force` are denied, but no list is complete.
+- In Edits, a build asks when it runs a command that the agent names or a script of the project, such as `make` or `npm run build`. `cargo check` and the like run without a question, and so does the check after an edit.
+- **Use Edits for a project that you did not write**, and turn on Workspace Trust (`security.workspace.trust.enabled`), which is off by default. Without it the hooks of a project run as soon as Knox works in it. The [threat model](threat-model.md#files-that-configure-knox) has the details.
 
 **Plan** is for thinking first: the agent only reads, asks you and writes a plan. **Execute plan** starts the work.
 
@@ -73,6 +74,8 @@ Files that every request brings along, later ones with more weight:
 3. `AGENTS.md` in folders below, for the files there.
 
 `knoxchat.compatInstructions` adds the rules of `cursor` or `copilot`. With `applyTo` in the front matter, a rule counts only for some files. `/instructions` lists what is loaded and warns about long files. `/init` writes a first `AGENTS.md`.
+
+These files can also hold rules for the tools, one per line: `- never: npm publish*`, `- ask: git push*` and `- always: npm test*`. An `always` rule in a file of a project counts only after you agreed to it: in Edits, the question about a call shows the rule that would allow it. **Knox: Review Allow Rules of This Project** changes your answers. Those in `~/.knoxcoder` count at once.
 
 `.knoxignore` keeps files out of search, listings, automatic context and checkpoints. The agent can still open such a file by its path.
 

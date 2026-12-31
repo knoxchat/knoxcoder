@@ -5,6 +5,7 @@ mod api;
 mod lm;
 mod memory;
 mod org;
+mod rules;
 
 use super::*;
 use crate::testing::{FakeEditor, eventually};

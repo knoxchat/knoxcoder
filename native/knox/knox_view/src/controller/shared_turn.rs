@@ -148,10 +148,15 @@ impl Controller {
             }
             ChatTurnEvent::Retry(retry) => self.retry_reply(&retry),
             ChatTurnEvent::Assistant { assistant, tool_calls } => self.complete_reply(&assistant, tool_calls),
-            ChatTurnEvent::ToolAsk { call_id, name, args, .. } if self.tool(&call_id).is_none() => self.show_child_call(call_id, name, args),
+            ChatTurnEvent::ToolAsk { call_id, name, args, .. } if self.tool(&call_id).is_none() => {
+                self.show_child_call(call_id.clone(), name, args);
+                self.show_project_rule(&call_id);
+            }
             ChatTurnEvent::ToolAsk { call_id, awaits_user, .. } => {
                 self.change_tool(&call_id, |call| call.awaiting_approval = true);
-                if awaits_user && let Some(turn) = &mut self.work().turn.0 {
+                if !awaits_user {
+                    self.show_project_rule(&call_id);
+                } else if let Some(turn) = &mut self.work().turn.0 {
                     turn.asked.push(call_id);
                 }
             }

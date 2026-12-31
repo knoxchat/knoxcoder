@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use knox_types::protocol::events::Hold;
+use knox_types::protocol::turn::ProjectRule;
 use knox_types::{ChatRole, PromptLog, ToolStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -75,6 +76,9 @@ pub struct ToolCall {
     /// The loop asked for this call, so its card waits for Deny, Always or Approve, whatever the permission mode.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub awaiting_approval: bool,
+    /// The rule of the project that would let it run, for the user to answer.
+    #[serde(skip)]
+    pub project_rule: Option<ProjectRule>,
 }
 
 impl ToolCall {
@@ -91,6 +95,7 @@ impl ToolCall {
             questions: Vec::new(),
             answers: None,
             awaiting_approval: false,
+            project_rule: None,
         }
     }
 }

@@ -3,9 +3,10 @@
 //! Department, the Memory Brain and background agents.
 
 use super::folder;
-use crate::Window;
 use crate::editor::{FileDialog, Input, Pick, PickItem, ShowDocument};
+use crate::{TEXTS, Window};
 use anyhow::{Context, Result, anyhow, bail};
+use knox_config::rules::consent::{AllowRule, Answer, ProjectRules};
 use knox_config::settings;
 use knox_config::team_bundle::{self, BundleFile, ImportOptions, Trust};
 use knox_tools::subagent::agents;
@@ -16,6 +17,7 @@ use knox_types::protocol::org::{OrgActionResult, OrgCeoAction};
 use knox_util::log::Logger;
 use knox_util::{atomic, js, paths, uri};
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -222,6 +224,28 @@ pub(super) async fn test_hook(window: Arc<Window>, _: Vec<Value>) -> Result<Valu
     let status = window.messenger.request(ask("test", Some(event.clone()))).await?;
     let result = status.entries.last().map_or_else(|| "ok".to_owned(), |entry| knox_config::hooks::log::format(entry));
     window.tell(format!("Hook {event}: {result}")).await
+}
+
+/// The allow rules of the open projects. Those that the user checks count.
+pub(super) async fn review_rules(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
+    let core = window.core().context("Knox was closed")?;
+    let projects = core.project_rules().await;
+    let rules: Vec<_> = projects.iter().flat_map(|project| project.rules.iter().map(move |rule| (project, rule))).collect();
+    if rules.is_empty() {
+        return window.tell(TEXTS.t("rules.none")).await;
+    }
+    // In a list, `$(name)` is an icon, so a rule could look like another one.
+    let item = |(project, rule): &(&ProjectRules, &AllowRule)| PickItem::new(rule.line().replace("$(", "$<U+0028>")).description(project.name());
+    let pick = Pick { title: None, placeholder: TEXTS.t("rules.review"), items: rules.iter().map(item).collect() };
+    let allowed: Vec<usize> = (0..rules.len()).filter(|index| rules[*index].1.answer == Some(Answer::Allow)).collect();
+    let Some(picked) = window.editor.pick_many(pick, &allowed).await? else { return NONE };
+    let picked: HashSet<usize> = picked.into_iter().collect();
+    let answers = rules.iter().enumerate().map(|(index, (project, rule))| {
+        let answer = if picked.contains(&index) { Answer::Allow } else { Answer::KeepAsking };
+        (ProjectRules { folder: project.folder.clone(), rules: vec![(*rule).clone()] }, answer)
+    });
+    core.answer_project_rules(answers.collect()).await?;
+    NONE
 }
 
 async fn act(window: &Window, action: OrgCeoAction, or: &'static str) -> Result<Vec<String>> {

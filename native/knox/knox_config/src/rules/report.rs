@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What instructions a turn has and what they cost (K-027).
 
+use super::consent::{AllowRule, Answer, ProjectRules};
 use super::{RuleFile, RuleSource};
 use crate::skills::Skill;
 use knox_util::js;
@@ -118,12 +119,21 @@ fn skill_source(location: &str) -> &'static str {
     }
 }
 
+/// A text as code in Markdown, whatever is in it.
+fn code(text: &str) -> String {
+    let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or_default();
+    let fence = "`".repeat(longest + 1);
+    format!("{fence} {text} {fence}")
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Report {
     pub entries: Vec<Entry>,
     /// Tokens of all that is in every turn.
     pub loaded_tokens: usize,
     pub warnings: Vec<String>,
+    /// The `always` rules of the projects, with what the user said about them.
+    pub project_rules: Vec<ProjectRules>,
 }
 
 impl Report {
@@ -139,7 +149,7 @@ impl Report {
         let total = (loaded_tokens > TOTAL_WARN_TOKENS)
             .then(|| format!("Always-on instructions total ~{loaded_tokens} tokens (limit {TOTAL_WARN_TOKENS}). Scope or trim some of them."));
         let warnings = too_large.chain(total).collect();
-        Self { entries, loaded_tokens, warnings }
+        Self { entries, loaded_tokens, warnings, project_rules: Vec::new() }
     }
 
     /// Markdown for `/instructions`.
@@ -158,6 +168,19 @@ impl Report {
             format!("### Skills ({})", skills.len()),
             list(&skills, "None loaded."),
         ];
+        let asked: Vec<&AllowRule> = self.project_rules.iter().flat_map(|project| &project.rules).collect();
+        if !asked.is_empty() {
+            let about = "They count only if you agreed to them. Change that with the command `Knox: Review Allow Rules of This Project`.";
+            lines.extend([String::new(), format!("### Allow rules of the project ({})", asked.len()), about.into()]);
+            lines.extend(asked.into_iter().map(|rule| {
+                let state = match rule.answer {
+                    Some(Answer::Allow) => "allowed",
+                    Some(Answer::KeepAsking) => "keep asking",
+                    None => "not answered",
+                };
+                format!("- {state}: {}", code(&rule.line()))
+            }));
+        }
         if !self.warnings.is_empty() {
             lines.extend([String::new(), "### Warnings".into()]);
             lines.extend(self.warnings.iter().map(|warning| format!("- {warning}")));

@@ -32,6 +32,18 @@ data! {
         pub reason: Option<String>,
     }
 
+    /// A rule `- always: …` in a file of a project, which counts once the user agreed to it.
+    pub struct ProjectRule {
+        /// The URI of the workspace folder.
+        pub folder: String,
+        /// The file and the pattern as they are.
+        pub file: String,
+        pub pattern: String,
+        /// The name of the project, and the file with the rule, for people: what cannot be seen is written out.
+        pub project: String,
+        pub shown: String,
+    }
+
     pub struct RecipeRef { pub id: String, pub title: String, pub uses: u32, pub reverts: u32, pub score: f64, pub skill_eligible: Option<bool> }
     pub struct RecipeMatchSummary { pub id: String, pub title: String, pub score: f64, pub replayable: bool }
     /// `filled`: the value came from the message, extras or a default.
@@ -182,6 +194,11 @@ requests! {
     "knox/evaluateToolPolicy" => EvaluateToolPolicy {
         tool_name: String, args: Option<Value>, permission_mode: PermissionMode, tool_settings: Option<IndexMap<String, ToolSetting>>, session_allowlist: Option<Vec<String>>,
     } -> ToolPolicyDecision;
+    /// The rule of the project that would let a call through which now asks, for the question of that call. A window hears of each rule
+    /// once, and never in Auto.
+    "knox/projectRuleFor" => ProjectRuleFor { call: EvaluateToolPolicy } -> Option<ProjectRule>;
+    /// What the user said about it.
+    "knox/answerProjectRule" => AnswerProjectRule { rule: ProjectRule, allow: bool } -> bool;
     "knox/startTurn" => StartTurn { session_id: String, title: String, user_message: String, permission_mode: Option<PermissionMode> } -> StartedTurn;
     "knox/finishTurn" => FinishTurn {
         session_id: String, title: String, user_message: String, assistant_message: String, turn_tools: Vec<TurnTool>, allow_command_recipes: Option<bool>,

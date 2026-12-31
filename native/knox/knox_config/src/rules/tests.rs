@@ -1,4 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+use super::front_matter::FrontMatter;
 use super::report::{FILE_WARN_TOKENS, Kind, Report, State, TOTAL_WARN_TOKENS};
 use super::*;
 use crate::agent_profile::WorkspaceKind;
@@ -46,7 +47,15 @@ fn globs_choose_rules() {
 }
 
 fn rule(file: &str, apply_to: &str, content: &str) -> RuleFile {
-    RuleFile { source: RuleSource::Workspace, file: file.into(), apply_to: strings(&[apply_to]), priority: 10, content: content.into(), policy: None }
+    RuleFile {
+        source: RuleSource::Workspace,
+        file: file.into(),
+        apply_to: strings(&[apply_to]),
+        priority: 10,
+        content: content.into(),
+        policy: None,
+        wants_to_allow: Vec::new(),
+    }
 }
 
 #[test]
@@ -58,11 +67,22 @@ fn only_fitting_rules_are_merged() {
 
 #[test]
 fn rules_have_a_policy() {
-    let text = "---\nnever:\n  - ~/.ssh/**\n---\n- always: src/**\n- ask: git *\n";
-    let policy = RuleFile::new(RuleSource::Workspace, "x".into(), 0, text).policy.unwrap();
+    let text = "---\nnever:\n  - ~/.ssh/**\nalways: npm *\n---\n- always: src/**\n- ask: git *\n";
     let rule = |pattern: &str, action| PolicyRule { pattern: pattern.into(), action };
+    let of_user = RuleFile::new(RuleSource::Global, "x".into(), 0, text);
+    let policy = of_user.policy.unwrap();
     assert_eq!(policy.paths, Some(vec![rule("~/.ssh/**", PolicyAction::Deny), rule("src/**", PolicyAction::Allow)]));
-    assert_eq!(policy.commands, Some(vec![rule("git *", PolicyAction::Ask)]));
+    assert_eq!(policy.commands, Some(vec![rule("npm *", PolicyAction::Allow), rule("git *", PolicyAction::Ask)]));
+    assert_eq!(of_user.wants_to_allow, [""; 0]);
+    // A file of the project can only be stricter by itself.
+    for source in [RuleSource::Workspace, RuleSource::Folder] {
+        let of_project = RuleFile::new(source, "x".into(), 0, text);
+        let policy = of_project.policy.unwrap();
+        assert_eq!(policy.paths, Some(vec![rule("~/.ssh/**", PolicyAction::Deny)]));
+        assert_eq!(policy.commands, Some(vec![rule("git *", PolicyAction::Ask)]));
+        assert_eq!(of_project.wants_to_allow, ["npm *", "src/**"]);
+    }
+    assert_eq!(RuleFile::new(RuleSource::Workspace, "x".into(), 0, "- always: *").policy, None);
     assert_eq!(RuleFile::new(RuleSource::Workspace, "x".into(), 0, "text").policy, None);
 }
 
@@ -146,6 +166,23 @@ fn a_report_has_costs_in_load_order() {
     let report = Report::new(&[rule("/a.md", "**", &part), rule("/b.md", "**", &part)], &[], &[]);
     assert!(report.entries[0].is_oversized());
     assert_eq!(report.warnings[2], "Always-on instructions total ~9000 tokens (limit 6000). Scope or trim some of them.");
+}
+
+#[tokio::test]
+async fn a_report_has_the_allow_rules_of_the_project() {
+    let (_global, dir) = (GlobalDir::new(), TempDir::new("report"));
+    write(dir.path(), "AGENTS.md", "- always: npm *\n- always: a``b`[x](http://y)\n");
+    let ide = FileSystemIde::new(uri::from_path(dir.path()));
+    let report = async || {
+        let rules = discover(&ide).await.unwrap();
+        let project_rules = consent::of_projects(&rules, &ide.workspace_dirs().await.unwrap());
+        Report { project_rules, ..Report::new(&rules, &[], &[]) }.to_markdown()
+    };
+    let before = report().await;
+    assert!(before.contains("### Allow rules of the project (2)\n") && before.contains("- not answered: ` AGENTS.md: always: npm * `"), "{before}");
+    assert!(before.contains("- not answered: ``` AGENTS.md: always: a``b`[x](http://y) ```"), "{before}");
+    load(&ide).await.unwrap().project_rules[0].save(consent::Answer::Allow).unwrap();
+    assert!(report().await.contains("- allowed: ` AGENTS.md: always: npm * `"));
 }
 
 #[test]

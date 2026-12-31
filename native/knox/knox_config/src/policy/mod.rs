@@ -3,6 +3,9 @@
 //!
 //! `deny` always wins. `ask` forces a prompt unless the session is in Auto. `allow` runs without one. A target no rule
 //! matches falls through to the tool settings ([`crate::permissions`]).
+//!
+//! An `allow` of the user also lifts the denial of a dangerous command. One that came with the project is not in `paths` and
+//! `commands` at all: see [`crate::rules::consent`].
 
 pub mod command;
 pub mod glob;
@@ -41,6 +44,14 @@ impl PolicyDecision {
             self.action = Some(action);
             self.reason = reason();
         }
+    }
+
+    /// Both have to agree.
+    pub(crate) fn join(&mut self, other: Self) {
+        if let Some(action) = other.action {
+            self.tighten(action, || other.reason);
+        }
+        self.strict_ask |= other.strict_ask;
     }
 
     /// `policyBlocksAutoApprove`.
@@ -144,6 +155,7 @@ pub fn default_policy() -> AgentPolicy {
         commands: Some(["rm -rf *", "rm -fr *"].map(|pattern| rule(PolicyAction::Deny, pattern)).into()),
         external_directory: Some(PolicyAction::Ask),
         sandbox_destructive: Some(true),
+        ..Default::default()
     }
 }
 
@@ -248,6 +260,12 @@ pub fn merge_policies<'a>(policies: impl IntoIterator<Item = Option<&'a AgentPol
         commands.extend(policy.commands.iter().flatten().cloned());
         merged.external_directory = policy.external_directory.or(merged.external_directory);
         merged.sandbox_destructive = policy.sandbox_destructive.or(merged.sandbox_destructive);
+        for (all, own) in [(&mut merged.project_paths, &policy.project_paths), (&mut merged.project_commands, &policy.project_commands)] {
+            if let Some(own) = own {
+                all.get_or_insert_default().extend(own.iter().cloned());
+            }
+        }
+        merged.verify_command = policy.verify_command.clone().or(merged.verify_command);
     }
     AgentPolicy { paths: Some(paths), commands: Some(commands), ..merged }
 }
@@ -296,9 +314,8 @@ pub fn evaluate(input: &PolicyInput) -> PolicyDecision {
     match narrowing(&NarrowingInput { tool_name: input.tool_name, args: input.args.unwrap_or(&Value::Null), targets }) {
         Err(error) => PolicyDecision::deny(format!("Policy narrowing failed: {error}")),
         Ok(Some(narrowed)) if narrowed.is_denied() => PolicyDecision::deny(narrowed.reason),
-        Ok(Some(PolicyDecision { action: Some(PolicyAction::Ask), reason, strict_ask })) => {
-            decision.tighten(PolicyAction::Ask, || reason);
-            decision.strict_ask |= strict_ask;
+        Ok(Some(narrowed)) if narrowed.action == Some(PolicyAction::Ask) => {
+            decision.join(narrowed);
             decision
         }
         Ok(_) => decision,
@@ -311,9 +328,10 @@ fn evaluate_base(input: &PolicyInput) -> PolicyDecision {
     let home = input.home.map_or_else(|| Cow::Owned(paths::home_dir()), Cow::Borrowed);
     let targets = policy_targets(input.tool_name, input.args);
     let mut decision = PolicyDecision::default();
-    let checked = check_command(input, &policy, &targets, &home, &mut decision)
-        .and_then(|()| check_paths(input, &targets, &home, &mut decision))
-        .map(|()| apply_rules(input, &policy, &targets, &home, &mut decision));
+    let checked = check_command(input, &policy, &targets, &home, &mut decision).and_then(|()| check_paths(input, &targets, &home, &mut decision)).map(|()| {
+        apply_rules(input, &policy, &targets, &home, &mut decision);
+        apply_project_rules(input, &policy, &targets, &home, &mut decision);
+    });
     match checked {
         Err(reason) => PolicyDecision::deny(reason),
         Ok(()) => {
@@ -434,6 +452,30 @@ fn apply_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTarget
         } else if paths::is_outside_workspace(path, dirs, home) {
             decision.tighten(external, || format!("Path \"{path}\" is outside the workspace"));
         }
+    }
+}
+
+/// The allow rules of the project's own files, which count once the user agreed ([`crate::rules::consent`]). They only answer the question
+/// that the tool asks by default, so they come after everything that asks or denies, and never reach the checks of commands.
+fn apply_project_rules(input: &PolicyInput, policy: &AgentPolicy, targets: &PolicyTargets, home: &str, decision: &mut PolicyDecision) {
+    if decision.action.is_some() {
+        return;
+    }
+    let allowed = match targets.command.as_deref().filter(|command| !command.is_empty()) {
+        // The folder of a command is one of its paths, and a rule for the folder says nothing about the command.
+        Some(command) => policy.project_commands.iter().flatten().any(|pattern| glob::matches_command(command, pattern)),
+        None if writes_paths(input.tool_name) || reads_paths(input.tool_name) => {
+            let is_allowed = |path: &String| {
+                // As written, `docs/../src` is in `docs`.
+                let path = paths::resolve(path, input.workspace_dirs, home).absolute;
+                policy.project_paths.iter().flatten().any(|pattern| paths::matches(&path, pattern, input.workspace_dirs, home))
+            };
+            !targets.paths.is_empty() && targets.paths.iter().all(is_allowed)
+        }
+        None => false,
+    };
+    if allowed {
+        decision.tighten(PolicyAction::Allow, || "Matched an allow rule of the project that the user agreed to".into());
     }
 }
 

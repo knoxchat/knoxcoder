@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use knox_types::protocol::core::{BrainRecordSoulEvent, BrainResolveAutonomousTool, BrainStoreMemory, ToolsCancel};
-use knox_types::protocol::turn::{EvaluateToolPolicy, UpdateTurnPermissions};
+use knox_types::protocol::turn::{AnswerProjectRule, EvaluateToolPolicy, ProjectRule, ProjectRuleFor, UpdateTurnPermissions};
 use knox_types::{ContextItem, PermissionMode, PolicyAction, ToastType, ToolSetting, ToolStatus};
 use knox_util::js;
 use serde_json::{Map, Value, json};
@@ -19,7 +19,7 @@ use crate::persist::keys;
 use crate::session_history::output_item;
 use crate::sessions::is_settled;
 use crate::state::tools::{ToolPreset, next_setting};
-use crate::state::{History, ToolCall, ToolOutputItem};
+use crate::state::{History, State, ToolCall, ToolOutputItem};
 use crate::task_plan::{LivePlan, execute_prompt};
 use crate::tools::ask_user;
 use crate::tools::names::is_ask_user;
@@ -68,6 +68,19 @@ pub(super) fn finish_generating(calls: &mut [ToolCall]) {
             if !questions.is_empty() {
                 call.questions = questions;
             }
+        }
+    }
+}
+
+impl State {
+    /// What the core has to know to decide about a call.
+    fn policy_request(&self, call: &ToolCall) -> EvaluateToolPolicy {
+        EvaluateToolPolicy {
+            tool_name: call.name.clone(),
+            args: Some(Value::Object(call.args())),
+            permission_mode: self.chat.permission_mode,
+            tool_settings: Some(self.tools.settings.clone()),
+            session_allowlist: Some(self.tools.session_allowlist.clone()),
         }
     }
 }
@@ -272,19 +285,51 @@ impl Controller {
         self.continue_if_settled();
     }
 
+    /// Shows the rule of the project that would let a waiting call run, if there is one the user has not seen.
+    pub(super) fn show_project_rule(self: &Arc<Self>, id: &str) {
+        let find = |state: &State| {
+            let call = state.chat.child_calls.iter().find(|call| call.id == id).or_else(|| state.chat.history.tool(id))?;
+            (state.chat.permission_mode != PermissionMode::FullAuto).then(|| state.policy_request(call))
+        };
+        let Some(call) = self.store.read(find) else { return };
+        let id = id.to_owned();
+        self.run(|this| async move {
+            match this.ask(ProjectRuleFor { call }).await {
+                Ok(rule) => this.set_project_rule(&id, rule),
+                Err(error) => LOG.warn(format!("The rules of the project could not be read: {error:#}")),
+            }
+        });
+    }
+
+    fn set_project_rule(&self, id: &str, rule: Option<ProjectRule>) {
+        self.store.update_if(|state| {
+            let children = &mut state.chat.child_calls;
+            let call = if let Some(at) = children.iter().position(|call| call.id == id) { children.get_mut(at) } else { state.chat.history.tool_mut(id) };
+            let Some(call) = call.filter(|call| call.project_rule != rule) else { return false };
+            call.project_rule = rule;
+            true
+        });
+    }
+
+    /// The user's answer about the rule below a question. With a yes, this call runs too.
+    pub fn answer_project_rule(self: &Arc<Self>, id: &str, rule: ProjectRule, allow: bool) {
+        self.set_project_rule(id, None);
+        let id = id.to_owned();
+        self.run(|this| async move {
+            match this.ask(AnswerProjectRule { rule, allow }).await {
+                Ok(_) if allow => this.approve_tool(&id, false),
+                Ok(_) => {}
+                Err(error) => this.toast(ToastType::Error, this.text_with("projectRuleNotSaved", &[("error", &format!("{error:#}"))])),
+            }
+        });
+    }
+
     /// The policy is checked first, and then whether the tool may run without asking (A-09).
     async fn decide(&self, call: &ToolCall) -> Decision {
         let args = call.args();
         let request = self.store.read(|state| {
             let is_excluded = |group: &String| state.tools.tools.iter().any(|tool| tool.name() == call.name && tool.group == *group);
-            let request = EvaluateToolPolicy {
-                tool_name: call.name.clone(),
-                args: Some(Value::Object(args.clone())),
-                permission_mode: state.chat.permission_mode,
-                tool_settings: Some(state.tools.settings.clone()),
-                session_allowlist: Some(state.tools.session_allowlist.clone()),
-            };
-            (!state.tools.excluded_groups.iter().any(is_excluded)).then_some(request)
+            (!state.tools.excluded_groups.iter().any(is_excluded)).then(|| state.policy_request(call))
         });
         let Some(request) = request else { return Decision::Ask };
         let runs = match self.ask(request).await {

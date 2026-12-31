@@ -20,7 +20,7 @@ The attacker controls text that the agent reads, and tries to make the model act
 
 **Not trusted:** files of a project and its dependencies, web pages, search results, output of tools, messages between agents, team bundles, and requests of other extensions.
 
-**Trusted:** what the user types and approves, `~/.knoxcoder`, and **the project's own configuration once the user works in it**: hooks, `config.yaml` of the project, custom agents, and the instruction files `AGENTS.md`, `CLAUDE.md` and `.knoxrules`. See [Files that configure Knox](#files-that-configure-knox): a cloned repository has more power than text.
+**Trusted:** what the user types and approves, `~/.knoxcoder`, and **the project's own configuration once the user works in it**: hooks, `config.yaml` of the project, custom agents, and the instruction files `AGENTS.md`, `CLAUDE.md` and `.knoxrules`, but not their `always` rules. See [Files that configure Knox](#files-that-configure-knox): a cloned repository has more power than text.
 
 Knox does not try to recognize an attack in text. It limits what the agent can do, in the layer of the tools, whatever the model says.
 
@@ -29,7 +29,8 @@ Knox does not try to recognize an attack in text. It limits what the agent can d
 | | Edits | Auto (default) |
 |---|---|---|
 | Read and write in the workspace, fetch a public page, start subagents | Runs | Runs |
-| Build and bisect tools, with any command | Runs, unless the policy denies it | The same |
+| Build with a tool that Knox picks for the project, such as `cargo check` or `go vet` | Runs, unless the policy denies it | The same |
+| Build or bisect with a command that the agent names, or with a script of the project (`make`, `npm run …`, `./gradlew`) | Asks, unless it is your own `knoxchat.verifyCommand` | Runs, unless the policy denies it |
 | Terminal, pseudo terminals, QEMU, `git commit` | Asks | Runs, unless the policy denies it |
 | A path outside the workspace | Asks | Runs |
 | A file that is [secret by name](privacy.md#secrets-in-text), through a file tool | Asks | Asks |
@@ -44,7 +45,8 @@ Knox does not try to recognize an attack in text. It limits what the agent can d
 
 | Control | Code | Remarks |
 |---|---|---|
-| Policy with deny, ask and allow, for paths and commands. Deny wins | `knox_config/src/policy/mod.rs::evaluate` | In every mode. An allow rule lifts the question and a part of the denied commands, see [Commands](#commands) |
+| Policy with deny, ask and allow, for paths and commands. Deny wins | `knox_config/src/policy/mod.rs::evaluate` | In every mode. An allow rule of yours lifts the question and a part of the denied commands, see [Commands](#commands) |
+| Allow rules of a project count after your yes, and lift only the question of Edits | `knox_config/src/rules/consent.rs`, `knox_config/src/policy/mod.rs::apply_project_rules` | See [Files that configure Knox](#files-that-configure-knox) |
 | `~/.ssh`, `~/.gnupg` and every `.ssh` folder are denied to file tools | `knox_config/src/policy/mod.rs::evaluate` | On the path as written and with links resolved. `~/.aws` is denied as written only |
 | Secret files ask in every mode; deleting them is refused | `knox_util/src/redact.rs::is_sensitive_secret_file` | By name |
 | The boundary of the workspace, with `..` and links resolved | `knox_config/src/policy/paths.rs::is_outside_workspace`, `knox_config/src/policy/paths.rs::escapes_by_link` | Asks in Edits. `external_directory: deny` in the agent's policy refuses in both modes |
@@ -72,10 +74,10 @@ There is no sandbox of the operating system. A command that is allowed can do wh
 `knox_config/src/policy/command.rs` splits a line at `;`, `&&`, `||`, `|`, line breaks, substitutions and subshells, removes wrappers such as `sudo` and `env`, and looks into `sh -c`, `eval`, `xargs`, `find -exec`, `cmd /c` and `powershell -Command`.
 
 - **Always denied:** `rm -rf`, `mkfs`, `dd if=`, a fork bomb, recursive `chmod` of `/`, a download piped into a shell, `cargo publish` and `cargo login`. No allow rule lifts these; the setting `sandboxDestructive: false` in the agent's policy does, except for `rm -rf *`.
-- **Denied unless a rule allows the command:** force, delete and mirror pushes, `reset --hard`, `clean -f`, `branch -D`, `filter-branch`, git options that run programs, recursive `chmod` and `chown`, `find -delete`, writes to devices and system folders, decoded text piped into an interpreter, and their counterparts on Windows.
+- **Denied unless a rule of yours allows the command:** force, delete and mirror pushes, `reset --hard`, `clean -f`, `branch -D`, `filter-branch`, git options that run programs, recursive `chmod` and `chown`, `find -delete`, writes to devices and system folders, decoded text piped into an interpreter, and their counterparts on Windows.
 - **A script that the agent wrote a moment ago** is denied in Edits and runs in Auto.
 
-A list of denied commands is never complete. Known gaps: code inside an encoded argument, recipes of `make` and other build files, and commands that take several steps. In Edits, `builtin_build` and `builtin_git_bisect` run a command without a question, because they count as build tools.
+A list of denied commands is never complete. Known gaps: code inside an encoded argument, recipes of `make` and other build files, and commands that take several steps. A build in Edits asks when it runs a command or a script of the project (`knox_config/src/permissions/builds.rs`), but not when `cargo` or `go` run code of the project by themselves, such as `build.rs` or a test. After an edit, Knox runs a check without a question, also in Edits: your `knoxchat.verifyCommand`, else the one it finds in the project, which can be the block under `## Test` of its `AGENTS.md` (`knox_core/src/tools.rs::verify_command`). Only the policy limits it.
 
 The rules about `~/.ssh` and secret files are for file tools. `cat ~/.ssh/id_rsa` in the terminal asks in Edits and runs in Auto; the key is then replaced in the output that the model sees.
 
@@ -91,13 +93,15 @@ A repository can bring files that do more than inform the model:
 
 | File | What it can do | What limits it |
 |---|---|---|
-| `.knoxcoder/hooks.json`, `hooks:` in `.knoxcoder/config.yaml` | Run commands with the user's rights when the agent acts. The hook `SessionStart` runs with the first message | [Workspace Trust](#workspace-trust) |
-| `AGENTS.md`, `CLAUDE.md`, `.knoxrules`, `.knoxcoder/AGENTS.md` | Inform the model. A line `- always: …` or `always:` in the front matter is an **allow rule of the policy**: it lifts the question in Edits, and the second group of [denied commands](#commands) in both modes. `ask` and `never` make the policy stricter | Workspace Trust. The hard denials stay |
+| `.knoxcoder/hooks.json`, `hooks:` in `.knoxcoder/config.yaml` | Run commands with the user's rights when the agent acts. The hook `SessionStart` runs with the first message. The agent can write such a file too, also in Edits without a question, and its hooks run from the next message on | [Workspace Trust](#workspace-trust) |
+| `AGENTS.md`, `CLAUDE.md`, `.knoxrules`, `.knoxcoder/AGENTS.md` | Inform the model. `ask` and `never` make the policy stricter at once. A line `- always: …`, or `always:` in the front matter, is a wish to run something without a question in Edits | An `always` counts only after your yes to this rule of this file in this project. It never lifts a denial, nor the question about secret files and checkpoints. The check after an edit: see [Commands](#commands) |
 | `.knoxcoder/agents/*.md` | Define a subagent. Its list of tools can only be shorter than that of its profile | The mode and the policy of the chat |
 | `skills/` | Inform the model. Commands in a skill are shown to it, never run by themselves | The mode and the policy |
 | `.knoxcoder/org/org.yaml` | Set up the Department, with a command for each fresh checkout | The Department is off by default |
 
 Read these files before you use Knox in a repository of someone else.
+
+**Your yes to an `always` rule.** In Edits, the question about a call that such a rule would have let through shows the rule, with **Allow Rule** and **Keep Asking**. It shows once in a window, nothing waits for it, and without an answer the rule does not count. In Auto it never shows, because there the rule changes nothing. The answers are in `~/.knoxcoder/project-rules.json`, by the folder of the project and a hash of file and rule, so a rule that is changed or added needs a new yes. **Knox: Review Allow Rules of This Project** changes an answer, and `/instructions` shows them. `always` rules in `~/.knoxcoder` are yours and need no yes.
 
 #### Workspace Trust
 
@@ -109,7 +113,7 @@ A hook gets the arguments of a tool on its input and can refuse the call, change
 
 ### Team bundles
 
-`knox_config/src/team_bundle.rs` writes only known files below the workspace, at most 200 of 256 KB. Hooks are imported only when you say so, files that exist are replaced only when you say so, and roles of the Department arrive as candidates that get no work. The window shows before it writes whether a bundle is signed, by which key, and whether it was changed. A bundle can hold instruction files with `always` rules.
+`knox_config/src/team_bundle.rs` writes only known files below the workspace, at most 200 of 256 KB. Hooks are imported only when you say so, files that exist are replaced only when you say so, and roles of the Department arrive as candidates that get no work. The window shows before it writes whether a bundle is signed, by which key, and whether it was changed. `always` rules in the instruction files of a bundle need your yes like those of any project.
 
 ### Subagents and background agents
 
@@ -159,6 +163,7 @@ The log of the Department is append only and chained with hashes; an export is s
 
 - Auto is the default mode.
 - Workspace Trust is off by default.
+- The hooks of a project run without a question, as long as Workspace Trust is off.
 - There is no sandbox for commands.
 - The deny list of commands has gaps.
 - Known secrets are found by shape only.

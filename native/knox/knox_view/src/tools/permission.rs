@@ -48,6 +48,9 @@ pub fn permission_badge(name: &str, settings: &IndexMap<String, ToolSetting>, al
 /// Tools that run programs. They ask unless the mode is Full Auto or the user set something else.
 const SHELL_CLASS: [&str; 5] = ["builtin_run_terminal_command", "builtin_pty_start", "builtin_pty_send", "builtin_qemu", "builtin_git_commit"];
 
+/// They run programs too, but not each call asks: the agent knows which one has a command of its own.
+const BUILD_CLASS: [&str; 2] = ["builtin_build", "builtin_git_bisect"];
+
 /// Actions of the checkpoint tool that always ask, also in Full Auto, because they rewrite the work tree or history.
 const CHECKPOINT_ALWAYS_ASKS: [&str; 19] = [
     "restore",
@@ -72,7 +75,11 @@ const CHECKPOINT_ALWAYS_ASKS: [&str; 19] = [
 ];
 
 pub fn runs_programs(name: &str) -> bool {
-    SHELL_CLASS.contains(&name)
+    SHELL_CLASS.contains(&name) || builds(name)
+}
+
+pub fn builds(name: &str) -> bool {
+    BUILD_CLASS.contains(&name)
 }
 
 /// What the user set for a tool, or what holds for it until then.
@@ -149,6 +156,8 @@ mod tests {
             (shell, "", None, AcceptEdits, false, false),
             (shell, "", None, FullAuto, false, true),
             (shell, "", Some(Runs), AcceptEdits, false, true),
+            ("builtin_build", "", None, AcceptEdits, false, false),
+            ("builtin_git_bisect", "run", Some(Runs), AcceptEdits, false, true),
             (checkpoint, "restore", None, FullAuto, false, false),
             (checkpoint, "stash", None, FullAuto, false, false),
             (checkpoint, "stash_pop", None, FullAuto, false, false),

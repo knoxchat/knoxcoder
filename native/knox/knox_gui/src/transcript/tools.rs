@@ -17,6 +17,7 @@ use gpui::{
     AnyElement, App, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Rgba, Role, SharedString, StatefulInteractiveElement,
     Styled, Window, div, px,
 };
+use knox_types::protocol::turn::ProjectRule;
 use knox_types::{ChatRole, Tool, ToolStatus};
 use knox_util::js;
 use knox_view::chrome::asks_permission;
@@ -318,13 +319,43 @@ impl Drawing<'_, '_> {
             move |controller| controller.approve_tool(&id, false)
         }));
         let buttons = row(8.).flex_wrap().px(px(8.)).pt(px(8.)).pb(px(8.)).child(deny).child(always).child(once);
+        let rule = call.project_rule.as_ref().map(|rule| self.project_rule(&call.id, rule));
         column(0.)
             .id("permission")
             .role(Role::Group)
             .aria_label(hint.clone())
             .child(div().px(px(10.)).pt(px(4.)).text_size(px(11.)).text_color(ui.muted()).child(hint))
             .child(buttons)
+            .children(rule)
             .into_any_element()
+    }
+
+    /// The rule of the project that would let the call run, and what the user can say about it.
+    fn project_rule(&self, call: &str, rule: &ProjectRule) -> impl IntoElement + use<> {
+        let ui = self.ui;
+        let asks = ui.text_with("projectRuleAsks", &[("project", &rule.project)]);
+        let answer = |allow| {
+            let (call, rule) = (call.to_owned(), rule.clone());
+            ui.act(move |controller| controller.answer_project_rule(&call, rule.clone(), allow))
+        };
+        let button = |id: &'static str, key: &str| Button::new(ui, id).kind(ButtonKind::Outlined).text_size(11.).label(ui.text(key));
+        let allow = button("allow-rule", "projectRuleAllow").name(ui.text("projectRuleAllow")).title(ui.text("projectRuleAllowHint")).on_click(answer(true));
+        let keep = button("keep-asking", "projectRuleKeepAsking").on_click(answer(false));
+        let shown: SharedString = rule.shown.clone().into();
+        column(6.)
+            .id("project-rule")
+            .role(Role::Group)
+            .aria_label(asks.clone())
+            .mx(px(8.))
+            .mb(px(8.))
+            .pt(px(8.))
+            .border_t_1()
+            .border_color(ui.border())
+            .text_size(px(11.))
+            .text_color(ui.muted())
+            .child(div().child(asks))
+            .child(div().said("rule", shown.clone()).font(ui.code_font.clone()).text_color(ui.foreground()).child(shown))
+            .child(row(8.).flex_wrap().child(keep).child(allow))
     }
 
     /// The line above the card of a search or a tree.

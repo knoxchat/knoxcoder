@@ -15,6 +15,7 @@ use knox_brain::memory::{ContextRequest, PipelineCall};
 use knox_config::agent_profile::{doom_loop_threshold, unattended_max_steps};
 use knox_config::hooks::Hooks;
 use knox_config::permissions::PermissionGate;
+use knox_config::policy::config_policy;
 use knox_tools::context::Turn;
 use knox_tools::deferred::ToolSet;
 use knox_types::protocol::core::{AutonomousOutcome, BrainCancelAutonomousLoop, BrainGetAutonomousLoopStatus, BrainRunAutonomousLoop};
@@ -82,8 +83,7 @@ async fn run(memory: Arc<WindowMemory>, core: Arc<Core>, request: BrainRunAutono
     let experimental = request::experimental(Some(&config));
     let workspace_dirs = core.workspace_dirs().await;
     permissions.update(|allowed| {
-        allowed.gate.policy = experimental.and_then(|settings| settings.agent_policy.clone());
-        allowed.gate.policy_from_rules = experimental.and_then(|settings| settings.agent_policy_from_rules.clone());
+        allowed.gate.policy = Some(config_policy(experimental));
         allowed.gate.workspace_dirs = workspace_dirs;
     });
     let hooks = Hooks::load(&*core.agent_ide(), core.host.is_trusted()).await;

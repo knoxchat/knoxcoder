@@ -2,6 +2,7 @@
 use super::file::{BLOCK, CONFIG, UNROLLED};
 use super::shared::SHAPE;
 use super::*;
+use crate::policy::config_policy;
 use async_trait::async_trait;
 use knox_types::{AgentProfile, ConfigValidationError, IdeSettings, ModelDescription, SlashCommandDescription};
 use knox_util::fs_ide::FileSystemIde;
@@ -78,7 +79,11 @@ async fn files_load_as_before() {
         let ui = handler.for_ui().await;
         let data = handler.load().await.config.as_ref().map(|config| config.data.clone());
         let read = |name: &str| std::fs::read_to_string(global.path().join(name)).ok();
-        let config = ui.config.map(|config| {
+        let config = ui.config.map(|mut config| {
+            // 2.x had no such field: see `only_the_check_of_the_user_runs_without_a_question`.
+            if let Some(policy) = config.experimental.as_mut().and_then(|settings| settings.agent_policy_from_rules.as_mut()) {
+                policy.verify_command = None;
+            }
             let title = |model: &Option<ModelDescription>| model.as_ref().map(|model| model.title.clone());
             json!({
                 "models": config.models,
@@ -202,6 +207,27 @@ async fn a_config_is_loaded_once_until_it_is_reloaded() {
     let settings = IdeSettings { agent_profile: Some(AgentProfile::Systems), ..IdeSettings::default() };
     let config = handler.set_ide_settings(settings).await.config.clone().unwrap();
     assert_eq!(config.settings.experimental.as_ref().unwrap().agent_profile, Some(AgentProfile::Systems));
+}
+
+/// The settings of a workspace can come with the project.
+#[tokio::test]
+async fn only_the_check_of_the_user_runs_without_a_question() {
+    let _global = GlobalDir::new();
+    write_config(MODEL);
+    let handler = handler(NoModels);
+    handler.reload_profiles().await.unwrap();
+    let verify = async |settings: IdeSettings| {
+        let config = handler.set_ide_settings(settings).await.config.clone().unwrap();
+        config_policy(config.settings.experimental.as_ref()).verify_command
+    };
+    let of_user = IdeSettings { agent_verify_command: Some(" make test ".into()), ..IdeSettings::default() };
+    let of_workspace = IdeSettings { is_workspace_verify_command: true, ..of_user.clone() };
+    assert_eq!(verify(IdeSettings::default()).await, None);
+    assert_eq!(verify(of_user).await.as_deref(), Some("make test"));
+    assert_eq!(verify(of_workspace.clone()).await, None);
+    write_config(&format!("{MODEL}agent:\n  verify:\n    command: make check\n"));
+    handler.reload().await;
+    assert_eq!(verify(of_workspace).await.as_deref(), Some("make check"));
 }
 
 #[test]

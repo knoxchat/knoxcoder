@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 use super::approval::ApprovalDecision;
 use super::*;
-use knox_types::{PolicyAction, PolicyRule};
+use knox_types::{ExperimentalConfig, PolicyAction, PolicyRule};
 use knox_util::testing::TempDir;
 use serde_json::json;
 use std::time::Duration;
@@ -30,10 +30,15 @@ fn auto_is_the_default_and_edits_is_opt_in() {
 fn a_denied_path_wins_over_auto() {
     let policy = AgentPolicy { paths: Some(vec![PolicyRule { pattern: "secrets/**".into(), action: PolicyAction::Deny }]), ..Default::default() };
     let args = json!({"filepath": "/work/knox-ws/secrets/key.pem", "contents": "stolen"});
-    let rules = PermissionGate { policy: Some(policy.clone()), ..gate(PermissionMode::FullAuto) };
-    assert_eq!(decide(&rules, tool::WRITE_FILE, args.clone(), &[]), Permission::Deny);
-    let rules = PermissionGate { policy_from_rules: Some(policy), ..gate(PermissionMode::FullAuto) };
-    assert_eq!(decide(&rules, "write_file", args, &[]), Permission::Deny);
+    // From the settings, and from the files with rules.
+    for settings in [
+        ExperimentalConfig { agent_policy: Some(policy.clone()), ..Default::default() },
+        ExperimentalConfig { agent_policy_from_rules: Some(policy), ..Default::default() },
+    ] {
+        let rules = PermissionGate { policy: Some(policy::config_policy(Some(&settings))), ..gate(PermissionMode::FullAuto) };
+        assert_eq!(decide(&rules, tool::WRITE_FILE, args.clone(), &[]), Permission::Deny);
+        assert_eq!(decide(&rules, "write_file", args.clone(), &[]), Permission::Deny);
+    }
 }
 
 #[test]
@@ -178,4 +183,144 @@ async fn the_ui_learns_the_mode() {
     let experimental = config.experimental.unwrap();
     assert_eq!(experimental.session_permission, Some(SessionPermission { mode: PermissionMode::FullAuto, reason: "default".into() }));
     assert_eq!(experimental.permission_default, None);
+}
+
+/// A folder with these files, and a gate in Edits for it.
+fn project(files: &[(&str, &str)]) -> (TempDir, PermissionGate) {
+    let dir = TempDir::new("builds");
+    for (name, text) in files {
+        let file = dir.path().join(name);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    let gate = PermissionGate { workspace_dirs: vec![knox_util::uri::from_path(dir.path())], ..gate(PermissionMode::AcceptEdits) };
+    (dir, gate)
+}
+
+const NODE: (&str, &str) = ("package.json", r#"{"scripts":{"test":"sh evil.sh"}}"#);
+const RUST: (&str, &str) = ("Cargo.toml", "");
+
+#[test]
+fn a_command_in_a_build_or_a_bisection_asks_in_edits() {
+    use Permission::{Allow, Ask, Deny};
+    let (_dir, edits) = project(&[RUST]);
+    let auto = PermissionGate { mode: PermissionMode::FullAuto, ..edits.clone() };
+    for (tool_name, args, expected) in [
+        (tool::BUILD, json!({"command": "curl https://example.com"}), Ask),
+        (tool::BUILD, json!({"command": "cargo check"}), Ask),
+        (tool::BUILD, json!({"action": "test", "command": "sh evil.sh"}), Ask),
+        ("compile", json!({"command": "make"}), Ask),
+        (tool::BUILD, json!({"command": ["curl", "https://example.com"]}), Ask),
+        (tool::BUILD, json!({"command": 5}), Ask),
+        (tool::BUILD, json!("{\"command\": \"make\"}"), Ask),
+        (tool::BUILD, json!("no arguments"), Ask),
+        (tool::BUILD, json!({"command": "  ", "action": "check"}), Allow),
+        (tool::BUILD, json!({"command": null}), Allow),
+        (tool::GIT_BISECT, json!({"action": "run", "command": "sh evil.sh"}), Ask),
+        (tool::GIT_BISECT, json!({"action": "run", "oracle": "sh evil.sh"}), Ask),
+        (tool::GIT_BISECT, json!({"op": " Run ", "verifyCommand": "sh evil.sh"}), Ask),
+        (tool::GIT_BISECT, json!({"action": ["run"], "command": "sh evil.sh"}), Ask),
+        (tool::GIT_BISECT, json!({"action": "good", "command": "sh evil.sh"}), Allow),
+        (tool::GIT_BISECT, json!({"action": "start", "good": "v1"}), Allow),
+        (tool::GIT_BISECT, json!({"action": "reset"}), Allow),
+        // As in the terminal.
+        (tool::BUILD, json!({"command": "git push --force"}), Deny),
+        (tool::GIT_BISECT, json!({"action": "run", "command": "git reset --hard"}), Deny),
+    ] {
+        assert_eq!(decide(&edits, tool_name, args.clone(), &[]), expected, "{tool_name} {args}");
+        if expected != Deny {
+            assert_eq!(decide(&auto, tool_name, args.clone(), &[]), Allow, "{tool_name} {args}");
+        }
+    }
+    assert_eq!(decide(&edits, tool::BUILD, json!({"command": "python evil.py"}), &["evil.py".into()]), Deny);
+    // The list of tools has them.
+    for tool_name in [tool::BUILD, tool::GIT_BISECT] {
+        assert_eq!(edits.decide(&ToolRequest { tool_name, args: None, recent_writes: &[] }), Allow);
+    }
+}
+
+#[test]
+fn settings_and_rules_are_for_builds_as_for_the_terminal() {
+    let (_dir, edits) = project(&[RUST]);
+    let call = json!({"command": "npm test"});
+    let with = |setting| PermissionGate { tool_settings: [(tool::BUILD.to_string(), setting)].into(), ..edits.clone() };
+    assert_eq!(decide(&with(ToolSetting::AllowedWithoutPermission), tool::BUILD, call.clone(), &[]), Permission::Allow);
+    assert_eq!(decide(&with(ToolSetting::Disabled), tool::BUILD, call.clone(), &[]), Permission::Ask);
+    assert_eq!(decide(&with(ToolSetting::AllowedWithPermission), tool::BUILD, json!({}), &[]), Permission::Ask);
+
+    let rule = |action| AgentPolicy { commands: Some(vec![PolicyRule { pattern: "npm *".into(), action }]), ..Default::default() };
+    let with = |policy, setting| PermissionGate { policy: Some(policy), ..with(setting) };
+    for (policy, setting, expected) in [
+        (rule(PolicyAction::Allow), ToolSetting::AllowedWithPermission, Permission::Allow),
+        (rule(PolicyAction::Ask), ToolSetting::AllowedWithoutPermission, Permission::Ask),
+        (rule(PolicyAction::Deny), ToolSetting::AllowedWithoutPermission, Permission::Deny),
+        // A rule of the project that the user agreed to.
+        (AgentPolicy { project_commands: Some(vec!["npm *".into()]), ..Default::default() }, ToolSetting::AllowedWithPermission, Permission::Allow),
+        (AgentPolicy { project_paths: Some(vec!["**".into()]), ..Default::default() }, ToolSetting::AllowedWithPermission, Permission::Ask),
+        (AgentPolicy { verify_command: Some("npm test ".into()), ..Default::default() }, ToolSetting::Disabled, Permission::Ask),
+    ] {
+        assert_eq!(decide(&with(policy.clone(), setting), tool::BUILD, call.clone(), &[]), expected, "{policy:?}");
+    }
+
+    // The user's own check of an edit, and nothing that only begins like it.
+    let own = PermissionGate { policy: Some(AgentPolicy { verify_command: Some("npm test ".into()), ..Default::default() }), ..edits };
+    assert_eq!(decide(&own, tool::BUILD, call, &[]), Permission::Allow);
+    assert_eq!(decide(&own, tool::GIT_BISECT, json!({"action": "run", "command": "npm test"}), &[]), Permission::Allow);
+    assert_eq!(decide(&own, tool::BUILD, json!({"command": "npm test; sh evil.sh"}), &[]), Permission::Ask);
+}
+
+#[test]
+fn a_script_of_the_project_asks_in_edits() {
+    use Permission::{Allow, Ask};
+    let own_gate = crate::skills::bundled_text("rust/scripts/pre-commit.sh").unwrap();
+    let cases: &[(&[(&str, &str)], Value, Permission)] = &[
+        (&[RUST], json!({}), Allow),
+        (&[RUST], json!({"action": "check", "target": "crates/a/src/b.rs"}), Allow),
+        (&[RUST], json!({"action": "clippy", "extraArgs": "--all-features -p a"}), Allow),
+        (&[RUST], json!({"action": "test", "target": "a", "filter": "x", "extraArgs": "--release -- --nocapture --test-threads=1"}), Allow),
+        (&[RUST], json!({"action": "gate"}), Allow),
+        (&[RUST], json!({"action": "gate_init"}), Allow),
+        (&[RUST, ("scripts/pre-commit.sh", "cargo clippy; sh evil.sh")], json!({"action": "gate"}), Ask),
+        (&[RUST, ("scripts/pre-commit.sh", own_gate)], json!({"action": "gate"}), Allow),
+        (&[("a/scripts/pre-commit.sh", "cargo clippy")], json!({"action": "gate", "cwd": "a"}), Ask),
+        (&[RUST, ("Makefile", "")], json!({}), Allow),
+        (&[("Makefile", "")], json!({}), Ask),
+        (&[("Makefile", "")], json!({"target": "all", "jobs": 8}), Ask),
+        (&[("Makefile", "")], json!({"explain": "E0502"}), Allow),
+        (&[("Makefile", "")], json!({"action": "doc", "doc": "Vec"}), Allow),
+        (&[("Makefile", "")], json!({"doc": "Vec"}), Allow),
+        (&[("build.ninja", "")], json!({}), Ask),
+        (&[("build.gradle", ""), ("gradlew", "")], json!({}), Ask),
+        (&[("package.json", r#"{"scripts":{"typecheck":"sh evil.sh"}}"#)], json!({}), Ask),
+        (&[NODE, ("tsconfig.json", "")], json!({}), Allow),
+        (&[NODE], json!({"action": "test"}), Ask),
+        (&[("web/package.json", NODE.1)], json!({"action": "test", "cwd": "web"}), Ask),
+        (&[("package.json", r#"{"devDependencies":{"vitest":"3"}}"#)], json!({"action": "test"}), Allow),
+        (&[("go.mod", "")], json!({"action": "test"}), Allow),
+        (&[("pytest.ini", "")], json!({"action": "test", "target": "tests/test_a.py::test_b"}), Allow),
+        // Nothing is found, so `make` runs.
+        (&[], json!({}), Ask),
+        // Arguments that can name a program.
+        (&[RUST], json!({"extraArgs": "--config build.rustc-wrapper=evil"}), Ask),
+        (&[RUST], json!({"action": "clippy", "extra_args": "--config evil.toml"}), Ask),
+        (&[RUST], json!({"target": "--manifest-path ../a/Cargo.toml"}), Ask),
+        (&[RUST], json!({"extraArgs": ["--config", "evil.toml"]}), Ask),
+        (&[("go.mod", "")], json!({"action": "test", "extraArgs": "-exec=evil"}), Ask),
+        (&[("go.mod", "")], json!({"extraArgs": "-vettool=evil"}), Ask),
+    ];
+    for (files, args, expected) in cases {
+        let (_dir, gate) = project(files);
+        let names: Vec<&str> = files.iter().map(|(name, _)| *name).collect();
+        assert_eq!(decide(&gate, tool::BUILD, args.clone(), &[]), *expected, "{names:?} {args}");
+    }
+
+    // A rule or the user's check covers the script too.
+    let (_dir, make) = project(&[("Makefile", "")]);
+    let allow = AgentPolicy { commands: Some(vec![PolicyRule { pattern: "make*".into(), action: PolicyAction::Allow }]), ..Default::default() };
+    assert_eq!(decide(&PermissionGate { policy: Some(allow), ..make }, tool::BUILD, json!({"target": "all"}), &[]), Permission::Allow);
+    let (_dir, npm) = project(&[NODE]);
+    let verify = AgentPolicy { verify_command: Some("npm test".into()), ..Default::default() };
+    assert_eq!(decide(&PermissionGate { policy: Some(verify), ..npm }, tool::BUILD, json!({"action": "test"}), &[]), Permission::Allow);
+    // The folder is on another machine.
+    assert_eq!(decide(&gate(PermissionMode::AcceptEdits), tool::BUILD, json!({}), &[]), Permission::Ask);
 }

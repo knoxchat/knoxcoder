@@ -21,6 +21,7 @@ Knox keeps its data in `~/.knoxcoder`. `KNOX_GLOBAL_DIR` in the environment name
 | `org/` | Tickets, reviews, patches and the log of [the Department](department.md), once you turned it on |
 | `reports/` | Drafts of the self-review of recipes, once you turned it on |
 | `jobs/` | A log of each command that the agent ran, with what it printed |
+| `project-rules.json` | Your answers about the `always` rules of projects: the folder of each project, and hashes of the rules |
 | `config.yaml`, `rules/`, `prompts/`, `skills/`, `agents/`, `.knoxrules` | What you configured. A key that you write into `config.yaml` stays there as text; `${{ secrets.NAME }}` takes it from the environment variable `NAME` instead |
 
 The folder also holds `extensions/`, the extensions you installed. Settings, window state and the logs, those of Knox among them, are in the editor's own folder: `~/.config/KnoxCoder`, `~/Library/Application Support/KnoxCoder` or `%APPDATA%\KnoxCoder`.

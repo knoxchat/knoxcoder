@@ -21,12 +21,13 @@ use knox_config::agent_profile::doom_loop_threshold;
 use knox_config::hooks::Hooks;
 use knox_config::permissions::approval::{self, ApprovalDecision};
 use knox_config::permissions::{PermissionGate, turn_writes};
+use knox_config::policy::config_policy;
 use knox_config::skills::{TurnInput, matched_hint, select_for_turn};
 use knox_tools::context::{ToolContext, Turn};
 use knox_types::protocol::core::BrainResolveAutonomousTool;
 use knox_types::protocol::events::{ChatTurnEvent, LoopToolCall, UiEvent};
 use knox_types::protocol::turn::{BuildAgentRequest, CancelChatTurn, ChatTurnOutcome, RunChatTurn, UpdateTurnPermissions};
-use knox_types::{AssistantMessage, CancellationToken, CompletionOptions, ContextItem, Tool, ToolCallError};
+use knox_types::{AgentPolicy, AssistantMessage, CancellationToken, CompletionOptions, ContextItem, Tool, ToolCallError};
 use knox_util::log::Logger;
 use knox_util::{clock, crypto, js};
 use serde_json::Value;
@@ -121,6 +122,13 @@ impl Running {
     /// Whether the user stopped the last turn of the session. It is told once.
     pub fn was_stopped(&self, session_id: &str) -> bool {
         lock(&self.stopped).remove(session_id)
+    }
+
+    /// A new policy for all turns that run.
+    pub fn set_policy(&self, policy: &AgentPolicy) {
+        for turn in lock(&self.turns).values() {
+            turn.permissions.update(|allowed| allowed.gate.policy = Some(policy.clone()));
+        }
     }
 
     pub fn stop_all(&self) {
@@ -342,8 +350,7 @@ impl Core {
         let experimental = config.settings.experimental.as_ref();
         let workspace_dirs = self.workspace_dirs().await;
         permissions.update(|allowed| {
-            allowed.gate.policy = experimental.and_then(|settings| settings.agent_policy.clone());
-            allowed.gate.policy_from_rules = experimental.and_then(|settings| settings.agent_policy_from_rules.clone());
+            allowed.gate.policy = Some(config_policy(experimental));
             allowed.gate.workspace_dirs = workspace_dirs;
         });
         let fallback = match self.host.fallback_model().filter(|title| !js::trim(title).is_empty()) {

@@ -1243,6 +1243,12 @@
 				"group": "Knox"
 			},
 			{
+				"command": "knox.rules.review",
+				"category": "Knox",
+				"title": "Review Allow Rules of This Project",
+				"group": "Knox"
+			},
+			{
 				"command": "knox.memoryBrain.export",
 				"category": "Knox",
 				"title": "Export Memory Brain",

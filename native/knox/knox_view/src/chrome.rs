@@ -7,7 +7,7 @@ use crate::edit::is_single_range;
 use crate::panels::jobs;
 use crate::state::{ChatMode, Overlay, Route, State, ToolCall};
 use crate::tools::names::is_ask_user;
-use crate::tools::permission::resolved_setting;
+use crate::tools::permission::{builds, resolved_setting};
 
 /// Opens Settings, a view of its own.
 pub const OPEN_SETTINGS_COMMAND: &str = "workbench.action.knox.openSettings";
@@ -107,7 +107,9 @@ pub fn asks_permission(state: &State, call: &ToolCall) -> bool {
         state.tools.session_allowlist.contains(&call.name)
             || resolved_setting(&call.name, &state.tools.settings, state.chat.permission_mode) == ToolSetting::AllowedWithoutPermission
     };
-    call.awaiting_approval || !runs()
+    // The agent asks about some builds only, and says so.
+    let is_unasked_build = builds(&call.name) && !state.tools.settings.contains_key(&call.name);
+    call.awaiting_approval || !(is_unasked_build || runs())
 }
 
 /// Where the diffs that wait are accepted.
@@ -337,6 +339,11 @@ mod tests {
         assert!(asks_permission(&state, &ToolCall { awaiting_approval: true, ..shell.clone() }));
         state.chat.permission_mode = PermissionMode::AcceptEdits;
         assert!(asks_permission(&state, &shell));
+        // Most builds do not ask, and the agent says which do.
+        let build = ToolCall { name: "builtin_build".into(), ..edit.clone() };
+        assert!(!asks_permission(&state, &build) && asks_permission(&state, &ToolCall { awaiting_approval: true, ..build.clone() }));
+        state.tools.settings.insert(build.name.clone(), ToolSetting::AllowedWithPermission);
+        assert!(asks_permission(&state, &build));
         state.tools.session_allowlist.push(shell.name.clone());
         assert!(!asks_permission(&state, &shell));
         state.chat.permission_mode = PermissionMode::FullAuto;

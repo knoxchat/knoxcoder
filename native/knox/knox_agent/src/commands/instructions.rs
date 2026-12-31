@@ -3,7 +3,7 @@
 
 use super::{Call, Output, answer};
 use knox_config::rules::report::Report;
-use knox_config::rules::{active_paths, discover};
+use knox_config::rules::{active_paths, consent, discover};
 use knox_config::skills::Skill;
 
 pub fn run(call: Call) -> Output {
@@ -11,6 +11,7 @@ pub fn run(call: Call) -> Output {
         let ide = &*call.cx.ide;
         let rules = discover(ide).await?;
         let skills: Vec<Skill> = call.cx.skills.iter().flat_map(|skills| skills.all()).cloned().collect();
-        Ok(Report::new(&rules, &skills, &active_paths(ide).await).to_markdown())
+        let project_rules = consent::of_projects(&rules, &ide.workspace_dirs().await?);
+        Ok(Report { project_rules, ..Report::new(&rules, &skills, &active_paths(ide).await) }.to_markdown())
     })
 }

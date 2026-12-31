@@ -160,7 +160,7 @@ src/vs/workbench/contrib/knox/browser/gui/controller/recipe.ts	325		knox_view::c
 src/vs/workbench/contrib/knox/browser/gui/controller/sessions.ts	699		knox_view::controller::sessions	ported	leaving a chat stops its turn, and a deleted chat is not saved again by it; of two sessions that load, the one asked for last is shown; closing the tab of a chat with messages does not bring the tab back; an export without a workspace goes to the temp folder of the system
 src/vs/workbench/contrib/knox/browser/gui/controller/sharedTurn.ts	358		knox_view::controller::shared_turn	ported	each turn has its own token, so the end of an old one cannot clear a new one; text before the calls was shown twice, in its own reply and in the one with the calls; a retry also drops the reply that was split off; an answer before the end of the turn starts the next one
 src/vs/workbench/contrib/knox/browser/gui/controller/stream.ts	908		knox_view::controller::stream	ported	a message sent while a turn runs is queued from the composer too (K-042); Stop during a turn that was only hinted at a recipe does not record "not this"
-src/vs/workbench/contrib/knox/browser/gui/controller/tools.ts	347		knox_view::controller::tools	ported	a call that waits twice in a loaded session is asked once
+src/vs/workbench/contrib/knox/browser/gui/controller/tools.ts	347		knox_view::controller::tools	ported	a call that waits twice in a loaded session is asked once; the question of a call shows the rule of the project that would allow it (knox_core::project_rules)
 src/vs/workbench/contrib/knox/browser/gui/i18n/en.ts	27		knox_view::TEXTS	ported	
 src/vs/workbench/contrib/knox/browser/gui/i18n/en/chat.ts	366		knox_view/locales/en/chat.json	ported	
 src/vs/workbench/contrib/knox/browser/gui/i18n/en/common.ts	1386		knox_view/locales/en/common.json	ported	
@@ -383,7 +383,7 @@ src/vs/workbench/contrib/knox/common/knoxGuiPanels.ts	1258		knox_view::panels, t
 src/vs/workbench/contrib/knox/common/knoxGuiParity.test.ts	2613	52	knox_view::*::tests, controller::tests	ported	dropped: message catalogs, TextMate and CSS colors, input-only store changes, the window of the transcript, rule cards
 src/vs/workbench/contrib/knox/common/knoxGuiParityItems.test.ts	626	36	knox_view::*::tests	ported	of K-17, the place of a menu is left to GPUI; C-18 is about HTML
 src/vs/workbench/contrib/knox/common/knoxGuiPersist.test.ts	236	15	knox_view::persist::tests	ported	
-src/vs/workbench/contrib/knox/common/knoxGuiPersist.ts	344		knox_view::persist, session_history	ported	images of the user are not saved, as before; dropped, unused: NormalizeWorkspace
+src/vs/workbench/contrib/knox/common/knoxGuiPersist.ts	344		knox_view::persist, session_history	ported	images of the user are not saved, as before; dropped, unused: NormalizeWorkspace; a build that a version before 4 of the tool settings saved as allowed is not kept, because the user never chose that
 src/vs/workbench/contrib/knox/common/knoxGuiProtocol.ts	383		knox_types::protocol	ported	requests and events are types, so the lists of names and their checks are gone
 src/vs/workbench/contrib/knox/common/knoxGuiQueue.test.ts	54	4	knox_view::queue::tests	ported	
 src/vs/workbench/contrib/knox/common/knoxGuiQueue.ts	97		knox_view::queue	ported	dropped, unused: PromoteQueued

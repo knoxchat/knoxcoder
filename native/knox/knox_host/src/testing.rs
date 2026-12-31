@@ -30,6 +30,8 @@ pub struct FakeEditor {
     pub settings: Mutex<HashMap<&'static str, Value>>,
     /// The settings that somebody asked for.
     pub read_settings: Mutex<BTreeSet<String>>,
+    /// What was checked in each list where several can be.
+    pub checked: Mutex<Vec<Vec<String>>>,
     pub setting_listeners: Mutex<Vec<(&'static str, Arc<dyn Fn() + Send + Sync>)>>,
     pub state: HashMap<&'static str, String>,
     pub folders: Vec<PathBuf>,
@@ -400,7 +402,12 @@ impl Editor for FakeEditor {
     fn progress(&self, _title: &str) -> Box<dyn Progress> {
         Box::new(Quiet)
     }
-    async fn pick_many(&self, pick: Pick, _checked: &[usize]) -> Result<Option<Vec<usize>>> {
+    async fn pick_many(&self, pick: Pick, checked: &[usize]) -> Result<Option<Vec<usize>>> {
+        self.checked.lock().unwrap().push(checked.iter().map(|index| pick.items[*index].label.clone()).collect());
+        // An empty answer picks nothing.
+        if self.answers.lock().unwrap().pop_front_if(|answer| answer.as_deref() == Some("")).is_some() {
+            return Ok(Some(Vec::new()));
+        }
         Ok(self.pick(pick).await?.map(|index| vec![index]))
     }
     async fn pick(&self, pick: Pick) -> Result<Option<usize>> {

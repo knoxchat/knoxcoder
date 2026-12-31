@@ -308,6 +308,7 @@ impl Ide for EditorIde {
             agent_max_steps: None,
             agent_doom_loop_threshold: None,
             agent_verify_command: trimmed("verifyCommand"),
+            is_workspace_verify_command: self.editor.has_workspace_value("knoxchat.verifyCommand"),
             agent_verify_mode: serde_json::from_value(setting("verifyMode")).ok(),
             agent_verify_max_iterations: setting("verifyMaxIterations").as_f64().map(|count| count as u32),
             jev_enabled: off("jev.enabled"),
@@ -833,8 +834,11 @@ mod tests {
             ("knoxchat.verifyMode", json!("command")),
             ("knoxchat.networkAllowlist", json!(["a.example"])),
         ];
-        let (ide, _) = ide(FakeEditor { settings: Mutex::new(settings.into()), ..Default::default() });
+        let (ide, editor) = ide(FakeEditor { settings: Mutex::new(settings.into()), ..Default::default() });
         let settings = ide.ide_settings().await.unwrap();
+        assert!(!settings.is_workspace_verify_command);
+        editor.workspace_settings.lock().unwrap().push("knoxchat.verifyCommand".into());
+        assert!(ide.ide_settings().await.unwrap().is_workspace_verify_command);
         assert_eq!(
             (settings.jev_enabled, settings.memory_brain_enabled, settings.defer_tools, settings.org_enabled),
             (Some(true), Some(true), Some(true), Some(false))

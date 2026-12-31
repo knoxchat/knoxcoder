@@ -9,6 +9,7 @@ use super::model::{context_warning, describe};
 use super::unroll::{Secrets, fill_secrets, unroll};
 use super::{shared, unroll};
 use crate::agent_profile::{WorkspaceKind, from_ide_settings, resolve};
+use crate::rules::consent::ProjectRules;
 use crate::{prompts, rules};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
@@ -32,6 +33,8 @@ pub struct KnoxConfig {
     /// `data:`.
     pub data: Vec<DataDestination>,
     pub workspace: Option<WorkspaceKind>,
+    /// What the files of the project want to allow. Only what the user agreed to is in the policy.
+    pub project_rules: Vec<ProjectRules>,
 }
 
 /// The part of loading that needs models, tools and context providers, which are in the crates above this one.
@@ -112,6 +115,7 @@ pub(super) async fn load(source: Source<'_>) -> Result<(KnoxConfig, Vec<ConfigVa
         context: field(&yaml, "context").unwrap_or_default(),
         data: field(&yaml, "data").unwrap_or_default(),
         workspace: WorkspaceKind::of_workspace(ide).await,
+        project_rules: Vec::new(),
     };
     add_instructions(ide, &mut config, &mut errors).await;
     shared::apply(shared::get(), &mut config.settings);
@@ -121,6 +125,12 @@ pub(super) async fn load(source: Source<'_>) -> Result<(KnoxConfig, Vec<ConfigVa
     let setting = experimental.agent_profile;
     experimental.agent_profile_setting = Some(setting.unwrap_or(AgentProfile::Default));
     experimental.agent_profile = Some(resolve(setting, workspace.into()));
+    let is_own = |command: &String| {
+        !js::trim(command).is_empty() && !(ide_settings.is_workspace_verify_command && Some(command) == ide_settings.agent_verify_command.as_ref())
+    };
+    if let Some(command) = experimental.agent_verify_command.clone().filter(is_own) {
+        experimental.agent_policy_from_rules.get_or_insert_default().verify_command = Some(js::trim(&command).into());
+    }
     complete.complete(&mut config, &mut errors).await;
 
     errors.extend(schema::config_schema_problem(&text).map(warning));
@@ -198,8 +208,10 @@ async fn add_instructions(ide: &dyn Ide, config: &mut KnoxConfig, errors: &mut V
         config.settings.system_message = Some(own.map_or(prompt.clone(), |own| format!("{own}\n\n{prompt}")));
     }
     errors.extend(instructions.warnings.iter().map(|text| warning(format!("Instructions: {text}"))));
+    config.project_rules = instructions.project_rules;
     let policy = instructions.policy;
-    if [&policy.paths, &policy.commands].iter().any(|rules| rules.as_ref().is_some_and(|rules| !rules.is_empty())) {
+    let has_rules = [&policy.paths, &policy.commands].iter().any(|rules| rules.as_ref().is_some_and(|rules| !rules.is_empty()));
+    if has_rules || policy.project_paths.is_some() || policy.project_commands.is_some() {
         config.experimental().agent_policy_from_rules = Some(policy);
     }
 }

@@ -571,8 +571,10 @@ async fn replay(case: Case, catalog: &[Tool]) {
     let script: Vec<Vec<Piece>> = case.script.iter().map(|round| pieces(round)).collect();
     let model = Arc::new(Model::new(script).with_context_length(case.context.unwrap_or(32_000)));
     let mut messages = vec![ChatMessage::user("Do it.")];
-    let gate =
-        PermissionGate { mode: case.permission.mode, tool_settings: case.permission.settings, unattended: case.permission.unattended, ..Default::default() };
+    let mut tool_settings = case.permission.settings;
+    // 2.x never asked about a build. Now Edits asks about a `make`, unless the user has allowed the tool.
+    tool_settings.entry(names::BUILD.into()).or_insert(ToolSetting::AllowedWithoutPermission);
+    let gate = PermissionGate { mode: case.permission.mode, tool_settings, unattended: case.permission.unattended, ..Default::default() };
     let options = LoopOptions {
         max_steps: case.max_steps,
         doom_loop_threshold: case.threshold,

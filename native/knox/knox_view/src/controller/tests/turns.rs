@@ -208,6 +208,47 @@ async fn a_subagent_asks_in_the_chat() {
     assert!(waiting().is_empty());
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_question_shows_the_rule_of_the_project() {
+    let window = Window::new("file:///w");
+    turn(&window, Vec::new());
+    let rule = json!({ "folder": "file:///w", "file": "AGENTS.md", "pattern": "npm *", "project": "w", "shown": "AGENTS.md: always: npm *" });
+    window.reply("knox/projectRuleFor", rule.clone());
+    window.reply("knox/answerProjectRule", json!(true));
+    let view = window.chat().await;
+    let shown = |id: &str| view.tool(id).unwrap().project_rule;
+    view.set_permission_mode(PermissionMode::AcceptEdits);
+    view.say("go").await;
+    let request = window.sent("knox/runChatTurn").remove(0);
+    let calls = ["a", "b"].map(|id| call(id, "builtin_run_terminal_command", json!({ "command": "npm test" })));
+    tell(&window, &request, assistant("", &calls.each_ref()));
+    for call in &calls {
+        tell(&window, &request, tool_ask(call, false));
+    }
+    tell(&window, &request, tool_ask(&call("t1/a", "builtin_run_terminal_command", json!({ "command": "npm test" })), false));
+    settle().await;
+    let asked = window.sent("knox/projectRuleFor");
+    assert_eq!((asked.len(), &asked[0]["call"]["permissionMode"], &asked[0]["call"]["args"]), (3, &json!("acceptEdits"), &json!({ "command": "npm test" })));
+    assert!(view.chat(|chat| chat.child_calls[0].project_rule.is_some()));
+
+    // No keeps the question open, and yes lets the call run.
+    view.answer_project_rule("a", shown("a").unwrap(), false);
+    settle().await;
+    assert!(shown("a").is_none() && window.sent("brain/resolveAutonomousTool").is_empty());
+    view.answer_project_rule("b", shown("b").unwrap(), true);
+    settle().await;
+    let answers = window.sent("knox/answerProjectRule");
+    assert_eq!((answers[0]["allow"].clone(), answers[1]["allow"].clone(), &answers[1]["rule"]), (json!(false), json!(true), &rule));
+    let ran = window.sent("brain/resolveAutonomousTool");
+    assert_eq!((ran.len(), &ran[0]["callId"], &ran[0]["allow"]), (1, &json!("b"), &json!(true)));
+
+    // In Auto nothing is asked for.
+    view.set_permission_mode(PermissionMode::FullAuto);
+    tell(&window, &request, tool_ask(&calls[0], false));
+    settle().await;
+    assert_eq!(window.sent("knox/projectRuleFor").len(), 3);
+}
+
 /// The answer starts the next turn, also when it comes before the end of the first.
 #[tokio::test(start_paused = true)]
 async fn a_question_ends_the_turn_until_the_answer() {

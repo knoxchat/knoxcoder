@@ -78,6 +78,7 @@ commands! {
     "knox.agents.list" => product::list_agents,
     "knox.agents.create" => product::create_agent,
     "knox.hooks.test" => product::test_hook,
+    "knox.rules.review" => product::review_rules,
     "knox.org.pause" => product::pause_department,
     "knox.org.continue" => product::continue_department,
     "knox.org.setGoal" => product::set_goal,

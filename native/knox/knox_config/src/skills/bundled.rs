@@ -21,6 +21,10 @@ files! {
     "rust/scripts/pre-commit.sh": Some(0o755),
 }
 
+pub(crate) fn text(name: &str) -> Option<&'static str> {
+    FILES.iter().find(|(file, ..)| *file == name).map(|(.., text)| *text)
+}
+
 /// The folder of the shipped skills, up to date.
 pub fn bundled() -> Result<PathBuf> {
     let folder = paths::global().join("cache/bundled-skills");

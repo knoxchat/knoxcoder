@@ -22,7 +22,10 @@ use knox_llm::text_tools;
 use knox_tools::context::Turn;
 use knox_tools::deferred::{Active, ToolSet, promotes_lsp};
 use knox_tools::registry::Offer;
-use knox_types::protocol::turn::{AgentRequest, BuildAgentRequest, DoomLoopHit, EvaluateToolPolicy, HydrateAssistant, HydratedAssistant, ToolPolicyDecision};
+use knox_types::protocol::turn::{
+    AgentRequest, AnswerProjectRule, BuildAgentRequest, DoomLoopHit, EvaluateToolPolicy, HydrateAssistant, HydratedAssistant, ProjectRuleFor,
+    ToolPolicyDecision,
+};
 use knox_types::{AgentProfile, ChatMessage, ExperimentalConfig, Tool, ToolSetting};
 use knox_util::js;
 use std::sync::{Arc, Mutex};
@@ -67,6 +70,8 @@ pub(crate) fn serve(core: &Arc<Core>) {
         Ok(AgentRequest { messages, tools: tools.active, deferred_tools, max_steps, at_max_steps, doom_loop })
     });
     core.on(|core, request: EvaluateToolPolicy| async move { core.evaluate_tool_policy(request).await });
+    core.on(|core, request: ProjectRuleFor| async move { Ok(core.project_rule_for(&request.call).await) });
+    core.on(|core, request: AnswerProjectRule| async move { core.answer_project_rule(request.rule, request.allow).await });
     core.on(|_, request: HydrateAssistant| async move {
         let (content, tool_calls) = text_tools::hydrate(&request.content, request.tool_calls.unwrap_or_default());
         Ok(HydratedAssistant { content, tool_calls })
@@ -147,28 +152,33 @@ impl Core {
         request
     }
 
+    /// How the calls of a chat with these settings are decided.
+    pub(crate) async fn gate_for(&self, config: Option<&KnoxConfig>, call: &EvaluateToolPolicy) -> PermissionGate {
+        PermissionGate {
+            mode: call.permission_mode,
+            tool_settings: call.tool_settings.clone().unwrap_or_default(),
+            session_allowlist: Arc::new(Mutex::new(call.session_allowlist.clone().unwrap_or_default())),
+            policy: Some(config_policy(experimental(config))),
+            workspace_dirs: self.workspace_dirs().await,
+            unattended: false,
+        }
+    }
+
     /// Whether a call may run at all, and whether it runs without asking.
     async fn evaluate_tool_policy(&self, request: EvaluateToolPolicy) -> Result<ToolPolicyDecision> {
-        let config = self.current_config().await;
-        let experimental = experimental(config.as_deref());
-        let workspace_dirs = self.workspace_dirs().await;
-        let policy = config_policy(experimental);
+        let gate = self.gate_for(self.current_config().await.as_deref(), &request).await;
         let tool_name = tool_names::resolve(&request.tool_name);
-        let input =
-            PolicyInput { tool_name: &tool_name, args: request.args.as_ref(), policy: Some(&policy), workspace_dirs: &workspace_dirs, ..Default::default() };
+        let input = PolicyInput {
+            tool_name: &tool_name,
+            args: request.args.as_ref(),
+            policy: gate.policy.as_ref(),
+            workspace_dirs: &gate.workspace_dirs,
+            ..Default::default()
+        };
         let decision = policy::evaluate(&input);
         if decision.is_denied() {
             return Ok(ToolPolicyDecision { hard_deny: true, auto_approved: false, reason: Some(decision.reason) });
         }
-        let gate = PermissionGate {
-            mode: request.permission_mode,
-            tool_settings: request.tool_settings.unwrap_or_default(),
-            session_allowlist: Arc::new(Mutex::new(request.session_allowlist.unwrap_or_default())),
-            policy: experimental.and_then(|settings| settings.agent_policy.clone()),
-            policy_from_rules: experimental.and_then(|settings| settings.agent_policy_from_rules.clone()),
-            workspace_dirs,
-            unattended: false,
-        };
         let decision = gate.decide(&ToolRequest { tool_name: &request.tool_name, args: request.args.as_ref(), recent_writes: &[] });
         Ok(ToolPolicyDecision { hard_deny: false, auto_approved: decision == Permission::Allow, reason: None })
     }

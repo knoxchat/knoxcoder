@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::testing::{Setup, World, calls, in_turn, says, until};
+use knox_config::rules::consent::Answer;
 use knox_llm::testing::Reply;
 use knox_shell::jobs::StartJob;
 use knox_types::PermissionMode;
@@ -163,6 +164,26 @@ async fn an_agent_sees_what_is_not_committed() {
     let job = world.done(&job.id).await;
     assert_eq!(world.git(&["show", &format!("{}~:a.txt", job.branch)]), "dirty\n");
     assert_eq!(world.git(&["show", &format!("{}:new.txt", job.branch)]), "untracked\n");
+}
+
+/// Nobody can answer its questions, so what would ask is refused, also when the files of the project allow it.
+#[tokio::test]
+async fn an_agent_follows_only_the_rules_that_the_user_agreed_to() {
+    let runs = |id: &str, command: &str| calls(id, TERMINAL, json!({ "command": command }));
+    let builds = calls("b1", "builtin_build", json!({ "command": "touch built" }));
+    let first = [runs("c1", "touch made"), builds, says("done")];
+    let second = [runs("c2", "touch made"), runs("c3", "git push --force"), says("done")];
+    let files = [("AGENTS.md".to_owned(), "- always: command: *\n".to_owned())].into();
+    let world = World::repository(Setup { files, ..Setup::default() }, in_turn(first.into_iter().chain(second).collect::<Vec<_>>())).await;
+    let job = world.worked("before").await;
+    assert_eq!((job.status, world.in_tree(&job, "made"), world.in_tree(&job, "built")), (JobStatus::Done, None, None));
+
+    let answers = world.core.project_rules().await.into_iter().map(|project| (project, Answer::Allow)).collect();
+    world.core.answer_project_rules(answers).await.unwrap();
+    let job = world.worked("after").await;
+    assert_eq!((job.status, world.in_tree(&job, "made").as_deref()), (JobStatus::Done, Some("")));
+    let told = world.requests("fake").pop().unwrap()["messages"].to_string();
+    assert!(told.contains("this tool was not approved"), "{told}");
 }
 
 #[tokio::test]

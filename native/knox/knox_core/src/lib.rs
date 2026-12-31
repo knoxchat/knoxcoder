@@ -9,6 +9,7 @@
 //! - [`memory`] is the Memory Brain of a window.
 //! - [`config`] completes a loaded config, and answers what the UI asks about it. [`files`] hears of changes on disk.
 //! - [`org`] is the Department of a window.
+//! - [`project_rules`] is about the allow rules that come with a project.
 //! - [`answer_for_missing_parts`] answers for the parts that are not there.
 //!
 //! One [`Core`] is for one window. Nothing here is shared between windows but what is on disk, so that closing one stops only its own work.
@@ -34,6 +35,7 @@ pub mod llm;
 pub mod memory;
 mod off;
 pub mod org;
+mod project_rules;
 pub mod request;
 mod stats;
 pub mod tools;
@@ -74,6 +76,7 @@ use knox_types::{CancellationToken, Ide, Llm};
 use knox_util::log::Logger;
 use knox_util::messenger::Messenger;
 use knox_util::paths;
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use tokio::runtime::Handle;
 use tokio::task::{AbortHandle, JoinHandle};
@@ -115,6 +118,8 @@ pub struct Core {
     turns: Arc<turns::Running>,
     calls: tools::Calls,
     memory_blocks: Mutex<MemoryBlocks>,
+    /// The rules of projects that this window has shown to the user, as folder, file and pattern.
+    shown_rules: Mutex<HashSet<[String; 3]>>,
     reviews: Reviews,
     /// The agent works here instead of in the workspace.
     worktree: Mutex<Option<Worktree>>,
@@ -184,6 +189,7 @@ impl Core {
             models: llm::ModelCache::new(models),
             calls: tools::Calls::default(),
             memory_blocks: Mutex::default(),
+            shown_rules: Mutex::default(),
             reviews: Reviews::default(),
             worktree: Mutex::default(),
             worktree_action: tokio::sync::Mutex::default(),

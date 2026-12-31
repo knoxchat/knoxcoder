@@ -13,5 +13,7 @@
   "lm.askedByExtension": "An extension asks Knox to run this tool with:",
   "lm.leftOut": "{{count}} more characters are not shown.",
   "lm.toolIsOff": "You have turned {{tool}} off in the settings of Knox.",
-  "lm.toolRefused": "{{tool}} was not allowed to run."
+  "lm.toolRefused": "{{tool}} was not allowed to run.",
+  "rules.review": "Check the rules that may let tools run without a question",
+  "rules.none": "No file of this project has allow rules."
 }

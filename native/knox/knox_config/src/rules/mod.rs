@@ -8,8 +8,10 @@
 //! file is only used while a file that fits is open.
 //!
 //! `always`, `ask` and `never` in the front matter, or as `- never: rm -rf *` in the text, become the policy for tools (P1.3, P1.12).
+//! `always` in a file of the project counts only when the user agreed ([`consent`]): whoever wrote the project wrote it.
 
 pub mod agents_md;
+pub mod consent;
 mod front_matter;
 pub mod report;
 #[cfg(test)]
@@ -18,7 +20,7 @@ pub mod verify;
 
 use crate::policy::{self, PolicyBlocks, merge_policies};
 use anyhow::Result;
-use front_matter::FrontMatter;
+use consent::ProjectRules;
 use knox_types::{AgentPolicy, FileType, Ide};
 use knox_util::gitignore::{Gitignore, is_relative};
 use knox_util::log::Logger;
@@ -49,17 +51,27 @@ pub struct RuleFile {
     /// The text without front matter.
     pub content: String,
     pub policy: Option<AgentPolicy>,
+    /// The `always` rules of a file of the project, as written. They are not in `policy`.
+    pub wants_to_allow: Vec<String>,
 }
 
 impl RuleFile {
     fn new(source: RuleSource, file: String, priority: i64, text: &str) -> Self {
         let (front, body) = front_matter::parse(text);
+        let list = |list: &Option<Vec<String>>| list.clone().unwrap_or_default();
+        let from_front = PolicyBlocks { always: list(&front.always), ask: list(&front.ask), never: list(&front.never) };
+        let mut blocks = [from_front, PolicyBlocks::parse(body)];
+        let wants_to_allow = match source {
+            RuleSource::Global => Vec::new(),
+            RuleSource::Workspace | RuleSource::Folder => blocks.iter_mut().flat_map(|blocks| std::mem::take(&mut blocks.always)).collect(),
+        };
         Self {
             source,
             file,
             priority: front.priority.unwrap_or(priority),
             content: js::trim(body).into(),
-            policy: policy_of(&front, body),
+            policy: policy_of(&blocks),
+            wants_to_allow,
             apply_to: normalize_globs(front.apply_to.unwrap_or_default()),
         }
     }
@@ -102,10 +114,9 @@ fn normalize_globs(globs: Vec<String>) -> Vec<String> {
     globs.iter().map(|glob| front_matter::unquote(js::trim(glob)).to_string()).filter(|glob| !glob.is_empty()).collect()
 }
 
-fn policy_of(front: &FrontMatter, body: &str) -> Option<AgentPolicy> {
-    let list = |list: &Option<Vec<String>>| list.clone().unwrap_or_default();
-    let from_front = PolicyBlocks { always: list(&front.always), ask: list(&front.ask), never: list(&front.never) }.to_policy();
-    let merged = merge_policies([Some(&from_front), Some(&PolicyBlocks::parse(body).to_policy())]);
+fn policy_of(blocks: &[PolicyBlocks]) -> Option<AgentPolicy> {
+    let policies: Vec<AgentPolicy> = blocks.iter().map(PolicyBlocks::to_policy).collect();
+    let merged = merge_policies(policies.iter().map(Some));
     let is_empty = |rules: &Option<Vec<_>>| rules.as_ref().is_none_or(Vec::is_empty);
     (!is_empty(&merged.paths) || !is_empty(&merged.commands)).then_some(merged)
 }
@@ -308,8 +319,9 @@ pub fn merge(rules: &[RuleFile], active: &[String]) -> String {
 pub struct ProjectInstructions {
     /// None when no file says anything now.
     pub system_prompt: Option<String>,
-    /// From all files, also those that are not used now.
+    /// From all files, also those that are not used now. Of the rules in `project_rules` it has those that the user agreed to.
     pub policy: AgentPolicy,
+    pub project_rules: Vec<ProjectRules>,
     /// Files that are too large (K-027).
     pub warnings: Vec<String>,
 }
@@ -320,9 +332,12 @@ pub async fn load(ide: &dyn Ide) -> Result<ProjectInstructions> {
         return Ok(ProjectInstructions::default());
     }
     let active = active_paths(ide).await;
+    let project_rules = consent::of_projects(&rules, &ide.workspace_dirs().await?);
+    let agreed: Vec<AgentPolicy> = project_rules.iter().map(ProjectRules::agreed).collect();
     Ok(ProjectInstructions {
         system_prompt: Some(merge(&rules, &active)).filter(|prompt| !prompt.is_empty()),
-        policy: merge_policies(rules.iter().map(|rule| rule.policy.as_ref())),
+        policy: merge_policies(rules.iter().map(|rule| rule.policy.as_ref()).chain(agreed.iter().map(Some))),
+        project_rules,
         warnings: report::Report::new(&rules, &[], &active).warnings,
     })
 }

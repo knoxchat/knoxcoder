@@ -174,8 +174,7 @@ impl Core {
         let settings = experimental(Some(&task.config));
         let gate = PermissionGate {
             mode: task.permission_mode,
-            policy: settings.and_then(|settings| settings.agent_policy.clone()),
-            policy_from_rules: settings.and_then(|settings| settings.agent_policy_from_rules.clone()),
+            policy: Some(config_policy(settings)),
             workspace_dirs: folders.clone(),
             unattended: true,
             ..PermissionGate::default()

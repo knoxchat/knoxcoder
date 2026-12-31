@@ -15,7 +15,7 @@ Make a copy of `~/.knoxcoder` first if its chats and memories matter to you.
 | Settings, keybindings, profiles, open windows | The same folder: `~/.config/KnoxCoder`, `~/Library/Application Support/KnoxCoder` or `%APPDATA%\KnoxCoder` |
 | Extensions | `~/.knoxcoder/extensions` |
 | Chats, memory, checkpoints, recipes, models, rules, skills, the Department | `~/.knoxcoder` |
-| Files in your projects | `.knoxcoder/`, `.knoxrules`, `.knoxignore` and `AGENTS.md` are read as before |
+| Files in your projects | `.knoxcoder/`, `.knoxrules`, `.knoxignore` and `AGENTS.md` are read as before. Their `always` rules now need your yes |
 
 Settings and commands keep their ids. Only four commands are gone: `knoxchat.acceptSuggestion`, `knoxchat.rejectSuggestion`, `knoxchat.acceptAllSuggestions` and `knoxchat.rejectAllSuggestions`.
 
@@ -27,6 +27,7 @@ Settings and commands keep their ids. Only four commands are gone: `knoxchat.acc
 - **The built-in sign-in to GitHub is gone.** An extension that needs it does not get one.
 - **Workspace Trust counts.** With `security.workspace.trust.enabled`, Knox does not run in a folder that you do not trust.
 - **Other extensions** reach fewer parts of Knox, and a tool that one of them asks for needs your yes.
+- **Edits asks more often.** An `always` rule in a file of a project counts only after you agreed to it, and a build asks when it runs a command or a script of the project.
 - **Agents that Knox starts, and seats of the Department, follow the mode of the chat.** What would ask you is refused.
 - **`@database` checks the certificate of a SQL Server**, and for MySQL also the name in it. For a certificate of your own, name its authority in the connection, or turn the check off there. TLS older than 1.2 does not work.
 - **Pictures from the web are not loaded** in answers.

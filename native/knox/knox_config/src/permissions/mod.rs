@@ -3,14 +3,17 @@
 //! chat, `/autonomous` and every other agent loop decide here, so they decide alike.
 
 pub mod approval;
+mod builds;
 pub mod plan_mode;
 pub mod turn_writes;
 
-use crate::policy::{self, PolicyInput, parse_tool_args};
+use crate::policy::{self, PolicyDecision, PolicyInput, parse_tool_args};
 use crate::tool_names as tool;
+use builds::Program;
 use indexmap::IndexMap;
 use knox_types::{AgentPolicy, CancellationToken, Ide, PermissionMode, SessionPermission, ToolCallError, ToolSetting, UiKnoxConfig};
-use serde_json::Value;
+use knox_util::js;
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex, PoisonError};
 
 fn edits_files(tool_name: &str) -> bool {
@@ -61,8 +64,8 @@ pub struct PermissionGate {
     pub tool_settings: IndexMap<String, ToolSetting>,
     /// Tools the user picked "always allow" for in this session.
     pub session_allowlist: Arc<Mutex<Vec<String>>>,
+    /// All of it, as [`policy::config_policy`] puts it together.
     pub policy: Option<AgentPolicy>,
-    pub policy_from_rules: Option<AgentPolicy>,
     pub workspace_dirs: Vec<String>,
     /// Background work cannot wait for an answer: what would ask is denied.
     pub unattended: bool,
@@ -95,24 +98,43 @@ impl PermissionGate {
         }
     }
 
+    /// The user's own command that checks an edit. Knox runs it anyway.
+    fn is_verify_command(&self, command: &str) -> bool {
+        self.policy.as_ref().and_then(|policy| policy.verify_command.as_deref()).is_some_and(|own| js::trim(own) == js::trim(command))
+    }
+
+    fn evaluate(&self, tool_name: &str, args: Option<&Value>, recent_writes: &[String]) -> PolicyDecision {
+        policy::evaluate(&PolicyInput {
+            tool_name,
+            args,
+            policy: self.policy.as_ref(),
+            workspace_dirs: &self.workspace_dirs,
+            permission_mode: Some(self.mode),
+            recent_writes,
+            ..Default::default()
+        })
+    }
+
     /// `isHardPolicyDeny` and `isToolAutoApproved` in one.
     pub fn decide(&self, request: &ToolRequest) -> Permission {
         let tool_name = tool::resolve(request.tool_name);
-        let policy = policy::merge_policies([self.policy_from_rules.as_ref(), self.policy.as_ref()]);
-        let decision = policy::evaluate(&PolicyInput {
-            tool_name: &tool_name,
-            args: request.args,
-            policy: Some(&policy),
-            workspace_dirs: &self.workspace_dirs,
-            permission_mode: Some(self.mode),
-            recent_writes: request.recent_writes,
-            ..Default::default()
-        });
+        let auto = self.mode == PermissionMode::FullAuto;
+        let mut decision = self.evaluate(&tool_name, request.args, request.recent_writes);
+        let mut asks = !auto && runs_programs(&tool_name);
+        match builds::program_of(&tool_name, request.args, &self.workspace_dirs).filter(|_| !auto) {
+            None => {}
+            Some(Program::Unclear) => asks = true,
+            Some(Program::Command { command, .. }) if self.is_verify_command(&command) => {}
+            Some(Program::Command { command, folder }) => {
+                asks = true;
+                let args = json!({ "command": command, "working_directory": folder });
+                decision.join(self.evaluate(tool::RUN_TERMINAL_COMMAND, Some(&args), request.recent_writes));
+            }
+        }
         if decision.is_denied() {
             return Permission::Deny;
         }
-        let auto = self.mode == PermissionMode::FullAuto;
-        let by_default = if !auto && runs_programs(&tool_name) { ToolSetting::AllowedWithPermission } else { ToolSetting::default() };
+        let by_default = if asks { ToolSetting::AllowedWithPermission } else { ToolSetting::default() };
         let setting = self.tool_settings.get(tool_name.as_ref()).or_else(|| self.tool_settings.get(request.tool_name)).copied().unwrap_or(by_default);
         let changes_checkpoints = || {
             let args = parse_tool_args(request.args).unwrap_or_default();

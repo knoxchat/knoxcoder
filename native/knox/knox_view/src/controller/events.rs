@@ -237,8 +237,14 @@ impl Controller {
             UiEvent::JobUpdate(update) => self.store.update(|state| state.panels.jobs = update.jobs),
             UiEvent::MemoryEvent { kind, data, .. } => {
                 if let Some(kind) = kind.strip_prefix("autonomous:").filter(|_| !is_dedicated) {
-                    match serde_json::from_value(Value::Object(data)) {
-                        Ok(event) => self.store.update(|state| state.apply_autonomous(kind, event)),
+                    match serde_json::from_value::<LoopEvent>(Value::Object(data)) {
+                        Ok(event) => {
+                            let asked = event.call_id.clone().filter(|_| kind == "tool_ask");
+                            self.store.update(|state| state.apply_autonomous(kind, event));
+                            if let Some(id) = asked {
+                                self.show_project_rule(&id);
+                            }
+                        }
                         Err(error) => LOG.warn(format!("An event of the autonomous loop cannot be read: {error}")),
                     }
                 }

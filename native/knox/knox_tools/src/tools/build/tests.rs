@@ -324,3 +324,53 @@ async fn python_tests() {
     assert_eq!(result.description, "failing");
     assert!(result.content.contains("Test results (unittest): 1 passed, 1 failed") && result.content.contains("test_add"), "{}", result.content);
 }
+
+/// `knox_config` tells by the files whether Edits asks (`permissions/builds.rs`), and this crate which command runs. They have to agree.
+#[tokio::test]
+async fn edits_asks_about_every_script_of_the_project() {
+    use knox_config::permissions::{Permission, PermissionGate, ToolRequest};
+    let (script, watching) = (r#"{"scripts":{"test":"node --test","lint":"eslint"}}"#, r#"{"scripts":{"test":"vitest"},"devDependencies":{"vitest":"3"}}"#);
+    let mut scripts = std::collections::BTreeSet::new();
+    for files in [
+        &[("Cargo.toml", "")][..],
+        &[("Cargo.toml", ""), ("Makefile", "")],
+        &[("Cargo.toml", ""), ("Makefile", ""), ("Kconfig", "")],
+        &[("Makefile", "")],
+        &[("GNUmakefile", "")],
+        &[("build.ninja", ""), ("package.json", script)],
+        &[("compile_commands.json", "")],
+        &[("go.mod", "")],
+        &[("pom.xml", "")],
+        &[("build.gradle", "")],
+        &[("build.gradle.kts", ""), ("gradlew", "")],
+        &[("package.json", script)],
+        &[("package.json", script), ("tsconfig.json", ""), ("pnpm-lock.yaml", "")],
+        &[("package.json", watching), ("yarn.lock", "")],
+        &[("package.json", r#"{"scripts":{"typecheck":"tsc"}}"#), ("bun.lock", "")],
+        &[("pyproject.toml", "[tool.pytest.ini_options]")],
+        &[("setup.py", "")],
+        &[("README.md", "")],
+    ] {
+        let workshop = Workshop::new().await;
+        files.iter().for_each(|(name, text)| workshop.write(name, text));
+        let cx = workshop.context();
+        let dirs = cx.ide.workspace_dirs().await.unwrap();
+        let gate = PermissionGate { mode: knox_types::PermissionMode::AcceptEdits, workspace_dirs: dirs.clone(), ..PermissionGate::default() };
+        let is_cargo = |entries: &[String]| WorkspaceKind::detect(entries) == Some(WorkspaceKind::Cargo);
+        let build = detect_build_command(&*cx.ide, is_cargo).await.unwrap().unwrap_or_else(|| "make".into());
+        let runners = runners_in(&dirs[0], &*cx.ide).await;
+        let test = pick_test_runner(&runners, "").map(|runner| test_command(runner, TestSelection::default()).0);
+        for (args, command) in [(json!({}), Some(build)), (json!({"action": "test"}), test)] {
+            let Some(command) = command else { continue };
+            let command = command.trim_start_matches("CI=1 ");
+            let is_script = re!(r"^(make|ninja|\./.*|(npm|pnpm|yarn|bun) (run |test).*)$").is_match(command);
+            let decision = gate.decide(&ToolRequest { tool_name: tool_names::BUILD, args: Some(&args), recent_writes: &[] });
+            assert_eq!(decision, if is_script { Permission::Ask } else { Permission::Allow }, "{files:?} {command}");
+            if is_script {
+                scripts.insert(command.to_string());
+            }
+        }
+    }
+    let expected = ["./gradlew -q classes", "make", "ninja", "npm run lint", "npm run typecheck", "npm test", "pnpm run test", "yarn test"];
+    assert_eq!(scripts.iter().map(String::as_str).collect::<Vec<_>>(), expected);
+}

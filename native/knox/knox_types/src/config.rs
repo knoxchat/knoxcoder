@@ -224,6 +224,11 @@ settings! {
         pub commands: Vec<PolicyRule>,
         pub external_directory: PolicyAction,
         pub sandbox_destructive: bool,
+        /// Allow rules of the project that the user agreed to. They answer the question that a tool asks by default, and nothing stricter.
+        pub project_paths: Vec<String>,
+        pub project_commands: Vec<String>,
+        /// The user's own command that checks an edit. A build tool may run it.
+        pub verify_command: String,
     }
 
     /// Harness judgments (Decisions models). Off by default; a failure falls back to the heuristics.

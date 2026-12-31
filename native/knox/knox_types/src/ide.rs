@@ -164,6 +164,8 @@ data! {
         pub agent_max_steps: Option<u32>,
         pub agent_doom_loop_threshold: Option<u32>,
         pub agent_verify_command: Option<String>,
+        /// The settings of the workspace have the command, and those can come with the project.
+        pub is_workspace_verify_command: bool,
         pub agent_verify_mode: Option<crate::VerifyMode>,
         pub agent_verify_max_iterations: Option<u32>,
         pub jev_enabled: Option<bool>,

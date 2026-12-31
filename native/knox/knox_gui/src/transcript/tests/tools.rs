@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The cards of the calls.
 
+use knox_types::protocol::turn::ProjectRule;
 use knox_types::{PermissionMode, Tool, ToolFunction};
 use knox_util::i18n::Language;
 use serde_json::json;
@@ -81,6 +82,29 @@ fn a_command_asks_when_the_host_says_so(cx: &mut TestAppContext) {
         }
     }
     assert!(is_allowed(&stage));
+}
+
+#[gpui::test]
+fn a_question_names_the_rule_of_the_project(cx: &mut TestAppContext) {
+    let rule = ProjectRule {
+        folder: "file:///w".into(),
+        file: "AGENTS.md".into(),
+        pattern: "command: *".into(),
+        project: "cloned".into(),
+        shown: format!("AGENTS.md: always: command: {}", "* ".repeat(60)),
+    };
+    let mut asking = call("sh", "builtin_run_terminal_command", json!({ "command": "npm test" }), ToolStatus::Generated, "");
+    (asking.awaiting_approval, asking.project_rule) = (true, Some(rule.clone()));
+    let mut stage = chat(cx, using(vec![asking]));
+    assert!(stage.shows("A file of “cloned” wants calls like this to run without a question:") && stage.shows(&rule.shown));
+    // The usual answers come first, and all of it is in the chat.
+    let width = stage.cx.update(|window, _| window.viewport_size().width);
+    let (approve, text, allow) = (place(&mut stage, "Approve"), place(&mut stage, &rule.shown), place(&mut stage, "Allow Rule"));
+    assert!(approve.bottom() <= text.top() && text.bottom() <= allow.top() && text.right() <= width, "{approve:?} {text:?} {allow:?}");
+    press(&mut stage, "Button", "Keep Asking");
+    assert!(!stage.shows("Allow Rule") && stage.shows("Approve"));
+    let answers = stage.host.sent("knox/answerProjectRule");
+    assert_eq!((answers.len(), &answers[0]["allow"], &answers[0]["rule"]["pattern"]), (1, &json!(false), &json!("command: *")));
 }
 
 #[gpui::test]

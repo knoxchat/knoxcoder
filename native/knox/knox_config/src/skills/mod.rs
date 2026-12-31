@@ -14,6 +14,7 @@ mod remote;
 mod tests;
 
 pub use bundled::bundled;
+pub(crate) use bundled::text as bundled_text;
 pub use front_matter::{FrontMatter, file_refs, shell_refs};
 pub use matching::{SkillMatch, TurnInput, matched_hint, no_skill_hint, picked_hint, rank, select_for_turn};
 pub use remote::pull;
