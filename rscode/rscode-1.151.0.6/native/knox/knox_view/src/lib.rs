@@ -45,6 +45,8 @@ pub mod store;
 pub mod stream_error;
 pub mod stream_text;
 pub mod task_plan;
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing;
 pub mod text;
 pub mod tools;
 pub mod transcript;

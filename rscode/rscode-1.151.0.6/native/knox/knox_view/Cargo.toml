@@ -7,6 +7,10 @@ license = "GPL-3.0-only"
 [lints]
 workspace = true
 
+[features]
+# `testing`: a window without an editor.
+test-support = []
+
 [dependencies]
 anyhow.workspace = true
 async-trait = "0.1"

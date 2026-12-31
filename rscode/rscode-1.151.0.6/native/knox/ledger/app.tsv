@@ -183,7 +183,7 @@ src/vs/workbench/contrib/knox/browser/gui/i18n/zh/settings.ts	63		knox_view/loca
 src/vs/workbench/contrib/knox/browser/gui/i18n/zh/stats.ts	16		knox_view/locales/zh/stats.json	ported	
 src/vs/workbench/contrib/knox/browser/gui/i18n/zh/tools.ts	69		knox_view/locales/zh/tools.json	ported	
 src/vs/workbench/contrib/knox/browser/gui/knoxGuiI18n.ts	60		knox_view::TEXTS, knox_util::i18n	ported	
-src/vs/workbench/contrib/knox/browser/gui/knoxGuiIcons.ts	348			todo	
+src/vs/workbench/contrib/knox/browser/gui/knoxGuiIcons.ts	348		knox_gui::icons	partial	the logos of the providers follow with the pages
 src/vs/workbench/contrib/knox/browser/gui/knoxGuiWidget.ts	561			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/a11y.ts	38			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/chat.ts	20			todo	
@@ -224,8 +224,8 @@ src/vs/workbench/contrib/knox/browser/gui/widget/composer/layout.ts	194			todo
 src/vs/workbench/contrib/knox/browser/gui/widget/composer/lumpOverlay.ts	63			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/composer/selects.ts	203			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/composer/suggest.ts	322			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/controls.ts	345			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/dialog.ts	97			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/controls.ts	345		knox_gui::widgets	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/dialog.ts	97		knox_gui::widgets::dialog	ported	
 src/vs/workbench/contrib/knox/browser/gui/widget/editCommands.ts	76			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/chatFacade.ts	143			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/checkpointsFacade.ts	61			dropped	methods that only pass on
@@ -240,7 +240,7 @@ src/vs/workbench/contrib/knox/browser/gui/widget/facade/panelsFacade.ts	100			dr
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/toolsFacade.ts	117			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/widgetState.ts	292			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/images.ts	64			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/markdown.ts	1244			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/markdown.ts	1244		knox_gui::{markdown, code, rich_text}	partial	pictures are links with their text; the bars of code blocks follow with the transcript
 src/vs/workbench/contrib/knox/browser/gui/widget/memory.ts	20			dropped	re-exports only
 src/vs/workbench/contrib/knox/browser/gui/widget/memory/browser.ts	478		knox_view::memory::browse, controller::memory::browser	partial	the logic; the markup belongs to the drawing agent. What was typed filters the loaded rows only until the core answered (2.x hid matches without the literal text); a memory with an unusual category can be saved
 src/vs/workbench/contrib/knox/browser/gui/widget/memory/cards.ts	64		knox_view::memory::{browse,format}	partial	the logic; the markup belongs to the drawing agent
@@ -265,7 +265,7 @@ src/vs/workbench/contrib/knox/browser/gui/widget/pages.ts	793			todo
 src/vs/workbench/contrib/knox/browser/gui/widget/panels.ts	1118		knox_view::panels, panels::{git,jobs,memories,meter,review}, task_plan, activity	partial	the logic; the markup belongs to the drawing agent and following the end of a list. A merged job says so, a failed background agent counts as failed; a review shows decoded paths
 src/vs/workbench/contrib/knox/browser/gui/widget/preserve.test.ts	171	10		todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/preserve.ts	295			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/t.ts	11			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/t.ts	11		knox_gui::look	ported	Look::text
 src/vs/workbench/contrib/knox/browser/gui/widget/tools.ts	22			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/askUser.ts	199			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/tools/card.ts	437			todo	

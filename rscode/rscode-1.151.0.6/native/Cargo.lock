@@ -4752,6 +4752,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "knox_gallery"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "gpui",
+ "gpui_platform",
+ "knox_gui",
+ "knox_types",
+ "knox_util",
+ "knox_view",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "knox_gui"
 version = "0.1.0"
 dependencies = [
@@ -4759,6 +4774,9 @@ dependencies = [
  "knox_types",
  "knox_util",
  "knox_view",
+ "pulldown-cmark",
+ "serde_json",
+ "tokio",
  "unicode-segmentation",
 ]
 

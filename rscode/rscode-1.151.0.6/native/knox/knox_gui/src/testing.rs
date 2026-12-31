@@ -1,0 +1,196 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+//! For tests: a view on a stage without the editor. A test changes its state, reads what it shows the way a screen reader does, and clicks.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, App, Bounds, Context, Entity, Focusable, Font, IntoElement, Modifiers, Pixels, Point, Rgba, SharedString, Styled, TestAppContext,
+    VisualTestContext, Window, div, point, px, rgb, size,
+};
+use knox_util::i18n::Language;
+use knox_view::State;
+use knox_view::controller::Controller;
+use knox_view::state::Route;
+use serde_json::Value;
+use tokio::runtime::Runtime;
+
+pub use knox_view::testing::{Window as Host, calling, item, profile, reply, user};
+
+use crate::look::{Kind, Look};
+use crate::shell::{Highlighter, Shell};
+use crate::ui::Ui;
+use crate::view::KnoxView;
+
+/// Remembers the links that were opened.
+#[derive(Default)]
+pub struct TestShell {
+    pub links: RefCell<Vec<String>>,
+}
+
+impl Shell for TestShell {
+    fn codicon(&self, _: &str, size: f32, _: Rgba, _: &App) -> AnyElement {
+        div().size(px(size)).into_any_element()
+    }
+
+    fn file_icon(&self, _: &str, size: f32, _: &App) -> Option<AnyElement> {
+        Some(div().size(px(size)).into_any_element())
+    }
+
+    fn folder_icon(&self, _: &str, _: bool, _: f32, _: &App) -> Option<AnyElement> {
+        None
+    }
+
+    fn highlighter(&self, _: &str, _: Option<&str>, _: &App) -> Option<Box<dyn Highlighter>> {
+        None
+    }
+
+    fn keys_of(&self, _: &str, _: &App) -> Option<SharedString> {
+        None
+    }
+
+    fn open_link(&self, link: &str, _: &mut Window, _: &mut App) {
+        self.links.borrow_mut().push(link.into());
+    }
+}
+
+/// In English, without the colours of a theme. Nothing moves in it.
+pub fn look(kind: Kind) -> Look {
+    let color = |id: &str| (id == "editor.background" || id == "sideBar.background").then(|| rgb(0x1f1f1f));
+    let code_font: Font = gpui::font("test");
+    Look { kind, theme: Rc::new(color), font: "test".into(), code_font, code_size: 12., language: Language::default(), reduces_motion: true }
+}
+
+/// What a screen reader is told of an element.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    pub role: String,
+    pub label: String,
+    pub value: String,
+    pub is_disabled: bool,
+    pub is_on: Option<bool>,
+    pub bounds: Bounds<Pixels>,
+}
+
+/// What the controller starts runs only while the stage draws, because GPUI's tests have a single thread.
+pub struct Stage {
+    pub host: Arc<Host>,
+    pub controller: Arc<Controller>,
+    pub view: Entity<KnoxView>,
+    pub shell: Rc<TestShell>,
+    pub cx: &'static mut VisualTestContext,
+    runtime: Runtime,
+}
+
+impl Stage {
+    /// The chat for `None`, else a page in a tab of its own. It is 400 pixels wide and 800 high.
+    pub fn open(cx: &mut TestAppContext, route: Option<Route>) -> Self {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().start_paused(true).build().expect("a runtime");
+        let host = Host::new("/tmp/knox-gui-stage");
+        let messenger = host.messenger.get().expect("a messenger").clone();
+        let controller = Controller::start(route, host.clone(), messenger, runtime.handle().clone());
+        let shell = Rc::new(TestShell::default());
+        let (own, shown) = (shell.clone(), controller.clone());
+        let (view, cx) = cx.add_window_view(move |window, cx| {
+            let view = KnoxView::new(shown, look(Kind::Dark), own, window, cx);
+            window.focus(&view.focus_handle(cx), cx);
+            view
+        });
+        // The window lives as long as the test, and its context with it.
+        let cx: &'static mut VisualTestContext = Box::leak(Box::new(cx.clone()));
+        cx.simulate_resize(size(px(400.), px(800.)));
+        cx.simulate_accessibility_activation();
+        let mut stage = Self { host, controller, view, shell, cx, runtime };
+        stage.settle();
+        stage
+    }
+
+    /// Lets everything run that does not wait for a timer, and draws.
+    pub fn settle(&mut self) {
+        self.wait(1);
+    }
+
+    /// Lets so many milliseconds pass for the controller. A test does not wait for them.
+    pub fn wait(&mut self, ms: u64) {
+        self.cx.run_until_parked();
+        self.runtime.block_on(async { tokio::time::sleep(Duration::from_millis(ms)).await });
+        self.cx.run_until_parked();
+    }
+
+    /// Draws this in the place of the page.
+    pub fn show(&mut self, draw: impl Fn(&Ui, &mut Window, &mut Context<KnoxView>) -> AnyElement + 'static) {
+        self.view.update(self.cx, |view, cx| {
+            view.stand_in = Some(Rc::new(draw));
+            cx.notify();
+        });
+        self.settle();
+    }
+
+    /// Changes the state as the controller would, and draws it.
+    pub fn update(&mut self, change: impl FnOnce(&mut State)) {
+        self.controller.store.update(change);
+        self.draw();
+    }
+
+    pub fn draw(&mut self) {
+        self.view.update(self.cx, |_, cx| cx.notify());
+        self.settle();
+    }
+
+    pub fn state<T>(&self, read: impl FnOnce(&State) -> T) -> T {
+        self.controller.store.read(read)
+    }
+
+    /// Everything that the view shows and names, from the top to the bottom.
+    pub fn nodes(&mut self) -> Vec<Node> {
+        let tree = self.cx.update(|window, _| window.debug_a11y_tree_json()).expect("an accessible tree");
+        let tree: Value = serde_json::from_str(&tree).expect("JSON");
+        let mut nodes = Vec::new();
+        collect(&tree, &tree["root"], &mut nodes);
+        nodes
+    }
+
+    /// The first element with this label or value.
+    pub fn find(&mut self, text: &str) -> Node {
+        let nodes = self.nodes();
+        let found = nodes.iter().find(|node| node.label == text || node.value == text);
+        found
+            .cloned()
+            .unwrap_or_else(|| panic!("nothing says {text:?}, but: {:#?}", nodes.iter().map(|node| (&node.role, &node.label, &node.value)).collect::<Vec<_>>()))
+    }
+
+    pub fn shows(&mut self, text: &str) -> bool {
+        self.nodes().iter().any(|node| node.label.contains(text) || node.value.contains(text))
+    }
+
+    /// Clicks into the middle of what [`Self::find`] finds.
+    pub fn click(&mut self, text: &str) {
+        let place = self.find(text).bounds.center();
+        self.click_at(place);
+    }
+
+    pub fn click_at(&mut self, place: Point<Pixels>) {
+        self.cx.simulate_click(place, Modifiers::default());
+        self.settle();
+    }
+
+    pub fn press(&mut self, keys: &str) {
+        self.cx.simulate_keystrokes(keys);
+        self.settle();
+    }
+}
+
+/// The node `id` and those in it.
+fn collect(tree: &Value, id: &Value, nodes: &mut Vec<Node>) {
+    let node = &tree["nodes"][id.as_str().unwrap_or_default()];
+    let aria = &node["aria"];
+    let text = |key: &str| aria[key].as_str().unwrap_or_default().to_owned();
+    let scale = tree["frame"]["scale_factor"].as_f64().unwrap_or(1.);
+    let edge = |index: usize| px((node["bounds"][index].as_f64().unwrap_or_default() / scale) as f32);
+    let bounds = Bounds::from_corners(point(edge(0), edge(1)), point(edge(2), edge(3)));
+    let is_on = aria["toggled"].as_str().map(|toggled| toggled == "True");
+    nodes.push(Node { role: text("role"), label: text("label"), value: text("value"), is_disabled: aria["disabled"] == true, is_on, bounds });
+    node["children"].as_array().into_iter().flatten().for_each(|child| collect(tree, child, nodes));
+}

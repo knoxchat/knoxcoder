@@ -77,7 +77,10 @@ impl Controller {
 
     /// Opens what is attached to a message.
     pub fn open_context_item(self: &Arc<Self>, item: &AttachedContext) {
-        let target = item.target();
+        self.open(item.target());
+    }
+
+    pub fn open(self: &Arc<Self>, target: ContextTarget) {
         self.run(|this| async move {
             let ide = this.host.ide();
             let opened = match &target {

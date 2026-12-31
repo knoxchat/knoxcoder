@@ -12,10 +12,11 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder;
 use gpui::{
-    AccessibleAction, App, Bounds, ClipboardItem, Context, CursorStyle, EntityInputHandler, EventEmitter, FocusHandle, Focusable, InteractiveElement,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Rgba, Role, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, Task, UTF16Selection, Window, div, point, px,
+    AccessibleAction, App, Bounds, ClipboardItem, Context, CursorStyle, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Global,
+    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Rgba, Role, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Task, UTF16Selection, WeakEntity, Window, div, point, px,
 };
 use knox_util::clock;
 use knox_view::input::doc::Inline;
@@ -111,11 +112,24 @@ impl Focusable for TextField {
     }
 }
 
+/// The field that got the focus last, in any window.
+struct LastFocused(Option<WeakEntity<TextField>>);
+
+impl Global for LastFocused {}
+
+/// The field that has the focus in this window.
+pub fn focused(window: &Window, cx: &App) -> Option<Entity<TextField>> {
+    let field = cx.try_global::<LastFocused>()?.0.as_ref()?.upgrade()?;
+    field.read(cx).focus.is_focused(window).then_some(field)
+}
+
 impl TextField {
     pub fn new(options: FieldOptions, style: FieldStyle, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle().tab_stop(true);
         let focused = cx.on_focus(&focus, window, |field, _, cx| {
             field.show_caret(cx);
+            let own = cx.weak_entity();
+            cx.set_global(LastFocused(Some(own)));
             cx.emit(FieldEvent::Focused);
         });
         let blurred = cx.on_blur(&focus, window, |field, _, cx| {
@@ -565,6 +579,7 @@ impl Render for TextField {
             .role(role)
             .aria_label(self.options.label.clone())
             .aria_placeholder(self.placeholder.clone())
+            .when(!self.options.is_password, |field| field.aria_value(self.buffer.text().to_owned()))
             .aria_disabled(self.is_disabled)
             .on_a11y_action(AccessibleAction::SetValue, move |data, _, cx| {
                 if let Some(gpui::accesskit::ActionData::Value(value)) = data {

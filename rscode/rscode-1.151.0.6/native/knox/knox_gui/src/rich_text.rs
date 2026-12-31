@@ -9,7 +9,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AvailableSpace, Bounds, ClickEvent, CursorStyle, Element, ElementId, Font, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
     InteractiveElement, IntoElement, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Rgba, Role, SharedString, Size,
-    StatefulInteractiveElement, Style, Styled, TextRun, Window, accesskit, canvas, div, fill, px, size,
+    StatefulInteractiveElement, Style, Styled, TextRun, Window, accesskit, canvas, div, fill, point, px, size,
 };
 
 use crate::field::buffer::word_at;
@@ -19,6 +19,22 @@ use crate::text_lines::{Place, TextLines};
 /// Where a text stands in its view, which is the order in which it is selected and copied: the row, then the place in it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TextKey(pub usize, pub usize);
+
+/// Counts the texts of a row, in the order in which they are read.
+#[derive(Clone, Copy, Debug)]
+pub struct Keys(TextKey);
+
+impl Keys {
+    pub fn of_row(row: usize) -> Self {
+        Self(TextKey(row, 0))
+    }
+
+    pub fn next(&mut self) -> TextKey {
+        let key = self.0;
+        self.0.1 += 1;
+        key
+    }
+}
 
 type Open = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -30,7 +46,7 @@ pub struct Link {
 }
 
 /// Draws a picture of the given size in the place of some spaces.
-type Picture = Rc<dyn Fn(f32) -> AnyElement>;
+type Picture = Rc<dyn Fn(f32, &App) -> AnyElement>;
 
 /// Spaces that make room for a picture as wide as a row is high.
 pub const PICTURE_SPACE: &str = "\u{2003}\u{2009}";
@@ -43,16 +59,23 @@ pub struct RichText {
     wraps: bool,
     links: Vec<Link>,
     pictures: Vec<(Range<usize>, Picture)>,
+    cursor: Option<Rgba>,
 }
 
 impl RichText {
     pub fn new(size: f32, row_height: f32) -> Self {
-        Self { text: String::new(), runs: Vec::new(), size, row_height, wraps: true, links: Vec::new(), pictures: Vec::new() }
+        Self { text: String::new(), runs: Vec::new(), size, row_height, wraps: true, links: Vec::new(), pictures: Vec::new(), cursor: None }
     }
 
     /// Long lines go on to the right instead.
     pub fn without_wrapping(mut self) -> Self {
         self.wraps = false;
+        self
+    }
+
+    /// A bar after the last letter: more is coming.
+    pub fn with_cursor(mut self, color: Rgba) -> Self {
+        self.cursor = Some(color);
         self
     }
 
@@ -364,10 +387,10 @@ impl Element for SelectableText {
         });
         let pictures = self.content.pictures.iter().filter_map(|(range, picture)| {
             let place = lines.boxes(range).into_iter().next()?;
-            Some((picture(self.content.row_height), place))
+            Some((picture(self.content.row_height, cx), place))
         });
         let mut over = Vec::new();
-        for (mut element, place) in links.chain(pictures) {
+        for (mut element, place) in links.chain(pictures).collect::<Vec<_>>() {
             element.prepaint_as_root(bounds.origin + place.origin, place.size.map(AvailableSpace::Definite), window, cx);
             over.push(element);
         }
@@ -393,6 +416,12 @@ impl Element for SelectableText {
             window.paint_quad(fill(Bounds::new(bounds.origin + area.origin, area.size), color));
         }
         shaped.paint(bounds.origin, window.content_mask().bounds, window, cx);
+        if let Some(color) = self.content.cursor {
+            let end = shaped.position_of(Place { offset: self.content.text.len(), ..Place::default() });
+            let (row, height) = (self.content.row_height, self.content.size);
+            let origin = bounds.origin + end + point(px(1.), px((row - height) / 2.));
+            window.paint_quad(fill(Bounds::new(origin, size(px(2.), px(height))), color));
+        }
         window.set_cursor_style(CursorStyle::IBeam, &prepared.hitbox);
         for element in &mut prepared.over {
             element.paint(window, cx);

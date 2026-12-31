@@ -194,6 +194,11 @@ fn node_to_json(
         map.insert("children".into(), json!(children));
     }
 
+    // In device pixels, before any clipping: a test clicks there.
+    if let Some(rect) = node.bounds() {
+        map.insert("bounds".into(), json!([rect.x0, rect.y0, rect.x1, rect.y1]));
+    }
+
     // Provenance (debug builds only), ordered before the accessibility section.
     if let Some(element_id) = provenance.element_id {
         map.insert("element_id".into(), json!(element_id));
@@ -262,6 +267,9 @@ fn node_to_json(
     }
     if let Some(v) = node.is_expanded() {
         aria.insert("expanded".into(), json!(v));
+    }
+    if node.is_disabled() {
+        aria.insert("disabled".into(), json!(true));
     }
     if let Some(v) = node.toggled() {
         aria.insert("toggled".into(), json!(format!("{v:?}")));

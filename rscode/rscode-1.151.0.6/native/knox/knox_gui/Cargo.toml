@@ -7,12 +7,22 @@ license = "GPL-3.0-only"
 [lints]
 workspace = true
 
+[features]
+# `testing`: a stage for the views without the editor.
+test-support = ["gpui/test-support", "knox_view/test-support", "dep:serde_json", "dep:tokio"]
+
 [dependencies]
 gpui.workspace = true
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 knox_view = { path = "../knox_view" }
+pulldown-cmark = { version = "0.13", default-features = false }
+serde_json = { workspace = true, optional = true }
+tokio = { version = "1", features = ["rt", "test-util", "time"], optional = true }
 unicode-segmentation = "1"
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+knox_view = { path = "../knox_view", features = ["test-support"] }
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "test-util", "time"] }

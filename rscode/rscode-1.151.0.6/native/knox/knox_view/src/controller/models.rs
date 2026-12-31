@@ -140,6 +140,11 @@ impl Controller {
         self.post(UpdateReasoningEffortPrefs { last_effort: Some(effort.into()), by_model: Some(by_model) });
     }
 
+    /// Opens a page in the place of the chat, or the chat again.
+    pub fn show_page(&self, route: Route) {
+        self.store.update(|state| state.navigate(route.path(), false));
+    }
+
     /// Opens a panel above the composer, or closes it when it is open.
     pub fn toggle_overlay(&self, overlay: Option<Overlay>) {
         self.store.update(|state| state.toggle_overlay(overlay));
