@@ -20,8 +20,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: rust-ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Each push to main has a run of its own: a job for macOS can take an hour, and a failure should not wait for it.
+  group: rust-ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
 
 defaults:
   run:
