@@ -4,6 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use knox_types::ToastType;
 use knox_types::protocol::core::*;
 use knox_types::protocol::host::*;
 use knox_types::protocol::jobs::{BackgroundJob, JobAction, JobStatus};
@@ -215,29 +216,38 @@ impl Controller {
         });
     }
 
-    async fn ask_jobs(&self, request: AgentJobs) -> anyhow::Result<()> {
-        let jobs = self.ask(request).await?.jobs;
-        self.store.update(|state| state.panels.jobs = jobs);
-        Ok(())
+    /// Shows the jobs of the answer, and returns why the action was refused.
+    pub(super) async fn ask_jobs(&self, request: AgentJobs) -> anyhow::Result<Option<String>> {
+        let answer = self.ask(request).await?;
+        self.store.update(|state| state.panels.jobs = answer.jobs);
+        Ok(answer.error.filter(|_| !answer.ok))
     }
 
     /// Runs the composer's text as a job in the background (P3.1).
-    pub async fn start_background_job(&self) {
+    pub async fn start_background_job(self: &Arc<Self>) {
         let (task, permission_mode, is_streaming) =
             self.store.read(|state| (js::trim(&state.composer.doc.to_text()).to_string(), Some(state.chat.permission_mode), state.chat.is_streaming));
         if task.is_empty() || is_streaming {
             return;
         }
         match self.ask_jobs(AgentJobs { action: JobAction::Start, job_id: None, task: Some(task), permission_mode }).await {
-            Ok(()) => self.store.update(|state| state.panels.jobs_open = true),
+            Ok(refused) => {
+                self.store.update(|state| state.panels.jobs_open = true);
+                refused.into_iter().for_each(|reason| self.toast(ToastType::Error, reason));
+            }
             // The host shows it.
             Err(error) => LOG.warn(format!("The job did not start: {error:#}")),
         }
     }
 
-    pub async fn run_job(&self, action: JobAction, id: Option<&str>) {
+    pub async fn run_job(self: &Arc<Self>, action: JobAction, id: Option<&str>) {
         let request = AgentJobs { action, job_id: id.map(Into::into), task: None, permission_mode: None };
-        let Err(error) = self.ask_jobs(request).await else { return };
+        let error = match self.ask_jobs(request).await {
+            // 2.x did not say it. A job that ended just before it was stopped is no news.
+            Ok(Some(reason)) if matches!(action, JobAction::Merge | JobAction::Discard) => return self.toast(ToastType::Error, reason),
+            Ok(_) => return,
+            Err(error) => error,
+        };
         LOG.warn(format!("The jobs did not change: {error:#}"));
         self.store.update_if(|state| {
             let keeps: Box<dyn Fn(&BackgroundJob) -> bool> = match (action, id) {

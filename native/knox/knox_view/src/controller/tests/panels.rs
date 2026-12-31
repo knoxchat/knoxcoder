@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The panels above the composer.
 
+use knox_types::protocol::core::AgentJobs;
 use knox_types::protocol::jobs::JobAction;
 
 use super::*;
@@ -94,6 +95,20 @@ async fn jobs_go_also_when_the_host_does_not_answer() {
     window.reply("agent/jobs", json!({ "ok": true, "jobs": [] }));
     view.run_job(JobAction::Kill, Some("a")).await;
     assert_eq!(shown(), Vec::<String>::new());
+}
+
+/// The user reads it in a notice. 2.x said nothing.
+#[tokio::test(start_paused = true)]
+async fn a_refused_merge_has_a_reason() {
+    let window = Window::new("file:///w");
+    let view = window.chat().await;
+    let ask = || view.ask_jobs(AgentJobs { action: JobAction::Merge, job_id: Some("bg:a".into()), task: None, permission_mode: None });
+    let row = json!([{ "id": "bg:a", "kind": "bg", "title": "fix", "status": "exited" }]);
+    window.reply("agent/jobs", json!({ "ok": false, "error": "Could not merge", "jobs": row }));
+    assert_eq!(ask().await.unwrap().as_deref(), Some("Could not merge"));
+    assert_eq!(view.store.read(|state| state.panels.jobs.len()), 1);
+    window.reply("agent/jobs", json!({ "ok": true, "jobs": [] }));
+    assert_eq!(ask().await.unwrap(), None);
 }
 
 #[tokio::test(start_paused = true)]

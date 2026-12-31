@@ -378,8 +378,9 @@ pub(super) async fn start_job(window: Arc<Window>, _: Vec<Value>) -> Result<Valu
     window.tell(format!("Background job {id} is running in a worktree. Merge or discard from Background Agents when finished.")).await
 }
 
+/// The core lists an agent that is done as `exited`, like a command, and says `done` in the detail.
 fn status(job: &BackgroundJob) -> String {
-    json!(job.status).as_str().unwrap_or_default().to_owned()
+    job.detail.clone().unwrap_or_else(|| json!(job.status).as_str().unwrap_or_default().to_owned())
 }
 
 /// Lets the user choose one of the jobs `offered`.
@@ -406,7 +407,7 @@ async fn settle_job(window: &Window, job: Option<BackgroundJob>, action: JobActi
 }
 
 pub(super) async fn merge_job(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
-    let job = choose_job(&window, "Merge which background agent?", |job| job.status == JobStatus::Done).await?;
+    let job = choose_job(&window, "Merge which background agent?", |job| job.status == JobStatus::Exited).await?;
     settle_job(&window, job, JobAction::Merge, "Merged").await
 }
 

@@ -74,7 +74,7 @@ extensions/knox/src/host/i18n/locales/zh/diff.json	14		knox_host/locales/zh/diff
 extensions/knox/src/host/i18n/locales/zh/extension.json	9		knox_host/locales/zh/extension.json	ported	
 extensions/knox/src/host/i18n/locales/zh/history.json	20		knox_checkpoints/locales/zh/checkpoints.json	ported	
 extensions/knox/src/host/i18n/locales/zh/ui.json	57		knox_host/locales/zh/ui.json	ported	with inlineTip.*
-extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	ported	the trusted key of a share is a pick list; a new agent is never written over a file that is there
+extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	ported	the trusted key of a share is a pick list; a new agent is never written over a file that is there; a refused merge shows its reason also in the panel, where 2.x said nothing
 extensions/knox/src/host/lang-server/codeActions.ts	103		knox_host::language	ported	the setting is read at each request instead of registering again
 extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.test.ts	94	4	knox_host::language	ported	the case of the suggestions is dropped with them
 extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.ts	194		knox_host::language	ported	without the suggestions, which nothing adds

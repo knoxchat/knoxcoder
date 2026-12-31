@@ -445,8 +445,20 @@ async fn a_background_agent_starts_and_is_merged_once_it_is_done() {
     let seen = asked.clone();
     setup.window.messenger.on(move |request: AgentJobs| {
         seen.lock().unwrap().push((request.action, request.task, request.job_id));
-        let job = |id: &str, kind, status| BackgroundJob { id: id.into(), kind, status, title: "Fix it".into(), ..Default::default() };
-        let jobs = vec![job("sh1", JobKind::Shell, JobStatus::Done), job("bg2", JobKind::Bg, JobStatus::Running), job("bg1", JobKind::Bg, JobStatus::Done)];
+        // As the core lists them: `knox_core::background` `row`.
+        let job = |id: &str, kind, status, detail: &str| BackgroundJob {
+            id: id.into(),
+            kind,
+            status,
+            title: "Fix it".into(),
+            detail: Some(detail.into()),
+            ..Default::default()
+        };
+        let jobs = vec![
+            job("sh1", JobKind::Shell, JobStatus::Exited, "ok"),
+            job("bg2", JobKind::Bg, JobStatus::Running, "running"),
+            job("bg1", JobKind::Bg, JobStatus::Exited, "done"),
+        ];
         async move { Ok(JobsResponse { ok: true, error: None, jobs }) }
     });
     setup.answer(&[Some(" Fix it "), Some("Auto (YOLO, default)"), Some("bg1")]);
@@ -457,4 +469,8 @@ async fn a_background_agent_starts_and_is_merged_once_it_is_done() {
     let asked = asked.lock().unwrap();
     assert_eq!(asked[0], (JobAction::Start, Some("Fix it".into()), None));
     assert_eq!(asked[2], (JobAction::Merge, None, Some("bg1".into())));
+    drop(asked);
+    setup.answer(&[Some("bg1")]);
+    setup.run("knox.bg.list", Vec::new()).await;
+    assert_eq!(setup.toasts(), ["bg1 done: Fix it"]);
 }
