@@ -27,22 +27,22 @@ static STATEMENTS: LazyLock<[Regex; 2]> = LazyLock::new(|| {
 
 /// A date in UTC, for arithmetic on its parts as `Date.UTC` does it: parts out of range carry over.
 #[derive(Clone, Copy)]
-struct Day {
-    year: i64,
-    month: i64,
-    day: i64,
-    in_day: i64,
+pub(crate) struct Day {
+    pub year: i64,
+    pub month: i64,
+    pub day: i64,
+    pub in_day: i64,
 }
 
 impl Day {
-    fn of(ms: i64) -> Self {
+    pub fn of(ms: i64) -> Self {
         let iso = js::iso_string(ms);
         // Years past 9999 have more digits; the clock of a person has none of those.
         let part = |from: usize, to: usize| iso.get(from..to).and_then(|digits| digits.parse().ok()).unwrap_or(1);
         Self { year: part(0, 4), month: part(5, 7), day: part(8, 10), in_day: ms.rem_euclid(DAY_MS as i64) }
     }
 
-    fn ms(self) -> i64 {
+    pub fn ms(self) -> i64 {
         days_from_civil(self.year, self.month, self.day) * DAY_MS as i64 + self.in_day
     }
 }

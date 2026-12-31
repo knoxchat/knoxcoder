@@ -15,7 +15,7 @@ use anyhow::Result;
 use indexmap::IndexMap;
 use knox_util::js;
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 const ROOT: &str = "tree-root:";
 const NODE_TEXT_MAX: usize = 2000;
@@ -91,6 +91,52 @@ pub fn path_up(db: &Db, node_id: i64) -> Result<Vec<i64>> {
         current = parent_of(db, id)?;
     }
     Ok(path)
+}
+
+/// The leaves under each root, as of the last row that the table had.
+#[derive(Default)]
+pub(super) struct LeafCounts {
+    last_row: i64,
+    by_root: HashMap<i64, i64>,
+}
+
+/// How many leaves are below these roots. The counts are kept between questions, because a search only needs them to size
+/// itself; erased leaves still count.
+pub fn count_leaves(db: &Db, roots: &[i64]) -> Result<usize> {
+    let last_row = db.count("SELECT seq FROM sqlite_sequence WHERE name = 'brain_summary_tree'", [])?;
+    let mut known = db.leaf_counts.borrow_mut();
+    if last_row != known.last_row {
+        // Only the trees that got new rows are counted again.
+        let new: Vec<i64> = db.values("SELECT DISTINCT COALESCE(parent_id, id) FROM brain_summary_tree WHERE id > ? LIMIT 1000", [known.last_row])?;
+        if last_row < known.last_row || new.len() == 1000 {
+            known.by_root.clear();
+        } else if !known.by_root.is_empty() {
+            for id in new {
+                if let Some(root) = path_up(db, id)?.last() {
+                    known.by_root.remove(root);
+                }
+            }
+        }
+        known.last_row = last_row;
+    }
+    let mut total = 0;
+    for root in roots {
+        let count = match known.by_root.get(root) {
+            Some(count) => *count,
+            // Joined to the table a second time, SQLite would index the whole table anew for each root.
+            None => db.count(
+                "WITH RECURSIVE below(id, kind) AS (
+                   SELECT id, kind FROM brain_summary_tree WHERE id = ?
+                   UNION ALL SELECT c.id, c.kind FROM below JOIN brain_summary_tree c ON c.parent_id = below.id WHERE below.kind = 'node'
+                 )
+                 SELECT COUNT(*) FROM below WHERE kind = 'leaf'",
+                [root],
+            )?,
+        };
+        known.by_root.insert(*root, count);
+        total += count as usize;
+    }
+    Ok(total)
 }
 
 /// Those of `sources` that are no leaf yet, each once.

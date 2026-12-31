@@ -88,6 +88,14 @@ pub fn touch(db: &Db, id: i64, mentioned: bool) -> Result<()> {
     Ok(())
 }
 
+/// Notes that these entities were used, in one write.
+pub fn touch_all(db: &Db, ids: &[i64]) -> Result<()> {
+    if !ids.is_empty() {
+        db.run("UPDATE brain_entities SET updated_at = datetime('now') WHERE id IN (SELECT value FROM json_each(?))", [list(ids)])?;
+    }
+    Ok(())
+}
+
 /// What to change of an entity; `None` leaves a field as it is.
 #[derive(Clone, Debug, Default)]
 pub struct EntityUpdate<'a> {

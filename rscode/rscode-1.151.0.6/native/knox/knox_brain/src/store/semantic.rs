@@ -225,12 +225,12 @@ pub fn search(db: &Db, query: &str, category: Option<SemanticCategory>, limit: u
         filter.and_with("s.category = ?", category.as_str().to_owned());
     }
     let rows: Vec<SemanticMemory> = if let Some(wanted) = terms.fts_query(false) {
-        // MATCH first, in a CTE: the other conditions would walk the table (P1-5).
+        // MATCH first, in a CTE, and CROSS JOIN: the other conditions would walk the table (P1-5).
         let sql = format!(
             "WITH hits AS (
                SELECT rowid AS id, bm25({fts}, 5.0, 1.0, 3.0, 0.5) AS rank FROM {fts} WHERE {fts} MATCH ? ORDER BY rank LIMIT ?
              )
-             SELECT s.* FROM hits JOIN brain_semantic s ON s.id = hits.id WHERE {} ORDER BY hits.rank LIMIT ?",
+             SELECT s.* FROM hits CROSS JOIN brain_semantic s ON s.id = hits.id WHERE {} ORDER BY hits.rank LIMIT ?",
             filter.sql(),
             fts = fts::SEMANTIC
         );

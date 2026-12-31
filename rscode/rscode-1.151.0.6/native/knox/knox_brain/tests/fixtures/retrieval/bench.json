@@ -1,0 +1,3789 @@
+{
+ "fixtures": {
+  "memories": [
+   {
+    "key": "auth-jwt",
+    "category": "decision",
+    "title": "Use JWT refresh tokens for sessions",
+    "content": "Login issues a short-lived access token and a rotating refresh token stored in an httpOnly cookie.",
+    "keywords": "auth, jwt, refresh, token, login, session, cookie",
+    "importance": 0.9
+   },
+   {
+    "key": "db-postgres",
+    "category": "decision",
+    "title": "PostgreSQL is the primary database",
+    "content": "All services use PostgreSQL 15 with pgBouncer. Max pool size is 20 connections.",
+    "keywords": "database, postgres, postgresql, pgbouncer, pool",
+    "importance": 0.85
+   },
+   {
+    "key": "migrations",
+    "category": "fact",
+    "title": "Database migrations use Flyway",
+    "content": "Migrations live in db/migrations and are named V<number>__description.sql. Never edit an applied migration.",
+    "keywords": "migration, flyway, schema, sql",
+    "importance": 0.8
+   },
+   {
+    "key": "ci-github",
+    "category": "fact",
+    "title": "CI runs on GitHub Actions",
+    "content": "The workflow in .github/workflows/ci.yml runs lint, unit tests and the integration suite on every pull request.",
+    "keywords": "ci, github, actions, workflow, pipeline, pull request",
+    "importance": 0.7
+   },
+   {
+    "key": "test-vitest",
+    "category": "preference",
+    "title": "Write unit tests with vitest",
+    "content": "Prefer vitest over jest. Test files sit next to the source as name.test.ts.",
+    "keywords": "test, vitest, jest, unit, spec",
+    "importance": 0.75
+   },
+   {
+    "key": "style-tabs",
+    "category": "preference",
+    "title": "Code style uses tabs and single quotes",
+    "content": "Formatting is enforced by prettier with tabs, single quotes and no semicolons in scripts.",
+    "keywords": "style, prettier, format, tabs, quotes, lint",
+    "importance": 0.6
+   },
+   {
+    "key": "api-rest",
+    "category": "decision",
+    "title": "Public API is REST with OpenAPI",
+    "content": "Endpoints are versioned under /v1 and documented in openapi.yaml. Errors use RFC 7807 problem details.",
+    "keywords": "api, rest, openapi, endpoint, errors, versioning",
+    "importance": 0.8
+   },
+   {
+    "key": "cache-redis",
+    "category": "fact",
+    "title": "Redis caches hot reads",
+    "content": "Product listings are cached in Redis for 60 seconds. Invalidate on write through the cache service.",
+    "keywords": "cache, redis, ttl, invalidate, listings",
+    "importance": 0.7
+   },
+   {
+    "key": "deploy-k8s",
+    "category": "fact",
+    "title": "Deploys go to Kubernetes via Helm",
+    "content": "Helm charts are in deploy/helm. Staging deploys on merge to main, production needs a manual approval.",
+    "keywords": "deploy, kubernetes, helm, staging, production, release",
+    "importance": 0.75
+   },
+   {
+    "key": "logging-json",
+    "category": "fact",
+    "title": "Structured JSON logging",
+    "content": "Use the shared logger. Every log line is JSON with requestId, level and message. Do not use console.log.",
+    "keywords": "logging, logger, json, requestid, observability",
+    "importance": 0.65
+   },
+   {
+    "key": "errors-result",
+    "category": "fact",
+    "title": "Return Result types instead of throwing",
+    "content": "Domain functions return Result<T, E>. Only the HTTP layer converts errors to status codes.",
+    "keywords": "errors, result, exceptions, domain, handling",
+    "importance": 0.7
+   },
+   {
+    "key": "frontend-react",
+    "category": "fact",
+    "title": "Frontend is React with TanStack Query",
+    "content": "Server state goes through TanStack Query. Local UI state stays in component state or Zustand.",
+    "keywords": "frontend, react, tanstack, query, state, zustand",
+    "importance": 0.7
+   },
+   {
+    "key": "i18n-keys",
+    "category": "fact",
+    "title": "Translations live in locales/*.json",
+    "content": "Add every user-facing string to locales/en.json first. Keys are dot separated, for example checkout.total.",
+    "keywords": "i18n, translation, locale, strings, keys",
+    "importance": 0.55
+   },
+   {
+    "key": "perf-budget",
+    "category": "decision",
+    "title": "Page load budget is 2 seconds",
+    "content": "Largest contentful paint must stay under 2 seconds on a mid range phone. Bundle size alerts at 250 KB.",
+    "keywords": "performance, budget, lcp, bundle, size, speed",
+    "importance": 0.65
+   },
+   {
+    "key": "security-secrets",
+    "category": "decision",
+    "title": "Secrets come from Vault, never from the repo",
+    "content": "Runtime secrets are read from HashiCorp Vault. .env files are for local development only and are git ignored.",
+    "keywords": "security, secrets, vault, env, credentials",
+    "importance": 0.9
+   },
+   {
+    "key": "rate-limit",
+    "category": "fact",
+    "title": "API rate limit is 100 requests per minute",
+    "content": "The gateway applies a token bucket per API key. Exceeding it returns HTTP 429 with a Retry-After header.",
+    "keywords": "rate, limit, throttle, 429, gateway, bucket",
+    "importance": 0.7
+   },
+   {
+    "key": "branching",
+    "category": "preference",
+    "title": "Trunk based development with short branches",
+    "content": "Branch from main, keep branches under two days, squash merge with a conventional commit title.",
+    "keywords": "git, branch, merge, commit, trunk, squash",
+    "importance": 0.6
+   },
+   {
+    "key": "monorepo-pnpm",
+    "category": "fact",
+    "title": "Monorepo managed with pnpm workspaces",
+    "content": "Packages live under packages/*. Run scripts with pnpm --filter <name>. Do not use npm install.",
+    "keywords": "monorepo, pnpm, workspace, packages, install",
+    "importance": 0.75
+   },
+   {
+    "key": "email-provider",
+    "category": "fact",
+    "title": "Transactional email goes through SES",
+    "content": "Templates are in emails/ and rendered with MJML. Sending is queued, never inline in a request.",
+    "keywords": "email, ses, template, mjml, queue, notification",
+    "importance": 0.5
+   },
+   {
+    "key": "feature-flags",
+    "category": "fact",
+    "title": "Feature flags via LaunchDarkly",
+    "content": "New behaviour ships behind a flag named feature.<area>.<name> and is removed within two releases.",
+    "keywords": "feature, flag, launchdarkly, rollout, toggle",
+    "importance": 0.6
+   }
+  ],
+  "queries": [
+   {
+    "id": "q-auth",
+    "message": "how should login and token refresh work for a user session",
+    "expected": [
+     "auth-jwt"
+    ],
+    "gold": [
+     "auth-jwt"
+    ],
+    "in_scope": [
+     "auth-jwt"
+    ]
+   },
+   {
+    "id": "q-db",
+    "message": "which database and connection pool settings do we use",
+    "expected": [
+     "db-postgres"
+    ],
+    "gold": [
+     "db-postgres"
+    ],
+    "in_scope": [
+     "db-postgres"
+    ]
+   },
+   {
+    "id": "q-migration",
+    "message": "I need to change a table schema, how do we run migrations",
+    "expected": [
+     "migrations"
+    ],
+    "gold": [
+     "migrations"
+    ],
+    "in_scope": [
+     "migrations"
+    ]
+   },
+   {
+    "id": "q-ci",
+    "message": "what does the pull request pipeline check before merge",
+    "expected": [
+     "ci-github"
+    ],
+    "gold": [
+     "ci-github"
+    ],
+    "in_scope": [
+     "ci-github"
+    ]
+   },
+   {
+    "id": "q-test",
+    "message": "add unit tests for the new parser, which test framework",
+    "expected": [
+     "test-vitest"
+    ],
+    "gold": [
+     "test-vitest"
+    ],
+    "in_scope": [
+     "test-vitest"
+    ]
+   },
+   {
+    "id": "q-api",
+    "message": "design a new endpoint and document the errors it returns",
+    "expected": [
+     "api-rest"
+    ],
+    "gold": [
+     "api-rest"
+    ],
+    "in_scope": [
+     "api-rest"
+    ]
+   },
+   {
+    "id": "q-cache",
+    "message": "product listings are slow, can we cache reads",
+    "expected": [
+     "cache-redis"
+    ],
+    "gold": [
+     "cache-redis"
+    ],
+    "in_scope": [
+     "cache-redis"
+    ]
+   },
+   {
+    "id": "q-deploy",
+    "message": "how do we release to production on kubernetes",
+    "expected": [
+     "deploy-k8s"
+    ],
+    "gold": [
+     "deploy-k8s"
+    ],
+    "in_scope": [
+     "deploy-k8s"
+    ]
+   },
+   {
+    "id": "q-log",
+    "message": "add logging to the request handler without console output",
+    "expected": [
+     "logging-json"
+    ],
+    "gold": [
+     "logging-json"
+    ],
+    "in_scope": [
+     "logging-json"
+    ]
+   },
+   {
+    "id": "q-secrets",
+    "message": "where should I put the API credentials for the payment provider",
+    "expected": [
+     "security-secrets"
+    ],
+    "gold": [
+     "security-secrets"
+    ],
+    "in_scope": [
+     "security-secrets"
+    ]
+   },
+   {
+    "id": "q-throttle",
+    "message": "clients are getting 429 responses, what is the throttle limit",
+    "expected": [
+     "rate-limit"
+    ],
+    "gold": [
+     "rate-limit"
+    ],
+    "in_scope": [
+     "rate-limit"
+    ]
+   },
+   {
+    "id": "q-pnpm",
+    "message": "install a dependency in one workspace package",
+    "expected": [
+     "monorepo-pnpm"
+    ],
+    "gold": [
+     "monorepo-pnpm"
+    ],
+    "in_scope": [
+     "monorepo-pnpm"
+    ]
+   },
+   {
+    "id": "q-multi",
+    "message": "implement the checkout endpoint with token auth and database writes",
+    "expected": [
+     "auth-jwt",
+     "db-postgres",
+     "api-rest"
+    ],
+    "gold": [
+     "auth-jwt",
+     "db-postgres",
+     "api-rest"
+    ],
+    "in_scope": [
+     "auth-jwt",
+     "db-postgres",
+     "api-rest"
+    ]
+   },
+   {
+    "id": "q-none-1",
+    "message": "what is the capital of France",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "q-none-2",
+    "message": "write a haiku about autumn",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "q-none-3",
+    "message": "convert this temperature from celsius to fahrenheit",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   }
+  ],
+  "report": {
+   "memories": 20,
+   "queries": 16,
+   "recallAtK": 0.867,
+   "precision": 0.813,
+   "falseInjectRate": 0,
+   "tokensMean": 130,
+   "tokensMax": 239,
+   "tokenCap": 4096,
+   "perQuery": [
+    {
+     "id": "q-auth",
+     "expected": [
+      "auth-jwt"
+     ],
+     "injected": [
+      "auth-jwt"
+     ],
+     "candidates": [
+      "auth-jwt",
+      "rate-limit",
+      "i18n-keys"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "q-db",
+     "expected": [
+      "db-postgres"
+     ],
+     "injected": [
+      "db-postgres"
+     ],
+     "candidates": [
+      "db-postgres",
+      "migrations",
+      "auth-jwt",
+      "test-vitest",
+      "api-rest",
+      "monorepo-pnpm",
+      "style-tabs",
+      "logging-json"
+     ],
+     "tokens": 144
+    },
+    {
+     "id": "q-migration",
+     "expected": [
+      "migrations"
+     ],
+     "injected": [
+      "migrations"
+     ],
+     "candidates": [
+      "migrations",
+      "monorepo-pnpm",
+      "ci-github"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "q-ci",
+     "expected": [
+      "ci-github"
+     ],
+     "injected": [
+      "ci-github"
+     ],
+     "candidates": [
+      "ci-github",
+      "deploy-k8s",
+      "rate-limit",
+      "branching",
+      "logging-json",
+      "email-provider"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "q-test",
+     "expected": [
+      "test-vitest"
+     ],
+     "injected": [
+      "test-vitest",
+      "ci-github"
+     ],
+     "candidates": [
+      "test-vitest",
+      "ci-github",
+      "feature-flags",
+      "i18n-keys"
+     ],
+     "tokens": 191
+    },
+    {
+     "id": "q-api",
+     "expected": [
+      "api-rest"
+     ],
+     "injected": [
+      "api-rest"
+     ],
+     "candidates": [
+      "api-rest",
+      "errors-result",
+      "rate-limit",
+      "feature-flags"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "q-cache",
+     "expected": [
+      "cache-redis"
+     ],
+     "injected": [
+      "cache-redis"
+     ],
+     "candidates": [
+      "cache-redis",
+      "security-secrets",
+      "deploy-k8s"
+     ],
+     "tokens": 145
+    },
+    {
+     "id": "q-deploy",
+     "expected": [
+      "deploy-k8s"
+     ],
+     "injected": [
+      "deploy-k8s"
+     ],
+     "candidates": [
+      "deploy-k8s",
+      "cache-redis",
+      "feature-flags"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "q-log",
+     "expected": [
+      "logging-json"
+     ],
+     "injected": [
+      "logging-json"
+     ],
+     "candidates": [
+      "logging-json",
+      "api-rest",
+      "rate-limit",
+      "ci-github",
+      "i18n-keys",
+      "email-provider"
+     ],
+     "tokens": 147
+    },
+    {
+     "id": "q-secrets",
+     "expected": [
+      "security-secrets"
+     ],
+     "injected": [
+      "api-rest",
+      "security-secrets",
+      "rate-limit"
+     ],
+     "candidates": [
+      "security-secrets",
+      "api-rest",
+      "rate-limit"
+     ],
+     "tokens": 239
+    },
+    {
+     "id": "q-throttle",
+     "expected": [
+      "rate-limit"
+     ],
+     "injected": [
+      "rate-limit"
+     ],
+     "candidates": [
+      "rate-limit"
+     ],
+     "tokens": 152
+    },
+    {
+     "id": "q-pnpm",
+     "expected": [
+      "monorepo-pnpm"
+     ],
+     "injected": [
+      "monorepo-pnpm"
+     ],
+     "candidates": [
+      "monorepo-pnpm",
+      "ci-github",
+      "deploy-k8s",
+      "cache-redis",
+      "perf-budget"
+     ],
+     "tokens": 148
+    },
+    {
+     "id": "q-multi",
+     "expected": [
+      "auth-jwt",
+      "db-postgres",
+      "api-rest"
+     ],
+     "injected": [
+      "auth-jwt"
+     ],
+     "candidates": [
+      "auth-jwt",
+      "db-postgres",
+      "api-rest",
+      "migrations",
+      "test-vitest",
+      "cache-redis",
+      "rate-limit",
+      "i18n-keys"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "q-none-1",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "q-none-2",
+     "expected": [],
+     "injected": [],
+     "candidates": [
+      "test-vitest",
+      "cache-redis"
+     ],
+     "tokens": 7
+    },
+    {
+     "id": "q-none-3",
+     "expected": [],
+     "injected": [],
+     "candidates": [
+      "errors-result"
+     ],
+     "tokens": 7
+    }
+   ],
+   "sigma": 1,
+   "epsilon_b": null,
+   "epsilon_b_note": "n/a — flat FTS",
+   "epsilon_s": 0.13333333333333333,
+   "epsilon_omega": 0,
+   "rec_w": 0.9487179487179488,
+   "theorem_held": false,
+   "tree_ready": false
+  }
+ },
+ "coding": {
+  "memories": [
+   {
+    "key": "cd-retry-backoff",
+    "category": "fact",
+    "title": "fetchWithRetry backs off exponentially",
+    "content": "fetchWithRetry in src/net/http.ts retries 3 times with 200ms, 400ms and 800ms delays and only on 502, 503 and 504.",
+    "keywords": "fetchWithRetry, retry, backoff, http",
+    "importance": 0.6
+   },
+   {
+    "key": "cd-econnreset",
+    "category": "fact",
+    "title": "ECONNRESET on upload was the proxy idle timeout",
+    "content": "Uploads failed with `Error: read ECONNRESET` after 60 seconds. The nginx proxy_read_timeout was 60s. Fixed by raising it to 300s in deploy/nginx/upload.conf.",
+    "keywords": "ECONNRESET, upload, nginx, proxy_read_timeout, timeout",
+    "importance": 0.7
+   },
+   {
+    "key": "cd-null-ledger",
+    "category": "fact",
+    "title": "TypeError in LedgerService.postEntry came from a missing account",
+    "content": "`TypeError: Cannot read properties of undefined (reading 'currency')` at LedgerService.postEntry: accounts created before the 2024 import have no currency. Fixed with a backfill and a guard that throws AccountNotConfiguredError.",
+    "keywords": "LedgerService, postEntry, TypeError, currency, AccountNotConfiguredError",
+    "importance": 0.75
+   },
+   {
+    "key": "cd-migration-lock",
+    "category": "fact",
+    "title": "Migration 0042 deadlocked on the orders table",
+    "content": "0042_add_order_index.sql took an ACCESS EXCLUSIVE lock and blocked checkout. Re-run as CREATE INDEX CONCURRENTLY outside a transaction.",
+    "keywords": "migration, 0042, deadlock, orders, index, concurrently",
+    "importance": 0.7
+   },
+   {
+    "key": "cd-parse-config",
+    "category": "fact",
+    "title": "parse_config_file ignores unknown keys",
+    "content": "parse_config_file in tools/cfg/loader.py drops unknown keys silently. Pass strict=True to make it raise ConfigKeyError.",
+    "keywords": "parse_config_file, config, strict, ConfigKeyError, loader",
+    "importance": 0.55
+   },
+   {
+    "key": "cd-auth-middleware",
+    "category": "decision",
+    "title": "requireScope runs in the gateway, not in handlers",
+    "content": "The requireScope middleware in gateway/src/auth/requireScope.ts checks token scopes. Handlers must not check scopes again.",
+    "keywords": "requireScope, middleware, gateway, scope, auth",
+    "importance": 0.8
+   },
+   {
+    "key": "cd-flaky-clock",
+    "category": "fact",
+    "title": "invoiceDueDate test was flaky around midnight UTC",
+    "content": "invoiceDueDate.test.ts failed between 23:00 and 01:00 UTC because it used new Date(). Fixed by injecting a Clock and freezing it with useFakeTimers.",
+    "keywords": "invoiceDueDate, flaky, test, clock, useFakeTimers, utc",
+    "importance": 0.6
+   },
+   {
+    "key": "cd-oom-export",
+    "category": "fact",
+    "title": "Report export ran out of memory on large tenants",
+    "content": "exportReport loaded every row into memory and the worker was killed with exit code 137. Rewritten to stream with a cursor in batches of 5000.",
+    "keywords": "exportReport, oom, memory, 137, stream, cursor",
+    "importance": 0.65
+   },
+   {
+    "key": "cd-cors",
+    "category": "fact",
+    "title": "CORS preflight failed for the admin origin",
+    "content": "Browser showed `blocked by CORS policy: No 'Access-Control-Allow-Origin' header`. The admin origin was missing from ALLOWED_ORIGINS in config/cors.ts.",
+    "keywords": "cors, preflight, origin, ALLOWED_ORIGINS, admin",
+    "importance": 0.6
+   },
+   {
+    "key": "cd-build-cache",
+    "category": "fact",
+    "title": "Stale turbo cache broke the docs build",
+    "content": "The docs build used stale output after a tsconfig change. Clear with `turbo run build --force` and add tsconfig.base.json to globalDependencies in turbo.json.",
+    "keywords": "turbo, cache, build, docs, tsconfig, globalDependencies",
+    "importance": 0.5
+   },
+   {
+    "key": "cd-rate-limiter",
+    "category": "decision",
+    "title": "RateLimiter uses a sliding window in Redis",
+    "content": "RateLimiter in packages/limits/src/RateLimiter.ts uses a sorted set per key with a 60 second sliding window. The fixed window version double counted at the boundary.",
+    "keywords": "RateLimiter, sliding, window, redis, limits",
+    "importance": 0.7
+   },
+   {
+    "key": "cd-webhook-sig",
+    "category": "fact",
+    "title": "Webhook signature check needs the raw body",
+    "content": "verifyWebhookSignature failed with `signature mismatch` because express.json() had already parsed the body. Mount express.raw() on /webhooks before the JSON parser.",
+    "keywords": "verifyWebhookSignature, webhook, signature, raw, body, express",
+    "importance": 0.7
+   },
+   {
+    "key": "cd-tz-cron",
+    "category": "fact",
+    "title": "Nightly cron ran twice on the DST change",
+    "content": "The nightly-rollup cron is scheduled in Europe/Berlin and ran twice when clocks went back. Scheduled in UTC now, with an idempotency key per date.",
+    "keywords": "cron, nightly-rollup, dst, utc, idempotency",
+    "importance": 0.55
+   },
+   {
+    "key": "cd-pkg-manager",
+    "category": "preference",
+    "title": "pnpm only in this repository",
+    "content": "Install with pnpm. A package-lock.json in a pull request is a mistake and must be removed.",
+    "keywords": "pnpm, install, package-lock, dependencies",
+    "importance": 0.8
+   },
+   {
+    "key": "cd-test-cmd",
+    "category": "fact",
+    "title": "Backend tests need the test database",
+    "content": "Run backend tests with `make test-db-up && pnpm --filter api test`. Without TEST_DATABASE_URL the integration suites skip silently.",
+    "keywords": "test, backend, TEST_DATABASE_URL, make, integration",
+    "importance": 0.75
+   },
+   {
+    "key": "cd-old-orm",
+    "category": "decision",
+    "title": "Knex query builder for reports (superseded)",
+    "content": "Old decision: report queries used Knex. Replaced by Drizzle in the reporting package.",
+    "keywords": "knex, reports, query builder, legacy",
+    "importance": 0.3
+   },
+   {
+    "key": "cd-new-orm",
+    "category": "decision",
+    "title": "Drizzle is the query layer for reports",
+    "content": "The reporting package uses Drizzle with typed schemas in packages/reporting/src/schema.ts. No Knex in new code.",
+    "keywords": "drizzle, reports, schema, query, reporting",
+    "importance": 0.85
+   },
+   {
+    "key": "cd-feature-flag",
+    "category": "fact",
+    "title": "checkout.v2 flag gates the new payment sheet",
+    "content": "The new payment sheet renders only when isEnabled('checkout.v2') is true. The flag is off in production until the PSP certification is done.",
+    "keywords": "checkout.v2, flag, isEnabled, payment, sheet",
+    "importance": 0.6
+   },
+   {
+    "key": "cd-grpc-deadline",
+    "category": "fact",
+    "title": "DEADLINE_EXCEEDED from inventory was a missing index",
+    "content": "inventory.Reserve returned `rpc error: code = DeadlineExceeded` under load. The reservations table had no index on sku_id.",
+    "keywords": "DeadlineExceeded, inventory, Reserve, grpc, index, sku_id",
+    "importance": 0.65
+   },
+   {
+    "key": "cd-lint-rule",
+    "category": "preference",
+    "title": "No default exports in packages",
+    "content": "The import/no-default-export rule is an error under packages/. Pages under apps/web/pages are exempt.",
+    "keywords": "eslint, no-default-export, exports, lint, packages",
+    "importance": 0.5
+   },
+   {
+    "key": "cd-s3-perm",
+    "category": "fact",
+    "title": "AccessDenied on the exports bucket",
+    "content": "PutObject returned `AccessDenied` because the worker role lacked s3:PutObjectAcl. Added to infra/iam/worker.tf.",
+    "keywords": "AccessDenied, s3, PutObject, PutObjectAcl, iam, worker",
+    "importance": 0.6
+   },
+   {
+    "key": "cd-snapshot",
+    "category": "preference",
+    "title": "Do not update snapshots blindly",
+    "content": "Run tests with --ci so snapshots are never written on CI. Review every snapshot diff in the pull request.",
+    "keywords": "snapshot, test, ci, jest, review",
+    "importance": 0.5
+   },
+   {
+    "key": "cd-env-loader",
+    "category": "fact",
+    "title": "loadEnv reads .env.local before .env",
+    "content": "loadEnv in packages/config/src/loadEnv.ts gives .env.local precedence and throws MissingEnvError for a required key.",
+    "keywords": "loadEnv, env, MissingEnvError, config, precedence",
+    "importance": 0.55
+   },
+   {
+    "key": "cd-docker-arm",
+    "category": "fact",
+    "title": "Image build fails on arm64 without platform",
+    "content": "`exec format error` on Apple Silicon: the base image is amd64 only. Build with docker buildx build --platform linux/amd64.",
+    "keywords": "docker, arm64, exec format error, buildx, platform",
+    "importance": 0.5
+   }
+  ],
+  "queries": [
+   {
+    "id": "cd-q-id-retry",
+    "message": "what delays does `fetchWithRetry` use and for which status codes",
+    "expected": [
+     "cd-retry-backoff"
+    ],
+    "gold": [
+     "cd-retry-backoff"
+    ],
+    "in_scope": [
+     "cd-retry-backoff"
+    ]
+   },
+   {
+    "id": "cd-q-id-snake",
+    "message": "parse_config_file is silently dropping my option, why",
+    "expected": [
+     "cd-parse-config"
+    ],
+    "gold": [
+     "cd-parse-config"
+    ],
+    "in_scope": [
+     "cd-parse-config"
+    ]
+   },
+   {
+    "id": "cd-q-id-class",
+    "message": "should I check scopes in the handler or does requireScope cover it",
+    "expected": [
+     "cd-auth-middleware"
+    ],
+    "gold": [
+     "cd-auth-middleware"
+    ],
+    "in_scope": [
+     "cd-auth-middleware"
+    ]
+   },
+   {
+    "id": "cd-q-id-dotted",
+    "message": "is checkout.v2 enabled in production",
+    "expected": [
+     "cd-feature-flag"
+    ],
+    "gold": [
+     "cd-feature-flag"
+    ],
+    "in_scope": [
+     "cd-feature-flag"
+    ]
+   },
+   {
+    "id": "cd-q-path-nginx",
+    "message": "what did we change in deploy/nginx/upload.conf",
+    "expected": [
+     "cd-econnreset"
+    ],
+    "gold": [
+     "cd-econnreset"
+    ],
+    "in_scope": [
+     "cd-econnreset"
+    ]
+   },
+   {
+    "id": "cd-q-path-limiter",
+    "message": "explain packages/limits/src/RateLimiter.ts",
+    "expected": [
+     "cd-rate-limiter"
+    ],
+    "gold": [
+     "cd-rate-limiter"
+    ],
+    "in_scope": [
+     "cd-rate-limiter"
+    ]
+   },
+   {
+    "id": "cd-q-err-typeerror",
+    "message": "TypeError: Cannot read properties of undefined (reading 'currency')\n    at LedgerService.postEntry (ledger.ts:88:21)",
+    "expected": [
+     "cd-null-ledger"
+    ],
+    "gold": [
+     "cd-null-ledger"
+    ],
+    "in_scope": [
+     "cd-null-ledger"
+    ]
+   },
+   {
+    "id": "cd-q-err-econnreset",
+    "message": "upload dies with Error: read ECONNRESET after about a minute",
+    "expected": [
+     "cd-econnreset"
+    ],
+    "gold": [
+     "cd-econnreset"
+    ],
+    "in_scope": [
+     "cd-econnreset"
+    ]
+   },
+   {
+    "id": "cd-q-err-grpc",
+    "message": "seeing rpc error: code = DeadlineExceeded from inventory again",
+    "expected": [
+     "cd-grpc-deadline"
+    ],
+    "gold": [
+     "cd-grpc-deadline"
+    ],
+    "in_scope": [
+     "cd-grpc-deadline"
+    ]
+   },
+   {
+    "id": "cd-q-err-137",
+    "message": "the export worker exits with code 137",
+    "expected": [
+     "cd-oom-export"
+    ],
+    "gold": [
+     "cd-oom-export"
+    ],
+    "in_scope": [
+     "cd-oom-export"
+    ]
+   },
+   {
+    "id": "cd-q-err-cors",
+    "message": "blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present",
+    "expected": [
+     "cd-cors"
+    ],
+    "gold": [
+     "cd-cors"
+    ],
+    "in_scope": [
+     "cd-cors"
+    ]
+   },
+   {
+    "id": "cd-q-err-exec",
+    "message": "docker build says exec format error on my mac",
+    "expected": [
+     "cd-docker-arm"
+    ],
+    "gold": [
+     "cd-docker-arm"
+    ],
+    "in_scope": [
+     "cd-docker-arm"
+    ]
+   },
+   {
+    "id": "cd-q-fix-webhook",
+    "message": "how did we fix the webhook signature mismatch",
+    "expected": [
+     "cd-webhook-sig"
+    ],
+    "gold": [
+     "cd-webhook-sig"
+    ],
+    "in_scope": [
+     "cd-webhook-sig"
+    ]
+   },
+   {
+    "id": "cd-q-fix-flaky",
+    "message": "how did we fix the flaky invoice due date test",
+    "expected": [
+     "cd-flaky-clock"
+    ],
+    "gold": [
+     "cd-flaky-clock"
+    ],
+    "in_scope": [
+     "cd-flaky-clock"
+    ]
+   },
+   {
+    "id": "cd-q-fix-migration",
+    "message": "what went wrong with migration 0042 and how do we rerun it",
+    "expected": [
+     "cd-migration-lock"
+    ],
+    "gold": [
+     "cd-migration-lock"
+    ],
+    "in_scope": [
+     "cd-migration-lock"
+    ]
+   },
+   {
+    "id": "cd-q-part-limiter",
+    "message": "how does the rate limiter count requests at the window boundary",
+    "expected": [
+     "cd-rate-limiter"
+    ],
+    "gold": [
+     "cd-rate-limiter"
+    ],
+    "in_scope": [
+     "cd-rate-limiter"
+    ]
+   },
+   {
+    "id": "cd-q-part-env",
+    "message": "which env file wins when both exist",
+    "expected": [
+     "cd-env-loader"
+    ],
+    "gold": [
+     "cd-env-loader"
+    ],
+    "in_scope": [
+     "cd-env-loader"
+    ]
+   },
+   {
+    "id": "cd-q-orm",
+    "message": "which query layer do report queries use now",
+    "expected": [
+     "cd-new-orm"
+    ],
+    "gold": [
+     "cd-new-orm"
+    ],
+    "in_scope": [
+     "cd-new-orm"
+    ]
+   },
+   {
+    "id": "cd-q-noise-1",
+    "message": "add a new field to the user profile form and run the build",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "cd-q-noise-2",
+    "message": "use a map instead of the nested loop to fix the slow sort",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "cd-q-noise-3",
+    "message": "rename the variable and update the test for the string helper",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "cd-q-noise-4",
+    "message": "write a function that returns the error message for a missing argument",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "cd-q-none-1",
+    "message": "explain the difference between a mutex and a semaphore",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "cd-q-none-2",
+    "message": "what is the time complexity of quicksort",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   }
+  ],
+  "report": {
+   "memories": 24,
+   "queries": 24,
+   "recallAtK": 1,
+   "precision": 0.857,
+   "falseInjectRate": 0.333,
+   "tokensMean": 143,
+   "tokensMax": 291,
+   "tokenCap": 4096,
+   "perQuery": [
+    {
+     "id": "cd-q-id-retry",
+     "expected": [
+      "cd-retry-backoff"
+     ],
+     "injected": [
+      "cd-retry-backoff"
+     ],
+     "candidates": [
+      "cd-retry-backoff",
+      "cd-new-orm",
+      "cd-rate-limiter",
+      "cd-grpc-deadline",
+      "cd-oom-export",
+      "cd-flaky-clock",
+      "cd-build-cache"
+     ],
+     "tokens": 153
+    },
+    {
+     "id": "cd-q-id-snake",
+     "expected": [
+      "cd-parse-config"
+     ],
+     "injected": [
+      "cd-parse-config"
+     ],
+     "candidates": [
+      "cd-parse-config",
+      "cd-test-cmd"
+     ],
+     "tokens": 154
+    },
+    {
+     "id": "cd-q-id-class",
+     "expected": [
+      "cd-auth-middleware"
+     ],
+     "injected": [
+      "cd-auth-middleware"
+     ],
+     "candidates": [
+      "cd-auth-middleware",
+      "cd-webhook-sig",
+      "cd-env-loader"
+     ],
+     "tokens": 159
+    },
+    {
+     "id": "cd-q-id-dotted",
+     "expected": [
+      "cd-feature-flag"
+     ],
+     "injected": [
+      "cd-feature-flag"
+     ],
+     "candidates": [
+      "cd-feature-flag",
+      "cd-migration-lock"
+     ],
+     "tokens": 161
+    },
+    {
+     "id": "cd-q-path-nginx",
+     "expected": [
+      "cd-econnreset"
+     ],
+     "injected": [
+      "cd-econnreset"
+     ],
+     "candidates": [
+      "cd-econnreset",
+      "cd-tz-cron",
+      "cd-build-cache"
+     ],
+     "tokens": 166
+    },
+    {
+     "id": "cd-q-path-limiter",
+     "expected": [
+      "cd-rate-limiter"
+     ],
+     "injected": [
+      "cd-rate-limiter"
+     ],
+     "candidates": [
+      "cd-rate-limiter",
+      "cd-new-orm",
+      "cd-auth-middleware",
+      "cd-pkg-manager",
+      "cd-retry-backoff",
+      "cd-env-loader",
+      "cd-cors",
+      "cd-lint-rule",
+      "cd-flaky-clock"
+     ],
+     "tokens": 168
+    },
+    {
+     "id": "cd-q-err-typeerror",
+     "expected": [
+      "cd-null-ledger"
+     ],
+     "injected": [
+      "cd-null-ledger",
+      "cd-env-loader",
+      "cd-econnreset"
+     ],
+     "candidates": [
+      "cd-null-ledger",
+      "cd-econnreset",
+      "cd-env-loader",
+      "cd-new-orm",
+      "cd-auth-middleware",
+      "cd-retry-backoff",
+      "cd-docker-arm",
+      "cd-grpc-deadline",
+      "cd-lint-rule",
+      "cd-rate-limiter",
+      "cd-cors",
+      "cd-parse-config",
+      "cd-flaky-clock"
+     ],
+     "tokens": 291
+    },
+    {
+     "id": "cd-q-err-econnreset",
+     "expected": [
+      "cd-econnreset"
+     ],
+     "injected": [
+      "cd-econnreset"
+     ],
+     "candidates": [
+      "cd-econnreset",
+      "cd-null-ledger",
+      "cd-env-loader",
+      "cd-grpc-deadline",
+      "cd-build-cache",
+      "cd-docker-arm",
+      "cd-lint-rule",
+      "cd-parse-config"
+     ],
+     "tokens": 166
+    },
+    {
+     "id": "cd-q-err-grpc",
+     "expected": [
+      "cd-grpc-deadline"
+     ],
+     "injected": [
+      "cd-grpc-deadline"
+     ],
+     "candidates": [
+      "cd-grpc-deadline",
+      "cd-new-orm",
+      "cd-null-ledger",
+      "cd-oom-export",
+      "cd-econnreset",
+      "cd-docker-arm",
+      "cd-env-loader",
+      "cd-lint-rule",
+      "cd-parse-config"
+     ],
+     "tokens": 159
+    },
+    {
+     "id": "cd-q-err-137",
+     "expected": [
+      "cd-oom-export"
+     ],
+     "injected": [
+      "cd-oom-export",
+      "cd-s3-perm"
+     ],
+     "candidates": [
+      "cd-oom-export",
+      "cd-s3-perm",
+      "cd-new-orm",
+      "cd-grpc-deadline",
+      "cd-lint-rule"
+     ],
+     "tokens": 206
+    },
+    {
+     "id": "cd-q-err-cors",
+     "expected": [
+      "cd-cors"
+     ],
+     "injected": [
+      "cd-cors"
+     ],
+     "candidates": [
+      "cd-cors",
+      "cd-migration-lock"
+     ],
+     "tokens": 163
+    },
+    {
+     "id": "cd-q-err-exec",
+     "expected": [
+      "cd-docker-arm"
+     ],
+     "injected": [
+      "cd-docker-arm"
+     ],
+     "candidates": [
+      "cd-docker-arm",
+      "cd-null-ledger",
+      "cd-build-cache",
+      "cd-grpc-deadline",
+      "cd-econnreset",
+      "cd-env-loader",
+      "cd-lint-rule",
+      "cd-parse-config"
+     ],
+     "tokens": 157
+    },
+    {
+     "id": "cd-q-fix-webhook",
+     "expected": [
+      "cd-webhook-sig"
+     ],
+     "injected": [
+      "cd-webhook-sig"
+     ],
+     "candidates": [
+      "cd-webhook-sig",
+      "cd-rate-limiter",
+      "cd-econnreset",
+      "cd-null-ledger",
+      "cd-flaky-clock"
+     ],
+     "tokens": 167
+    },
+    {
+     "id": "cd-q-fix-flaky",
+     "expected": [
+      "cd-flaky-clock"
+     ],
+     "injected": [
+      "cd-flaky-clock"
+     ],
+     "candidates": [
+      "cd-flaky-clock",
+      "cd-test-cmd",
+      "cd-rate-limiter",
+      "cd-null-ledger",
+      "cd-econnreset",
+      "cd-tz-cron",
+      "cd-snapshot"
+     ],
+     "tokens": 164
+    },
+    {
+     "id": "cd-q-fix-migration",
+     "expected": [
+      "cd-migration-lock"
+     ],
+     "injected": [
+      "cd-migration-lock"
+     ],
+     "candidates": [
+      "cd-migration-lock",
+      "cd-tz-cron"
+     ],
+     "tokens": 160
+    },
+    {
+     "id": "cd-q-part-limiter",
+     "expected": [
+      "cd-rate-limiter"
+     ],
+     "injected": [
+      "cd-rate-limiter"
+     ],
+     "candidates": [
+      "cd-rate-limiter",
+      "cd-pkg-manager",
+      "cd-snapshot"
+     ],
+     "tokens": 168
+    },
+    {
+     "id": "cd-q-part-env",
+     "expected": [
+      "cd-env-loader"
+     ],
+     "injected": [
+      "cd-env-loader"
+     ],
+     "candidates": [
+      "cd-env-loader",
+      "cd-parse-config"
+     ],
+     "tokens": 153
+    },
+    {
+     "id": "cd-q-orm",
+     "expected": [
+      "cd-new-orm"
+     ],
+     "injected": [
+      "cd-new-orm"
+     ],
+     "candidates": [
+      "cd-new-orm",
+      "cd-rate-limiter",
+      "cd-oom-export",
+      "cd-flaky-clock",
+      "cd-build-cache"
+     ],
+     "tokens": 159
+    },
+    {
+     "id": "cd-q-noise-1",
+     "expected": [],
+     "injected": [],
+     "candidates": [
+      "cd-new-orm",
+      "cd-auth-middleware",
+      "cd-migration-lock",
+      "cd-build-cache",
+      "cd-feature-flag",
+      "cd-docker-arm",
+      "cd-test-cmd",
+      "cd-flaky-clock",
+      "cd-snapshot"
+     ],
+     "tokens": 7
+    },
+    {
+     "id": "cd-q-noise-2",
+     "expected": [],
+     "injected": [
+      "cd-rate-limiter"
+     ],
+     "candidates": [
+      "cd-rate-limiter",
+      "cd-new-orm",
+      "cd-econnreset",
+      "cd-null-ledger",
+      "cd-flaky-clock",
+      "cd-build-cache"
+     ],
+     "tokens": 168
+    },
+    {
+     "id": "cd-q-noise-3",
+     "expected": [],
+     "injected": [],
+     "candidates": [
+      "cd-test-cmd",
+      "cd-flaky-clock",
+      "cd-snapshot"
+     ],
+     "tokens": 7
+    },
+    {
+     "id": "cd-q-noise-4",
+     "expected": [],
+     "injected": [],
+     "candidates": [
+      "cd-null-ledger",
+      "cd-grpc-deadline",
+      "cd-s3-perm",
+      "cd-env-loader",
+      "cd-cors",
+      "cd-econnreset",
+      "cd-docker-arm",
+      "cd-parse-config",
+      "cd-lint-rule"
+     ],
+     "tokens": 7
+    },
+    {
+     "id": "cd-q-none-1",
+     "expected": [],
+     "injected": [],
+     "candidates": [
+      "cd-flaky-clock"
+     ],
+     "tokens": 7
+    },
+    {
+     "id": "cd-q-none-2",
+     "expected": [],
+     "injected": [
+      "cd-retry-backoff"
+     ],
+     "candidates": [
+      "cd-retry-backoff"
+     ],
+     "tokens": 153
+    }
+   ],
+   "sigma": 1,
+   "epsilon_b": null,
+   "epsilon_b_note": "n/a — flat FTS",
+   "epsilon_s": 0,
+   "epsilon_omega": 0,
+   "rec_w": 1,
+   "theorem_held": false,
+   "tree_ready": false
+  }
+ },
+ "real_world": {
+  "memories": [
+   {
+    "key": "rw-node-version",
+    "category": "fact",
+    "title": "Node 20 only, CI pins 20.11",
+    "content": "We run node 20.11 in CI and prod. Dont use node 22 features, the lambda runtime is still 20.",
+    "keywords": "node, version, runtime, lambda, ci",
+    "importance": 0.8
+   },
+   {
+    "key": "rw-pkg-yarn",
+    "category": "preference",
+    "title": "yarn not npm here",
+    "content": "this repo uses yarn berry w/ pnp. npm install breaks the lockfile, always yarn add / yarn workspace x add",
+    "keywords": "yarn, npm, pnp, lockfile, install, dependency",
+    "importance": 0.8
+   },
+   {
+    "key": "rw-env-local",
+    "category": "fact",
+    "title": "Local dev needs docker compose up first",
+    "content": "Postgres and localstack run in docker compose. Run `docker compose up -d` before yarn dev or the api crashes on boot.",
+    "keywords": "docker, compose, local, dev, postgres, localstack, boot",
+    "importance": 0.7
+   },
+   {
+    "key": "rw-flaky-e2e",
+    "category": "fact",
+    "title": "checkout e2e test is flaky on CI",
+    "content": "playwright checkout spec fails ~1 in 8 runs, timing on the payment iframe. Re-run once before debugging, ticket PAY-212.",
+    "keywords": "e2e, playwright, flaky, checkout, test, ci, retry",
+    "importance": 0.6
+   },
+   {
+    "key": "rw-unit-jest",
+    "category": "preference",
+    "title": "Backend tests: jest with ts-jest",
+    "content": "Backend uses jest + ts-jest, tests in __tests__. Frontend is vitest. Dont mix them up.",
+    "keywords": "jest, ts-jest, vitest, tests, backend, frontend",
+    "importance": 0.7
+   },
+   {
+    "key": "rw-money",
+    "category": "decision",
+    "title": "Money is integer cents, never floats",
+    "content": "All amounts are stored and passed as integer cents (int64). Convert to decimal only at the UI edge. A float rounding bug cost us in March.",
+    "keywords": "money, currency, cents, integer, float, rounding, price",
+    "importance": 0.9
+   },
+   {
+    "key": "rw-auth-old",
+    "category": "decision",
+    "title": "Sessions use server side cookies (superseded)",
+    "content": "Old decision: server side sessions in Redis. Replaced by JWT in Q2, only legacy admin app still uses it.",
+    "keywords": "session, cookie, redis, legacy, admin, auth",
+    "importance": 0.3
+   },
+   {
+    "key": "rw-auth-new",
+    "category": "decision",
+    "title": "New services authenticate with OIDC via Auth0",
+    "content": "All new services validate Auth0 OIDC access tokens. Scopes are checked in the gateway middleware, not in handlers.",
+    "keywords": "auth0, oidc, token, scope, gateway, middleware, authentication",
+    "importance": 0.9
+   },
+   {
+    "key": "rw-deploy-friday",
+    "category": "preference",
+    "title": "No production deploys on Friday",
+    "content": "Team rule: freeze prod deploys after Thursday 4pm. Hotfixes need on-call approval in #releases.",
+    "keywords": "deploy, production, friday, freeze, hotfix, release",
+    "importance": 0.65
+   },
+   {
+    "key": "rw-deploy-preview",
+    "category": "fact",
+    "title": "PR preview environments on Vercel",
+    "content": "Every PR gets a Vercel preview for the web app. The api has no previews, use the shared staging.",
+    "keywords": "preview, vercel, pr, staging, web, deploy",
+    "importance": 0.5
+   },
+   {
+    "key": "rw-feature-naming",
+    "category": "preference",
+    "title": "DB columns snake_case, TS props camelCase",
+    "content": "Postgres columns are snake_case. The ORM maps to camelCase. Dont hand-write mapping code.",
+    "keywords": "naming, snake_case, camelcase, orm, columns, convention",
+    "importance": 0.6
+   },
+   {
+    "key": "rw-orm",
+    "category": "decision",
+    "title": "Prisma is the ORM, no raw SQL in handlers",
+    "content": "Use Prisma client. Raw SQL only in db/queries/*.sql through $queryRaw and needs review from the data team.",
+    "keywords": "prisma, orm, sql, query, database, raw",
+    "importance": 0.8
+   },
+   {
+    "key": "rw-pii",
+    "category": "fact",
+    "title": "PII must never be logged",
+    "content": "Emails, phone numbers and card data are PII. Mask with maskPii() before logging. Sentry scrubbing is on but dont rely on it.",
+    "keywords": "pii, privacy, logging, mask, sentry, gdpr, email",
+    "importance": 0.9
+   },
+   {
+    "key": "rw-gh-review",
+    "category": "preference",
+    "title": "Small PRs, one reviewer from CODEOWNERS",
+    "content": "Keep PRs under 400 lines. CODEOWNERS auto-requests review. Squash merge only.",
+    "keywords": "pr, review, codeowners, merge, squash, size",
+    "importance": 0.55
+   },
+   {
+    "key": "rw-ui-lib",
+    "category": "fact",
+    "title": "UI uses our design system @acme/ui",
+    "content": "Dont import MUI or raw tailwind colors. Use @acme/ui components and tokens. Storybook runs on port 6006.",
+    "keywords": "ui, design system, components, tokens, storybook, tailwind",
+    "importance": 0.65
+   },
+   {
+    "key": "rw-a11y",
+    "category": "preference",
+    "title": "Every interactive element needs a label",
+    "content": "a11y lint is blocking in CI. Buttons need accessible names, images alt text, modals trap focus.",
+    "keywords": "a11y, accessibility, aria, label, lint, focus",
+    "importance": 0.6
+   },
+   {
+    "key": "rw-zh-reply",
+    "category": "preference",
+    "title": "回复请用中文",
+    "content": "和我交流时用中文回答，代码和注释保持英文。",
+    "keywords": "中文, 回复, 语言, 注释",
+    "importance": 0.8
+   },
+   {
+    "key": "rw-zh-db",
+    "category": "decision",
+    "title": "数据库迁移必须可回滚",
+    "content": "每个迁移都要写 down 脚本，生产环境先在预发布环境演练一次再上线。",
+    "keywords": "数据库, 迁移, 回滚, 预发布, 上线",
+    "importance": 0.85
+   },
+   {
+    "key": "rw-queue",
+    "category": "fact",
+    "title": "Background jobs run on BullMQ",
+    "content": "Emails, report exports and webhooks retries go through BullMQ on the shared Redis. Jobs must be idempotent.",
+    "keywords": "bullmq, queue, job, worker, redis, idempotent, webhook",
+    "importance": 0.7
+   },
+   {
+    "key": "rw-timezone",
+    "category": "decision",
+    "title": "Store UTC, convert in the client",
+    "content": "Timestamps are UTC ISO strings in the db and api. The browser formats using the user's timezone from their profile.",
+    "keywords": "timezone, utc, date, time, timestamp, format",
+    "importance": 0.7
+   },
+   {
+    "key": "rw-perf-n1",
+    "category": "fact",
+    "title": "Watch for N+1 in the orders list",
+    "content": "orders list endpoint had an N+1 on line items. Use include/select, check with the query log in dev.",
+    "keywords": "n+1, performance, orders, prisma, include, query",
+    "importance": 0.55
+   },
+   {
+    "key": "rw-license",
+    "category": "fact",
+    "title": "Only MIT/Apache/BSD deps allowed",
+    "content": "Legal blocks GPL and AGPL dependencies. license-checker runs in CI.",
+    "keywords": "license, gpl, dependency, legal, mit, apache",
+    "importance": 0.6
+   }
+  ],
+  "queries": [
+   {
+    "id": "rw-q-install",
+    "message": "add lodash-es to the billing package",
+    "expected": [
+     "rw-pkg-yarn"
+    ],
+    "gold": [
+     "rw-pkg-yarn"
+    ],
+    "in_scope": [
+     "rw-pkg-yarn"
+    ]
+   },
+   {
+    "id": "rw-q-boot",
+    "message": "yarn dev crashes right away with a connection refused to the db",
+    "expected": [
+     "rw-env-local"
+    ],
+    "gold": [
+     "rw-env-local"
+    ],
+    "in_scope": [
+     "rw-env-local"
+    ]
+   },
+   {
+    "id": "rw-q-flaky",
+    "message": "the checkout playwright spec just failed again in CI, is that a real regression?",
+    "expected": [
+     "rw-flaky-e2e"
+    ],
+    "gold": [
+     "rw-flaky-e2e"
+    ],
+    "in_scope": [
+     "rw-flaky-e2e"
+    ]
+   },
+   {
+    "id": "rw-q-money",
+    "message": "calculate the invoice total with tax and discount",
+    "expected": [
+     "rw-money"
+    ],
+    "gold": [
+     "rw-money"
+    ],
+    "in_scope": [
+     "rw-money"
+    ]
+   },
+   {
+    "id": "rw-q-auth",
+    "message": "protect the new reports service so only users with the reports scope can call it",
+    "expected": [
+     "rw-auth-new"
+    ],
+    "gold": [
+     "rw-auth-new"
+    ],
+    "in_scope": [
+     "rw-auth-new"
+    ]
+   },
+   {
+    "id": "rw-q-friday",
+    "message": "can I ship this fix to prod now? it's Friday afternoon",
+    "expected": [
+     "rw-deploy-friday"
+    ],
+    "gold": [
+     "rw-deploy-friday"
+    ],
+    "in_scope": [
+     "rw-deploy-friday"
+    ]
+   },
+   {
+    "id": "rw-q-sql",
+    "message": "I need a custom aggregate query for the dashboard",
+    "expected": [
+     "rw-orm"
+    ],
+    "gold": [
+     "rw-orm"
+    ],
+    "in_scope": [
+     "rw-orm"
+    ]
+   },
+   {
+    "id": "rw-q-log",
+    "message": "log the user's email when signup fails so we can debug",
+    "expected": [
+     "rw-pii"
+    ],
+    "gold": [
+     "rw-pii"
+    ],
+    "in_scope": [
+     "rw-pii"
+    ]
+   },
+   {
+    "id": "rw-q-button",
+    "message": "build an icon-only close button for the dialog",
+    "expected": [
+     "rw-a11y"
+    ],
+    "gold": [
+     "rw-a11y"
+    ],
+    "in_scope": [
+     "rw-a11y"
+    ]
+   },
+   {
+    "id": "rw-q-ui",
+    "message": "create a settings card with a toggle",
+    "expected": [
+     "rw-ui-lib"
+    ],
+    "gold": [
+     "rw-ui-lib"
+    ],
+    "in_scope": [
+     "rw-ui-lib"
+    ]
+   },
+   {
+    "id": "rw-q-zh-migrate",
+    "message": "我要给用户表加一个字段，迁移怎么写",
+    "expected": [
+     "rw-zh-db"
+    ],
+    "gold": [
+     "rw-zh-db"
+    ],
+    "in_scope": [
+     "rw-zh-db"
+    ]
+   },
+   {
+    "id": "rw-q-job",
+    "message": "send the weekly report email in the background and retry on failure",
+    "expected": [
+     "rw-queue"
+    ],
+    "gold": [
+     "rw-queue"
+    ],
+    "in_scope": [
+     "rw-queue"
+    ]
+   },
+   {
+    "id": "rw-q-date",
+    "message": "show the order creation time to the customer",
+    "expected": [
+     "rw-timezone"
+    ],
+    "gold": [
+     "rw-timezone"
+    ],
+    "in_scope": [
+     "rw-timezone"
+    ]
+   },
+   {
+    "id": "rw-q-license",
+    "message": "can we pull in this GPL licensed pdf library",
+    "expected": [
+     "rw-license"
+    ],
+    "gold": [
+     "rw-license"
+    ],
+    "in_scope": [
+     "rw-license"
+    ]
+   },
+   {
+    "id": "rw-q-multi",
+    "message": "write a handler that saves a price from the checkout form and logs the buyer's phone number",
+    "expected": [
+     "rw-money",
+     "rw-pii"
+    ],
+    "gold": [
+     "rw-money",
+     "rw-pii"
+    ],
+    "in_scope": [
+     "rw-money",
+     "rw-pii"
+    ]
+   },
+   {
+    "id": "rw-q-none-1",
+    "message": "explain the difference between a mutex and a semaphore",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "rw-q-none-2",
+    "message": "rename the variable tmp to result in this function",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "rw-q-none-3",
+    "message": "what does this regex do: ^\\d{3}-\\d{4}$",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   },
+   {
+    "id": "rw-q-none-4",
+    "message": "thanks, that looks good",
+    "expected": [],
+    "gold": [],
+    "in_scope": []
+   }
+  ],
+  "report": {
+   "memories": 22,
+   "queries": 19,
+   "recallAtK": 0.75,
+   "precision": 0.545,
+   "falseInjectRate": 0,
+   "tokensMean": 124,
+   "tokensMax": 288,
+   "tokenCap": 4096,
+   "perQuery": [
+    {
+     "id": "rw-q-install",
+     "expected": [
+      "rw-pkg-yarn"
+     ],
+     "injected": [],
+     "candidates": [
+      "rw-pkg-yarn"
+     ],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-boot",
+     "expected": [
+      "rw-env-local"
+     ],
+     "injected": [
+      "rw-pkg-yarn",
+      "rw-env-local"
+     ],
+     "candidates": [
+      "rw-pkg-yarn",
+      "rw-env-local",
+      "rw-orm",
+      "rw-timezone",
+      "rw-perf-n1"
+     ],
+     "tokens": 201
+    },
+    {
+     "id": "rw-q-flaky",
+     "expected": [
+      "rw-flaky-e2e"
+     ],
+     "injected": [
+      "rw-node-version",
+      "rw-license",
+      "rw-a11y",
+      "rw-flaky-e2e"
+     ],
+     "candidates": [
+      "rw-node-version",
+      "rw-flaky-e2e",
+      "rw-license",
+      "rw-a11y",
+      "rw-unit-jest"
+     ],
+     "tokens": 263
+    },
+    {
+     "id": "rw-q-money",
+     "expected": [
+      "rw-money"
+     ],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-auth",
+     "expected": [
+      "rw-auth-new"
+     ],
+     "injected": [
+      "rw-auth-new"
+     ],
+     "candidates": [
+      "rw-auth-new",
+      "rw-queue",
+      "rw-deploy-friday",
+      "rw-timezone"
+     ],
+     "tokens": 156
+    },
+    {
+     "id": "rw-q-friday",
+     "expected": [
+      "rw-deploy-friday"
+     ],
+     "injected": [
+      "rw-deploy-friday"
+     ],
+     "candidates": [
+      "rw-deploy-friday",
+      "rw-node-version"
+     ],
+     "tokens": 148
+    },
+    {
+     "id": "rw-q-sql",
+     "expected": [
+      "rw-orm"
+     ],
+     "injected": [
+      "rw-orm",
+      "rw-perf-n1"
+     ],
+     "candidates": [
+      "rw-orm",
+      "rw-perf-n1"
+     ],
+     "tokens": 198
+    },
+    {
+     "id": "rw-q-log",
+     "expected": [
+      "rw-pii"
+     ],
+     "injected": [
+      "rw-pii",
+      "rw-flaky-e2e"
+     ],
+     "candidates": [
+      "rw-pii",
+      "rw-flaky-e2e",
+      "rw-timezone",
+      "rw-queue",
+      "rw-perf-n1"
+     ],
+     "tokens": 197
+    },
+    {
+     "id": "rw-q-button",
+     "expected": [
+      "rw-a11y"
+     ],
+     "injected": [
+      "rw-a11y"
+     ],
+     "candidates": [
+      "rw-a11y"
+     ],
+     "tokens": 150
+    },
+    {
+     "id": "rw-q-ui",
+     "expected": [
+      "rw-ui-lib"
+     ],
+     "injected": [
+      "rw-pii"
+     ],
+     "candidates": [
+      "rw-pii"
+     ],
+     "tokens": 152
+    },
+    {
+     "id": "rw-q-zh-migrate",
+     "expected": [
+      "rw-zh-db"
+     ],
+     "injected": [
+      "rw-zh-db"
+     ],
+     "candidates": [
+      "rw-zh-db"
+     ],
+     "tokens": 128
+    },
+    {
+     "id": "rw-q-job",
+     "expected": [
+      "rw-queue"
+     ],
+     "injected": [
+      "rw-queue"
+     ],
+     "candidates": [
+      "rw-queue",
+      "rw-pii",
+      "rw-flaky-e2e"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "rw-q-date",
+     "expected": [
+      "rw-timezone"
+     ],
+     "injected": [
+      "rw-perf-n1"
+     ],
+     "candidates": [
+      "rw-perf-n1",
+      "rw-timezone",
+      "rw-flaky-e2e"
+     ],
+     "tokens": 148
+    },
+    {
+     "id": "rw-q-license",
+     "expected": [
+      "rw-license"
+     ],
+     "injected": [
+      "rw-license"
+     ],
+     "candidates": [
+      "rw-license"
+     ],
+     "tokens": 140
+    },
+    {
+     "id": "rw-q-multi",
+     "expected": [
+      "rw-money",
+      "rw-pii"
+     ],
+     "injected": [
+      "rw-pii",
+      "rw-flaky-e2e",
+      "rw-perf-n1",
+      "rw-money"
+     ],
+     "candidates": [
+      "rw-pii",
+      "rw-money",
+      "rw-flaky-e2e",
+      "rw-perf-n1",
+      "rw-auth-new",
+      "rw-orm"
+     ],
+     "tokens": 288
+    },
+    {
+     "id": "rw-q-none-1",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-none-2",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-none-3",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-none-4",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    }
+   ],
+   "sigma": 1,
+   "epsilon_b": null,
+   "epsilon_b_note": "n/a — flat FTS",
+   "epsilon_s": 0.14285714285714285,
+   "epsilon_omega": 0,
+   "rec_w": 0.7333333333333333,
+   "theorem_held": false,
+   "tree_ready": false
+  }
+ },
+ "expanded": {
+  "report": {
+   "memories": 22,
+   "queries": 19,
+   "recallAtK": 1,
+   "precision": 0.615,
+   "falseInjectRate": 0,
+   "tokensMean": 145,
+   "tokensMax": 288,
+   "tokenCap": 4096,
+   "perQuery": [
+    {
+     "id": "rw-q-install",
+     "expected": [
+      "rw-pkg-yarn"
+     ],
+     "injected": [
+      "rw-pkg-yarn"
+     ],
+     "candidates": [
+      "rw-pkg-yarn"
+     ],
+     "tokens": 155
+    },
+    {
+     "id": "rw-q-boot",
+     "expected": [
+      "rw-env-local"
+     ],
+     "injected": [
+      "rw-pkg-yarn",
+      "rw-env-local"
+     ],
+     "candidates": [
+      "rw-pkg-yarn",
+      "rw-env-local",
+      "rw-orm",
+      "rw-timezone",
+      "rw-perf-n1"
+     ],
+     "tokens": 201
+    },
+    {
+     "id": "rw-q-flaky",
+     "expected": [
+      "rw-flaky-e2e"
+     ],
+     "injected": [
+      "rw-node-version",
+      "rw-license",
+      "rw-a11y",
+      "rw-flaky-e2e"
+     ],
+     "candidates": [
+      "rw-node-version",
+      "rw-flaky-e2e",
+      "rw-license",
+      "rw-a11y",
+      "rw-unit-jest"
+     ],
+     "tokens": 263
+    },
+    {
+     "id": "rw-q-money",
+     "expected": [
+      "rw-money"
+     ],
+     "injected": [
+      "rw-money"
+     ],
+     "candidates": [
+      "rw-money"
+     ],
+     "tokens": 160
+    },
+    {
+     "id": "rw-q-auth",
+     "expected": [
+      "rw-auth-new"
+     ],
+     "injected": [
+      "rw-auth-new"
+     ],
+     "candidates": [
+      "rw-auth-new",
+      "rw-queue",
+      "rw-deploy-friday",
+      "rw-timezone"
+     ],
+     "tokens": 156
+    },
+    {
+     "id": "rw-q-friday",
+     "expected": [
+      "rw-deploy-friday"
+     ],
+     "injected": [
+      "rw-deploy-friday"
+     ],
+     "candidates": [
+      "rw-deploy-friday",
+      "rw-node-version"
+     ],
+     "tokens": 148
+    },
+    {
+     "id": "rw-q-sql",
+     "expected": [
+      "rw-orm"
+     ],
+     "injected": [
+      "rw-orm",
+      "rw-perf-n1"
+     ],
+     "candidates": [
+      "rw-orm",
+      "rw-perf-n1",
+      "rw-timezone"
+     ],
+     "tokens": 198
+    },
+    {
+     "id": "rw-q-log",
+     "expected": [
+      "rw-pii"
+     ],
+     "injected": [
+      "rw-pii",
+      "rw-flaky-e2e"
+     ],
+     "candidates": [
+      "rw-pii",
+      "rw-flaky-e2e",
+      "rw-timezone",
+      "rw-queue",
+      "rw-perf-n1"
+     ],
+     "tokens": 197
+    },
+    {
+     "id": "rw-q-button",
+     "expected": [
+      "rw-a11y"
+     ],
+     "injected": [
+      "rw-a11y"
+     ],
+     "candidates": [
+      "rw-a11y",
+      "rw-ui-lib"
+     ],
+     "tokens": 150
+    },
+    {
+     "id": "rw-q-ui",
+     "expected": [
+      "rw-ui-lib"
+     ],
+     "injected": [
+      "rw-pii",
+      "rw-ui-lib"
+     ],
+     "candidates": [
+      "rw-pii",
+      "rw-ui-lib"
+     ],
+     "tokens": 194
+    },
+    {
+     "id": "rw-q-zh-migrate",
+     "expected": [
+      "rw-zh-db"
+     ],
+     "injected": [
+      "rw-zh-db"
+     ],
+     "candidates": [
+      "rw-zh-db"
+     ],
+     "tokens": 128
+    },
+    {
+     "id": "rw-q-job",
+     "expected": [
+      "rw-queue"
+     ],
+     "injected": [
+      "rw-queue"
+     ],
+     "candidates": [
+      "rw-queue",
+      "rw-pii",
+      "rw-flaky-e2e"
+     ],
+     "tokens": 149
+    },
+    {
+     "id": "rw-q-date",
+     "expected": [
+      "rw-timezone"
+     ],
+     "injected": [
+      "rw-timezone",
+      "rw-perf-n1"
+     ],
+     "candidates": [
+      "rw-timezone",
+      "rw-perf-n1",
+      "rw-flaky-e2e"
+     ],
+     "tokens": 193
+    },
+    {
+     "id": "rw-q-license",
+     "expected": [
+      "rw-license"
+     ],
+     "injected": [
+      "rw-license"
+     ],
+     "candidates": [
+      "rw-license"
+     ],
+     "tokens": 140
+    },
+    {
+     "id": "rw-q-multi",
+     "expected": [
+      "rw-money",
+      "rw-pii"
+     ],
+     "injected": [
+      "rw-pii",
+      "rw-flaky-e2e",
+      "rw-perf-n1",
+      "rw-money"
+     ],
+     "candidates": [
+      "rw-pii",
+      "rw-money",
+      "rw-flaky-e2e",
+      "rw-perf-n1",
+      "rw-auth-new",
+      "rw-orm"
+     ],
+     "tokens": 288
+    },
+    {
+     "id": "rw-q-none-1",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-none-2",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-none-3",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    },
+    {
+     "id": "rw-q-none-4",
+     "expected": [],
+     "injected": [],
+     "candidates": [],
+     "tokens": 7
+    }
+   ],
+   "sigma": 1,
+   "epsilon_b": null,
+   "epsilon_b_note": "n/a — flat FTS",
+   "epsilon_s": 0,
+   "epsilon_omega": 0,
+   "rec_w": 1,
+   "theorem_held": false,
+   "tree_ready": false
+  },
+  "answers": {
+   "Money is integer cents, never floats": [
+    "How do I calculate an invoice total?",
+    "tax and discount amounts",
+    "price rounding"
+   ],
+   "Every interactive element needs a label": [
+    "icon-only button accessibility",
+    "close button for a dialog",
+    "screen reader name"
+   ],
+   "UI uses our design system @acme/ui": [
+    "build a settings card",
+    "toggle or switch component",
+    "which button component"
+   ],
+   "yarn not npm here": [
+    "add a package to a workspace",
+    "install lodash in the billing package"
+   ],
+   "Store UTC, convert in the client": [
+    "show the order creation time to a customer",
+    "display a date"
+   ]
+  }
+ },
+ "foreign": {
+  "key": "scope-miss-foreign",
+  "category": "fact",
+  "title": "Foreign project uses ZephyrScopeMissAuth",
+  "content": "Only the distractor project stores ZephyrScopeMissAuth as the session secret.",
+  "keywords": "zephyrscope, miss, auth, foreign",
+  "importance": 0.9
+ },
+ "scale": {
+  "points": [
+   {
+    "n": 80,
+    "n_q": 20,
+    "sigma": 0.25,
+    "rec": 0.949,
+    "recallAtK": 0.867,
+    "c_use_mean": 185,
+    "c_use_max": 251,
+    "misses": [
+     {
+      "id": "q-multi",
+      "missing": [
+       "db-postgres",
+       "api-rest"
+      ],
+      "injected": [
+       "auth-jwt",
+       "i18n-keys"
+      ]
+     }
+    ],
+    "perQuery": [
+     {
+      "id": "q-auth",
+      "r_q": [
+       "auth-jwt"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 1,
+      "c_use": 217,
+      "n_q": 20,
+      "candidates": [
+       "auth-jwt",
+       "rate-limit",
+       "i18n-keys"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 0.5,
+      "epsilon_omega": 0.5
+     },
+     {
+      "id": "q-db",
+      "r_q": [
+       "db-postgres"
+      ],
+      "c_q": [
+       "db-postgres"
+      ],
+      "rec": 1,
+      "c_use": 152,
+      "n_q": 20,
+      "candidates": [
+       "db-postgres",
+       "migrations",
+       "auth-jwt",
+       "monorepo-pnpm",
+       "api-rest",
+       "logging-json",
+       "test-vitest",
+       "style-tabs"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-migration",
+      "r_q": [
+       "migrations"
+      ],
+      "c_q": [
+       "migrations"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 20,
+      "candidates": [
+       "migrations",
+       "monorepo-pnpm",
+       "ci-github"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-ci",
+      "r_q": [
+       "ci-github"
+      ],
+      "c_q": [
+       "ci-github"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 20,
+      "candidates": [
+       "ci-github",
+       "deploy-k8s",
+       "branching",
+       "email-provider",
+       "rate-limit",
+       "logging-json"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-test",
+      "r_q": [
+       "test-vitest"
+      ],
+      "c_q": [
+       "test-vitest"
+      ],
+      "rec": 1,
+      "c_use": 201,
+      "n_q": 20,
+      "candidates": [
+       "test-vitest",
+       "ci-github",
+       "feature-flags",
+       "i18n-keys"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-api",
+      "r_q": [
+       "api-rest"
+      ],
+      "c_q": [
+       "api-rest"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 20,
+      "candidates": [
+       "api-rest",
+       "errors-result",
+       "rate-limit",
+       "feature-flags"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-cache",
+      "r_q": [
+       "cache-redis"
+      ],
+      "c_q": [
+       "cache-redis"
+      ],
+      "rec": 1,
+      "c_use": 244,
+      "n_q": 20,
+      "candidates": [
+       "security-secrets",
+       "deploy-k8s",
+       "cache-redis"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-deploy",
+      "r_q": [
+       "deploy-k8s"
+      ],
+      "c_q": [
+       "deploy-k8s"
+      ],
+      "rec": 1,
+      "c_use": 196,
+      "n_q": 20,
+      "candidates": [
+       "deploy-k8s",
+       "cache-redis",
+       "feature-flags"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-log",
+      "r_q": [
+       "logging-json"
+      ],
+      "c_q": [
+       "logging-json"
+      ],
+      "rec": 1,
+      "c_use": 155,
+      "n_q": 20,
+      "candidates": [
+       "logging-json",
+       "i18n-keys",
+       "ci-github",
+       "api-rest",
+       "email-provider",
+       "rate-limit"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-secrets",
+      "r_q": [
+       "security-secrets"
+      ],
+      "c_q": [
+       "security-secrets"
+      ],
+      "rec": 1,
+      "c_use": 251,
+      "n_q": 20,
+      "candidates": [
+       "security-secrets",
+       "api-rest",
+       "rate-limit"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-throttle",
+      "r_q": [
+       "rate-limit"
+      ],
+      "c_q": [
+       "rate-limit"
+      ],
+      "rec": 1,
+      "c_use": 160,
+      "n_q": 20,
+      "candidates": [
+       "rate-limit"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-pnpm",
+      "r_q": [
+       "monorepo-pnpm"
+      ],
+      "c_q": [
+       "monorepo-pnpm"
+      ],
+      "rec": 1,
+      "c_use": 156,
+      "n_q": 20,
+      "candidates": [
+       "monorepo-pnpm",
+       "ci-github",
+       "deploy-k8s",
+       "cache-redis",
+       "perf-budget"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-multi",
+      "r_q": [
+       "auth-jwt",
+       "db-postgres",
+       "api-rest"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 0.333,
+      "c_use": 202,
+      "n_q": 20,
+      "candidates": [
+       "auth-jwt",
+       "i18n-keys",
+       "api-rest",
+       "db-postgres",
+       "migrations",
+       "rate-limit",
+       "test-vitest",
+       "cache-redis"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0.667,
+      "rec_w": 0.333,
+      "epsilon_omega": 0
+     }
+    ],
+    "epsilon_b": 0,
+    "epsilon_s": 0.133,
+    "epsilon_omega": 0.063,
+    "rec_w": 0.91,
+    "epsilon_s_by_tier": {
+     "4096": 0,
+     "32768": 0,
+     "200000": 0
+    },
+    "epsilon_b_by_level": [
+     {
+      "n_q": 20,
+      "level": 0,
+      "epsilon_b": 0
+     },
+     {
+      "n_q": 20,
+      "level": 1,
+      "epsilon_b": 0
+     },
+     {
+      "n_q": 20,
+      "level": 2,
+      "epsilon_b": 0
+     }
+    ],
+    "flat_rec": 0.192,
+    "theorem_held": true,
+    "tree_ready": true
+   },
+   {
+    "n": 240,
+    "n_q": 48,
+    "sigma": 0.2,
+    "rec": 0.949,
+    "recallAtK": 0.867,
+    "c_use_mean": 219,
+    "c_use_max": 458,
+    "misses": [
+     {
+      "id": "q-multi",
+      "missing": [
+       "db-postgres",
+       "api-rest"
+      ],
+      "injected": [
+       "auth-jwt",
+       "test-vitest",
+       "cache-redis",
+       "i18n-keys"
+      ]
+     }
+    ],
+    "perQuery": [
+     {
+      "id": "q-auth",
+      "r_q": [
+       "auth-jwt"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 48,
+      "candidates": [
+       "auth-jwt",
+       "rate-limit",
+       "i18n-keys"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 0.5,
+      "epsilon_omega": 0.5
+     },
+     {
+      "id": "q-db",
+      "r_q": [
+       "db-postgres"
+      ],
+      "c_q": [
+       "db-postgres"
+      ],
+      "rec": 1,
+      "c_use": 152,
+      "n_q": 48,
+      "candidates": [
+       "db-postgres",
+       "migrations",
+       "auth-jwt",
+       "api-rest",
+       "monorepo-pnpm",
+       "test-vitest",
+       "style-tabs",
+       "logging-json"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-migration",
+      "r_q": [
+       "migrations"
+      ],
+      "c_q": [
+       "migrations"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 48,
+      "candidates": [
+       "migrations",
+       "monorepo-pnpm",
+       "ci-github"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-ci",
+      "r_q": [
+       "ci-github"
+      ],
+      "c_q": [
+       "ci-github"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 48,
+      "candidates": [
+       "ci-github",
+       "deploy-k8s",
+       "branching",
+       "email-provider",
+       "rate-limit",
+       "logging-json"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-test",
+      "r_q": [
+       "test-vitest"
+      ],
+      "c_q": [
+       "test-vitest"
+      ],
+      "rec": 1,
+      "c_use": 201,
+      "n_q": 48,
+      "candidates": [
+       "test-vitest",
+       "ci-github",
+       "feature-flags",
+       "i18n-keys"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-api",
+      "r_q": [
+       "api-rest"
+      ],
+      "c_q": [
+       "api-rest"
+      ],
+      "rec": 1,
+      "c_use": 157,
+      "n_q": 48,
+      "candidates": [
+       "api-rest",
+       "errors-result",
+       "rate-limit",
+       "feature-flags"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-cache",
+      "r_q": [
+       "cache-redis"
+      ],
+      "c_q": [
+       "cache-redis"
+      ],
+      "rec": 1,
+      "c_use": 244,
+      "n_q": 48,
+      "candidates": [
+       "security-secrets",
+       "deploy-k8s",
+       "cache-redis"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-deploy",
+      "r_q": [
+       "deploy-k8s"
+      ],
+      "c_q": [
+       "deploy-k8s"
+      ],
+      "rec": 1,
+      "c_use": 196,
+      "n_q": 48,
+      "candidates": [
+       "deploy-k8s",
+       "cache-redis",
+       "feature-flags"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-log",
+      "r_q": [
+       "logging-json"
+      ],
+      "c_q": [
+       "logging-json"
+      ],
+      "rec": 1,
+      "c_use": 399,
+      "n_q": 48,
+      "candidates": [
+       "logging-json",
+       "i18n-keys",
+       "api-rest",
+       "email-provider",
+       "rate-limit",
+       "ci-github"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-secrets",
+      "r_q": [
+       "security-secrets"
+      ],
+      "c_q": [
+       "security-secrets"
+      ],
+      "rec": 1,
+      "c_use": 251,
+      "n_q": 48,
+      "candidates": [
+       "security-secrets",
+       "api-rest",
+       "rate-limit"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-throttle",
+      "r_q": [
+       "rate-limit"
+      ],
+      "c_q": [
+       "rate-limit"
+      ],
+      "rec": 1,
+      "c_use": 160,
+      "n_q": 48,
+      "candidates": [
+       "rate-limit"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-pnpm",
+      "r_q": [
+       "monorepo-pnpm"
+      ],
+      "c_q": [
+       "monorepo-pnpm"
+      ],
+      "rec": 1,
+      "c_use": 156,
+      "n_q": 48,
+      "candidates": [
+       "monorepo-pnpm",
+       "ci-github",
+       "deploy-k8s",
+       "cache-redis",
+       "perf-budget"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0,
+      "rec_w": 1,
+      "epsilon_omega": 0
+     },
+     {
+      "id": "q-multi",
+      "r_q": [
+       "auth-jwt",
+       "db-postgres",
+       "api-rest"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 0.333,
+      "c_use": 458,
+      "n_q": 48,
+      "candidates": [
+       "auth-jwt",
+       "test-vitest",
+       "cache-redis",
+       "i18n-keys",
+       "api-rest",
+       "db-postgres",
+       "migrations",
+       "rate-limit"
+      ],
+      "epsilon_b": 0,
+      "epsilon_s": 0.667,
+      "rec_w": 0.333,
+      "epsilon_omega": 0
+     }
+    ],
+    "epsilon_b": 0,
+    "epsilon_s": 0.133,
+    "epsilon_omega": 0.063,
+    "rec_w": 0.91,
+    "epsilon_s_by_tier": {
+     "4096": 0,
+     "32768": 0,
+     "200000": 0
+    },
+    "epsilon_b_by_level": [
+     {
+      "n_q": 48,
+      "level": 0,
+      "epsilon_b": 0
+     },
+     {
+      "n_q": 48,
+      "level": 1,
+      "epsilon_b": 0
+     },
+     {
+      "n_q": 48,
+      "level": 2,
+      "epsilon_b": 0
+     }
+    ],
+    "flat_rec": 0.192,
+    "theorem_held": true,
+    "tree_ready": true
+   }
+  ],
+  "nightly": false,
+  "scope": "project",
+  "projects": 5,
+  "sigma": 0.225,
+  "epsilon_b": 0,
+  "epsilon_s": 0.133,
+  "epsilon_omega": 0.063,
+  "rec_w": 0.91,
+  "epsilon_s_by_tier": {
+   "4096": 0,
+   "32768": 0,
+   "200000": 0
+  },
+  "epsilon_b_by_level": [
+   {
+    "n_q": 20,
+    "level": 0,
+    "epsilon_b": 0
+   },
+   {
+    "n_q": 20,
+    "level": 1,
+    "epsilon_b": 0
+   },
+   {
+    "n_q": 20,
+    "level": 2,
+    "epsilon_b": 0
+   },
+   {
+    "n_q": 48,
+    "level": 0,
+    "epsilon_b": 0
+   },
+   {
+    "n_q": 48,
+    "level": 1,
+    "epsilon_b": 0
+   },
+   {
+    "n_q": 48,
+    "level": 2,
+    "epsilon_b": 0
+   }
+  ],
+  "theorem_held": true,
+  "tree_ready": true
+ },
+ "horizon": {
+  "rho": 0.85,
+  "h_0_85": 60,
+  "censored": true,
+  "points": [
+   {
+    "l": 0,
+    "rec": 0.949,
+    "recallAtK": 0.867,
+    "c_use_mean": 219,
+    "c_use_max": 450,
+    "misses": [
+     {
+      "id": "q-multi",
+      "missing": [
+       "db-postgres",
+       "api-rest"
+      ],
+      "injected": [
+       "auth-jwt",
+       "i18n-keys"
+      ]
+     }
+    ],
+    "perQuery": [
+     {
+      "id": "q-auth",
+      "r_q": [
+       "auth-jwt"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 1,
+      "c_use": 281
+     },
+     {
+      "id": "q-db",
+      "r_q": [
+       "db-postgres"
+      ],
+      "c_q": [
+       "db-postgres"
+      ],
+      "rec": 1,
+      "c_use": 152
+     },
+     {
+      "id": "q-migration",
+      "r_q": [
+       "migrations"
+      ],
+      "c_q": [
+       "migrations"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-ci",
+      "r_q": [
+       "ci-github"
+      ],
+      "c_q": [
+       "ci-github"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-test",
+      "r_q": [
+       "test-vitest"
+      ],
+      "c_q": [
+       "test-vitest"
+      ],
+      "rec": 1,
+      "c_use": 201
+     },
+     {
+      "id": "q-api",
+      "r_q": [
+       "api-rest"
+      ],
+      "c_q": [
+       "api-rest"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-cache",
+      "r_q": [
+       "cache-redis"
+      ],
+      "c_q": [
+       "cache-redis"
+      ],
+      "rec": 1,
+      "c_use": 244
+     },
+     {
+      "id": "q-deploy",
+      "r_q": [
+       "deploy-k8s"
+      ],
+      "c_q": [
+       "deploy-k8s"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-log",
+      "r_q": [
+       "logging-json"
+      ],
+      "c_q": [
+       "logging-json"
+      ],
+      "rec": 1,
+      "c_use": 450
+     },
+     {
+      "id": "q-secrets",
+      "r_q": [
+       "security-secrets"
+      ],
+      "c_q": [
+       "security-secrets"
+      ],
+      "rec": 1,
+      "c_use": 251
+     },
+     {
+      "id": "q-throttle",
+      "r_q": [
+       "rate-limit"
+      ],
+      "c_q": [
+       "rate-limit"
+      ],
+      "rec": 1,
+      "c_use": 160
+     },
+     {
+      "id": "q-pnpm",
+      "r_q": [
+       "monorepo-pnpm"
+      ],
+      "c_q": [
+       "monorepo-pnpm"
+      ],
+      "rec": 1,
+      "c_use": 156
+     },
+     {
+      "id": "q-multi",
+      "r_q": [
+       "auth-jwt",
+       "db-postgres",
+       "api-rest"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 0.333,
+      "c_use": 322
+     }
+    ],
+    "epsilon_b": 0,
+    "epsilon_s": 0.133,
+    "theorem_held": true,
+    "tree_ready": true
+   },
+   {
+    "l": 14,
+    "rec": 0.949,
+    "recallAtK": 0.867,
+    "c_use_mean": 219,
+    "c_use_max": 450,
+    "misses": [
+     {
+      "id": "q-multi",
+      "missing": [
+       "db-postgres",
+       "api-rest"
+      ],
+      "injected": [
+       "auth-jwt",
+       "i18n-keys"
+      ]
+     }
+    ],
+    "perQuery": [
+     {
+      "id": "q-auth",
+      "r_q": [
+       "auth-jwt"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 1,
+      "c_use": 281
+     },
+     {
+      "id": "q-db",
+      "r_q": [
+       "db-postgres"
+      ],
+      "c_q": [
+       "db-postgres"
+      ],
+      "rec": 1,
+      "c_use": 152
+     },
+     {
+      "id": "q-migration",
+      "r_q": [
+       "migrations"
+      ],
+      "c_q": [
+       "migrations"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-ci",
+      "r_q": [
+       "ci-github"
+      ],
+      "c_q": [
+       "ci-github"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-test",
+      "r_q": [
+       "test-vitest"
+      ],
+      "c_q": [
+       "test-vitest"
+      ],
+      "rec": 1,
+      "c_use": 201
+     },
+     {
+      "id": "q-api",
+      "r_q": [
+       "api-rest"
+      ],
+      "c_q": [
+       "api-rest"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-cache",
+      "r_q": [
+       "cache-redis"
+      ],
+      "c_q": [
+       "cache-redis"
+      ],
+      "rec": 1,
+      "c_use": 244
+     },
+     {
+      "id": "q-deploy",
+      "r_q": [
+       "deploy-k8s"
+      ],
+      "c_q": [
+       "deploy-k8s"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-log",
+      "r_q": [
+       "logging-json"
+      ],
+      "c_q": [
+       "logging-json"
+      ],
+      "rec": 1,
+      "c_use": 450
+     },
+     {
+      "id": "q-secrets",
+      "r_q": [
+       "security-secrets"
+      ],
+      "c_q": [
+       "security-secrets"
+      ],
+      "rec": 1,
+      "c_use": 251
+     },
+     {
+      "id": "q-throttle",
+      "r_q": [
+       "rate-limit"
+      ],
+      "c_q": [
+       "rate-limit"
+      ],
+      "rec": 1,
+      "c_use": 160
+     },
+     {
+      "id": "q-pnpm",
+      "r_q": [
+       "monorepo-pnpm"
+      ],
+      "c_q": [
+       "monorepo-pnpm"
+      ],
+      "rec": 1,
+      "c_use": 156
+     },
+     {
+      "id": "q-multi",
+      "r_q": [
+       "auth-jwt",
+       "db-postgres",
+       "api-rest"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 0.333,
+      "c_use": 322
+     }
+    ],
+    "epsilon_b": 0,
+    "epsilon_s": 0.133,
+    "theorem_held": true,
+    "tree_ready": true
+   },
+   {
+    "l": 60,
+    "rec": 0.949,
+    "recallAtK": 0.867,
+    "c_use_mean": 219,
+    "c_use_max": 450,
+    "misses": [
+     {
+      "id": "q-multi",
+      "missing": [
+       "db-postgres",
+       "api-rest"
+      ],
+      "injected": [
+       "auth-jwt",
+       "i18n-keys"
+      ]
+     }
+    ],
+    "perQuery": [
+     {
+      "id": "q-auth",
+      "r_q": [
+       "auth-jwt"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 1,
+      "c_use": 281
+     },
+     {
+      "id": "q-db",
+      "r_q": [
+       "db-postgres"
+      ],
+      "c_q": [
+       "db-postgres"
+      ],
+      "rec": 1,
+      "c_use": 152
+     },
+     {
+      "id": "q-migration",
+      "r_q": [
+       "migrations"
+      ],
+      "c_q": [
+       "migrations"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-ci",
+      "r_q": [
+       "ci-github"
+      ],
+      "c_q": [
+       "ci-github"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-test",
+      "r_q": [
+       "test-vitest"
+      ],
+      "c_q": [
+       "test-vitest"
+      ],
+      "rec": 1,
+      "c_use": 201
+     },
+     {
+      "id": "q-api",
+      "r_q": [
+       "api-rest"
+      ],
+      "c_q": [
+       "api-rest"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-cache",
+      "r_q": [
+       "cache-redis"
+      ],
+      "c_q": [
+       "cache-redis"
+      ],
+      "rec": 1,
+      "c_use": 244
+     },
+     {
+      "id": "q-deploy",
+      "r_q": [
+       "deploy-k8s"
+      ],
+      "c_q": [
+       "deploy-k8s"
+      ],
+      "rec": 1,
+      "c_use": 157
+     },
+     {
+      "id": "q-log",
+      "r_q": [
+       "logging-json"
+      ],
+      "c_q": [
+       "logging-json"
+      ],
+      "rec": 1,
+      "c_use": 450
+     },
+     {
+      "id": "q-secrets",
+      "r_q": [
+       "security-secrets"
+      ],
+      "c_q": [
+       "security-secrets"
+      ],
+      "rec": 1,
+      "c_use": 251
+     },
+     {
+      "id": "q-throttle",
+      "r_q": [
+       "rate-limit"
+      ],
+      "c_q": [
+       "rate-limit"
+      ],
+      "rec": 1,
+      "c_use": 160
+     },
+     {
+      "id": "q-pnpm",
+      "r_q": [
+       "monorepo-pnpm"
+      ],
+      "c_q": [
+       "monorepo-pnpm"
+      ],
+      "rec": 1,
+      "c_use": 156
+     },
+     {
+      "id": "q-multi",
+      "r_q": [
+       "auth-jwt",
+       "db-postgres",
+       "api-rest"
+      ],
+      "c_q": [
+       "auth-jwt"
+      ],
+      "rec": 0.333,
+      "c_use": 322
+     }
+    ],
+    "epsilon_b": 0,
+    "epsilon_s": 0.133,
+    "theorem_held": true,
+    "tree_ready": true
+   }
+  ],
+  "fillers": 40,
+  "nowMs": 1798682544527,
+  "sigma": 1,
+  "epsilon_b": 0,
+  "epsilon_s": 0.133,
+  "theorem_held": true,
+  "tree_ready": true
+ }
+}

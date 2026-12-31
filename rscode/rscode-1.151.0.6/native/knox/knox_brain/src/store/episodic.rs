@@ -151,9 +151,10 @@ pub fn search(db: &Db, query: &str, session_id: Option<&str>, limit: usize) -> R
     }
     let rows: Vec<EpisodicMemory> = if let Some(wanted) = terms.fts_query(true) {
         // MATCH first, in a CTE: with a session SQLite otherwise walks its turns and asks the index once for each.
+        // CROSS JOIN, because SQLite 3.55 reads every live row and looks for it in the hits.
         let sql = format!(
             "WITH hits AS (SELECT rowid AS id, bm25({fts}) AS rank FROM {fts} WHERE {fts} MATCH ? ORDER BY rank LIMIT ?)
-             SELECT e.* FROM hits JOIN brain_episodic e ON e.id = hits.id WHERE {} ORDER BY hits.rank, e.id DESC LIMIT ?",
+             SELECT e.* FROM hits CROSS JOIN brain_episodic e ON e.id = hits.id WHERE {} ORDER BY hits.rank, e.id DESC LIMIT ?",
             filter.sql(),
             fts = fts::EPISODIC
         );

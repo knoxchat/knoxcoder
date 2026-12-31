@@ -32,6 +32,11 @@ impl fmt::Display for Cite {
     }
 }
 
+/// The token of a memory that is there (`memoryCiteToken`).
+pub fn token(kind: CiteKind, id: i64) -> String {
+    format!("[mem:{kind}:{id}]")
+}
+
 impl Cite {
     pub fn new(kind: CiteKind, id: &str) -> Option<Self> {
         let id = js::trim(id);

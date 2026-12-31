@@ -2,6 +2,7 @@
 //! Places among the candidates that rank fusion cannot take away: for the leaves the summary tree routed to (MEM-66), and
 //! for memories that hold every term of the question (NEW-07).
 
+use crate::types::MemoryRef;
 use std::collections::HashSet;
 
 /// NEW-07: rows with every term of the question kept beyond the cut. The lexical channel ranks them first, and the hits of
@@ -12,9 +13,9 @@ pub const FULL_COVERAGE_MIN: f64 = 0.999;
 /// With one term, "holds every term" says no more than any lexical hit.
 pub const FULL_COVERAGE_MIN_TERMS: usize = 2;
 
-/// A fused candidate. `key` names its memory (`semantic:42`).
+/// A fused candidate.
 pub trait Ranked {
-    fn key(&self) -> &str;
+    fn key(&self) -> MemoryRef;
     fn score(&self) -> f64;
     fn pinned(&self) -> bool;
 }
@@ -28,23 +29,23 @@ pub fn tree_slots(configured: f64, beam: f64, branching: f64) -> usize {
 }
 
 /// The first `cap` of `ranked`, then up to `reserved` rows of `tree_keys` that this dropped, in rank order.
-pub fn merge_tree<T: Ranked>(ranked: Vec<T>, cap: usize, tree_keys: &HashSet<String>, reserved: usize) -> Vec<T> {
+pub fn merge_tree<T: Ranked>(ranked: Vec<T>, cap: usize, tree_keys: &HashSet<MemoryRef>, reserved: usize) -> Vec<T> {
     let mut rows = ranked.into_iter();
     let mut out: Vec<T> = rows.by_ref().take(cap.max(1)).collect();
-    let mut seen: HashSet<String> = out.iter().map(|row| row.key().to_owned()).collect();
-    out.extend(rows.filter(|row| tree_keys.contains(row.key()) && seen.insert(row.key().to_owned())).take(reserved));
+    let mut seen: HashSet<MemoryRef> = out.iter().map(Ranked::key).collect();
+    out.extend(rows.filter(|row| tree_keys.contains(&row.key()) && seen.insert(row.key())).take(reserved));
     out
 }
 
 /// `kept` after the cut, plus up to `reserved` rows of `ranked` with every term (`full_keys`) that the cut dropped, by
 /// score. Over `limit`, the lowest rows that are neither reserved nor pinned give way.
-pub fn keep_full_coverage<T: Ranked + Clone>(ranked: &[T], kept: Vec<T>, full_keys: &HashSet<String>, limit: usize, reserved: usize) -> Vec<T> {
-    let have: HashSet<&str> = kept.iter().map(Ranked::key).collect();
-    let added: Vec<T> = ranked.iter().filter(|row| full_keys.contains(row.key()) && !have.contains(row.key())).take(reserved).cloned().collect();
+pub fn keep_full_coverage<T: Ranked + Clone>(ranked: &[T], kept: Vec<T>, full_keys: &HashSet<MemoryRef>, limit: usize, reserved: usize) -> Vec<T> {
+    let have: HashSet<MemoryRef> = kept.iter().map(Ranked::key).collect();
+    let added: Vec<T> = ranked.iter().filter(|row| full_keys.contains(&row.key()) && !have.contains(&row.key())).take(reserved).cloned().collect();
     if added.is_empty() {
         return kept;
     }
-    let protected: HashSet<String> = added.iter().map(|row| row.key().to_owned()).collect();
+    let protected: HashSet<MemoryRef> = added.iter().map(Ranked::key).collect();
     let mut out = kept;
     out.extend(added);
     out.sort_by(|a, b| b.score().total_cmp(&a.score()));
@@ -53,7 +54,7 @@ pub fn keep_full_coverage<T: Ranked + Clone>(ranked: &[T], kept: Vec<T>, full_ke
         if excess == 0 {
             break;
         }
-        if !out[at].pinned() && !protected.contains(out[at].key()) {
+        if !out[at].pinned() && !protected.contains(&out[at].key()) {
             out.remove(at);
             excess -= 1;
         }
@@ -69,8 +70,8 @@ mod tests {
     struct Row(&'static str, f64, bool);
 
     impl Ranked for Row {
-        fn key(&self) -> &str {
-            self.0
+        fn key(&self) -> MemoryRef {
+            key(self.0)
         }
         fn score(&self) -> f64 {
             self.1
@@ -80,12 +81,16 @@ mod tests {
         }
     }
 
+    fn key(name: &str) -> MemoryRef {
+        MemoryRef::semantic(name.as_bytes()[0].into())
+    }
+
     fn rows() -> Vec<Row> {
         vec![Row("a", 0.9, false), Row("b", 0.8, false), Row("c", 0.7, true), Row("d", 0.6, false), Row("e", 0.5, false), Row("f", 0.4, false)]
     }
 
-    fn keys(keys: &[&str]) -> HashSet<String> {
-        keys.iter().map(|key| (*key).to_owned()).collect()
+    fn keys(keys: &[&str]) -> HashSet<MemoryRef> {
+        keys.iter().map(|name| key(name)).collect()
     }
 
     fn names(rows: &[Row]) -> String {

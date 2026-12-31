@@ -13,6 +13,13 @@ pub mod words;
 
 use knox_util::js;
 
+/// A text on one line, cut to `max` characters with an ellipsis.
+pub fn flat(text: &str, max: usize) -> String {
+    let words: Vec<&str> = text.split(js::is_space).filter(|word| !word.is_empty()).collect();
+    let line = words.join(" ");
+    if js::len(&line) <= max { line } else { format!("{}…", js::truncate(&line, max.saturating_sub(1))) }
+}
+
 /// `text.split(/(?<=[.!?。！？])\s+/)`, with line breaks as another separator when `lines` is set.
 pub(crate) fn split_sentences(text: &str, lines: bool) -> Vec<&str> {
     let mut parts = Vec::new();

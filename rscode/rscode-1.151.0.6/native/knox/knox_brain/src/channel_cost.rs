@@ -2,13 +2,10 @@
 //! MEM-67: what one search cost in each channel. The limits are in the channels; this is what a search returns beside its
 //! hits. (2.x kept the report of the last search in a global, which two sessions overwrote for each other.)
 
+pub use crate::channel_refit::Channel;
 use crate::types::{MemoryRef, text_enum};
 use knox_util::clock;
 use serde::Serialize;
-
-text_enum! {
-    Channel { Lexical = "lexical", Ripgrep = "ripgrep", Graph = "graph", Tree = "tree" } else Lexical
-}
 
 text_enum! {
     /// NEW-11: the class of a question, which scales the weights of the channels.

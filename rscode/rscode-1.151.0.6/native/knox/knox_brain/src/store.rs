@@ -46,6 +46,7 @@ pub mod turn_voids;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use row::Blob;
 pub use row::FromRow;
 
 use crate::config::MemoryConfig;
@@ -53,7 +54,7 @@ use anyhow::{Context as _, Result};
 use knox_util::log::Logger;
 use rusqlite::types::{FromSql, Value};
 use rusqlite::{Connection, ErrorCode, Params};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
 
@@ -105,6 +106,7 @@ pub struct Db {
     config: SharedConfig,
     /// When [`tiers::recompute_if_stale`] last did it, in milliseconds.
     tiers_recomputed_at: Cell<i64>,
+    leaf_counts: RefCell<tree::LeafCounts>,
 }
 
 impl Db {
@@ -118,7 +120,13 @@ impl Db {
         let lock = PathBuf::from(format!("{}.init.lock", path.display()));
         let db = knox_util::lock::with_file_lock_sync(&lock, knox_util::lock::Options::default(), || {
             safety::prepare(path);
-            let db = Self { conn: Connection::open(path)?, path: path.to_path_buf(), config, tiers_recomputed_at: Cell::new(i64::MIN / 2) };
+            let db = Self {
+                conn: Connection::open(path)?,
+                path: path.to_path_buf(),
+                config,
+                tiers_recomputed_at: Cell::new(i64::MIN / 2),
+                leaf_counts: RefCell::default(),
+            };
             db.conn.set_prepared_statement_cache_capacity(CACHED_STATEMENTS);
             safety::apply_pragmas(&db)?;
             schema::create_or_migrate(&db)?;

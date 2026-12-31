@@ -67,7 +67,8 @@ impl TestBrain {
         let dir = TempDir::new("brain");
         let path = dir.path().join("memory/brain.sqlite");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::copy(fixture_path(name), &path).unwrap();
+        let bytes = if name.ends_with(".gz") { unpacked(name) } else { std::fs::read(fixture_path(name)).unwrap() };
+        std::fs::write(&path, bytes).unwrap();
         Self { dir, brain: Brain::new(path) }
     }
 

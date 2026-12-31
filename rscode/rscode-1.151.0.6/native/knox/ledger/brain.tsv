@@ -6,29 +6,29 @@ extensions/knox/src/core/context/memory/bench/accuracy/adapters.ts	230			todo
 extensions/knox/src/core/context/memory/bench/accuracy/baseline.json	4			todo	
 extensions/knox/src/core/context/memory/bench/accuracy/grader.ts	44			todo	
 extensions/knox/src/core/context/memory/bench/accuracy/runAccuracyBench.ts	121			todo	
-extensions/knox/src/core/context/memory/bench/baseline.json	282			todo	
-extensions/knox/src/core/context/memory/bench/brainScale.test.ts	168	3		todo	
-extensions/knox/src/core/context/memory/bench/codingBench.test.ts	38	1		todo	
+extensions/knox/src/core/context/memory/bench/baseline.json	282		knox_brain::retrieval::tests::bench	ported	with the reports of 2.x in fixtures/retrieval/bench.json. The precision there was measured without rg: with it 2.x has 0.813, not 0.867, as here
+extensions/knox/src/core/context/memory/bench/brainScale.test.ts	168	3	knox_brain::retrieval::tests::bench	ported	sizes 80 and 240 in every run; the settings through environment variables are dropped
+extensions/knox/src/core/context/memory/bench/codingBench.test.ts	38	1	knox_brain::retrieval::tests::bench	ported	
 extensions/knox/src/core/context/memory/bench/erasure.test.ts	28	1		todo	
-extensions/knox/src/core/context/memory/bench/errors.test.ts	198	13		todo	
-extensions/knox/src/core/context/memory/bench/errors.ts	587			todo	
+extensions/knox/src/core/context/memory/bench/errors.test.ts	198	13	knox_brain::retrieval::tests::bench, knox_brain::self_improve::theorem	ported	the cases of the tiers and of budgetedGoldSet went with them
+extensions/knox/src/core/context/memory/bench/errors.ts	587		knox_brain::retrieval::tests::bench, knox_brain::self_improve::theorem	ported	the shares that each step loses, and the bound. Dropped: the misses by tier, budgetedGoldSet and greedySelectByBudget (the annotated answers are in bench.json)
 extensions/knox/src/core/context/memory/bench/evalCoding/memoryEval.live.test.ts	44	1		todo	
 extensions/knox/src/core/context/memory/bench/evalCoding/memoryEval.test.ts	82	4		todo	
 extensions/knox/src/core/context/memory/bench/evalCoding/runEval.ts	353			todo	
 extensions/knox/src/core/context/memory/bench/evalCoding/tasks.ts	137			todo	
-extensions/knox/src/core/context/memory/bench/fixtures.ts	97			todo	
-extensions/knox/src/core/context/memory/bench/fixturesCoding.ts	83			todo	
-extensions/knox/src/core/context/memory/bench/fixturesRealWorld.ts	60			todo	
-extensions/knox/src/core/context/memory/bench/gate.test.ts	286	29		todo	
-extensions/knox/src/core/context/memory/bench/gate.ts	549			todo	
-extensions/knox/src/core/context/memory/bench/horizon.test.ts	161	4		todo	
-extensions/knox/src/core/context/memory/bench/memoryBench.test.ts	181	4		todo	
+extensions/knox/src/core/context/memory/bench/fixtures.ts	97		knox_brain::retrieval::tests::bench	ported	in fixtures/retrieval/bench.json
+extensions/knox/src/core/context/memory/bench/fixturesCoding.ts	83		knox_brain::retrieval::tests::bench	ported	in fixtures/retrieval/bench.json
+extensions/knox/src/core/context/memory/bench/fixturesRealWorld.ts	60		knox_brain::retrieval::tests::bench	ported	in fixtures/retrieval/bench.json
+extensions/knox/src/core/context/memory/bench/gate.test.ts	286	29	knox_brain::retrieval::tests::bench	partial	ported: the curves of recall and cost, the bound, the horizon. Missing: accuracy, erasure and release
+extensions/knox/src/core/context/memory/bench/gate.ts	549		knox_brain::retrieval::tests::bench	partial	ported: recall, cost of a search, horizon. Missing: accuracy, erasure and the release gate, which go with their benches. Dropped: the 1,000,000 latency, the flat top-k bound, the schedule from the environment
+extensions/knox/src/core/context/memory/bench/horizon.test.ts	161	4	knox_brain::retrieval::tests::bench	ported	the ages through an environment variable are dropped
+extensions/knox/src/core/context/memory/bench/memoryBench.test.ts	181	4	knox_brain::retrieval::tests::bench, knox_brain::config	ported	the least precision is 0.8 for the first set (was 0.817) and 0.54 for the messy questions (was 0.55), because rg is found here; 2.x with rg has the same 0.813 and 0.545
 extensions/knox/src/core/context/memory/bench/release.test.ts	50	2		todo	
-extensions/knox/src/core/context/memory/bench/runBrainScaleBench.ts	216			todo	
+extensions/knox/src/core/context/memory/bench/runBrainScaleBench.ts	216		knox_brain::retrieval::tests::scale, knox_brain::retrieval::tests::bench	ported	one flat size is a_context_is_fast. It times the context, not the whole pipeline
 extensions/knox/src/core/context/memory/bench/runErasureBench.ts	173			todo	
-extensions/knox/src/core/context/memory/bench/runHorizonBench.ts	452			todo	
-extensions/knox/src/core/context/memory/bench/runMemoryBench.ts	254			todo	
-extensions/knox/src/core/context/memory/bench/runRecallScaleBench.ts	651			todo	
+extensions/knox/src/core/context/memory/bench/runHorizonBench.ts	452		knox_brain::retrieval::tests::bench	ported	
+extensions/knox/src/core/context/memory/bench/runMemoryBench.ts	254		knox_brain::retrieval::tests::bench	ported	
+extensions/knox/src/core/context/memory/bench/runRecallScaleBench.ts	651		knox_brain::retrieval::tests::bench	ported	up to 100,000 facts, the largest in an ignored test. The nightly 1,000,000, the tiers of W_mem and the flat baseline are dropped
 extensions/knox/src/core/context/memory/brain/AdvancedFeatures.ts	17			dropped	only re-exports
 extensions/knox/src/core/context/memory/brain/AutoMemory.ts	718			todo	
 extensions/knox/src/core/context/memory/brain/AutonomousExecutor.ts	407			todo	
@@ -36,37 +36,37 @@ extensions/knox/src/core/context/memory/brain/BatchOperations.ts	426		knox_brain
 extensions/knox/src/core/context/memory/brain/BrainManager.ts	5			todo	
 extensions/knox/src/core/context/memory/brain/BrainStore.ts	5			dropped	only re-exports
 extensions/knox/src/core/context/memory/brain/CheckpointManager.ts	684			todo	uses store::snapshots (create, list, read, roll_back, delete, missing), store::archive (restore, restore_forgotten), store::batch::log, store::audit::entries. Strategy is three keys of brain_config
-extensions/knox/src/core/context/memory/brain/ContextBuilder.ts	613			todo	
-extensions/knox/src/core/context/memory/brain/ContextSections.ts	973			todo	
+extensions/knox/src/core/context/memory/brain/ContextBuilder.ts	613		knox_brain::retrieval::context	ported	a recipe, the text of working memory and the larger model come in as functions. An item of a turn has the channel that found it; 2.x lost it for exact and tree hits. search_turn is Hippocampus.fusionRetrieve, with the time that the message names
+extensions/knox/src/core/context/memory/brain/ContextSections.ts	973		knox_brain::retrieval::sections	ported	dropped, because nothing used them: computeBudget, computeBudgetForQuery, leftoverSectionShares, takeCandidatesUntil. inject_budget is w_mem. A procedure whose steps cannot be read is logged
 extensions/knox/src/core/context/memory/brain/Ebbinghaus.ts	252		knox_brain::forgetting, knox_brain::store::review::Knobs	ported	only R(t, S) was live. importanceEvolution, outcomeFactor, strengthGainOnAccess and the other leftovers have no caller and are dropped
-extensions/knox/src/core/context/memory/brain/EnhancedSemantic.ts	128			todo	
+extensions/knox/src/core/context/memory/brain/EnhancedSemantic.ts	128		knox_brain::retrieval::trigrams, knox_brain::retrieval::fusion	ported	the setting enable_enhanced_semantic is kept
 extensions/knox/src/core/context/memory/brain/Forgetting.ts	214		knox_brain::forgetting	ported	R, S0 and the clamps as Curve and Vitals. A time without a zone is UTC as SQLite writes it, not local time
 extensions/knox/src/core/context/memory/brain/Fsrs.ts	274		knox_brain::fsrs, knox_brain::store::tiers::strengthen	ported	
-extensions/knox/src/core/context/memory/brain/GraphRetrieval.ts	142			todo	here already: entity_names (is_common_noun, search_terms, leads_to_memories, is_asked_for)
+extensions/knox/src/core/context/memory/brain/GraphRetrieval.ts	142		knox_brain::retrieval::graph, knox_brain::retrieval::fusion, knox_brain::entity_names	ported	
 extensions/knox/src/core/context/memory/brain/InputSanitizer.ts	334		knox_brain::text::sanitize	ported	the patterns read the visible text, so zero-width characters no longer hide an instruction override
-extensions/knox/src/core/context/memory/brain/KnowledgeGraph.ts	811		knox_brain::graph	partial	what writes the graph: definitions, extraction, one entity per name, edges with their evidence, keywords. addEdge between two names of one thing returned the id of the entity; now no edge. enforceEntityCap, which did nothing, is dropped. Missing: searchEntities, explore, PageRank, getCapStatus and the texts (retrieval)
-extensions/knox/src/core/context/memory/brain/LearningEngine.ts	188			todo	here already: store::learning (patterns, procedures)
+extensions/knox/src/core/context/memory/brain/KnowledgeGraph.ts	811		knox_brain::graph, knox_brain::retrieval::graph	ported	addEdge between two names of one thing returned the id of the entity; now no edge. enforceEntityCap, which did nothing, is dropped. A name with _ or % is searched for as it is
+extensions/knox/src/core/context/memory/brain/LearningEngine.ts	188		knox_brain::retrieval::patterns, knox_brain::store::learning	ported	last_used_at is read as UTC
 extensions/knox/src/core/context/memory/brain/LlmMemoryService.ts	730		knox_brain::llm	ported	prompts, limits and fallbacks equal. An answer about a memory that was forgotten meanwhile is thrown away; a summary from before a forgotten turn is not built on; an entity without a text as its name is skipped instead of failing the answer. countTokens and estimateTokens had no caller of their own
 extensions/knox/src/core/context/memory/brain/LlmResilience.ts	443		knox_brain::llm::resilience	ported	an answer is kept under its prompt, not under a 32 bit hash of it, and a cancelled call is no failure of the provider
 extensions/knox/src/core/context/memory/brain/LocalAutonomousLoop.ts	337			todo	
 extensions/knox/src/core/context/memory/brain/MemoryHierarchy.ts	390		knox_brain::recipes::surface::footprint	partial	missing: all but M5 (getM5Contribution, procedureRowTokens, getUncoveredProcedureTokens)
 extensions/knox/src/core/context/memory/brain/MemoryPipeline.ts	1032			todo	
-extensions/knox/src/core/context/memory/brain/MemorySnapshot.ts	154			todo	
+extensions/knox/src/core/context/memory/brain/MemorySnapshot.ts	154		knox_brain::inject_format::POINTER_LINE	dropped	it kept one constant line for each session; use the constant
 extensions/knox/src/core/context/memory/brain/PerformanceMonitor.ts	476			todo	
-extensions/knox/src/core/context/memory/brain/RelevanceGate.ts	319			todo	here already: entity_names, text::words::is_generic, store::organization::MISMATCH
-extensions/knox/src/core/context/memory/brain/RetrievalFusion.ts	1820			todo	here already: store::fts (index, search, sync), store::filters::in_scope, channel_refit (weights, winner), channel_cost, reserved_slots
-extensions/knox/src/core/context/memory/brain/RetrievalQuery.ts	463			todo	here already: text::words (stopwords, content_words, jaccard, detect_intent), time (to_sqlite, parse)
+extensions/knox/src/core/context/memory/brain/RelevanceGate.ts	319		knox_brain::retrieval::gate	ported	with_bar sets another bar (MC-47), for self_improve::tuning
+extensions/knox/src/core/context/memory/brain/RetrievalFusion.ts	1820		knox_brain::retrieval::fusion, knox_brain::retrieval::rank, knox_brain::retrieval::trigrams, knox_brain::retrieval::synonyms	ported	a graph, exact or tree channel that fails is logged and the others go on. count_inject is a call of its own (recordInject). Options that only settings used are gone: channelWeights, rrfK0, queryTime, currentTopicId, the explore rate; so are fuseCandidateScore, detectFusionProfile, getFusionWeights, isDefaultRetrieveValue and the penalty of 0 for other topics. The checks of live, valid and superseded are only in SQL. Kept from 2.x: what only the graph, a file or the tree leads to is not checked for its category and expiry; the project filter drops facts of deleted conversations that FIX-15 lets through. The index joins the rows with CROSS JOIN: SQLite 3.55 otherwise reads every live row
+extensions/knox/src/core/context/memory/brain/RetrievalQuery.ts	463		knox_brain::retrieval::query	ported	resolve reads topic and last turn from the database, and takes the texts of working memory as HeldText
 extensions/knox/src/core/context/memory/brain/SensoryBuffer.ts	163			todo	
 extensions/knox/src/core/context/memory/brain/SleepConsolidation.ts	838		knox_brain::sleep, knox_brain::sleep::distill, knox_brain::sleep::reconcile	ported	the steps rest in between and can be cancelled or dropped; brain.sqlite.sleep.lock keeps the sleeps of two windows apart (2.x: a flag per process, and none for manual ones). A refused insight is logged instead of ending the cycle. A pair whose facts changed while the model answered is left. Hooks are SleepParts::after_cycle
-extensions/knox/src/core/context/memory/brain/SummaryTree.ts	1231		knox_brain::summary_tree	partial	growing, root split, ingest, refresh. Fixed: a leaf was compared with the number of its own row, so one match kept every later memory out of all trees; a session id with _ or % lost its root; a full cycle wrote tree-root: over distilled summaries and pointers, so tree_refreshed is smaller. insertTreeLeaf alone was used by benchmarks only. Missing: beam search, its status and misses, the overflow node (retrieval)
-extensions/knox/src/core/context/memory/brain/TaskContext.ts	97			todo	here already: store::topics (open_task, current_task, close_task, set_task_topic)
+extensions/knox/src/core/context/memory/brain/SummaryTree.ts	1231		knox_brain::summary_tree, knox_brain::retrieval::tree	ported	fixed: a leaf was compared with the number of its own row, so one match kept every later memory out of all trees; a session id with _ or % lost its root; a full cycle wrote tree-root: over distilled summaries and pointers, so tree_refreshed is smaller. insertTreeLeaf alone was used by benchmarks only
+extensions/knox/src/core/context/memory/brain/TaskContext.ts	97		knox_brain::retrieval::tasks	ported	2.x keeps a task that a question opened for as long as it is the last new one, although its comment says for this turn; kept, and the caller holds that id
 extensions/knox/src/core/context/memory/brain/TaskRouter.test.ts	48	2		todo	
 extensions/knox/src/core/context/memory/brain/TaskRouter.ts	311			todo	
 extensions/knox/src/core/context/memory/brain/Tiers.ts	276		knox_brain::tiers	ported	clock knobs that did nothing are not read
 extensions/knox/src/core/context/memory/brain/Value.ts	327		knox_brain::value	ported	DefaultRetrieveOptions and isDefaultRetrieveValue dropped: no caller since FIX-31
 extensions/knox/src/core/context/memory/brain/WorkingMemory.ts	420			todo	
-extensions/knox/src/core/context/memory/brain/ablation.ts	412			todo	
-extensions/knox/src/core/context/memory/brain/admission.ts	116			todo	
+extensions/knox/src/core/context/memory/brain/ablation.ts	412		knox_brain::retrieval::ablation	partial	choosing, judging and booking a probe, and what to ask (Job::prompts). Missing: the queue with its worker that asks the model, which belongs to the turn
+extensions/knox/src/core/context/memory/brain/admission.ts	116		knox_brain::retrieval::admission	ported	
 extensions/knox/src/core/context/memory/brain/advanced/fiveTierHierarchy.ts	119			todo	
 extensions/knox/src/core/context/memory/brain/advanced/lruCache.ts	218			todo	
 extensions/knox/src/core/context/memory/brain/advanced/metricsStorage.ts	254			todo	
@@ -78,21 +78,21 @@ extensions/knox/src/core/context/memory/brain/associations.ts	235		knox_brain::s
 extensions/knox/src/core/context/memory/brain/attribution.ts	809			todo	here already: cite, store::attribution, store::outcomes::record
 extensions/knox/src/core/context/memory/brain/autonomousEvents.ts	39			todo	
 extensions/knox/src/core/context/memory/brain/autonomousStream.test.ts	168	4		todo	
-extensions/knox/src/core/context/memory/brain/beamCapacity.ts	62			todo	
+extensions/knox/src/core/context/memory/brain/beamCapacity.ts	62		knox_brain::retrieval::tree	ported	BeamCapacity is a value of the caller, not a global; the leaves from the tree are Found::from_tree
 extensions/knox/src/core/context/memory/brain/calibration.ts	346		knox_brain::calibration	ported	
 extensions/knox/src/core/context/memory/brain/channelCost.ts	62		knox_brain::channel_cost	ported	a search returns its report; there is no "last search" of the process, which concurrent sessions overwrote
-extensions/knox/src/core/context/memory/brain/channels/ppr.test.ts	122	7		todo	
-extensions/knox/src/core/context/memory/brain/channels/ppr.ts	378			todo	
-extensions/knox/src/core/context/memory/brain/channels/ripgrep.test.ts	149	10		todo	
-extensions/knox/src/core/context/memory/brain/channels/ripgrep.ts	852			todo	
-extensions/knox/src/core/context/memory/brain/channels/standing.ts	78			todo	
-extensions/knox/src/core/context/memory/brain/channels/timeline.ts	103			todo	
+extensions/knox/src/core/context/memory/brain/channels/ppr.test.ts	122	7	knox_brain::retrieval::ppr	ported	
+extensions/knox/src/core/context/memory/brain/channels/ppr.ts	378		knox_brain::retrieval::ppr, knox_brain::retrieval::graph	ported	one push for both variants
+extensions/knox/src/core/context/memory/brain/channels/ripgrep.test.ts	149	10	knox_brain::retrieval::ripgrep	ported	the check of the source text is dropped
+extensions/knox/src/core/context/memory/brain/channels/ripgrep.ts	852		knox_brain::retrieval::ripgrep	ported	memories are matched in the process, not by rg over a temporary file; files through the function of Workspace. Fixed: with line breaks in a memory 2.x counted the wrong line and named other memories. A failed search of files, or a project folder that is gone, no longer drops the exact hits in memories
+extensions/knox/src/core/context/memory/brain/channels/standing.ts	78		knox_brain::retrieval::standing	ported	
+extensions/knox/src/core/context/memory/brain/channels/timeline.ts	103		knox_brain::retrieval::timeline	ported	
 extensions/knox/src/core/context/memory/brain/citeCheck.ts	63		knox_brain::cite	ported	with MEMORY_CITE_RE, parseMemoryCites and memoryCiteToken of attribution.ts
-extensions/knox/src/core/context/memory/brain/cjkFts.test.ts	112	7	knox_brain::text::cjk, knox_brain::text::words, knox_brain::store::tests::writes	partial	missing: "CJK MATCH clauses OR bigrams" and "latin queries still AND" of buildFts5Query (RetrievalQuery.ts)
+extensions/knox/src/core/context/memory/brain/cjkFts.test.ts	112	7	knox_brain::text::cjk, knox_brain::text::words, knox_brain::store::tests::writes, knox_brain::retrieval::query	ported	
 extensions/knox/src/core/context/memory/brain/cjkFts.ts	95		knox_brain::text::cjk	ported	the triggers are the same text as in 2.x, so an older window can go on writing
-extensions/knox/src/core/context/memory/brain/commonTerms.ts	44			todo	
+extensions/knox/src/core/context/memory/brain/commonTerms.ts	44		knox_brain::retrieval::coverage	ported	
 extensions/knox/src/core/context/memory/brain/contradictionCheck.ts	212		knox_brain::store::conflicts, knox_brain::sleep::reconcile	ported	at most CHECKS_PER_RUN pairs per cycle, as before also without a model
-extensions/knox/src/core/context/memory/brain/coverage.ts	357			todo	here already: text::words::is_generic (GENERIC_TERMS)
+extensions/knox/src/core/context/memory/brain/coverage.ts	357		knox_brain::retrieval::coverage	ported	links between words come in as Link. The index is read once per word, not once per candidate
 extensions/knox/src/core/context/memory/brain/entityResolution.test.ts	57	6	knox_brain::entity_names, knox_brain::store::tests::knowledge	ported	
 extensions/knox/src/core/context/memory/brain/entityResolution.ts	156		knox_brain::entity_names	ported	with the name rules of GraphRetrieval.ts and RelevanceGate.ts
 extensions/knox/src/core/context/memory/brain/expansion.ts	145		knox_brain::sleep::expansion	ported	written only when the memory is still as the model saw it
@@ -103,7 +103,7 @@ extensions/knox/src/core/context/memory/brain/idleSleep.ts	122		knox_brain::slee
 extensions/knox/src/core/context/memory/brain/index.ts	285			todo	
 extensions/knox/src/core/context/memory/brain/injectFormat.ts	62		knox_brain::inject_format	ported	
 extensions/knox/src/core/context/memory/brain/invariants.ts	895		knox_brain::invariants, knox_brain::brain::Brain::note_budget, knox_brain::brain::Brain::check_invariants	ported	the last results are in Brain::cycle, not in a global
-extensions/knox/src/core/context/memory/brain/itemHeader.ts	41			todo	
+extensions/knox/src/core/context/memory/brain/itemHeader.ts	41		knox_brain::retrieval::item	ported	
 extensions/knox/src/core/context/memory/brain/m5Surface.test.ts	46	3	knox_brain::recipes::surface	ported	
 extensions/knox/src/core/context/memory/brain/m5Surface.ts	96		knox_brain::recipes::surface	ported	Coverage::owns is the IsRecipe of retrieval
 extensions/knox/src/core/context/memory/brain/manager/associations.ts	20			todo	store::learning::associate; left: the event
@@ -115,7 +115,7 @@ extensions/knox/src/core/context/memory/brain/manager/episodic.ts	98			todo	stor
 extensions/knox/src/core/context/memory/brain/manager/events.ts	57		knox_brain::store::audit::event	partial	the audit entry of an event. Missing: the listeners
 extensions/knox/src/core/context/memory/brain/manager/extraction.ts	53			todo	left: autoExtract, which goes with AutoMemory.ts. The entities of the model are llm::extract_entities, under llm_entity_extraction_enabled
 extensions/knox/src/core/context/memory/brain/manager/format.ts	470			todo	
-extensions/knox/src/core/context/memory/brain/manager/graph.ts	54		knox_brain::edits, knox_brain::store::graph	partial	adding, with the audit entry. Missing: explore, search and cap status (retrieval)
+extensions/knox/src/core/context/memory/brain/manager/graph.ts	54		knox_brain::edits, knox_brain::store::graph, knox_brain::retrieval::graph	ported	with the audit entry for adding
 extensions/knox/src/core/context/memory/brain/manager/health.ts	46			todo	store::maintenance, Db::save_config; left: resets of working memory and buffers
 extensions/knox/src/core/context/memory/brain/manager/helpers.ts	86		knox_brain::text::words::keywords, knox_brain::llm::estimate_importance, knox_brain::store::tree::estimate_tokens	partial	missing: invalidateMemoryCaches, which goes with the caches
 extensions/knox/src/core/context/memory/brain/manager/index.ts	274			todo	
@@ -130,106 +130,106 @@ extensions/knox/src/core/context/memory/brain/manager/sessions.ts	140		knox_brai
 extensions/knox/src/core/context/memory/brain/manager/state.ts	31			todo	
 extensions/knox/src/core/context/memory/brain/manager/summarize.ts	74		knox_brain::llm::summarize_session	ported	caches are the business of the caller
 extensions/knox/src/core/context/memory/brain/manager/telemetry.ts	32			todo	
-extensions/knox/src/core/context/memory/brain/memory-ablation.test.ts	297	11		todo	
+extensions/knox/src/core/context/memory/brain/memory-ablation.test.ts	297	11	knox_brain::retrieval::ablation	partial	missing: the queue, that is a runner that fails, and none being called while it is off
 extensions/knox/src/core/context/memory/brain/memory-addressable.test.ts	224	5	knox_brain::published_window	partial	missing: the three cases of C_addr and C_use, and Rec from attribution (MemoryHierarchy.ts)
-extensions/knox/src/core/context/memory/brain/memory-anchors.test.ts	201	6	knox_brain::anchors, knox_brain::store::tests::knowledge	partial	missing: that the note reaches the model on the inject line
-extensions/knox/src/core/context/memory/brain/memory-archive-tombstone.test.ts	296	6	knox_brain::store::tests::model, knox_brain::store::tests::forgetting, knox_brain::store::tests::write_fixes, knox_brain::sleep::tests	partial	missing: default fusion finding a cold turn, and five-tier consolidation
-extensions/knox/src/core/context/memory/brain/memory-associations.test.ts	131	4	knox_brain::store::tests::knowledge	partial	missing: that fusion finds the memory by the words of the question
+extensions/knox/src/core/context/memory/brain/memory-anchors.test.ts	201	6	knox_brain::anchors, knox_brain::store::tests::knowledge, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-archive-tombstone.test.ts	296	6	knox_brain::store::tests::model, knox_brain::store::tests::forgetting, knox_brain::store::tests::write_fixes, knox_brain::sleep::tests, knox_brain::retrieval::tests::states	partial	missing: five-tier consolidation (advanced/fiveTierHierarchy.ts)
+extensions/knox/src/core/context/memory/brain/memory-associations.test.ts	131	4	knox_brain::store::tests::knowledge, knox_brain::retrieval::tests::states	ported	
 extensions/knox/src/core/context/memory/brain/memory-attribution-refit.test.ts	316	8	knox_brain::channel_refit, knox_brain::store::tests::knowledge, knox_brain::sleep::tests	partial	missing: "persists the winning channel on a cited inject" (attribution.ts)
 extensions/knox/src/core/context/memory/brain/memory-attribution.test.ts	389	10		todo	
-extensions/knox/src/core/context/memory/brain/memory-batch-m.test.ts	346	18	knox_brain::project, knox_brain::store::filters, knox_brain::reserved_slots, knox_brain::store::tests::writes	partial	missing: as-of phrases in a question (detectAsOfIntent), beam budget, PPR budget, fusion and its search report
+extensions/knox/src/core/context/memory/brain/memory-batch-m.test.ts	346	18	knox_brain::project, knox_brain::store::filters, knox_brain::reserved_slots, knox_brain::store::tests::writes, knox_brain::retrieval::query, knox_brain::retrieval::tree, knox_brain::retrieval::ppr, knox_brain::retrieval::tests::states	ported	the check of the source text for COUNT(*) is dropped
 extensions/knox/src/core/context/memory/brain/memory-buffer-gauges.test.ts	190	4		todo	
 extensions/knox/src/core/context/memory/brain/memory-buffer-lifetimes.test.ts	149	6		todo	
-extensions/knox/src/core/context/memory/brain/memory-calibration.test.ts	409	19	knox_brain::calibration, knox_brain::thompson	partial	missing: the five cases that run fusion or buildContext
-extensions/knox/src/core/context/memory/brain/memory-checkpoint-leaf.test.ts	206	3	knox_brain::store::tests::knowledge, knox_brain::soul::journal, knox_brain::soul::pointer	partial	missing: fusion and the inject case
+extensions/knox/src/core/context/memory/brain/memory-calibration.test.ts	409	19	knox_brain::calibration, knox_brain::thompson, knox_brain::retrieval::admission, knox_brain::retrieval::tests::states	partial	missing: the propensity and scores in the attribution row (attribution.ts)
+extensions/knox/src/core/context/memory/brain/memory-checkpoint-leaf.test.ts	206	3	knox_brain::store::tests::knowledge, knox_brain::soul::journal, knox_brain::soul::pointer, knox_brain::retrieval::tests::states	ported	
 extensions/knox/src/core/context/memory/brain/memory-checkpoint.test.ts	716	12	knox_brain::store::tests::snapshots, knox_brain::soul::journal	partial	missing: strategy, lifecycle clean-up and undo (CheckpointManager.ts), useSessionAsContext
 extensions/knox/src/core/context/memory/brain/memory-cite-check.test.ts	90	4	knox_brain::cite	partial	missing: "a supported cite in a passing turn is credited" (attribution.ts)
 extensions/knox/src/core/context/memory/brain/memory-code-entities.test.ts	104	3	knox_brain::graph	ported	
 extensions/knox/src/core/context/memory/brain/memory-contradiction-check.test.ts	168	5	knox_brain::store::tests::knowledge, knox_brain::store::conflicts, knox_brain::sleep::tests	ported	
 extensions/knox/src/core/context/memory/brain/memory-derivation.test.ts	193	7	knox_brain::store::tests::forgetting	partial	missing: "a fact pulled from a message is derived from that message" (AutoMemory.ts)
-extensions/knox/src/core/context/memory/brain/memory-ebbinghaus.test.ts	316	13	knox_brain::forgetting, knox_brain::store::review, knox_brain::store::tests::model, knox_brain::sleep::tests	partial	missing: that retrieving changes nothing. The two cases of the leftover I(m, t) went with it
-extensions/knox/src/core/context/memory/brain/memory-entity-resolution.test.ts	255	6	knox_brain::store::tests::knowledge, knox_brain::entity_names	partial	missing: ranking by a seeded node and PPR over an expired edge
-extensions/knox/src/core/context/memory/brain/memory-erasure.test.ts	322	6	knox_brain::store::tests::forgetting, knox_brain::sleep::tests, knox_brain::sleep::schedule	partial	missing: the tree reaching a Frozen memory (retrieval)
-extensions/knox/src/core/context/memory/brain/memory-expansion.test.ts	175	7	knox_brain::sleep::expansion, knox_brain::sleep::tests, knox_brain::store::tests::migration	partial	found means in the index. Missing: found by fusion, the half weight in coverage, and that the words are not shown (retrieval)
+extensions/knox/src/core/context/memory/brain/memory-ebbinghaus.test.ts	316	13	knox_brain::forgetting, knox_brain::store::review, knox_brain::store::tests::model, knox_brain::sleep::tests, knox_brain::retrieval::tests::search	ported	the two cases of the leftover I(m, t) went with it
+extensions/knox/src/core/context/memory/brain/memory-entity-resolution.test.ts	255	6	knox_brain::store::tests::knowledge, knox_brain::entity_names, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-erasure.test.ts	322	6	knox_brain::store::tests::forgetting, knox_brain::sleep::tests, knox_brain::sleep::schedule, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-expansion.test.ts	175	7	knox_brain::sleep::expansion, knox_brain::sleep::tests, knox_brain::store::tests::migration, knox_brain::retrieval::tests::search	ported	
 extensions/knox/src/core/context/memory/brain/memory-extraction.test.ts	397	19	knox_brain::post_turn	partial	ported: the four cases of the post-turn write, with the rules as a stand-in. Missing: the rules (AutoMemory.ts) and Hippocampus.encode
 extensions/knox/src/core/context/memory/brain/memory-fix-learning.test.ts	472	18	knox_brain::store::tests::model, knox_brain::store::tests::knowledge, knox_brain::calibration, knox_brain::refit, knox_brain::post_turn	partial	ported: FIX-33, FIX-35, FIX-39, the least number of helpful ones, and of FIX-05 the write after a turn. Missing: turn outcomes, recording and the tool while memory is off, recall
-extensions/knox/src/core/context/memory/brain/memory-fix-write.test.ts	561	24	knox_brain::store::tests::write_fixes, knox_brain::text::sanitize, knox_brain::text::ident, knox_brain::store::tests::safety, knox_brain::sleep::tests, knox_brain::sleep::schedule, knox_brain::post_turn	partial	missing: a question in words finding an identifier (retrieval)
-extensions/knox/src/core/context/memory/brain/memory-forget-tombstone.test.ts	248	5	knox_brain::store::tests::forgetting, knox_brain::project_memory	partial	missing: the fusion half of the first and the last case
-extensions/knox/src/core/context/memory/brain/memory-forgetting-math.test.ts	274	20	knox_brain::forgetting, knox_brain::fsrs, knox_brain::text::minhash, knox_brain::value	partial	missing: coverage by minhash in selectContext.ts
-extensions/knox/src/core/context/memory/brain/memory-fsrs.test.ts	223	7	knox_brain::fsrs, knox_brain::store::tests::model	partial	missing: fusion and recall leave S and D alone
-extensions/knox/src/core/context/memory/brain/memory-fusion-scores.test.ts	278	12		todo	
-extensions/knox/src/core/context/memory/brain/memory-graph-leakage.test.ts	212	5	knox_brain::entity_names	partial	missing: the three cases that expand the graph
-extensions/knox/src/core/context/memory/brain/memory-graph-list.test.ts	97	4	knox_brain::store::tests::knowledge	partial	missing: each edge once when exploring (KnowledgeGraph.ts)
+extensions/knox/src/core/context/memory/brain/memory-fix-write.test.ts	561	24	knox_brain::store::tests::write_fixes, knox_brain::text::sanitize, knox_brain::text::ident, knox_brain::store::tests::safety, knox_brain::sleep::tests, knox_brain::sleep::schedule, knox_brain::post_turn, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-forget-tombstone.test.ts	248	5	knox_brain::store::tests::forgetting, knox_brain::project_memory, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-forgetting-math.test.ts	274	20	knox_brain::forgetting, knox_brain::fsrs, knox_brain::text::minhash, knox_brain::value, knox_brain::retrieval::select	ported	
+extensions/knox/src/core/context/memory/brain/memory-fsrs.test.ts	223	7	knox_brain::fsrs, knox_brain::store::tests::model, knox_brain::retrieval::tests::search	ported	
+extensions/knox/src/core/context/memory/brain/memory-fusion-scores.test.ts	278	12	knox_brain::retrieval::rank, knox_brain::retrieval::tests::search, knox_brain::retrieval::tests::states	ported	the cases of fuseCandidateScore, detectFusionProfile and getFusionWeights went with them
+extensions/knox/src/core/context/memory/brain/memory-graph-leakage.test.ts	212	5	knox_brain::entity_names, knox_brain::retrieval::graph, knox_brain::retrieval::tests::states	ported	the last case asks the context builder, not the pipeline
+extensions/knox/src/core/context/memory/brain/memory-graph-list.test.ts	97	4	knox_brain::store::tests::knowledge, knox_brain::retrieval::graph	ported	
 extensions/knox/src/core/context/memory/brain/memory-health-cap.test.ts	154	5	knox_brain::store::tests::model	partial	missing: heal rebalance_tiers (monitor/healing.ts)
-extensions/knox/src/core/context/memory/brain/memory-inject-format.test.ts	62	7	knox_brain::inject_format	partial	missing: "is a pointer only" (MemorySnapshot.ts)
-extensions/knox/src/core/context/memory/brain/memory-inject-no-strengthen.test.ts	231	5		todo	
-extensions/knox/src/core/context/memory/brain/memory-invariants.test.ts	367	15	knox_brain::invariants, knox_brain::sleep::tests, knox_brain::summary_tree	partial	missing: buildContext over budget, heal, and getPhaseStatus
-extensions/knox/src/core/context/memory/brain/memory-item-header.test.ts	58	3		todo	
-extensions/knox/src/core/context/memory/brain/memory-lexical-route.test.ts	80	3		todo	
-extensions/knox/src/core/context/memory/brain/memory-lone-word.test.ts	37	3		todo	
+extensions/knox/src/core/context/memory/brain/memory-inject-format.test.ts	62	7	knox_brain::inject_format, 	ported	a snapshot is the constant line, see MemorySnapshot.ts
+extensions/knox/src/core/context/memory/brain/memory-inject-no-strengthen.test.ts	231	5	knox_brain::retrieval::tests::prompt, knox_brain::retrieval::tests::search	partial	missing: the tool actions recall, build_context and search_backlogs, which run the same functions
+extensions/knox/src/core/context/memory/brain/memory-invariants.test.ts	367	15	knox_brain::invariants, knox_brain::sleep::tests, knox_brain::summary_tree, knox_brain::retrieval::tests::prompt	partial	missing: heal, and getPhaseStatus
+extensions/knox/src/core/context/memory/brain/memory-item-header.test.ts	58	3	knox_brain::retrieval::item, knox_brain::retrieval::tests::prompt	ported	
+extensions/knox/src/core/context/memory/brain/memory-lexical-route.test.ts	80	3	knox_brain::reserved_slots, knox_brain::retrieval::tests::search	ported	
+extensions/knox/src/core/context/memory/brain/memory-lone-word.test.ts	37	3	knox_brain::retrieval::coverage	ported	
 extensions/knox/src/core/context/memory/brain/memory-m5-recipes.test.ts	284	6	knox_brain::recipes::surface	partial	missing: the two cases of Hippocampus persist
 extensions/knox/src/core/context/memory/brain/memory-m5-surface.test.ts	236	5	knox_brain::recipes::surface	partial	missing: injected procedures, Hippocampus persist and BasalGanglia
-extensions/knox/src/core/context/memory/brain/memory-mismatch.test.ts	487	17	knox_brain::store::tests::writes, knox_brain::store::tests::model, knox_brain::store::tests::forgetting	partial	ported: 7 (one row per decision) and that a search counts nothing. Missing: the fifteen cases of the gate, working memory and the pipeline
-extensions/knox/src/core/context/memory/brain/memory-neighbours.test.ts	87	4		todo	
-extensions/knox/src/core/context/memory/brain/memory-outcomes.test.ts	107	4	knox_brain::channel_refit, knox_brain::store::supersession, knox_brain::store::tests::knowledge	partial	missing: recall returns the newer decision and demotes a reverted one
-extensions/knox/src/core/context/memory/brain/memory-overflow.test.ts	229	7		todo	
-extensions/knox/src/core/context/memory/brain/memory-passage.test.ts	82	5	knox_brain::text::passage	partial	missing: "a long fact gives its passage, a workflow stays whole" (ContextSections.ts)
+extensions/knox/src/core/context/memory/brain/memory-mismatch.test.ts	487	17	knox_brain::store::tests::writes, knox_brain::store::tests::model, knox_brain::store::tests::forgetting, knox_brain::retrieval::tests::prompt, knox_brain::retrieval::tests::states, knox_brain::retrieval::tests::search	partial	missing: working memory at a topic switch and in a follow-up (5 and its counterpart), the goal (6), one search per turn (9)
+extensions/knox/src/core/context/memory/brain/memory-neighbours.test.ts	87	4	knox_brain::retrieval::neighbours, knox_brain::retrieval::tests::prompt	ported	
+extensions/knox/src/core/context/memory/brain/memory-outcomes.test.ts	107	4	knox_brain::channel_refit, knox_brain::store::supersession, knox_brain::store::tests::knowledge, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-overflow.test.ts	229	7	knox_brain::window, knox_brain::retrieval::tree, knox_brain::retrieval::tests::prompt	partial	missing: the overflow in the record of the phase (MemoryPipeline.ts)
+extensions/knox/src/core/context/memory/brain/memory-passage.test.ts	82	5	knox_brain::text::passage, knox_brain::retrieval::tests::states	ported	
 extensions/knox/src/core/context/memory/brain/memory-pipeline-order.test.ts	232	6		todo	
 extensions/knox/src/core/context/memory/brain/memory-pipeline.test.ts	218	7		todo	
-extensions/knox/src/core/context/memory/brain/memory-ppr.test.ts	118	1		todo	
+extensions/knox/src/core/context/memory/brain/memory-ppr.test.ts	118	1	knox_brain::retrieval::tests::search	ported	
 extensions/knox/src/core/context/memory/brain/memory-prefrontal-goal.test.ts	70	5		todo	
 extensions/knox/src/core/context/memory/brain/memory-project-identity.test.ts	122	7	knox_brain::project	ported	retrieval across two paths is checked by the project ids that scope it
-extensions/knox/src/core/context/memory/brain/memory-query-class.test.ts	58	5		todo	
-extensions/knox/src/core/context/memory/brain/memory-read.test.ts	108	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-query-class.test.ts	58	5	knox_brain::retrieval::class	ported	
+extensions/knox/src/core/context/memory/brain/memory-read.test.ts	108	6	knox_brain::retrieval::read, knox_brain::retrieval::tests::prompt	partial	missing: what the tool answers without an id or for an unknown one
 extensions/knox/src/core/context/memory/brain/memory-recipe-hint-attribution.test.ts	276	6	knox_brain::recipes::feedback, knox_brain::store::attribution	partial	missing: the five cases that go from a citation to the counts of a recipe (attribution.ts). The Value of replays and hints together is ported
 extensions/knox/src/core/context/memory/brain/memory-refit.test.ts	309	13	knox_brain::refit	ported	
-extensions/knox/src/core/context/memory/brain/memory-regressions.test.ts	1767	57	knox_brain::store::tests::io, knox_brain::store::tests::model, knox_brain::store::tests::writes, knox_brain::store::tests::knowledge, knox_brain::config, knox_brain::sleep::schedule	partial	ported: edit in place, batches, export and import, backlog search with its scope, tier exemption of pins, entities without a cap, settings, full history, F and the prune threshold, reviews, the counts of a sleep. Missing: everything that runs recall, the pipeline, working memory, loops or metrics
-extensions/knox/src/core/context/memory/brain/memory-relevance-gate.test.ts	218	14		todo	
-extensions/knox/src/core/context/memory/brain/memory-retrieval-priors.test.ts	294	9		todo	
-extensions/knox/src/core/context/memory/brain/memory-retrieval-query.test.ts	268	12		todo	
-extensions/knox/src/core/context/memory/brain/memory-retrieval-theta.test.ts	202	7		todo	
-extensions/knox/src/core/context/memory/brain/memory-ripgrep.test.ts	181	4		todo	
+extensions/knox/src/core/context/memory/brain/memory-regressions.test.ts	1767	57	knox_brain::store::tests::io, knox_brain::store::tests::model, knox_brain::store::tests::writes, knox_brain::store::tests::knowledge, knox_brain::config, knox_brain::sleep::schedule, knox_brain::retrieval::graph, knox_brain::retrieval::tests::prompt, knox_brain::retrieval::tests::states	partial	ported: edit in place, batches, export and import, backlog search with its scope, tier exemption of pins, entities without a cap, settings, full history, F and the prune threshold, reviews, the counts of a sleep, budgets, pins and project scope in a prompt, ranks around an entity. Missing: the cache of recall, the pipeline, working memory, loops and metrics
+extensions/knox/src/core/context/memory/brain/memory-relevance-gate.test.ts	218	14	knox_brain::retrieval::gate, knox_brain::retrieval::tests::search	ported	
+extensions/knox/src/core/context/memory/brain/memory-retrieval-priors.test.ts	294	9	knox_brain::value, knox_brain::retrieval::tests::search	ported	
+extensions/knox/src/core/context/memory/brain/memory-retrieval-query.test.ts	268	12	knox_brain::retrieval::query, knox_brain::retrieval::tests::prompt, knox_brain::text::words	partial	missing: that the goal becomes the new request (PrefrontalCortex.ts)
+extensions/knox/src/core/context/memory/brain/memory-retrieval-theta.test.ts	202	7	knox_brain::retrieval::rank, knox_brain::retrieval::tests::search	ported	
+extensions/knox/src/core/context/memory/brain/memory-ripgrep.test.ts	181	4	knox_brain::retrieval::tests::search	ported	.knoxignore is up to the search function of the caller
 extensions/knox/src/core/context/memory/brain/memory-routing-audit.test.ts	105	4		todo	
-extensions/knox/src/core/context/memory/brain/memory-rrf.test.ts	254	12		todo	
+extensions/knox/src/core/context/memory/brain/memory-rrf.test.ts	254	12	knox_brain::retrieval::rank, knox_brain::retrieval::tests::search	ported	
 extensions/knox/src/core/context/memory/brain/memory-scope-tags.test.ts	131	4	knox_brain::store::scope_tags, knox_brain::store::tests::knowledge, knox_brain::invariants	partial	missing: ranking by the caller's scopes (manager/semantic.ts)
-extensions/knox/src/core/context/memory/brain/memory-select-context.test.ts	274	9		todo	
+extensions/knox/src/core/context/memory/brain/memory-select-context.test.ts	274	9	knox_brain::retrieval::select, knox_brain::retrieval::tests::prompt	ported	the case of computeBudget went with it
 extensions/knox/src/core/context/memory/brain/memory-session-extract.test.ts	156	6	knox_brain::sleep::tests, knox_brain::llm::tests, knox_brain::post_turn	ported	
 extensions/knox/src/core/context/memory/brain/memory-sleep-distill.test.ts	107	2	knox_brain::sleep::tests	ported	
 extensions/knox/src/core/context/memory/brain/memory-slots.test.ts	211	11	knox_brain::slots, knox_brain::text::when, knox_brain::store::tests::slots, knox_brain::llm::tests	ported	
 extensions/knox/src/core/context/memory/brain/memory-sprint-d.test.ts	404	12		todo	
 extensions/knox/src/core/context/memory/brain/memory-sql-bind-chunks.test.ts	113	3	knox_brain::store::tests::model	ported	2500 ids in one call instead of chunks
-extensions/knox/src/core/context/memory/brain/memory-standing.test.ts	120	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-standing.test.ts	120	5	knox_brain::retrieval::tests::prompt	ported	
 extensions/knox/src/core/context/memory/brain/memory-summary-pointers.test.ts	287	7	knox_brain::store::tests::knowledge, knox_brain::store::compression, knox_brain::store::tree, knox_brain::sleep::tests	partial	missing: Hippocampus persist, and the five-tier path (advanced/fiveTierHierarchy.ts)
-extensions/knox/src/core/context/memory/brain/memory-summary-tree.test.ts	347	9	knox_brain::summary_tree	partial	ported: the branching, ingest once, turns without facts. Missing: the five cases of scoring, beam search and epsilon_B (retrieval)
-extensions/knox/src/core/context/memory/brain/memory-synonym.test.ts	64	5		todo	
-extensions/knox/src/core/context/memory/brain/memory-task.test.ts	163	4	knox_brain::store::tests::knowledge	partial	missing: "new question:" and what opens or closes a task (TaskContext.ts), and the boost in fusion
+extensions/knox/src/core/context/memory/brain/memory-summary-tree.test.ts	347	9	knox_brain::summary_tree, knox_brain::retrieval::tests::search, knox_brain::retrieval::tests::parts	ported	
+extensions/knox/src/core/context/memory/brain/memory-synonym.test.ts	64	5	knox_brain::retrieval::synonyms	ported	
+extensions/knox/src/core/context/memory/brain/memory-task.test.ts	163	4	knox_brain::store::tests::knowledge, knox_brain::retrieval::tasks, knox_brain::retrieval::tests::search	ported	
 extensions/knox/src/core/context/memory/brain/memory-theorem-config.test.ts	79	2	knox_brain::config, knox_brain::store::tests::io	ported	all defaults are compared with getDefaultConfig()
 extensions/knox/src/core/context/memory/brain/memory-theorem-params-v2.test.ts	82	5	knox_brain::config, knox_brain::provenance, knox_brain::store::tests::io	ported	
 extensions/knox/src/core/context/memory/brain/memory-tiers.test.ts	307	9	knox_brain::tiers, knox_brain::store::tests::model, knox_brain::sleep::tests	partial	missing: five-tier consolidation (advanced/fiveTierHierarchy.ts)
-extensions/knox/src/core/context/memory/brain/memory-timeline.test.ts	94	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-timeline.test.ts	94	5	knox_brain::retrieval::timeline, knox_brain::retrieval::tests::prompt	ported	
 extensions/knox/src/core/context/memory/brain/memory-tokenizer.test.ts	27	2	knox_brain::window	ported	
-extensions/knox/src/core/context/memory/brain/memory-topic.test.ts	317	10	knox_brain::store::tests::knowledge	partial	ported: a fact gets the topic of its session. Missing: ranking by topic, topic shifts and summaries
+extensions/knox/src/core/context/memory/brain/memory-topic.test.ts	317	10	knox_brain::store::tests::knowledge, knox_brain::retrieval::tests::search, knox_brain::retrieval::tests::states	partial	missing: the topic of an extracted fact (AutoMemory.ts), and the shift to a new topic in a turn
 extensions/knox/src/core/context/memory/brain/memory-turn-void.test.ts	103	5	knox_brain::store::tests::knowledge	partial	missing: the credit of the turn before (finalizePreviousAttribution)
-extensions/knox/src/core/context/memory/brain/memory-value.test.ts	227	9	knox_brain::value, knox_brain::store::tests::model	partial	missing: the three cases of default retrieval
-extensions/knox/src/core/context/memory/brain/memory-window.test.ts	153	6	knox_brain::window	partial	missing: ContextBuilder, getEffectiveContext and TaskRouter
-extensions/knox/src/core/context/memory/brain/memory-wmem-floor.test.ts	167	7	knox_brain::window	partial	missing: rerouting to a model with a larger window (TaskRouter.ts, MemoryPipeline.ts)
-extensions/knox/src/core/context/memory/brain/memory-wmem.test.ts	135	5	knox_brain::window, knox_brain::config	partial	missing: "ContextBuilder W_mem excludes C_goal"
+extensions/knox/src/core/context/memory/brain/memory-value.test.ts	227	9	knox_brain::value, knox_brain::store::tests::model, knox_brain::retrieval::tests::states	ported	
+extensions/knox/src/core/context/memory/brain/memory-window.test.ts	153	6	knox_brain::window, knox_brain::retrieval::tests::states	partial	missing: getEffectiveContext and TaskRouter
+extensions/knox/src/core/context/memory/brain/memory-wmem-floor.test.ts	167	7	knox_brain::window, knox_brain::retrieval::tests::states	partial	missing: which model is the larger one (TaskRouter.ts), and that the pipeline stops (MemoryPipeline.ts)
+extensions/knox/src/core/context/memory/brain/memory-wmem.test.ts	135	5	knox_brain::window, knox_brain::config, knox_brain::retrieval::tests::states	ported	computeBudget and leftoverSectionShares are dropped
 extensions/knox/src/core/context/memory/brain/memory-working-memory.test.ts	278	13		todo	
-extensions/knox/src/core/context/memory/brain/memory-write-path.test.ts	598	26	knox_brain::provenance, knox_brain::text::sketch, knox_brain::store::filters, knox_brain::store::tests::writes, knox_brain::store::tree, knox_brain::summary_tree	partial	missing: extraction (AutoMemory.ts), quoting on injection, routing in the tree, retrieval in the next turn
+extensions/knox/src/core/context/memory/brain/memory-write-path.test.ts	598	26	knox_brain::provenance, knox_brain::text::sketch, knox_brain::store::filters, knox_brain::store::tests::writes, knox_brain::store::tree, knox_brain::summary_tree, knox_brain::retrieval::tests::states, knox_brain::retrieval::tests::parts	partial	missing: extraction (AutoMemory.ts)
 extensions/knox/src/core/context/memory/brain/memoryConfigAccess.ts	780		knox_brain::config, knox_brain::window	ported	settings are read as fields of MemoryConfig, so the getters that only renamed them are gone. Fusion weight profiles (getFusionWeights, detectFusionProfile) had no caller
 extensions/knox/src/core/context/memory/brain/memoryOutcomes.ts	476		knox_brain::channel_refit, knox_brain::store::outcomes, knox_brain::store::supersession	ported	isVerifiedByOutcome, explainSupersession and supersessionNote dropped: no live caller
-extensions/knox/src/core/context/memory/brain/memoryRead.ts	105			todo	
+extensions/knox/src/core/context/memory/brain/memoryRead.ts	105		knox_brain::retrieval::read	ported	the answers for a missing or unknown id are the tool's
 extensions/knox/src/core/context/memory/brain/memoryToolActive.ts	35			todo	
 extensions/knox/src/core/context/memory/brain/minhash.ts	173		knox_brain::text::minhash	ported	
 extensions/knox/src/core/context/memory/brain/monitor/healing.ts	359			todo	
 extensions/knox/src/core/context/memory/brain/monitor/tracking.ts	185			todo	
-extensions/knox/src/core/context/memory/brain/neighbours.ts	72			todo	
+extensions/knox/src/core/context/memory/brain/neighbours.ts	72		knox_brain::retrieval::neighbours	ported	compressed turns are read in full
 extensions/knox/src/core/context/memory/brain/passage.ts	117		knox_brain::text::passage	ported	
 extensions/knox/src/core/context/memory/brain/postTurnWrite.ts	192		knox_brain::post_turn	ported	attribution, the ablation probe, shouldSkipPostTurnExtract, trackSession and the rules are the trait TurnParts, for the pipeline to implement. The tree is grown before it goes on, not beside it
 extensions/knox/src/core/context/memory/brain/projectIdentity.ts	175		knox_brain::project	ported	the editor passes file:// URIs, for which 2.x never found the repository; both forms work now
 extensions/knox/src/core/context/memory/brain/projectScope.ts	197		knox_brain::project, knox_brain::store::filters	ported	filterByValidity and the QueryScope filters of rows are SQL (filters::in_scope)
 extensions/knox/src/core/context/memory/brain/provenance.ts	99		knox_brain::provenance	ported	
-extensions/knox/src/core/context/memory/brain/queryClass.ts	57			todo	
+extensions/knox/src/core/context/memory/brain/queryClass.ts	57		knox_brain::retrieval::class	ported	
 extensions/knox/src/core/context/memory/brain/reconcile.ts	87		knox_brain::store::reconcile	ported	withScopeLock is dropped: a store is one IMMEDIATE transaction, which also holds against another window
 extensions/knox/src/core/context/memory/brain/refit.ts	719		knox_brain::refit	ported	the reports equal those of 2.x to 1e-9 over generated logs (math/refit.json.gz)
 extensions/knox/src/core/context/memory/brain/regions/Amygdala.ts	49			todo	
@@ -242,9 +242,9 @@ extensions/knox/src/core/context/memory/brain/regions/SensoryCortex.ts	27			todo
 extensions/knox/src/core/context/memory/brain/regions/Thalamus.ts	133			todo	
 extensions/knox/src/core/context/memory/brain/regions/flow.ts	25			todo	
 extensions/knox/src/core/context/memory/brain/regions/index.ts	23			todo	
-extensions/knox/src/core/context/memory/brain/relevanceGate.generic.test.ts	52	8		todo	
+extensions/knox/src/core/context/memory/brain/relevanceGate.generic.test.ts	52	8	knox_brain::retrieval::gate, knox_brain::retrieval::tests::search	ported	the check of the source text (K-073) is dropped
 extensions/knox/src/core/context/memory/brain/reservedSlots.ts	95		knox_brain::reserved_slots	ported	
-extensions/knox/src/core/context/memory/brain/selectContext.ts	406			todo	
+extensions/knox/src/core/context/memory/brain/selectContext.ts	406		knox_brain::retrieval::select	ported	
 extensions/knox/src/core/context/memory/brain/sessionExtract.ts	240		knox_brain::sleep::extraction	ported	a turn that was forgotten while the model read leaves the others unread for the next cycle
 extensions/knox/src/core/context/memory/brain/sleepCycleHook.test.ts	86	2	knox_brain::sleep::tests	ported	there is one hook, SleepParts::after_cycle; to unregister one of several is dropped
 extensions/knox/src/core/context/memory/brain/slots.ts	96		knox_brain::slots	ported	
@@ -296,7 +296,7 @@ extensions/knox/src/core/context/memory/brain/types/actions.ts	222			dropped	str
 extensions/knox/src/core/context/memory/brain/types/config.ts	343		knox_brain::config	ported	a value that is no number leaves the default, where 2.x stored NaN
 extensions/knox/src/core/context/memory/brain/types/entities.ts	518		knox_brain::types	ported	EffectiveContextMetrics, RecallInput and ExploreGraphInput are for the parts that answer them; TagInput, CollectionInput and AddToCollectionInput are arguments now
 extensions/knox/src/core/context/memory/brain/types/misc.ts	161		knox_brain::types	partial	missing: MemoryEvent, which goes with manager/events.ts. The Llm*Input types are llm::Exchange and plain parameters
-extensions/knox/src/core/context/memory/brain/types/pipeline.ts	382		knox_brain::types, knox_brain::export_crypto, knox_brain::project	partial	missing: MemoryPhase, PipelineInput, PipelinePhaseResult, FusionHit, BuildContext*, InjectedMemoryItem, RecallResult, PatternSuggestion, which go with the code that makes them. SleepSubPhaseCounts is sleep::SubPhases
+extensions/knox/src/core/context/memory/brain/types/pipeline.ts	382		knox_brain::types, knox_brain::export_crypto, knox_brain::project, knox_brain::retrieval::fusion, knox_brain::retrieval::context, knox_brain::retrieval::item, knox_brain::retrieval::patterns	partial	missing: MemoryPhase, PipelineInput, PipelinePhaseResult, RecallResult, which go with the code that makes them. SleepSubPhaseCounts is sleep::SubPhases
 extensions/knox/src/core/context/memory/brain/userGlobal.ts	10		knox_brain::project::is_user_global	ported	
 extensions/knox/src/core/context/memory/brain/when.ts	111		knox_brain::text::when	ported	
 extensions/knox/src/core/context/memory/brain/window.ts	188		knox_brain::window, knox_brain::brain::Brain::set_window	ported	the last routed window belongs to a Brain

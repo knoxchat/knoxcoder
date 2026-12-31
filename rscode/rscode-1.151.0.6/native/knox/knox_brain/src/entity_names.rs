@@ -68,10 +68,26 @@ pub fn is_valid_at(valid_from: Option<&str>, valid_to: Option<&str>, at_ms: i64)
     valid_from.and_then(time::parse).is_none_or(|from| from <= at_ms) && valid_to.and_then(time::parse).is_none_or(|to| to > at_ms)
 }
 
-/// `needle` in `text` with no letter, digit or `_` beside it, in any case (`hasWordBoundary`).
+/// `needle` in `text` with no letter, digit or `_` beside it, in any case (`hasWordBoundary`). Retrieval asks this for every
+/// candidate and name, so no pattern is compiled.
 pub fn has_word(text: &str, needle: &str) -> bool {
     let needle = js::trim(needle);
-    !needle.is_empty() && js::regex(&format!("(?i)(?:^|[^A-Za-z0-9_]){}(?:[^A-Za-z0-9_]|$)", regex::escape(needle))).is_match(text)
+    if needle.is_empty() {
+        return false;
+    }
+    if !needle.is_ascii() {
+        return has_word_at(&text.to_lowercase(), needle.to_lowercase().as_bytes());
+    }
+    has_word_at(text, needle.as_bytes())
+}
+
+fn has_word_at(text: &str, needle: &[u8]) -> bool {
+    // A byte of another alphabet is no part of a word here.
+    let in_word = |byte: Option<&u8>| byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_');
+    let text = text.as_bytes();
+    text.windows(needle.len()).enumerate().any(|(at, window)| {
+        window.eq_ignore_ascii_case(needle) && !in_word(at.checked_sub(1).and_then(|before| text.get(before))) && !in_word(text.get(at + needle.len()))
+    })
 }
 
 /// The text has `name` or another name of the thing.

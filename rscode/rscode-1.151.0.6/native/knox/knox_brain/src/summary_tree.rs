@@ -13,11 +13,11 @@ use knox_util::js;
 use std::collections::HashSet;
 
 const LEAF_TEXT_MAX: usize = 400;
-const DEFAULT_BRANCHING: i64 = 8;
+const DEFAULT_BRANCHING: usize = 8;
 
-/// `resolveTreeBranching`: how many children a node may have.
-fn branching(db: &Db) -> i64 {
-    Some(db.config().tree_branching_b).filter(|branching| *branching >= 2.0).map_or(DEFAULT_BRANCHING, |branching| branching as i64)
+/// `resolveTreeBranching` (`tree_branching_b`, b): how many children a node may have.
+pub(crate) fn branching(db: &Db) -> usize {
+    Some(db.config().tree_branching_b).filter(|branching| branching.is_finite() && *branching >= 2.0).map_or(DEFAULT_BRANCHING, |branching| branching as usize)
 }
 
 /// The root of a session's branched tree with its text; the newest, should there be two.
@@ -156,7 +156,7 @@ pub fn ingest_session(db: &Db, session_id: &str) -> Result<usize> {
             None if new.is_empty() => return Ok(0),
             None => add_node(db, None, &root_text(session_id), 0)?,
         };
-        let mut tree = Growing { db, session_id, root, branching: branching(db) };
+        let mut tree = Growing { db, session_id, root, branching: branching(db) as i64 };
         let mut added = 0;
         for (memory, text) in &new {
             added += usize::from(tree.add(*memory, text)?);
