@@ -31,17 +31,21 @@ pub type Tree = IndexMap<String, FileState>;
 pub fn apply(tree: &mut Tree, files: &[FileSnapshot]) {
     for snapshot in files {
         let path = snapshot.posix_path();
-        if snapshot.is_deleted() {
-            tree.shift_remove(&path);
-            continue;
-        }
-        let encoding = if snapshot.encoding.is_empty() { "utf8" } else { &snapshot.encoding };
-        let hash = snapshot.hash.clone().filter(|hash| !hash.is_empty());
-        tree.insert(path, FileState { hash, encoding: encoding.into(), size: snapshot.size, content: snapshot.content.clone() });
+        match FileState::of(snapshot) {
+            Some(file) => tree.insert(path, file),
+            None => tree.shift_remove(&path),
+        };
     }
 }
 
 impl FileState {
+    /// `None` when the checkpoint deleted the file.
+    pub fn of(snapshot: &FileSnapshot) -> Option<Self> {
+        let encoding = if snapshot.encoding.is_empty() { "utf8" } else { &snapshot.encoding };
+        let hash = snapshot.hash.clone().filter(|hash| !hash.is_empty());
+        (!snapshot.is_deleted()).then(|| Self { hash, encoding: encoding.into(), size: snapshot.size, content: snapshot.content.clone() })
+    }
+
     pub fn encoding(&self) -> Encoding {
         Encoding::parse(&self.encoding)
     }

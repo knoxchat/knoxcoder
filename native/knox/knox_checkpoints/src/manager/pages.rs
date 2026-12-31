@@ -55,14 +55,15 @@ fn or_default<T: Default>(result: anyhow::Result<T>, what: &str) -> T {
 fn details(engine: &Engine, id: &str) -> anyhow::Result<CheckpointContent> {
     let manifest = engine.load(id)?;
     let info = &manifest.info;
-    let snapshot = |file: &FileSnapshot| CheckpointSnapshot {
+    let texts = engine.texts(&manifest.file_snapshots)?;
+    let snapshot = |(file, content): (&FileSnapshot, Option<String>)| CheckpointSnapshot {
         relative_path: file.relative_path.clone(),
-        content: file.content.clone(),
+        content,
         encoding: Some(file.encoding.clone()),
         size: Some(file.size),
         last_modified: Some(file.last_modified.to_string()),
         hash: file.hash.clone(),
-        deleted: file.deleted.then_some(true),
+        deleted: file.is_deleted().then_some(true),
         change_type: file.change_type.map(|change| change.as_str().into()),
         renamed_from: file.renamed_from.clone(),
         copied_from: file.copied_from.clone(),
@@ -74,7 +75,7 @@ fn details(engine: &Engine, id: &str) -> anyhow::Result<CheckpointContent> {
         workspace_path: info.workspace_path.clone(),
         message_id: info.message_id.clone(),
         conversation_context: info.conversation_context.as_ref().map(Into::into),
-        file_snapshots: manifest.file_snapshots.iter().map(snapshot).collect(),
+        file_snapshots: manifest.file_snapshots.iter().zip(texts).map(snapshot).collect(),
     })
 }
 

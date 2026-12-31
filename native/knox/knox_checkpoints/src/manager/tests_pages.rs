@@ -50,7 +50,10 @@ async fn pages_show_checkpoints_and_what_they_changed() {
     assert_eq!(page.checkpoints[0].id, second);
     let details = pages.details(&first).await.details.unwrap();
     assert_eq!((&details.id, details.description.as_str()), (&first, "Manual: one"));
-    assert_eq!(details.file_snapshots.len(), 2);
+    let texts = |details: &CheckpointContent| details.file_snapshots.iter().map(|file| (file.relative_path.clone(), file.content.clone())).collect::<Vec<_>>();
+    let text = |path: &str, text: &str| (path.to_owned(), Some(text.to_owned()));
+    assert_eq!(texts(&details), [text("x.ts", "1\n"), text("y.ts", "1\n")]);
+    assert_eq!(texts(&pages.details(&second).await.details.unwrap()), [text("x.ts", "2\n")]);
     assert_eq!(details.workspace_path, Some(window.path("a")));
     assert_eq!(pages.previous(&second).await.details.unwrap().id, first);
     assert!(!pages.previous(&first).await.success && !pages.details("cp_none").await.success);

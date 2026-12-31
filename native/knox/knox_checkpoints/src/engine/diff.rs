@@ -151,6 +151,14 @@ impl Engine {
         Ok(if encoding == "base64" { FileText::Binary } else { FileText::Text(text) })
     }
 
+    /// The texts of the files that a checkpoint has in its own manifest, in their order (`hydrateSnapshotContents`). A deleted one has
+    /// none.
+    pub fn texts(&self, files: &[FileSnapshot]) -> anyhow::Result<Vec<Option<String>>> {
+        let key = self.read_key()?;
+        let text = |file: &FileSnapshot| FileState::of(file).map(|file| anyhow::Ok(self.text(&file, key.as_ref())?.0)).transpose();
+        parallel::map(files, text).into_iter().collect()
+    }
+
     /// The manifests of `ids`, in this order. One that cannot be read shows no changes.
     pub(super) fn readable(&self, ids: &[Checkpoint]) -> Vec<Manifest> {
         let ids: Vec<String> = ids.iter().map(|checkpoint| checkpoint.id.clone()).collect();
@@ -186,14 +194,10 @@ impl Engine {
         let (old_side, new_side) = (changed(&old_side), changed(&between));
         let mut paths: IndexSet<&str> = old_side.iter().chain(&new_side).map(|file| file.relative_path.as_str()).collect();
         paths.sort_by(|a, b| js::compare(a, b));
-        let state = |file: &FileSnapshot| {
-            let state = || FileState { hash: file.hash.clone(), encoding: file.encoding.clone(), size: file.size, content: file.content.clone() };
-            (!file.is_deleted()).then(state)
-        };
         let [mut old, mut new] = [&old_side, &new_side].map(|side| {
             let mut states: HashMap<String, Option<FileState>> = HashMap::new();
             for file in side {
-                states.entry(file.relative_path.clone()).or_insert_with(|| state(file));
+                states.entry(file.relative_path.clone()).or_insert_with(|| FileState::of(file));
             }
             states
         });
@@ -204,7 +208,7 @@ impl Engine {
             for file in self.readable(batch).iter().rev().flat_map(|manifest| &manifest.file_snapshots) {
                 if paths.contains(file.relative_path.as_str()) {
                     for states in [&mut old, &mut new] {
-                        states.entry(file.relative_path.clone()).or_insert_with(|| state(file));
+                        states.entry(file.relative_path.clone()).or_insert_with(|| FileState::of(file));
                     }
                 }
             }
