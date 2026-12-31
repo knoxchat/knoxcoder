@@ -133,6 +133,16 @@ fn log_of(items: &[ContextItem]) -> String {
     items.iter().map(|item| item.content.as_str()).collect::<Vec<_>>().join("\n")
 }
 
+/// The exit code in the lines that the terminal tool writes above the output.
+fn exit_code(log: &str) -> Option<i32> {
+    pattern!(r"(?m)^Exit: (\d+)$").captures(log)?[1].parse().ok()
+}
+
+/// Whether the command checked nothing: the shell does not find it or may not run it (9009 is cmd's), or pytest found no test.
+fn did_not_run(command: &str, exit: i32) -> bool {
+    matches!(exit, 126 | 127 | 9009) || (exit == 5 && command.contains("pytest"))
+}
+
 /// The items of a build, with one more that has its errors.
 pub fn attach_build_diagnostics(mut items: Vec<ContextItem>) -> Vec<ContextItem> {
     let output = parse_build_output(&log_of(&items)).distinct();
@@ -255,10 +265,23 @@ impl BuildVerifier {
         let scoped = oracle::scope(&command, check.file);
         let output = run(scoped.clone()).await?;
         let log = log_of(&output);
-        let signature = diagnostic_signature(&log);
+        let mut signature = diagnostic_signature(&log);
         let mut items = attach_build_diagnostics(output);
-        let verdict = if signature == "ok" { "pass" } else { "fail" };
-        items.push(ContextItem::new("Oracle", verdict, oracle::summary_line(&scoped, error_count(&log))));
+        // It took longer than the terminal tool waits. 2.x called this a pass, too, and started the next stage beside it.
+        if signature == "ok" && pattern!(r"(?m)^Status: running$").is_match(&log) {
+            items.push(ContextItem::new("Oracle", "not finished", format!("oracle: {scoped} -> not finished")));
+            return Ok(items);
+        }
+        // A failure that names no error is one, too. 2.x called it a pass.
+        let failed = exit_code(&log).filter(|exit| *exit != 0 && signature == "ok");
+        if let Some(exit) = failed {
+            signature = format!("exit {exit}");
+        }
+        items.push(match failed {
+            Some(exit) if did_not_run(&scoped, exit) => ContextItem::new("Oracle", "not run", format!("oracle: {scoped} -> not run (exit {exit})")),
+            Some(exit) => ContextItem::new("Oracle", "fail", oracle::result_line(&scoped, Some(exit))),
+            None => ContextItem::new("Oracle", if signature == "ok" { "pass" } else { "fail" }, oracle::summary_line(&scoped, error_count(&log))),
+        });
         if let Some(repeats) = self.with_circuit(key, max, |circuit| circuit.observe(&signature).then(|| circuit.repeats())) {
             items.push(paused(repeats));
         }
@@ -401,6 +424,32 @@ mod tests {
         assert!(items[1].content.contains("src/foo.c:2:3"));
         assert_eq!(items[2].content, "oracle: make -> fail (1 error)");
         assert_eq!(attach_build_diagnostics(vec![ContextItem::new("Build", "ok", "Exit: 0\n  CC foo.o\n")])[1].description, "clean");
+    }
+
+    #[tokio::test]
+    async fn only_a_build_that_ran_to_its_end_passes() {
+        for (command, output, description, line) in [
+            ("make", "Status: exited\nExit: 0\n", "pass", "oracle: make -> pass"),
+            ("make", "Status: exited\nExit: 2\nmake: *** No rule to make target", "fail", "oracle: make -> fail (exit 2)"),
+            ("make", "Status: exited\nExit: 127\n/bin/sh: make: not found", "not run", "oracle: make -> not run (exit 127)"),
+            ("python -m pytest -x -q", "Exit: 5\nno tests ran in 0.01s", "not run", "oracle: python -m pytest -x -q -> not run (exit 5)"),
+            ("make", "Status: running\nJob: sh_1\n--- last 80 lines ---\n  CC a.o", "not finished", "oracle: make -> not finished"),
+        ] {
+            let (_, items) = check(&BuildVerifier::default(), edit(command, None), output).await;
+            let oracle = items.last().unwrap();
+            assert_eq!((oracle.name.as_str(), oracle.description.as_str(), oracle.content.as_str()), ("Oracle", description, line));
+        }
+        // Nothing starts beside a cargo that still runs or was not found, and what is never found is not started for ever.
+        for output in ["Status: running\n", "Exit: 127\n"] {
+            assert_eq!(check(&BuildVerifier::default(), edit(CARGO_CHECK_COMMAND, None), output).await.0.len(), 1);
+        }
+        let verifier = BuildVerifier::default();
+        let options = PostEditCheck { max_iterations: 2, ..edit("make", None) };
+        let mut runs = Vec::new();
+        for _ in 0..3 {
+            runs.push(check(&verifier, options, "Exit: 127\n").await.0.len());
+        }
+        assert_eq!(runs, [1, 1, 0]);
     }
 
     #[tokio::test]

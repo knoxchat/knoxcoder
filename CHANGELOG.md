@@ -33,7 +33,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Worktrees.** What an agent did in its worktree is still there when the window opens again. On Windows, removing one no longer deletes what is behind a linked folder, such as one of `npm link`.
 - **Background agents run commands.** In 2.x their terminal always answered that it was on a remote machine, also in Full Auto. They still run nothing that the permission mode, the policy or a hook does not allow, and what they leave running ends with them.
 - **Test results.** The place of a failed test is also read from Node 18 to 22. A test command that failed and then passes no longer holds up the end of a turn when its output says nothing that Knox knows.
-- **Builds.** An error that a build reports twice is counted once.
+- **Builds.** An error that a build reports twice is counted once. A build after an edit that did not start, that failed without naming an error, or that was still running no longer counts as passed.
 - **Databases of `@database`.** The `options` of a SQL Server count. Tables of the same name in several schemas keep their own columns. A MySQL table may have a dot in its name.
 - **`@web`** finds something: the search of the model's provider answers, for models that have one. In 2.x it always failed.
 - **Failed checkpoints.** When Knox cannot make the checkpoint of a turn, it tells you. In 2.x this stood only in the log.

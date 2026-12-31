@@ -65,6 +65,8 @@ async fn output_is_shown_while_the_command_runs() {
 /// The window names its folder as `file:///d%3A/x`, others as `file:///D:/x`, and the terminal starts in `d:\x`: one folder.
 #[tokio::test]
 async fn a_command_runs_in_the_folder_that_the_window_names() {
+    // The end of another workshop kills every command, so this test needs its turn.
+    let _turn = Workshop::new().await;
     let dir = TempDir::new("window-folder");
     let folder = dir.path().to_str().unwrap();
     let mut names = vec![uri::editor_uri(dir.path()), uri::from_path(dir.path()), folder.to_string()];
