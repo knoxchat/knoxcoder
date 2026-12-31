@@ -912,6 +912,8 @@ pub struct OpenEditor {
     /// The widest line drawn so far, in pixels: the content width grows with it and never shrinks.
     max_line_width: f32,
     pub view_zones: Vec<view_zones::ViewZone>,
+    /// The id of the last zone added. No zone gets the id of one before, which its widget may still hold.
+    last_zone_id: u32,
     /// The extension decorations `$trySetDecorations` set on the editor showing this model.
     pub text_decorations: Vec<decoration_types::TextDecoration>,
     /// The model version this editor's cursors and folding regions were last placed in (`sync_with_model`).
@@ -988,7 +990,7 @@ impl OpenEditor {
             let model = model.borrow();
             (model.version_id, word_wrap::WordWrap::new(&model.document.lines, model.document.too_large_for_tokenization))
         };
-        let mut editor = OpenEditor { seen_version, model, preview, sticky: false, model_id, last_active: 0, selections: vec![Selection::default()], cursor_changed: false, last_added: 0, leftovers: Vec::new(), past_injections: None, column_select: None, selection_start: None, smart_select: None, cursor_states: Default::default(), highlights: Vec::new(), word_query: None, value_set_replacement: None, selection_anchor: None, folding: FoldingModel::default(), syntax_folding: false, folded_imports: false, folding_stale: false, sticky_model: Default::default(), folding_limit: folding::MAX_FOLDING_REGIONS_FOR_INDENT, folding_limited: None, sticky_outline: None, scroll: Scroll::default(), reveal_after_layout: None, max_line_width: 0., view_zones: Vec::new(), snippet_session: None, auto_closed: Vec::new(), word_wrap, shaped_lines: RefCell::default(), text_decorations: Vec::new(), injected_text: Vec::new(), hidden_text: Vec::new(), cursor_style_override: None, line_numbers_override: None, peek_preview: None };
+        let mut editor = OpenEditor { seen_version, model, preview, sticky: false, model_id, last_active: 0, selections: vec![Selection::default()], cursor_changed: false, last_added: 0, leftovers: Vec::new(), past_injections: None, column_select: None, selection_start: None, smart_select: None, cursor_states: Default::default(), highlights: Vec::new(), word_query: None, value_set_replacement: None, selection_anchor: None, folding: FoldingModel::default(), syntax_folding: false, folded_imports: false, folding_stale: false, sticky_model: Default::default(), folding_limit: folding::MAX_FOLDING_REGIONS_FOR_INDENT, folding_limited: None, sticky_outline: None, scroll: Scroll::default(), reveal_after_layout: None, max_line_width: 0., view_zones: Vec::new(), last_zone_id: 0, snippet_session: None, auto_closed: Vec::new(), word_wrap, shaped_lines: RefCell::default(), text_decorations: Vec::new(), injected_text: Vec::new(), hidden_text: Vec::new(), cursor_style_override: None, line_numbers_override: None, peek_preview: None };
         editor.refresh_highlights();
         editor.refresh_folding_ranges();
         editor
@@ -1544,9 +1546,10 @@ impl EditorGroup {
     }
 
     /// A model whose editor went: its file's view state is kept; a model something else references stays, else it
-    /// is disposed.
-    fn keep_or_dispose(&mut self, model: OpenEditor) {
+    /// is disposed. The view goes with the editor, and its zones with it (codeEditorWidget.ts `_detachModel`).
+    fn keep_or_dispose(&mut self, mut model: OpenEditor) {
         self.save_view_state(&model);
+        model.view_zones.clear();
         // A diff's side editors hold the model too, but the model stays in `models` for `model` to find.
         let side_editors = self.diffs.values().flat_map(|diff| [&diff.original_editor, &diff.modified_editor]).flatten().chain(self.multi_diffs.values().flat_map(MultiDiffInput::editors)).chain(self.merges.values().flat_map(|merge| &merge.input_editors).flatten()).chain(self.peek_editors.iter().map(|peek| &peek.editor));
         let diff_editors = side_editors.filter(|editor| Rc::ptr_eq(&editor.model, &model.model)).count();
@@ -1572,6 +1575,11 @@ impl EditorGroup {
     /// The tabs of every group, the active group's first; `editors` holds the active group's alone.
     pub fn all_tabs(&self) -> impl Iterator<Item = &OpenEditor> {
         self.editors.iter().chain(self.other_groups.iter().flat_map(|group| &group.editors))
+    }
+
+    /// Whether a group other than the active one shows the editor `model_id`.
+    pub fn is_shown_in_other_group(&self, model_id: u32) -> bool {
+        self.other_groups.iter().any(|group| group.recent.first() == Some(&model_id))
     }
 
     pub fn all_tabs_mut(&mut self) -> impl Iterator<Item = &mut OpenEditor> {

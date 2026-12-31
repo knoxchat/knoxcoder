@@ -194,9 +194,13 @@ fn a_model_shown_again_draws_its_cached_lenses_at_once(cx: &mut TestAppContext) 
             groups.map(|group| group.shown.iter().flatten().flatten().map(|symbol| format!("{}:{}", symbol["command"]["id"], symbol["command"]["title"])).collect::<String>()).collect::<Vec<_>>()
         })
     };
-    show(&b, cx);
-    show(&a, cx);
-    assert_eq!(titles(cx), ["\"\":\"1 reference\"", "\"\":\"run\""]);
+    for _ in 0..2 {
+        show(&b, cx);
+        assert!(workbench.read_with(cx, |workbench, _| workbench.editors.model("file", &a).is_some()), "the host keeps the text of the replaced preview");
+        show(&a, cx);
+        assert_eq!(titles(cx), ["\"\":\"1 reference\"", "\"\":\"run\""]);
+        assert_eq!(workbench.read_with(cx, |workbench, _| workbench.editors.active().unwrap().view_zones.len()), 2, "the zones of the editor before are gone");
+    }
     workbench.update_in(cx, |workbench, window, cx| workbench.shutdown(super::super::lifecycle::ShutdownReason::Quit, window, cx, |_, _, _| {}));
     cx.run_until_parked();
     let stored = workbench.read_with(cx, |workbench, _| workbench.workspace_storage.lock().unwrap().get("codelens/cache2").map(str::to_owned)).unwrap();
@@ -219,6 +223,42 @@ fn a_model_shown_again_draws_its_cached_lenses_at_once(cx: &mut TestAppContext) 
     cx.executor().advance_clock(Duration::from_secs(30));
     cx.run_until_parked();
     assert_eq!(workbench.read_with(cx, |workbench, _| workbench.code_lenses.groups.len()), 0);
+}
+
+/// codelensController.ts is a contribution of each code editor: an editor in a group without the focus keeps its
+/// lenses, and gets no second zones for them when the focus is back.
+#[gpui::test]
+fn each_group_keeps_the_lenses_of_its_editor(cx: &mut TestAppContext) {
+    let (workbench, cx, receiver) = open(cx);
+    let lenses = json!({ "cacheId": 7, "lenses": [lens(1, 1, Some("1 reference")), lens(3, 1, Some("run"))] });
+    let answer = |cx: &mut VisualTestContext| {
+        cx.executor().advance_clock(DELAY);
+        cx.run_until_parked();
+        reply(&receiver, "$provideCodeLenses", |_| lenses.clone(), cx);
+    };
+    let run = |command: &str, cx: &mut VisualTestContext| {
+        workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command(command, vec![], window, cx)));
+        cx.run_until_parked();
+    };
+    let zones = |cx: &mut VisualTestContext| workbench.read_with(cx, |workbench, _| workbench.editors.all_tabs().map(|editor| editor.view_zones.len()).collect::<Vec<_>>());
+    // The painted lenses of the group with the focus and of the other one, from left to right.
+    let painted = |cx: &mut VisualTestContext| {
+        let [active, inactive] = ["code-lens .SystemUIFont", "code-lens inactive"].map(|selector| cx.debug_bounds(selector).map(|bounds| bounds.left()));
+        (active.is_some() && inactive.is_some()).then(|| active < inactive)
+    };
+    answer(cx);
+    run("workbench.action.splitEditorRight", cx);
+    answer(cx);
+    assert_eq!((zones(cx), painted(cx)), (vec![2, 2], Some(false)));
+    for (command, is_left) in [("workbench.action.focusLeftGroup", true), ("workbench.action.focusRightGroup", false), ("workbench.action.focusLeftGroup", true)] {
+        run(command, cx);
+        assert_eq!((zones(cx), painted(cx)), (vec![2, 2], Some(is_left)), "{command}");
+        answer(cx);
+        assert_eq!((zones(cx), painted(cx)), (vec![2, 2], Some(is_left)), "{command}, answered");
+    }
+    run("workbench.action.closeEditorsInOtherGroups", cx);
+    assert_eq!(zones(cx), [2]);
+    assert!(workbench.read_with(cx, |workbench, _| workbench.code_lenses.others.is_empty()));
 }
 
 /// languageSelector.ts `score` is 0 for a model the host was not given: a notebook editor with no cell focused shows

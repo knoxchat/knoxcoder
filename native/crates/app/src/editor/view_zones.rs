@@ -38,15 +38,20 @@ impl ZoneHeights {
 }
 
 impl OpenEditor {
+    fn next_zone_id(&mut self) -> u32 {
+        self.last_zone_id += 1;
+        self.last_zone_id
+    }
+
     pub fn add_view_zone(&mut self, anchor: Option<Position>, height: f32) -> u32 {
-        let id = self.view_zones.iter().map(|zone| zone.id + 1).max().unwrap_or(1);
+        let id = self.next_zone_id();
         self.view_zones.push(ViewZone { id, anchor, height, before: false, first: false });
         id
     }
 
     /// A zone of `ordinal: 0`, after the other such zones and before the rest.
     pub fn add_view_zone_first(&mut self, anchor: Option<Position>, height: f32) -> u32 {
-        let id = self.view_zones.iter().map(|zone| zone.id + 1).max().unwrap_or(1);
+        let id = self.next_zone_id();
         let index = self.view_zones.iter().position(|zone| !zone.first).unwrap_or(self.view_zones.len());
         self.view_zones.insert(index, ViewZone { id, anchor, height, before: false, first: true });
         id

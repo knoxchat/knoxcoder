@@ -27,6 +27,8 @@ pub(super) struct CodeLenses {
     groups: Vec<LensGroup>,
     /// The providers' lists the shown lenses came from, released when replaced.
     caches: Vec<(u64, u64)>,
+    /// The lenses in the editors that the other groups show.
+    others: Vec<OtherLenses>,
     provide: Option<Task<()>>,
     /// `provide` is in its 250ms delay, which a blur cancels; a request sent goes on.
     provide_delayed: bool,
@@ -35,6 +37,13 @@ pub(super) struct CodeLenses {
     /// `CodeLensCache`, oldest first; read from the workspace storage on first use.
     cache: Option<Vec<CachedLenses>>,
     cache_serial: u64,
+}
+
+/// The lenses of an editor whose group is not the active one: they stay as they were until it is active again.
+struct OtherLenses {
+    model_id: u32,
+    groups: Vec<LensGroup>,
+    caches: Vec<(u64, u64)>,
 }
 
 /// A `CacheItem`: a model's lenses with commands cut to their titles, valid while its line count holds.
@@ -95,15 +104,27 @@ impl Workbench {
     /// no provider the cached lenses go after 30 seconds unless the cache changed.
     pub(super) fn code_lens_model_changed(&mut self, cx: &mut Context<Self>) {
         let model_id = self.editors.active().map(|editor| editor.model_id);
+        self.drop_hidden_code_lenses(model_id);
         if model_id == self.code_lenses.model_id {
             return;
         }
-        self.dispose_code_lenses();
+        self.leave_code_lenses();
         self.code_lenses.model_id = model_id;
-        let Some(editor) = self.editors.active() else { return };
-        if self.suggest_setting(editor, "editor.codeLens") == json!(false) {
-            return;
+        let here = self.code_lenses.others.iter().position(|other| Some(other.model_id) == model_id);
+        if let Some(index) = here {
+            let other = self.code_lenses.others.remove(index);
+            (self.code_lenses.groups, self.code_lenses.caches) = (other.groups, other.caches);
         }
+        let Some(editor) = self.editors.active() else { return };
+        let is_off = self.suggest_setting(editor, "editor.codeLens") == json!(false);
+        if here.is_some() {
+            if !is_off && !self.code_lens_providers(editor).is_empty() {
+                self.refresh_own_code_lenses(cx);
+                return self.schedule_code_lenses(cx);
+            }
+            self.dispose_code_lenses();
+        }
+        let Some(editor) = self.editors.active().filter(|_| !is_off) else { return };
         let (uri, line_count) = (editor.document().uri_string(), editor.document().lines.len());
         let has_provider = !self.code_lens_providers(editor).is_empty();
         let cached = self.code_lens_cache().iter().find(|item| item.uri == uri && item.line_count == line_count).map(|item| (item.lenses.clone(), item.serial));
@@ -242,6 +263,30 @@ impl Workbench {
         let candidate = Candidate { uri: &uri, language: &language };
         if self.language_features.ordered(REGISTER, &candidate).iter().any(|registration| registration.event_handle == Some(event_handle)) {
             self.schedule_code_lenses(cx);
+        }
+    }
+
+    /// The active editor is another now. Its lenses stay while another group shows it, as each code editor has a
+    /// controller of its own upstream.
+    fn leave_code_lenses(&mut self) {
+        let shown = self.code_lenses.model_id.filter(|&id| self.editors.is_shown_in_other_group(id));
+        if let Some(model_id) = shown.filter(|_| !self.code_lenses.groups.is_empty()) {
+            let (groups, caches) = (std::mem::take(&mut self.code_lenses.groups), std::mem::take(&mut self.code_lenses.caches));
+            self.code_lenses.others.push(OtherLenses { model_id, groups, caches });
+        }
+        self.dispose_code_lenses();
+    }
+
+    /// The lenses of an editor that neither another group nor the active one (`active`) shows any more go.
+    fn drop_hidden_code_lenses(&mut self, active: Option<u32>) {
+        let others = std::mem::take(&mut self.code_lenses.others);
+        let (shown, hidden): (Vec<_>, Vec<_>) = others.into_iter().partition(|other| active == Some(other.model_id) || self.editors.is_shown_in_other_group(other.model_id));
+        self.code_lenses.others = shown;
+        for other in hidden {
+            if let Some(editor) = lens_editor(&mut self.editors, Some(other.model_id)) {
+                editor.remove_view_zones(other.groups.iter().map(|group| group.zone_id));
+            }
+            self.release_code_lens_lists(other.caches);
         }
     }
 
@@ -477,9 +522,12 @@ impl Workbench {
 
     /// `CodeLensContentWidget`s over their zones, at the line's first non-whitespace column.
     pub(super) fn code_lens_widgets(&self, editor: &OpenEditor, content_left: f32, char_width: f32, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        if self.code_lenses.model_id != Some(editor.model_id) {
-            return Vec::new();
-        }
+        let groups = if self.code_lenses.model_id == Some(editor.model_id) {
+            &self.code_lenses.groups
+        } else {
+            let Some(other) = self.code_lenses.others.iter().find(|other| other.model_id == editor.model_id) else { return Vec::new() };
+            &other.groups
+        };
         let viewport = self.editors.viewport;
         let font_size = self.code_lens_font_size();
         let height = self.code_lens_height();
@@ -488,8 +536,10 @@ impl Workbench {
         let family = family.as_str().filter(|family| !family.is_empty()).unwrap_or(UI_FONT).to_owned();
         let foreground = self.color("editorCodeLens.foreground");
         let active = self.color("editorLink.activeForeground");
+        // Zones are numbered per editor, and two groups draw theirs in one frame.
+        let id_base = (editor.model_id as usize) << 32;
         let mut widgets = Vec::new();
-        for group in &self.code_lenses.groups {
+        for group in groups {
             let (Some(shown), Some(zone)) = (&group.shown, editor.view_zone(group.zone_id)) else { continue };
             let Some(top) = editor.view_zone_top(group.zone_id, viewport) else { continue };
             let line = zone.anchor.expect("code lens zones sit above a line").line;
@@ -510,7 +560,8 @@ impl Workbench {
                 .overflow_hidden()
                 .debug_selector({
                     let family = family.clone();
-                    move || format!("code-lens {family}")
+                    let is_inactive = self.editor_groups.drawing_inactive;
+                    move || if is_inactive { "code-lens inactive".into() } else { format!("code-lens {family}") }
                 })
                 .font_family(family.clone())
                 .text_size(px(font_size))
@@ -525,9 +576,10 @@ impl Workbench {
                 let title = self.code_lens_title(command["title"].as_str().unwrap_or_default().trim(), font_size, foreground);
                 match command["id"].as_str().filter(|id| !id.is_empty()) {
                     Some(id) => {
+                        let in_group = self.editors.id;
                         let (id, args) = (id.to_owned(), command["arguments"].as_array().cloned().unwrap_or_default());
                         let link = div()
-                            .id(("code-lens", group.zone_id as usize * 1000 + index))
+                            .id(("code-lens", id_base + group.zone_id as usize * 1000 + index))
                             .flex()
                             .items_center()
                             .cursor_pointer()
@@ -535,6 +587,9 @@ impl Workbench {
                             .child(title)
                             .on_mouse_down(MouseButton::Left, cx.listener(move |workbench, _, window, cx| {
                                 cx.stop_propagation();
+                                if workbench.editors.id != in_group {
+                                    workbench.focus_group(in_group, window, cx);
+                                }
                                 workbench.run_code_lens_command(&id, args.clone(), window, cx);
                             }));
                         widget = widget.child(link);
@@ -546,7 +601,7 @@ impl Workbench {
                 }
             }
             match group.fade_in {
-                true => widgets.push(widget.debug_selector(|| "code-lens fadein".into()).with_animation(("code-lens-fadein", group.zone_id as usize), Animation::new(Duration::from_millis(100)), |widget, delta| widget.opacity(delta)).into_any_element()),
+                true => widgets.push(widget.debug_selector(|| "code-lens fadein".into()).with_animation(("code-lens-fadein", id_base + group.zone_id as usize), Animation::new(Duration::from_millis(100)), |widget, delta| widget.opacity(delta)).into_any_element()),
                 false => widgets.push(widget.into_any_element()),
             }
         }
@@ -682,7 +737,7 @@ async fn collect_code_lenses(calls: Vec<(u64, oneshot::Receiver<Result<Value, Va
 
 /// The editor of the model the lenses are for.
 fn lens_editor(editors: &mut crate::editor::EditorGroup, model_id: Option<u32>) -> Option<&mut OpenEditor> {
-    editors.editors.iter_mut().find(|editor| Some(editor.model_id) == model_id)
+    editors.all_tabs_mut().find(|editor| Some(editor.model_id) == model_id)
 }
 
 fn error_message(error: &Value) -> String {

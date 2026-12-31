@@ -43,6 +43,8 @@ impl Workbench {
         let enabled = self.setting("testing.coverageToolbarEnabled") != false;
         let shown: Vec<bool> = self.editors.all_tabs().map(|editor| enabled && self.file_coverage(&editor.document().uri()).is_some()).collect();
         let zones = &mut self.testing.coverage.toolbar_zones;
+        // A zone went with its editor.
+        zones.retain(|&id, _| self.editors.all_tabs().any(|editor| editor.model_id == id));
         for (editor, shown) in self.editors.all_tabs_mut().zip(shown) {
             match (zones.get(&editor.model_id).copied(), shown) {
                 (None, true) => drop(zones.insert(editor.model_id, editor.add_view_zone(None, 30.))),
