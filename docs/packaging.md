@@ -189,40 +189,27 @@ For store distribution, register the Snap name and obtain classic approval befor
 
 ## What a release needs
 
-A release is made by hand. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for all systems when it is started by hand or a push changes the packaging, and publishes nothing; RSCode's workflows in `port/rscode/github/workflows` do not run here. What must be true:
+A release is made by hand. Nothing in this repository publishes one.
 
-- `knoxcoderVersion` in `port/product.json` is raised, and `port/tools/build/build-exthost` ran after that.
-- One run of `port/tools/macos/package-app` per arch, with `.env.signing`, or with `IDENTITY` and `NOTARIZE=1`, on a machine with a GUI session. `PRERELEASE=1` makes an Insiders build; `TAG` must be the tag the files are uploaded to, because the feed entry's URL names it.
+1. Raise `knoxcoderVersion` in `port/product.json`, give the version's section in `CHANGELOG.md` its date (`## [3.0.0] - YYYY-MM-DD`), and push. The section is the text of the release notes, so it starts with what matters most to someone who upgrades.
+2. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for all systems. It runs when a push changes the packaging, `port/product.json` among it, or when it is started by hand. Every package has to come from one commit. Download the artifacts of that run into a folder: `gh run download <run> --dir <artifacts>`.
+3. Sign the macOS app on a Mac with a GUI session, in a checkout of the same commit with `.env.signing` in its root, or with `IDENTITY` and `NOTARIZE=1`: `APP_ZIP=<artifacts>/knoxcoder-rust-darwin-arm64-unsigned/KnoxCoder-<version>-darwin-arm64.zip DMG=1 port/tools/macos/package-app`. The signed packages are then in `native/target`.
+4. `port/tools/release/prepare-release.ts <new folder> <artifacts> native/target` collects the packages, checks that none is missing and that each feed entry names its package and the commit, and writes `SHA256SUMS`, the release notes and `nix/release.json`. It prints the two `gh` commands that upload everything.
+5. Read the draft on GitHub, publish it as the latest release, and commit `nix/release.json`. Until 3.0.0 is published that file has placeholder hashes, and `nix build` fails.
+
+What else must be true:
+
+- `TAG` must be the tag that the files are uploaded to, because the URL in the feed entry names it. The default is `v<version>`.
 - A stable release writes both feed entries, a pre-release only the pre-release one (`port/tools/package/app-files.ts::writeFeedEntries`). Both channels read fixed URLs, so an entry uploaded to the wrong release is an update nobody sees.
-- The tag picks the channel: a version or tag ending in `-insider` (`v3.0.1-insider`) is published as a GitHub pre-release, one without it (`v3.0.1`) as GitHub's latest release.
-- The release notes carry the `port/tools/perf/bench` table of this build against VS Code, Zed, Winc and Wu, with the commit, the date and the machine load; the README links to the latest release's notes for them.
-- `port/rscode/github/workflows/linux.yml` builds the Linux packages (`.tar.gz`, AppImage, `.AppImage.zsync`, `.deb`, `.rpm`, `.pacman`, `.flatpak`, `.snap`) as artifacts. The `appimage-x64` and `appimage-arm64` jobs use Ubuntu 22.04 and `LINUX_FORMAT=appimage` for the bundled build. The `linux-x64` and `linux-arm64` jobs keep Ubuntu 24.04 for the other formats. Local builds without `LINUX_FORMAT` still use system libraries. Upload each AppImage and its matching `.zsync` to the same GitHub release without renaming either file: an AppImage updates from GitHub's latest release by that name. Publishing a release starts `port/rscode/github/workflows/update-flake.yml` and `port/rscode/github/workflows/update-issue-release-options.yml`, which commit to the default branch.
-- `nix/release.json` names a release with both Linux archives. Until 3.0.0 is published it has placeholder hashes, and `nix build` fails.
+- A version ending in `-insider` (`PRERELEASE=1`) is published as a GitHub pre-release, one without it as GitHub's latest release.
+- The AppImage is built on Ubuntu 22.04 with `LINUX_FORMAT=appimage`, the other formats for Linux on Ubuntu 24.04. Local builds without `LINUX_FORMAT` use the system's libraries. An AppImage updates from GitHub's latest release by the name of its `.zsync` file, so neither file may be renamed.
+- Numbers about speed in the notes come from `port/tools/perf/bench` on the packaged build, with the machine and its load.
 
 ### Take a release back
 
 1. Make the GitHub release a draft, or mark the one before it as latest. The stable feed is a file of the latest release, so it is the earlier one again.
 2. Upload the earlier `latest-<target>-prerelease.json` files to the release `pre-release` when the bad build wrote them.
 3. Keep the tag, and publish a fix with a higher version. The feed never offers a lower version (`app/src/update.rs::parse_feed`), so who has the bad build stays on it until then, or installs the earlier package by hand.
-
-### Release notes
-
-Use RSCode's [1.151.0.3](https://github.com/rokartur/rscode/releases/tag/v1.151.0.3) as the example. Copy [the release template](../port/tools/release/RELEASE_TEMPLATE.md) to a local draft.
-
-1. Choose the previous published release for the channel. Skip unpublished candidates. The first release of this app follows the last 2.x.
-2. Lead with the biggest change for someone upgrading. Put changes to signing, security or required upgrade steps above the highlights. Confirm signing and notarization against the actual builds. For Windows distinguish the installer and the executable inside the ZIP, explain how to verify them and link to the verification guide.
-3. Group the full changelog by platform and topic. Explain what changed for users. Account for every PR and direct commit in `git log --reverse --oneline <previous>..<current>`, including packaging, documentation and tooling. Group related commits under their PR and link standalone commits directly. Include the comparison link as well as the full text.
-4. Match the download table to the uploaded assets, including portable builds. Remove missing packages and empty sections. Copy each download's filename and SHA-256 digest from the release assets into the expandable table. Check the rendered links, hashes and changelog coverage before publishing.
-
-Fill in the prose, the versions of Zed, Winc and Wu, and the test conditions. Enter the ten rows of medians from `port/tools/perf/bench` for the packaged build using the default 90-second measurement window. Keep raw samples in `port/results/project/benchmark.md`. Leave `{{channel}}`, `{{version}}`, `{{upstream}}`, `{{previous}}`, `{{compare}}`, `{{assets}}`, `{{release}}` and `{{chart}}` for `port/tools/release/release-notes.ts` (`render`).
-
-Run the generator from the root of this tree with the new and previous tags in that order, then VS Code's version. Use the actual tags, including any `-insider` suffix. Write the output to a different file from the draft.
-
-```sh
-bun port/tools/release/release-notes.ts draft.md v3.0.1 v3.0.0 1.151.0 > notes.md
-```
-
-Review the generated Markdown and the versioned SVG (RSCode's [1.151.0.1](../port/results/releases/v1.151.0.1.svg) is an example). Merge `port/results/releases/<tag>.svg` into `main` before publishing so the absolute image URL works on GitHub and in the editor. Keep earlier charts intact. Paste `notes.md` into the release draft or supply it with `--notes-file` when creating the release. GitHub does not apply the template automatically.
 
 ## Check a change
 

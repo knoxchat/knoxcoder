@@ -39,7 +39,7 @@ Run commands from the checkout root. Open a script for its arguments and environ
 | macOS | [App bundle](macos/package-app), [disk image layout](macos/dmg.py), [signing](macos/macos-sign), [rotate signing secrets](macos/macos-signing-secrets) |
 | Linux | [Package](linux/package-linux), [AppImage](linux/appimage), [AppImage launcher](linux/AppRun), [Debian](linux/deb), [RPM](linux/rpm), [Flatpak and Snap](linux/store-packages) |
 | Windows | [Package](windows/package-windows), [user setup](windows/user-setup), [sign](windows/sign.ps1), [release](windows/release.ts), [Store build](windows/store.ps1), [Store submission](windows/store_submit.py) |
-| Publish and verify | [Release notes and charts](release/release-notes.ts), [local update feed](release/update-feed), [end-to-end update check](release/update-check) |
+| Publish and verify | [Collect and check a release](release/prepare-release.ts), [local update feed](release/update-feed), [end-to-end update check](release/update-check) |
 
 Keep tests and private helpers beside the tool they serve. Put shared workspaces and input steps in [fixtures](../fixtures/) and check reports in [results](../results/). Add new commands to the relevant task above.
 
