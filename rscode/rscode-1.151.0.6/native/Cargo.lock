@@ -4657,6 +4657,7 @@ dependencies = [
  "anyhow",
  "async-stream",
  "async-trait",
+ "fastrand",
  "futures",
  "http",
  "indexmap",

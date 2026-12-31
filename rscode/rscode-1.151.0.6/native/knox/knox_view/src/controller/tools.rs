@@ -173,6 +173,17 @@ impl Controller {
         self.post(BrainResolveAutonomousTool { session_id, call_id: call_id.into(), allow, always });
     }
 
+    /// The call of a subagent that waits, which now has its answer.
+    fn take_child_call(&self, id: &str) -> Option<ToolCall> {
+        let mut taken = None;
+        self.store.update_if(|state| {
+            let calls = &mut state.chat.child_calls;
+            taken = calls.iter().position(|call| call.id == id).map(|at| calls.remove(at));
+            taken.is_some()
+        });
+        taken
+    }
+
     /// Stops a call that runs, and with it the turn.
     pub fn cancel_tool(self: &Arc<Self>, id: &str) {
         if self.has_loop() && self.tool(id).is_some_and(|call| call.status == ToolStatus::Generated) {
@@ -190,6 +201,9 @@ impl Controller {
 
     /// Deny on a permission card. The model hears of it and goes on. A question that is dismissed ends the turn.
     pub fn deny_tool(self: &Arc<Self>, id: &str) {
+        if self.take_child_call(id).is_some() {
+            return self.answer_loop(id, false, None);
+        }
         let Some(call) = self.tool(id).filter(|call| !is_settled(call.status)) else { return };
         let is_shared = self.is_shared_turn();
         if !is_shared && self.has_loop() {
@@ -215,7 +229,8 @@ impl Controller {
 
     /// Allows a call that waits. `always`: this tool does not ask again in this session.
     pub fn approve_tool(&self, id: &str, always: bool) {
-        let Some(call) = self.tool(id).filter(|call| call.status != ToolStatus::Calling && !is_settled(call.status)) else { return };
+        let call = self.take_child_call(id).or_else(|| self.tool(id).filter(|call| call.status != ToolStatus::Calling && !is_settled(call.status)));
+        let Some(call) = call else { return };
         if always {
             let is_new = self.store.update(|state| {
                 let allowlist = &mut state.tools.session_allowlist;

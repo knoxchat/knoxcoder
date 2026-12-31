@@ -159,7 +159,7 @@ extensions/knox/src/core/tools/stagedEdits.test.ts	159	7	knox_tools::staged::tes
 extensions/knox/src/core/tools/stagedEdits.ts	332		knox_tools::staged, knox_tools::layer	ported	Fixed: a file that cannot be read is an error when it is staged, not a delete that is lost later; text staged while others are applied stays.
 extensions/knox/src/core/tools/subagent/customAgents.ts	175		knox_tools::subagent::agents	ported	
 extensions/knox/src/core/tools/subagent/isolation.test.ts	289	11	knox_tools::subagent::isolation::tests, knox_tools::subagent::pool::tests, knox_tools::subagent::agents::tests	ported	With stand-ins for the worktrees (testing::TestWorktrees).
-extensions/knox/src/core/tools/subagent/isolation.ts	442		knox_tools::subagent::isolation	ported	isolation::Worktrees stands for worktree.ts, and nothing implements it yet outside of tests; without one, a child that needs isolation fails with the reason. A merge writes all files or none. Bytes, modes and links go through git apply. The policy of the parent counts for the merge.
+extensions/knox/src/core/tools/subagent/isolation.ts	442		knox_tools::subagent::isolation	ported	A merge writes all files or none. Bytes, modes and links go through git apply. The policy of the parent counts for the merge.
 extensions/knox/src/core/tools/subagent/jobs.ts	210		knox_tools::subagent::jobs	ported	A JobSource of knox_shell. The files and the oracle of a child are in its result and not on the job.
 extensions/knox/src/core/tools/subagent/parallelExplore.test.ts	110	4	knox_tools::subagent::run::tests, knox_tools::subagent::profile::tests	ported	
 extensions/knox/src/core/tools/subagent/profiles.test.ts	76	4	knox_tools::subagent::profile::tests	ported	

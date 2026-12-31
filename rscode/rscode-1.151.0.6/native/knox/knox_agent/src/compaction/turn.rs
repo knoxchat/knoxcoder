@@ -37,7 +37,11 @@ impl TurnCompaction {
 
     /// Notes a compaction by the owner of the turn. After it, [`HistoryCompactor`] leaves the history alone.
     pub fn record(&self, compaction: &Compaction) {
-        *self.state() = State { is_owned: true, last: compaction.event() };
+        self.own(compaction.event());
+    }
+
+    pub(crate) fn own(&self, last: Option<CompactionApplied>) {
+        *self.state() = State { is_owned: true, last };
     }
 
     pub fn is_owned(&self) -> bool {

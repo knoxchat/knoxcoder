@@ -25,7 +25,7 @@ extensions/knox/src/core/jev/compactionScore.test.ts	97	4	knox_llm::jev::tests	p
 extensions/knox/src/core/jev/compactionScore.ts	121		knox_llm::jev::steps	ported	takes roles and texts and returns the scores; the caller leaves out protected messages and mixes with blend_relevance
 extensions/knox/src/core/jev/config.test.ts	381	26	knox_llm::jev::tests	ported	compared for 168 combinations of config, models and sign-ins
 extensions/knox/src/core/jev/config.ts	411		knox_llm::jev::config	ported	the message and the confirmed profile of a turn belong to the agent (turnScope); without a knoxchat or openrouter model baseUrl now picks the provider, which the config path of the TypeScript ignored
-extensions/knox/src/core/jev/doomSemantic.test.ts	192	10	knox_llm::jev::tests	ported	the cases of detectDoomLoop come with core/agent/doomLoop.ts
+extensions/knox/src/core/jev/doomSemantic.test.ts	192	10	knox_llm::jev::tests, knox_agent::turn::doom::tests	ported	
 extensions/knox/src/core/jev/doomSemantic.ts	174		knox_llm::jev::steps	ported	the agent runs its fingerprint check first and then Jev::repeated_strategy; it decides which calls failed (isFailedToolCall)
 extensions/knox/src/core/jev/errors.ts	6		knox_llm::http::error	ported	LlmError with a kind instead of matching the message
 extensions/knox/src/core/jev/fixtures/labeledTurns.ts	197		knox_llm/fixtures/jev.json	ported	the first cases of "turns"

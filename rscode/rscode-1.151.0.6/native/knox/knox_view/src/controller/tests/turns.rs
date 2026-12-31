@@ -181,6 +181,33 @@ async fn the_card_of_a_waiting_call_answers_the_loop() {
     assert!(!view.is_shared_turn() && !is_streaming(&view));
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_subagent_asks_in_the_chat() {
+    let window = Window::new("file:///w");
+    turn(&window, Vec::new());
+    let view = window.chat().await;
+    view.say("go").await;
+    let request = window.sent("knox/runChatTurn").remove(0);
+    let task = call("t1", "builtin_task", json!({}));
+    tell(&window, &request, assistant("", &[&task]));
+    let calls = ["t1/a", "t1/b", "t1/c", "t1/d"].map(|id| call(id, "builtin_run_terminal_command", json!({ "command": id })));
+    calls.iter().for_each(|call| tell(&window, &request, tool_ask(call, false)));
+    settle().await;
+    let waiting = || view.store.read(|state| state.chat.child_calls.iter().map(|call| call.id.clone()).collect::<Vec<_>>());
+    assert_eq!(waiting(), ["t1/a", "t1/b", "t1/c", "t1/d"]);
+    view.approve_tool("t1/a", true);
+    view.deny_tool("t1/b");
+    let ended = ChatTurnEvent::ToolEnd { call_id: "t1/c".into(), name: String::new(), ok: true, output: Vec::new(), error: None };
+    tell(&window, &request, ended);
+    settle().await;
+    let answers: Vec<_> = window.sent("brain/resolveAutonomousTool").iter().map(|it| (it["callId"].clone(), it["allow"].clone())).collect();
+    assert_eq!(answers, [(json!("t1/a"), json!(true)), (json!("t1/b"), json!(false))]);
+    assert_eq!(view.store.read(|state| state.tools.session_allowlist.clone()), ["builtin_run_terminal_command"]);
+    assert_eq!(waiting(), ["t1/d"], "one was taken back");
+    view.cancel();
+    assert!(waiting().is_empty());
+}
+
 /// The answer starts the next turn, also when it comes before the end of the first.
 #[tokio::test(start_paused = true)]
 async fn a_question_ends_the_turn_until_the_answer() {

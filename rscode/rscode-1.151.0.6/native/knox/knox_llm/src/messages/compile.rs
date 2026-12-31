@@ -57,6 +57,23 @@ fn is_empty(message: &ChatMessage) -> bool {
     }
 }
 
+/// The place for what changes with the turn: before the last question, or before the answer whose calls the last results belong to, with its
+/// thinking. After an answer it is the end, because there it is a reason to go on, such as steps of the plan that are open.
+///
+/// 2.x put it before the last message, whatever that was. The model then read that a call had no result, and got the result as a question.
+fn place_of_volatile(messages: &[ChatMessage]) -> usize {
+    let is_result = |message: &ChatMessage| matches!(message, ChatMessage::Tool(_));
+    let mut at = match messages.last() {
+        Some(ChatMessage::Assistant(_)) | None => return messages.len(),
+        Some(last) if !is_result(last) => return messages.len() - 1,
+        Some(_) => messages.iter().rposition(|message| !is_result(message)).unwrap_or(0),
+    };
+    while at > 0 && matches!(messages[at - 1], ChatMessage::Thinking(_)) {
+        at -= 1;
+    }
+    at
+}
+
 pub fn compile_chat_messages(messages: Vec<ChatMessage>, options: CompileOptions) -> Result<Vec<ChatMessage>> {
     // The provider caches a prompt by its prefix, so what is the same on every turn comes first: system prompt, rules,
     // codebase card and Rust policy. What changes with the turn goes to the end.
@@ -93,7 +110,7 @@ pub fn compile_chat_messages(messages: Vec<ChatMessage>, options: CompileOptions
         compiled.insert(0, ChatMessage::system(stable.join("\n\n")));
     }
     if !volatile.is_empty() {
-        compiled.insert(compiled.len().saturating_sub(1), ChatMessage::system(volatile.join("\n\n")));
+        compiled.insert(place_of_volatile(&compiled), ChatMessage::system(volatile.join("\n\n")));
     }
 
     let budget = Budget {
@@ -169,6 +186,7 @@ fn join(first: MessageContent, second: MessageContent) -> MessageContent {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use knox_types::ChatRole;
     use serde_json::{Value, json};
     use std::sync::Mutex;
 
@@ -202,6 +220,34 @@ mod tests {
         );
         assert_eq!(system(&compiled[0]), "Default rules\n\n## Relevant Memory Context\n<memory-context>\npinned fact about auth\n</memory-context>");
         assert_eq!(compiled.len(), 4);
+    }
+
+    #[test]
+    fn a_call_and_its_results_stay_together() {
+        let call = |id: &str| json!({"id": id, "type": "function", "function": {"name": "read", "arguments": "{}"}});
+        let input = json!([
+            {"role": "user", "content": "go"},
+            {"role": "system", "content": "## Turn Context\nActive: foo.ts:1"},
+            {"role": "thinking", "content": "two files"},
+            {"role": "assistant", "content": "Both.", "toolCalls": [call("a"), call("b")]},
+            {"role": "tool", "content": "A", "toolCallId": "a"},
+            {"role": "tool", "content": "B", "toolCallId": "b"},
+        ]);
+        let compiled = compile(input.clone(), 128_000, 2048);
+        let roles: Vec<_> = compiled.iter().map(ChatMessage::role).collect();
+        assert_eq!(roles, [ChatRole::User, ChatRole::System, ChatRole::Thinking, ChatRole::Assistant, ChatRole::Tool, ChatRole::Tool]);
+        assert_eq!(compiled[2..], messages(input)[2..], "each call has its own result");
+        assert_eq!([&[][..], &[ChatMessage::user("only")]].map(place_of_volatile), [0, 0]);
+    }
+
+    #[test]
+    fn a_reason_to_go_on_comes_after_the_answer() {
+        let input = json!([
+            {"role": "user", "content": "go"},
+            {"role": "assistant", "content": "Done."},
+            {"role": "system", "content": "[Task plan] 1 of 2 steps still open. You are not done."},
+        ]);
+        assert_eq!(compile(input.clone(), 128_000, 2048), messages(input));
     }
 
     #[test]

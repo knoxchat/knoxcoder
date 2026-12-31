@@ -81,6 +81,15 @@ fn tool_use(call: &ToolCallDelta) -> Value {
     json!({"type": "tool_use", "id": call.id, "name": function.name, "input": input})
 }
 
+/// A system text after an answer tells the model to go on. The API has no place for it but a question, and it takes no messages that end with
+/// an answer.
+fn split_reason_to_go_on(messages: &[ChatMessage]) -> (&[ChatMessage], Option<&str>) {
+    match messages {
+        [before @ .., ChatMessage::System { content }] if matches!(before.last(), Some(ChatMessage::Assistant(_))) => (before, Some(content)),
+        _ => (messages, None),
+    }
+}
+
 impl Inner {
     fn anthropic_messages(&self, messages: &[ChatMessage]) -> Vec<Value> {
         let sent: Vec<&ChatMessage> = messages
@@ -124,7 +133,10 @@ impl Inner {
             body.insert("thinking".into(), thinking.into());
         }
         set(&mut body, "tool_choice", options.tool_choice.as_ref().map(|choice| json!({"type": "tool", "name": choice.function.name})))?;
-        body.insert("messages".into(), self.anthropic_messages(messages).into());
+        let (messages, go_on) = split_reason_to_go_on(messages);
+        let mut sent = self.anthropic_messages(messages);
+        sent.extend(go_on.map(|text| json!({"role": "user", "content": text})));
+        body.insert("messages".into(), sent.into());
 
         // The first system message is the same on every turn; the second one holds what changes with the turn.
         let system: Vec<&str> = messages

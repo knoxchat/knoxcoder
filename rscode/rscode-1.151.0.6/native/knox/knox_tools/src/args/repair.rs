@@ -8,7 +8,7 @@ use regex::Captures;
 use serde_json::Value;
 
 /// JSON as `JSON.parse` reads it: half of a surrogate pair is no error, and `3.0` is `3`.
-pub(crate) fn parse_json(text: &str) -> Option<Value> {
+pub fn parse_json(text: &str) -> Option<Value> {
     let mut value = match serde_json::from_str(text) {
         Ok(value) => value,
         Err(_) if re!(r"\\u[dD][89a-fA-F]").is_match(text) => serde_json::from_str(&without_lone_surrogates(text)).ok()?,

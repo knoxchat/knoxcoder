@@ -4,6 +4,7 @@
 use knox_llm::messages::{content::render, markers, tokens::count_tokens};
 use knox_types::{ChatMessage, MessageContent, MessagePart};
 use knox_util::js;
+use sha1::{Digest, Sha1};
 use std::collections::HashSet;
 use std::ops::Range;
 
@@ -12,23 +13,27 @@ const REPLACEMENT: &str = "[Previously shown content - see above]";
 const MIN_BLOCK_LENGTH: usize = 200;
 const MIN_BLOCK_TOKENS: usize = 100;
 
-/// Replaces blocks that an earlier message has, but for their white space, and returns how many tokens that saves. System
-/// messages, memory (MEM-63) and the last message stay as they are.
-pub(super) fn deduplicate(messages: &mut [ChatMessage], min_block_tokens: usize) -> usize {
-    let mut seen = HashSet::new();
-    let mut saved = 0;
-    let Some((_, earlier)) = messages.split_last_mut() else { return 0 };
-    for message in earlier {
+/// Knows the blocks that a chat has shown so far.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Deduplicator {
+    seen: HashSet<[u8; 20]>,
+}
+
+impl Deduplicator {
+    /// The next message with a note in place of the blocks that an earlier one has, but for their white space, and how many tokens that
+    /// saves. `None`: it stays as it is, as system messages and memory (MEM-63) always do.
+    pub fn shorten(&mut self, message: &ChatMessage, min_block_tokens: usize) -> Option<(ChatMessage, usize)> {
         let text = render(message);
         let is_memory = matches!(message, ChatMessage::User { .. }) && markers::is_memory_block(&text);
         if is_memory || matches!(message, ChatMessage::System { .. }) {
-            continue;
+            return None;
         }
-        let mut shorter = String::with_capacity(text.len());
+        let mut saved = 0;
+        let mut shorter = String::new();
         let mut copied = 0;
         for block in blocks(&text) {
             let tokens = count_tokens(&text[block.clone()]);
-            if tokens < min_block_tokens || seen.insert(re!(r"\s+").replace_all(&text[block.clone()], " ").trim_matches(' ').to_owned()) {
+            if tokens < min_block_tokens || self.seen.insert(key(&text[block.clone()])) {
                 continue;
             }
             let saved_here = tokens.saturating_sub(count_tokens(REPLACEMENT));
@@ -38,9 +43,33 @@ pub(super) fn deduplicate(messages: &mut [ChatMessage], min_block_tokens: usize)
                 saved += saved_here;
             }
         }
-        if copied > 0 {
-            shorter += &text[copied..];
-            set_text(message, shorter);
+        if copied == 0 {
+            return None;
+        }
+        shorter += &text[copied..];
+        let mut message = message.clone();
+        set_text(&mut message, shorter);
+        Some((message, saved))
+    }
+
+    pub fn shorten_default(&mut self, message: &ChatMessage) -> Option<(ChatMessage, usize)> {
+        self.shorten(message, MIN_BLOCK_TOKENS)
+    }
+}
+
+fn key(block: &str) -> [u8; 20] {
+    Sha1::digest(re!(r"\s+").replace_all(block, " ").trim_matches(' ')).into()
+}
+
+/// Shortens all messages but the last one, and returns how many tokens that saves.
+pub(super) fn deduplicate(messages: &mut [ChatMessage], min_block_tokens: usize) -> usize {
+    let mut blocks = Deduplicator::default();
+    let mut saved = 0;
+    let Some((_, earlier)) = messages.split_last_mut() else { return 0 };
+    for message in earlier {
+        if let Some((shorter, saved_here)) = blocks.shorten(message, min_block_tokens) {
+            *message = shorter;
+            saved += saved_here;
         }
     }
     saved

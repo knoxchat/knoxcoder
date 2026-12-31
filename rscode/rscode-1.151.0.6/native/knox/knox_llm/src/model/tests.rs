@@ -317,6 +317,17 @@ async fn claude_gets_every_system_message() {
     assert_eq!(system[1]["text"], "## Turn Context\nActive: a.rs");
 }
 
+/// The API takes no messages that end with an answer.
+#[tokio::test]
+async fn claude_reads_a_reason_to_go_on_as_the_last_message() {
+    let server = Server::start(|_| Reply::events(&[])).await;
+    let messages = vec![ChatMessage::user("a"), ChatMessage::assistant("Done."), ChatMessage::system("[Task plan] 1 of 2 steps still open.")];
+    answer(&anthropic(&server, json!({})), messages, json!({})).await.unwrap();
+    let sent = server.last().json();
+    assert_eq!(sent["messages"][2], json!({"role": "user", "content": "[Task plan] 1 of 2 steps still open."}));
+    assert_eq!(sent["system"], "be brief", "it is not said twice");
+}
+
 /// One broken call must not make every later request of a chat fail.
 #[tokio::test]
 async fn claude_gets_an_object_for_broken_arguments() {

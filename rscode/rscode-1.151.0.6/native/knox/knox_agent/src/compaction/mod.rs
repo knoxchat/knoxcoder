@@ -12,6 +12,7 @@ mod summary;
 mod tool_pairs;
 mod turn;
 
+pub(crate) use dedup::Deduplicator;
 pub use loop_state::{RecipeMode, recipe_line};
 pub use turn::{HistoryCompactor, TurnCompaction};
 

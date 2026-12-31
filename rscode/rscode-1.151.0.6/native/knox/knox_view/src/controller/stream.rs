@@ -642,6 +642,7 @@ impl Controller {
         let applies: Vec<_> = self.store.update(|state| {
             let chat = &mut state.chat;
             (chat.is_streaming, chat.is_gathering_context, chat.stream_retry) = (false, false, None);
+            chat.child_calls.clear();
             chat.history.finish_thinking(clock::now_ms());
             chat.history.cancel_tools();
             if let Some(autonomous) = chat.autonomous.as_mut().filter(|autonomous| autonomous.status == AutonomousStatus::Running) {

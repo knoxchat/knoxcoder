@@ -11,6 +11,8 @@ workspace = true
 anyhow.workspace = true
 async-stream = "0.3"
 async-trait = "0.1"
+# The jitter of a retry.
+fastrand = "2"
 futures = "0.3"
 # The names of HTTP statuses.
 http = "1"
@@ -35,4 +37,5 @@ tokio-postgres = { version = "0.7", default-features = false, features = ["runti
 treesitter = { path = "../../crates/treesitter" }
 
 [dev-dependencies]
+knox_tools = { path = "../knox_tools", features = ["testing"] }
 tokio = { version = "1", features = ["test-util", "rt-multi-thread", "net", "io-util"] }

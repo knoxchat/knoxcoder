@@ -6,7 +6,7 @@ use knox_types::PermissionMode;
 use knox_types::protocol::core::InjectedMemory;
 use knox_types::protocol::events::{ApplyState, CompactionApplied};
 
-use super::{ChatMode, History};
+use super::{ChatMode, History, ToolCall};
 use crate::context_meter::ContextUsage;
 use crate::queue::QueuedMessage;
 use crate::stream_error::StreamError;
@@ -101,6 +101,8 @@ pub struct ChatState {
     pub stream_error: Option<StreamError>,
     pub stream_retry: Option<StreamRetry>,
     pub tool_loop_steps: u32,
+    /// Calls of subagents that wait for the user. They are not in the history.
+    pub child_calls: Vec<ToolCall>,
     /// The last prompt's size, for the meter in the composer (K-012).
     pub context_usage: Option<ContextUsage>,
     pub compaction: Option<CompactionApplied>,
@@ -144,6 +146,7 @@ impl Default for ChatState {
             stream_error: None,
             stream_retry: None,
             tool_loop_steps: 0,
+            child_calls: Vec::new(),
             context_usage: None,
             compaction: None,
             autonomous: None,

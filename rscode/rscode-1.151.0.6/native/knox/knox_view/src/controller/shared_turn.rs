@@ -9,6 +9,7 @@ use knox_types::protocol::events::{ChatTurnEvent, Hold, LoopStep, LoopToolCall, 
 use knox_types::protocol::turn::{RunChatTurn, TurnCompletionOptions};
 use knox_types::{AssistantMessage, CancellationToken, ChatRole, ContextItem, ToolStatus};
 use knox_util::{clock, crypto};
+use serde_json::{Map, Value};
 use tokio::sync::{mpsc, oneshot};
 
 use super::Controller;
@@ -147,6 +148,7 @@ impl Controller {
             }
             ChatTurnEvent::Retry(retry) => self.retry_reply(&retry),
             ChatTurnEvent::Assistant { assistant, tool_calls } => self.complete_reply(&assistant, tool_calls),
+            ChatTurnEvent::ToolAsk { call_id, name, args, .. } if self.tool(&call_id).is_none() => self.show_child_call(call_id, name, args),
             ChatTurnEvent::ToolAsk { call_id, awaits_user, .. } => {
                 self.change_tool(&call_id, |call| call.awaiting_approval = true);
                 if awaits_user && let Some(turn) = &mut self.work().turn.0 {
@@ -209,9 +211,17 @@ impl Controller {
         self.store.update(|state| state.chat.history.finish_thinking(clock::now_ms()));
     }
 
+    /// Asks for a call of a subagent. Whatever ends it, [`Controller::settle_tool`] takes the question back.
+    fn show_child_call(&self, id: String, name: String, args: Map<String, Value>) {
+        let arguments = Value::Object(args.clone()).to_string();
+        let call = ToolCall { parsed_args: args, awaiting_approval: true, ..ToolCall::new(id, name, arguments, ToolStatus::Generated) };
+        self.store.update(|state| state.chat.child_calls.push(call));
+    }
+
     fn settle_tool(&self, id: &str, ok: bool, output: Vec<ContextItem>, error: Option<&str>) {
         let (name, description) = (self.text("toolCallErrorName"), self.text("toolCallFailed"));
         self.store.update(|state| {
+            state.chat.child_calls.retain(|call| call.id != id);
             let Some(call) = state.chat.history.tool_mut(id).filter(|call| !is_settled(call.status)) else { return };
             let mut items: Vec<_> = output.into_iter().map(output_item).collect();
             if ok || error.is_some_and(|error| TOLD_ERRORS.contains(&error)) {
@@ -253,6 +263,7 @@ impl Controller {
         self.show_live();
         self.store.update(|state| {
             state.chat.stream_retry = None;
+            state.chat.child_calls.clear();
             state.chat.history.finish_thinking(clock::now_ms());
             state.drop_blank_reply();
             if reason == StoppedReason::Error {
