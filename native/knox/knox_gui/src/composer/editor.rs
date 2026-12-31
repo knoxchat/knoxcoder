@@ -192,8 +192,17 @@ impl KnoxView {
         }
     }
 
+    /// Takes over what the last key changed, when the next one comes before a frame. Else that key would bring back the text from before.
+    fn sync_editor(&mut self, target: Target, cx: &mut Context<Self>) {
+        let state = self.controller().store.snapshot();
+        let Some(editor) = self.composer.editor_mut(target) else { return };
+        let owner = editor.owner.clone();
+        editor.update(state.composer.doc(target), state.composer.caret, &owner, cx);
+    }
+
     /// A key in one of the editors. `false` leaves it to the field.
     fn editor_key(&mut self, target: Target, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.sync_editor(target, cx);
         let Some(editor) = self.composer.editor(target) else { return false };
         let Some(press) = key_press(event) else { return self.root_key(event, window, cx) };
         let entity = editor.field.clone();

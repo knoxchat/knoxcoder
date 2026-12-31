@@ -118,13 +118,16 @@ impl Composer {
         }
     }
 
-    /// The field of `target` has this message now, so nothing is to be put into it.
-    fn typed(&mut self, target: Target, doc: &Doc) {
-        let editor = match target {
+    fn editor_mut(&mut self, target: Target) -> Option<&mut Editor> {
+        match target {
             Target::Composer => self.editor.as_mut(),
             Target::EditedMessage => self.messages.editor.as_mut(),
-        };
-        if let Some(editor) = editor {
+        }
+    }
+
+    /// The field of `target` has this message now, so nothing is to be put into it.
+    fn typed(&mut self, target: Target, doc: &Doc) {
+        if let Some(editor) = self.editor_mut(target) {
             editor.doc.clone_from(doc);
         }
     }

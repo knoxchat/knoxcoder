@@ -249,6 +249,36 @@ fn mentions_are_picked_with_the_keyboard_and_the_mouse(cx: &mut TestAppContext) 
     assert!(stage.state(|state| state.chat.history.is_empty()));
 }
 
+/// Presses keys that arrive before the next frame.
+fn press_at_once(stage: &mut Stage, keys: &'static str) {
+    let keys: Vec<_> = keys.split_whitespace().map(|key| gpui::Keystroke::parse(key).expect("a key")).collect();
+    stage.cx.update(|window, cx| {
+        for key in keys {
+            window.dispatch_keystroke(key, cx);
+        }
+    });
+    stage.settle();
+}
+
+#[gpui::test]
+fn typing_goes_on_before_the_next_frame(cx: &mut TestAppContext) {
+    let mut stage = open(cx);
+    stage.cx.simulate_input("/commit");
+    stage.settle();
+    press_at_once(&mut stage, "space n o w");
+    assert_eq!(draft(&stage), "/commit now");
+    assert_eq!(stage.state(|state| state.composer.doc.slash().map(str::to_owned)).as_deref(), Some("commit"), "the command is still one");
+
+    stage.press(&main("main-a"));
+    stage.press("backspace");
+    stage.cx.simulate_input("first");
+    stage.settle();
+    press_at_once(&mut stage, "enter n e x t");
+    let sent = stage.state(|state| state.chat.history.get(0).map(|item| item.content.clone()));
+    assert_eq!((sent.as_deref(), draft(&stage).as_str()), (Some("first"), "next"));
+    assert_eq!(shown(&mut stage), "next");
+}
+
 #[gpui::test]
 fn a_chip_is_one_letter_that_opens_and_goes(cx: &mut TestAppContext) {
     let mut stage = open(cx);
