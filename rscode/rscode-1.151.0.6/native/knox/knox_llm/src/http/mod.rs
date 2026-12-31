@@ -1,0 +1,252 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+//! Requests to model providers with the user's `requestOptions`: proxy, certificates, timeout, extra headers and body
+//! properties (`pkg/fetch`).
+
+pub mod attribution;
+mod error;
+pub mod hosts;
+pub mod sse;
+
+pub use error::{LlmError, LlmErrorKind, is_cancelled};
+pub(crate) use error::{root_cause, truthy};
+
+use anyhow::{Context, Result};
+use attribution::apply_openrouter_attribution;
+use indexmap::IndexMap;
+use knox_types::{CancellationToken, ClientCertificate, OneOrMany, RequestOptions};
+use knox_util::js;
+use knox_util::log::Logger;
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, USER_AGENT};
+use reqwest::{Certificate, Client, Identity, Method, Proxy, Response};
+use serde_json::{Map, Value};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::Duration;
+use url::{Host, Url};
+
+const LOG: Logger = Logger("fetch");
+
+/// Seconds without a byte from the server before a request fails, unless `requestOptions.timeout` says otherwise.
+const DEFAULT_TIMEOUT_SECONDS: f64 = 7200.0;
+
+const KNOX_USER_AGENT: &str = concat!("KnoxCoder/", env!("CARGO_PKG_VERSION"));
+
+/// One request. A header of `requestOptions` replaces one with the same name here.
+#[derive(Clone, Debug)]
+pub struct Request {
+    pub method: Method,
+    pub url: String,
+    pub headers: IndexMap<String, String>,
+    pub body: Option<String>,
+    /// Leaves `localhost` to the resolver instead of taking 127.0.0.1.
+    pub keep_localhost: bool,
+}
+
+impl Request {
+    pub fn get(url: impl Into<String>) -> Self {
+        Self { method: Method::GET, url: url.into(), headers: IndexMap::new(), body: None, keep_localhost: false }
+    }
+
+    pub fn post(url: impl Into<String>, body: String) -> Self {
+        Self { method: Method::POST, body: Some(body), ..Self::get(url) }
+    }
+
+    pub fn header(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.headers.insert(name.to_string(), value.into());
+        self
+    }
+}
+
+/// Finds the proxy for a URL, if it needs one.
+pub type ProxyResolver = dyn Fn(&str) -> Option<String> + Send + Sync;
+
+static APP_PROXY: RwLock<Option<Arc<ProxyResolver>>> = RwLock::new(None);
+
+/// Requests without a `requestOptions.proxy` ask `resolver`, which must answer at once. VS Code did this for every extension,
+/// with its `http.proxy` setting and the proxy of the system. Requests to this machine never use a proxy.
+pub fn set_proxy_resolver(resolver: Arc<ProxyResolver>) {
+    *APP_PROXY.write().unwrap_or_else(PoisonError::into_inner) = Some(resolver);
+}
+
+fn app_proxy(url: &Url) -> Option<String> {
+    let local = match url.host()? {
+        Host::Domain(name) => name == "localhost",
+        Host::Ipv4(address) => address.is_loopback(),
+        Host::Ipv6(address) => address.is_loopback(),
+    };
+    let resolver = APP_PROXY.read().unwrap_or_else(PoisonError::into_inner).clone().filter(|_| !local)?;
+    resolver(url.as_str())
+}
+
+/// Sends requests with one set of `requestOptions`. Connections are kept and reused.
+#[derive(Debug, Default)]
+pub struct Http {
+    options: Option<RequestOptions>,
+    /// Built on first use, because reading certificates can fail and the file may be there the next time.
+    direct: Mutex<Option<Client>>,
+    /// With the proxy it uses.
+    proxied: Mutex<Option<(String, Client)>>,
+}
+
+impl Http {
+    pub fn new(options: Option<RequestOptions>) -> Self {
+        Self { options, ..Self::default() }
+    }
+
+    pub fn options(&self) -> Option<&RequestOptions> {
+        self.options.as_ref()
+    }
+
+    fn client(&self, proxy: Option<&str>) -> Result<Client> {
+        let Some(proxy) = proxy else {
+            let mut direct = self.direct.lock().unwrap_or_else(PoisonError::into_inner);
+            if direct.is_none() {
+                *direct = Some(build_client(self.options.as_ref(), None)?);
+            }
+            return direct.clone().context("Cannot set up the HTTP client");
+        };
+        let mut proxied = self.proxied.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, client)) = proxied.as_ref().filter(|(used, _)| used == proxy) {
+            return Ok(client.clone());
+        }
+        let client = build_client(self.options.as_ref(), Some(proxy))?;
+        *proxied = Some((proxy.to_string(), client.clone()));
+        Ok(client)
+    }
+
+    /// Sends `request`. The answer may have any status. Dropping the future or cancelling closes the connection.
+    pub async fn send(&self, request: Request, cancel: &CancellationToken) -> Result<Response> {
+        let mut url = Url::parse(&request.url).with_context(|| format!("Invalid URL: {}", request.url))?;
+        let options = self.options.as_ref();
+        let excluded =
+            options.and_then(|options| options.no_proxy.as_ref()).is_some_and(|hosts| hosts.iter().any(|host| Some(host.as_str()) == url.host_str()));
+        let own_proxy = options.and_then(|options| options.proxy.clone()).filter(|proxy| !proxy.is_empty());
+        let proxy = if excluded { None } else { own_proxy.or_else(|| app_proxy(&url)) };
+        let client = self.client(proxy.as_deref())?;
+
+        let mut headers = request.headers;
+        if let Some(own) = options.and_then(|options| options.headers.as_ref()) {
+            headers.retain(|name, _| !own.keys().any(|own| own.eq_ignore_ascii_case(name)));
+            headers.extend(own.clone());
+        }
+        apply_openrouter_attribution(&url, &mut headers);
+        // Servers of local models often listen on 127.0.0.1 only, and `localhost` may resolve to ::1 first.
+        if url.host_str() == Some("localhost") && !request.keep_localhost {
+            url.set_host(Some("127.0.0.1"))?;
+        }
+
+        let mut builder = client.request(request.method, url.clone()).headers(header_map(&headers)?);
+        if let Some(body) = request.body {
+            let extra = options.and_then(|options| options.extra_body_properties.as_ref());
+            builder = builder.body(extra.and_then(|extra| with_extra_properties(&body, extra)).unwrap_or(body));
+        }
+        tokio::select! {
+            biased;
+            () = cancel.cancelled() => Err(LlmError::cancelled().into()),
+            response = builder.send() => response.map_err(|error| request_error(&url, &error).into()),
+        }
+    }
+}
+
+fn request_error(url: &Url, error: &reqwest::Error) -> LlmError {
+    let cause = root_cause(error);
+    if error.is_timeout() {
+        return LlmError { cause: Some(cause), ..LlmError::new(LlmErrorKind::Timeout, "Request timed out.") };
+    }
+    LlmError { cause: Some(cause.clone()), ..LlmError::new(LlmErrorKind::Connection, format!("request to {url} failed, reason: {cause}")) }
+}
+
+/// `{...body, ...extra}` on the JSON text of a body; `None` when the body is no JSON object.
+fn with_extra_properties(body: &str, extra: &Map<String, Value>) -> Option<String> {
+    let mut parsed: Map<String, Value> = match serde_json::from_str(body) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            LOG.warn(format!("the request body takes no extra properties: {error}"));
+            return None;
+        }
+    };
+    parsed.extend(extra.clone());
+    js::stringify(&parsed).ok()
+}
+
+fn header_map(headers: &IndexMap<String, String>) -> Result<HeaderMap> {
+    let mut map = HeaderMap::with_capacity(headers.len());
+    for (name, value) in headers {
+        let name = HeaderName::try_from(name.as_str()).with_context(|| format!("Header name must be a valid HTTP token [\"{name}\"]"))?;
+        // The value may be a key, so the error names the header only.
+        let value = HeaderValue::from_str(value).with_context(|| format!("Invalid character in header content [\"{name}\"]"))?;
+        map.insert(name, value);
+    }
+    Ok(map)
+}
+
+fn build_client(options: Option<&RequestOptions>, proxy: Option<&str>) -> Result<Client> {
+    let timeout = options.and_then(|options| options.timeout).unwrap_or(DEFAULT_TIMEOUT_SECONDS);
+    let default_headers = HeaderMap::from_iter([(USER_AGENT, HeaderValue::from_static(KNOX_USER_AGENT))]);
+    let mut builder = Client::builder()
+        .default_headers(default_headers)
+        // Not `HTTPS_PROXY` by itself: the app knows whether it counts.
+        .no_proxy()
+        .read_timeout(Duration::try_from_secs_f64(timeout).unwrap_or(Duration::from_secs(7200)))
+        .tls_danger_accept_invalid_certs(options.and_then(|options| options.verify_ssl) == Some(false))
+        // The certificates of the system are trusted anyway; Mozilla's make a system without any work.
+        .tls_certs_merge(mozilla_certificates()?);
+    if let Some(proxy) = proxy {
+        builder = builder.proxy(Proxy::all(proxy).with_context(|| format!("Invalid proxy URL: {}", without_password(proxy)))?);
+    }
+    for path in options.and_then(|options| options.ca_bundle_path.as_ref()).map(paths).unwrap_or_default() {
+        let pem = std::fs::read(path).with_context(|| format!("Cannot read the CA bundle {path}"))?;
+        builder = builder.tls_certs_merge(Certificate::from_pem_bundle(&pem).with_context(|| format!("Cannot use the CA bundle {path}"))?);
+    }
+    if let Some(certificate) = options.and_then(|options| options.client_certificate.as_ref()) {
+        builder = builder.identity(identity(certificate)?);
+    }
+    builder.build().context("Cannot set up the HTTP client")
+}
+
+fn mozilla_certificates() -> Result<Vec<Certificate>> {
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        return Ok(Vec::new());
+    }
+    webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().map(|certificate| Ok(Certificate::from_der(certificate)?)).collect()
+}
+
+fn paths(bundle: &OneOrMany) -> Vec<&str> {
+    match bundle {
+        OneOrMany::One(path) => vec![path],
+        OneOrMany::Many(paths) => paths.iter().map(String::as_str).collect(),
+    }
+}
+
+fn without_password(proxy: &str) -> String {
+    let Ok(mut url) = Url::parse(proxy) else { return "(not a URL)".into() };
+    if url.password().is_some() && url.set_password(Some("***")).is_err() {
+        return "(not a URL)".into();
+    }
+    url.to_string()
+}
+
+/// The client certificate with its key, which may be encrypted (PKCS#8, `BEGIN ENCRYPTED PRIVATE KEY`).
+fn identity(options: &ClientCertificate) -> Result<Identity> {
+    let read = |path: &str| std::fs::read_to_string(path).with_context(|| format!("Cannot read the client certificate file {path}"));
+    let (certificate, key) = (read(&options.cert)?, read(&options.key)?);
+    let key = match options.passphrase.as_deref().filter(|passphrase| !passphrase.is_empty() && key.contains("ENCRYPTED")) {
+        Some(passphrase) => decrypt_key(&key, passphrase).with_context(|| format!("Cannot decrypt the client key {}", options.key))?,
+        None => key,
+    };
+    Identity::from_pem(format!("{certificate}\n{key}").as_bytes()).context("Cannot use the client certificate")
+}
+
+fn decrypt_key(pem: &str, passphrase: &str) -> Result<String> {
+    use pkcs8::der::pem::LineEnding;
+    if pem.contains("DEK-Info") {
+        anyhow::bail!("the key has the old OpenSSL encryption; convert it with `openssl pkcs8 -topk8 -v2 aes-256-cbc`");
+    }
+    let (label, document) = pkcs8::SecretDocument::from_pem(pem).map_err(|error| anyhow::anyhow!("{error}"))?;
+    anyhow::ensure!(label == "ENCRYPTED PRIVATE KEY", "unexpected PEM label {label}");
+    let encrypted = pkcs8::EncryptedPrivateKeyInfoRef::try_from(document.as_bytes()).map_err(|error| anyhow::anyhow!("{error}"))?;
+    let key = encrypted.decrypt(passphrase).map_err(|error| anyhow::anyhow!("{error}"))?;
+    Ok(key.to_pem("PRIVATE KEY", LineEnding::LF).map_err(|error| anyhow::anyhow!("{error}"))?.to_string())
+}
+
+#[cfg(test)]
+mod tests;
