@@ -289,8 +289,8 @@ src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203		app workbench::knox
 src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99	knox_view::controller::tests	ported	dropped: heartbeat, response envelopes, markup, theme, statistics, setInactive, host getters, and Escape in the DOM
 src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242		knox_view::controller	ported	the methods of Memory, Checkpoints and the Department follow with their controllers
 src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25		app workbench::knox::gui, workbench::input_box_view	ported	the commands for texts go to the view of Knox that has the focus
-src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297		app workbench::knox	partial	the pages open as editor tabs; knox_gui draws them
-src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8	knox_view::controller::tests, knox_util::messenger	partial	5 cases are about envelopes and streams of a webview, which are gone; the broadcasts of KnoxService are tested from the views, those of the window belong to its ViewHost
+src/vs/workbench/contrib/knox/browser/knoxGuiEditors.ts	297		app workbench::knox	ported	the pages open as editor tabs; knox_gui draws them
+src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.test.ts	163	8	knox_view::controller::tests, knox_util::messenger	ported	5 cases are about envelopes and streams of a webview, which are gone; the broadcasts of KnoxService are tested from the views, those of the window belong to its ViewHost
 src/vs/workbench/contrib/knox/browser/knoxGuiMessenger.ts	179		knox_util::messenger, knox_view::host	ported	requests are calls; no ids, envelopes or heartbeat
 src/vs/workbench/contrib/knox/browser/knoxGuiOrg.test.ts	619	25	knox_view::controller::tests::org, org::*::tests, knox_gui::department::tests, knox_gui::panels::tests	ported	left out: that the file of a role opens, which the window of the tests does not record
 src/vs/workbench/contrib/knox/browser/knoxGuiOrgModel.test.ts	144	9	knox_view::org::*::tests	ported	bad rows: see knoxGuiOrg.ts

@@ -26,7 +26,8 @@ All notable changes to KnoxCoder are documented in this file.
 - **Models.** Anthropic models get every system message, not only the first. The o series keeps its token limit. The time limit in `requestOptions` works. A model without a key gives a clear error.
 - **Chat.** A stopped turn leaves every tool call with a result, so the next message works. A message keeps its pictures when a part of it is shortened. Deleting a chat no longer empties the list when the list was damaged.
 - **Worktrees.** What an agent did in its worktree is still there when the window opens again.
-- **Test results.** The place of a failed test is also read from Node 18 to 22.
+- **Test results.** The place of a failed test is also read from Node 18 to 22. A test command that failed and then passes no longer holds up the end of a turn when its output says nothing that Knox knows.
+- **Builds.** An error that a build reports twice is counted once.
 - **Databases of `@database`.** The `options` of a SQL Server count. Tables of the same name in several schemas keep their own columns. A MySQL table may have a dot in its name.
 - **Terminals.** `^d` ends the input of a command instead of being typed into it, and the end of a long output is kept, not its start.
 
