@@ -2,6 +2,7 @@
 //! What a tool works with.
 
 use crate::call::breaker::Breakers;
+use crate::child::ChildAgents;
 use crate::edit::SeenFiles;
 use crate::events::ToolEvent;
 use crate::staged::{StagedEdits, staging_ide};
@@ -142,6 +143,7 @@ pub struct Services {
     pub web_search: Option<Arc<dyn WebSearch>>,
     pub repo_map: Option<Arc<dyn RepoMap>>,
     pub events: Option<Arc<dyn ToolEvents>>,
+    pub children: Option<Arc<dyn ChildAgents>>,
     /// Tools that failed too often.
     pub breakers: Breakers,
     /// What the model last read of a file, to tell it when the file has changed.

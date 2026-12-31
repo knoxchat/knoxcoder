@@ -18,6 +18,7 @@ macro_rules! re {
 
 pub mod args;
 pub mod call;
+pub mod child;
 pub mod context;
 pub mod deferred;
 pub mod edit;
