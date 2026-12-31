@@ -92,6 +92,95 @@ fn what_is_typed_in_knox_stays_out_of_the_editor(cx: &mut TestAppContext) {
     assert_eq!(focus(cx), [true, true]);
 }
 
+/// Presses the keys as the user does, so the shortcuts of the window come first.
+fn press(cx: &mut VisualTestContext, keys: &str) {
+    cx.simulate_keystrokes(&keys.replace("main", if cfg!(target_os = "macos") { "cmd" } else { "ctrl" }));
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn the_chat_has_its_keys_and_the_window_the_others(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("keys", cx);
+    let keybindings = fixture.dir.join("keybindings.json");
+    fixture.workbench.update(cx, |workbench, _| workbench.load_keybindings(crate::keybindings::default_keybindings(&[]), keybindings));
+    fixture.run(cx, FOCUS_INPUT);
+    cx.run_until_parked();
+    let chat = fixture.view(cx, None).unwrap();
+    let state = |cx: &mut VisualTestContext, read: fn(&knox_view::State) -> bool| chat.read_with(cx, |chat, _| chat.controller().store.read(read));
+    cx.simulate_input("first");
+    press(cx, "shift-enter");
+    cx.simulate_input("second");
+    press(cx, "home");
+    press(cx, "backspace");
+    press(cx, "enter");
+    assert!(state(cx, |state| state.chat.history.first().is_some_and(|item| serde_json::to_string(&item.content).unwrap().contains("firstsecond"))), "it is sent");
+    press(cx, "main-f");
+    assert!(state(cx, |state| state.chat.find.open), "it finds in the chat, not in the editor");
+    press(cx, "escape");
+    assert!(state(cx, |state| !state.chat.find.open));
+
+    let context = |cx: &mut VisualTestContext| {
+        fixture.workbench.update_in(cx, |workbench, window, cx| {
+            let part = workbench.focused_part(window, cx);
+            (part, workbench.key_context(window)["focusedView"].clone())
+        })
+    };
+    assert_eq!(context(cx), (Some(crate::workbench::part_navigation::FocusPart::AuxiliaryBar), json!(KNOX_VIEW)));
+    // A shortcut that means nothing in the chat.
+    press(cx, "main-shift-p");
+    assert!(fixture.workbench.read_with(cx, |workbench, _| workbench.quick_inputs.current().is_some()));
+}
+
+#[gpui::test]
+fn the_command_opens_the_chat_and_finds_in_it(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("find", cx);
+    fixture.run(cx, FIND_IN_CHAT);
+    cx.run_until_parked();
+    let chat = fixture.view(cx, None).unwrap();
+    assert!(chat.read_with(cx, |chat, _| chat.controller().store.read(|state| state.chat.find.open)));
+    cx.simulate_input("word");
+    cx.executor().advance_clock(Duration::from_millis(400));
+    cx.run_until_parked();
+    assert_eq!(chat.read_with(cx, |chat, _| chat.controller().store.read(|state| state.chat.find.query.clone())), "word");
+}
+
+#[gpui::test]
+fn files_of_the_explorer_go_along_with_the_message(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("drop", cx);
+    let file = fixture.dir.join("a b.rs");
+    std::fs::write(&file, "fn a() {}").unwrap();
+    fixture.workbench.update_in(cx, |workbench, window, cx| workbench.drop_on_knox_chat(&[file], window, cx));
+    cx.run_until_parked();
+    let chat = fixture.view(cx, None).unwrap();
+    let draft = chat.read_with(cx, |chat, _| chat.controller().store.read(|state| state.composer.doc.to_text()));
+    assert!(draft.contains("a b.rs"), "{draft}");
+    cx.simulate_input("why?");
+    cx.run_until_parked();
+    let draft = chat.read_with(cx, |chat, _| chat.controller().store.read(|state| state.composer.doc.to_text()));
+    assert!(draft.ends_with("why?"), "the keyboard is in the composer: {draft}");
+}
+
+#[gpui::test]
+fn the_icon_counts_what_waits_in_the_department(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("inbox", cx);
+    let chat = fixture.view(cx, None).unwrap();
+    let badge = |cx: &mut VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.knox_inbox_badge().map(|badge| (badge.number, badge.description)));
+    assert_eq!(badge(cx), None);
+    chat.update(cx, |chat, _| {
+        let item = |id: &str| json!({ "id": id, "kind": "decision", "title": "Which name?", "from": "manager", "blocking": [], "createdAt": 0 });
+        let board: knox_types::protocol::org::OrgBoardSnapshot = serde_json::from_value(json!({ "enabled": true, "ok": true, "inbox": [item("DR-1"), item("DR-2"), item("DR-3")] })).unwrap();
+        chat.controller().store.update(|state| state.org.board = Some(Arc::new(board.into())));
+    });
+    for _ in 0..500 {
+        cx.run_until_parked();
+        if badge(cx).is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(badge(cx), Some((3, "3 Department items need you".to_owned())));
+}
+
 #[gpui::test]
 fn the_views_follow_the_theme_and_the_language(cx: &mut TestAppContext) {
     let (fixture, cx) = open("look", cx);

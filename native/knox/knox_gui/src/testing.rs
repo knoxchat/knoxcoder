@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, Focusable, Font, IntoElement, Modifiers, Pixels, Point, Rgba, SharedString, Styled, TestAppContext,
-    VisualTestContext, Window, div, point, px, rgb, size,
+    AnyElement, App, Bounds, Context, Entity, Focusable, Font, IntoElement, KeyUpEvent, Keystroke, Modifiers, Pixels, Point, Rgba, SharedString, Styled,
+    TestAppContext, VisualTestContext, Window, div, point, px, rgb, size,
 };
 use knox_util::i18n::Language;
 use knox_view::State;
@@ -102,6 +102,8 @@ impl Stage {
         let cx: &'static mut VisualTestContext = Box::leak(Box::new(cx.clone()));
         cx.simulate_resize(size(px(400.), px(800.)));
         cx.simulate_accessibility_activation();
+        // Only what is in the active window is told that it has the focus.
+        cx.update(|window, _| window.activate_window());
         let mut stage = Self { host, controller, view, shell, cx, runtime };
         stage.settle();
         stage
@@ -145,11 +147,22 @@ impl Stage {
 
     /// Everything that the view shows and names, from the top to the bottom.
     pub fn nodes(&mut self) -> Vec<Node> {
-        let tree = self.cx.update(|window, _| window.debug_a11y_tree_json()).expect("an accessible tree");
-        let tree: Value = serde_json::from_str(&tree).expect("JSON");
+        let tree = self.tree();
         let mut nodes = Vec::new();
         collect(&tree, &tree["root"], &mut nodes);
         nodes
+    }
+
+    /// What has the keyboard, if a screen reader is told of it.
+    pub fn focused(&mut self) -> Option<Node> {
+        let tree = self.tree();
+        let id = tree["gpui_focus"].as_str()?;
+        tree["nodes"].get(id).map(|node| read(&tree, node))
+    }
+
+    fn tree(&mut self) -> Value {
+        let tree = self.cx.update(|window, _| window.debug_a11y_tree_json()).expect("an accessible tree");
+        serde_json::from_str(&tree).expect("JSON")
     }
 
     /// The first element with this label or value.
@@ -177,7 +190,13 @@ impl Stage {
     }
 
     pub fn press(&mut self, keys: &str) {
-        self.cx.simulate_keystrokes(keys);
+        let os = self.cx.update(|_, cx| cx.platform_info().os);
+        for key in keys.split_whitespace() {
+            self.cx.simulate_keystrokes(key);
+            // A button is pressed when its key comes up.
+            let keystroke = Keystroke::parse_with_os(key, os).expect("a key");
+            self.cx.simulate_event(KeyUpEvent { keystroke });
+        }
         self.settle();
     }
 }
@@ -185,12 +204,16 @@ impl Stage {
 /// The node `id` and those in it.
 fn collect(tree: &Value, id: &Value, nodes: &mut Vec<Node>) {
     let node = &tree["nodes"][id.as_str().unwrap_or_default()];
+    nodes.push(read(tree, node));
+    node["children"].as_array().into_iter().flatten().for_each(|child| collect(tree, child, nodes));
+}
+
+fn read(tree: &Value, node: &Value) -> Node {
     let aria = &node["aria"];
     let text = |key: &str| aria[key].as_str().unwrap_or_default().to_owned();
     let scale = tree["frame"]["scale_factor"].as_f64().unwrap_or(1.);
     let edge = |index: usize| px((node["bounds"][index].as_f64().unwrap_or_default() / scale) as f32);
     let bounds = Bounds::from_corners(point(edge(0), edge(1)), point(edge(2), edge(3)));
     let is_on = aria["toggled"].as_str().map(|toggled| toggled == "True");
-    nodes.push(Node { role: text("role"), label: text("label"), value: text("value"), is_disabled: aria["disabled"] == true, is_on, bounds });
-    node["children"].as_array().into_iter().flatten().for_each(|child| collect(tree, child, nodes));
+    Node { role: text("role"), label: text("label"), value: text("value"), is_disabled: aria["disabled"] == true, is_on, bounds }
 }

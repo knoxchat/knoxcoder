@@ -201,3 +201,57 @@ fn an_input_method_composes_at_the_caret(cx: &mut TestAppContext) {
     let bounds = cx.update(|window, cx| field.update(cx, |field, cx| field.bounds_for_range(0..1, Bounds::default(), window, cx)));
     assert_eq!(bounds, Some(Bounds::new(point(px(50.), px(100.)), size(px(6.), px(20.)))));
 }
+
+#[gpui::test]
+fn what_the_owner_puts_in_is_one_step(cx: &mut TestAppContext) {
+    let (field, events, cx) = open(cx, FieldOptions::lines("Message", (1, 4)), "");
+    cx.simulate_input("typed");
+    let card = CodeBlock { code: "let a = 1;".into(), ..CodeBlock::default() };
+    let chip = Chip { range: 4..8, value: Inline::text("a.rs") };
+    let content = Content { text: "see a.rs".into(), chips: vec![chip.clone()], cards: Rc::new(vec![card.clone()]), caret: 3 };
+    events.borrow_mut().clear();
+    cx.update(|_, cx| field.update(cx, |field, cx| field.replace(content, cx)));
+    cx.run_until_parked();
+    assert!(!events.borrow().contains(&FieldEvent::Changed), "the owner knows it already");
+    let state = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            let buffer = &field.read(cx).buffer;
+            (buffer.text().to_owned(), buffer.chips().len(), buffer.cards().len(), buffer.selection())
+        })
+    };
+    assert_eq!(state(cx), ("see a.rs".into(), 1, 1, 3..3));
+    cx.simulate_keystrokes(&main("main-z"));
+    assert_eq!(state(cx).0, "typed");
+    assert_eq!((state(cx).1, state(cx).2), (0, 0));
+    cx.simulate_keystrokes(&main("main-shift-z"));
+    let after = state(cx);
+    assert_eq!((after.0.as_str(), after.1, after.2), ("see a.rs", 1, 1));
+    cx.update(|_, cx| field.update(cx, |field, _| field.buffer.forget_history()));
+    cx.simulate_keystrokes(&main("main-z"));
+    assert_eq!(state(cx).0, "see a.rs");
+}
+
+#[gpui::test]
+fn a_composition_that_is_cut_short_stays_in_the_text(cx: &mut TestAppContext) {
+    let (field, events, cx) = open(cx, FieldOptions::lines("Message", (1, 4)), "");
+    let compose = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| field.update(cx, |field, cx| field.replace_and_mark_text_in_range(None, "ni", None, window, cx)));
+        cx.run_until_parked();
+        events.borrow_mut().clear();
+    };
+    compose(cx);
+    cx.update(|window, cx| field.update(cx, |field, cx| field.unmark_text(window, cx)));
+    cx.run_until_parked();
+    assert!(events.borrow().contains(&FieldEvent::Changed), "now it is a part of the text");
+    compose(cx);
+    cx.simulate_click(point(px(52.), px(110.)), Modifiers::default());
+    assert!(events.borrow().contains(&FieldEvent::Changed));
+    compose(cx);
+    // Only the active window is told about it.
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    cx.update(|window, cx| window.blur(cx));
+    cx.run_until_parked();
+    let is_composing = cx.update(|_, cx| field.read(cx).is_composing());
+    assert_eq!((text(&field, cx).as_str(), is_composing), ("ninini", false));
+}

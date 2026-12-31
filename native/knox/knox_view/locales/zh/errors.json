@@ -27,6 +27,8 @@
 	"errorRateLimitHintOpenAI": "OpenAI 返回 HTTP 429。请在 platform.openai.com 检查用量限额，稍后再试，或切换模型。",
 	"errorRateLimitHintAnthropic": "Anthropic 返回 HTTP 429。请在 console.anthropic.com 检查套餐限额，稍后再试，或切换模型。",
 	"errorRateLimitHintOpenRouter": "OpenRouter 正在限制此密钥。请稍后再试、充值，或切换模型。",
+	"errorRefusedHint": "该地址上可能没有正在运行的服务器。如果您使用自己的服务器，请先启动它，或在 config.yaml 中更正该模型的 apiBase。",
+	"errorTimedOutHint": "服务器响应超时。对于较慢的模型，可以在 config.yaml 中增大 requestOptions.timeout（单位为秒）。",
 	"errorQuotaHint": "此账号额度不足（HTTP 402）。请检查提供商账单，或切换模型。",
 	"errorQuotaHintKnoxChat": "KnoxStudio 额度已用尽（HTTP 402）。请充值，或改用自备密钥。",
 	"errorQuotaHintOpenAI": "OpenAI 额度或账单失败（HTTP 402）。请在 platform.openai.com 检查账单。",

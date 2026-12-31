@@ -578,7 +578,7 @@ impl Workbench {
             None
         };
         let focused = focused_container.and_then(|id| self.panel.views.iter().find(|view| view.id == id)).map(|view| view.view_id);
-        focused.or_else(|| self.focused_pane_header(window)).or_else(|| self.focused_webview_view())
+        focused.or_else(|| self.focused_pane_header(window)).or_else(|| self.focused_webview_view()).or_else(|| self.knox_chat_has_focus(window).then_some(super::knox::KNOX_VIEW))
     }
 
     pub(super) fn register_move_view_actions(&mut self) {

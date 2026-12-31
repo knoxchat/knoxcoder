@@ -12,6 +12,9 @@ pub enum ErrorKind {
     NotFound,
     Unauthorized,
     Overloaded,
+    /// Nothing listens at the address of the model.
+    Refused,
+    TimedOut,
     #[default]
     Generic,
 }
@@ -46,6 +49,10 @@ impl StreamError {
             ErrorKind::Unauthorized
         } else if status_code == Some(503) || lower.contains("overloaded") || lower.contains("malformed") {
             ErrorKind::Overloaded
+        } else if lower.contains("connection refused") {
+            ErrorKind::Refused
+        } else if lower.contains("request timed out") {
+            ErrorKind::TimedOut
         } else {
             ErrorKind::Generic
         };
@@ -90,8 +97,15 @@ impl StreamError {
             (ErrorKind::Unauthorized, _) => "invalidApiKey",
             (ErrorKind::NotFound, _) => "modelNotFound",
             (ErrorKind::Overloaded, _) => "serverOverloaded",
+            (ErrorKind::Refused, _) => "errorRefusedHint",
+            (ErrorKind::TimedOut, _) => "errorTimedOutHint",
             (ErrorKind::Generic, _) => return None,
         })
+    }
+
+    /// What the session has cost, in dollars.
+    pub fn cost_label(&self) -> String {
+        format_cost(self.cost)
     }
 
     /// The text of the button that copies the error, for a report.
@@ -102,6 +116,8 @@ impl StreamError {
             ErrorKind::NotFound => "not-found",
             ErrorKind::Unauthorized => "unauthorized",
             ErrorKind::Overloaded => "overloaded",
+            ErrorKind::Refused => "refused",
+            ErrorKind::TimedOut => "timeout",
             ErrorKind::Generic => "generic",
         };
         let mut lines = vec![format!("knox error kind={kind}")];
@@ -143,6 +159,8 @@ mod tests {
             ("401 invalid key", "x", Some(401), ErrorKind::Unauthorized, Some("invalidApiKey")),
             ("model foo not found", "x", None, ErrorKind::NotFound, Some("modelNotFound")),
             ("overloaded by provider", "x", None, ErrorKind::Overloaded, Some("serverOverloaded")),
+            ("request to http://127.0.0.1:1234/v1 failed, reason: Connection refused (os error 111)", "x", None, ErrorKind::Refused, Some("errorRefusedHint")),
+            ("Request timed out.", "x", None, ErrorKind::TimedOut, Some("errorTimedOutHint")),
             ("500", "x", None, ErrorKind::Generic, None),
             ("", "x", None, ErrorKind::Generic, None),
         ] {

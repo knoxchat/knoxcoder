@@ -77,6 +77,9 @@ pub struct ComposerState {
     pub picker: Option<Picker>,
     /// Edit mode's "Add file" list.
     pub add_file_open: bool,
+    /// What is typed in it, and the files that were found for that.
+    pub add_file_query: String,
+    pub add_file_hits: Vec<SuggestItem>,
 }
 
 impl ComposerState {

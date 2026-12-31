@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render, Styled, Task, Window, div, px,
+    AnyElement, App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, div, px,
 };
 use knox_view::controller::Controller;
 use knox_view::state::Route;
@@ -28,11 +28,11 @@ pub struct KnoxView {
     controller: Arc<Controller>,
     look: Rc<Look>,
     shell: Rc<dyn Shell>,
-    selection: Selection,
+    pub(crate) selection: Selection,
     codes: CodeBlocks,
     markdown: MarkdownCache,
     known: KnownCodes,
-    focus: FocusHandle,
+    pub(crate) focus: FocusHandle,
     pub(crate) transcript: Transcript,
     pub(crate) composer: Composer,
     pub(crate) pages: Pages,
@@ -42,6 +42,7 @@ pub struct KnoxView {
     /// What a test draws in the place of the page.
     #[cfg(any(test, feature = "test-support"))]
     pub stand_in: Option<StandIn>,
+    _kept: Subscription,
     _changes: Task<()>,
 }
 
@@ -50,13 +51,20 @@ pub type StandIn = Rc<dyn Fn(&Ui, &mut Window, &mut Context<KnoxView>) -> AnyEle
 
 impl KnoxView {
     /// The app closes `controller` when the view goes.
-    pub fn new(controller: Arc<Controller>, look: Look, shell: Rc<dyn Shell>, _: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(controller: Arc<Controller>, look: Look, shell: Rc<dyn Shell>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut changes = controller.store.changes();
         let watch = cx.spawn(async move |view, cx| {
             while changes.changed().await.is_ok() {
                 if view.update(cx, |_, cx| cx.notify()).is_err() {
                     return;
                 }
+            }
+        });
+        let focus = cx.focus_handle();
+        let kept = cx.on_focus_out(&focus, window, |view, event, window, cx| {
+            // What had the keyboard is gone, and nothing else has it. The keys of the view still work.
+            if window.is_window_active() && window.focused(cx).is_none_or(|focused| event.blurred.upgrade() == Some(focused)) {
+                window.focus(&view.focus, cx);
             }
         });
         Self {
@@ -67,7 +75,7 @@ impl KnoxView {
             codes: CodeBlocks::default(),
             markdown: MarkdownCache::default(),
             known: KnownCodes::default(),
-            focus: cx.focus_handle(),
+            focus,
             transcript: Transcript::default(),
             composer: Composer::default(),
             pages: Pages::default(),
@@ -76,6 +84,7 @@ impl KnoxView {
             department: Department::default(),
             #[cfg(any(test, feature = "test-support"))]
             stand_in: None,
+            _kept: kept,
             _changes: watch,
         }
     }
@@ -94,10 +103,11 @@ impl KnoxView {
         self.look = Rc::new(look);
         self.codes.clear();
         self.markdown.clear();
+        self.transcript.forget_look();
         cx.notify();
     }
 
-    fn ui(&self, cx: &Context<Self>) -> Ui {
+    pub(crate) fn ui(&self, cx: &Context<Self>) -> Ui {
         let state = self.controller.store.snapshot();
         // The user can choose another language for Knox than the editor's.
         let look = if self.look.language == state.language { self.look.clone() } else { Rc::new(Look { language: state.language, ..(*self.look).clone() }) };
@@ -111,6 +121,7 @@ impl KnoxView {
             markdown: self.markdown.clone(),
             known: self.known.clone(),
             view: cx.weak_entity(),
+            focus: self.focus.clone(),
         }
     }
 
@@ -121,14 +132,8 @@ impl KnoxView {
             return field.update(cx, |field, cx| field.run_command(command, window, cx));
         }
         match command {
-            "editor.action.clipboardCopyAction" => {
-                let Some(text) = self.selection.text() else { return false };
-                cx.write_to_clipboard(ClipboardItem::new_string(text));
-            }
-            "editor.action.selectAll" => {
-                self.selection.select_all();
-                cx.notify();
-            }
+            "editor.action.clipboardCopyAction" => return self.copy_selection(cx),
+            "editor.action.selectAll" => self.select_all(cx),
             _ => return false,
         }
         true
@@ -142,12 +147,15 @@ impl KnoxView {
             return draw(ui, window, cx);
         }
         match ui.state.route {
-            // The history opens above the chat.
-            Route::Chat | Route::History => {
-                let transcript = self.transcript.draw(ui, window, cx);
-                let composer = self.composer.draw(ui, window, cx);
-                div().relative().flex().flex_col().size_full().child(transcript).child(composer).into_any_element()
+            Route::Chat => {
+                let transcript = self.transcript.draw(ui, &mut self.composer, window, cx);
+                let composer = self.composer.draw(ui, &self.transcript, window, cx);
+                let over = self.transcript.draw_over(ui);
+                let room = if self.composer.floats() { 24. } else { 0. };
+                let transcript = div().flex().flex_col().flex_1().min_h_0().w_full().pb(px(room)).child(transcript);
+                div().relative().flex().flex_col().size_full().child(transcript).child(composer).children(over).into_any_element()
             }
+            Route::History => self.composer.draw_history(ui, window, cx),
             Route::Memory => self.memory.draw(ui, window, cx),
             Route::CheckpointGraph => self.checkpoints.draw(ui, window, cx),
             Route::Department => self.department.draw(ui, window, cx),
@@ -170,7 +178,7 @@ impl Render for KnoxView {
         self.selection.begin_frame(ui.first(&["editor.selectionBackground"], 0x264f78));
         let background = if ui.state.is_dedicated() { "editor.background" } else { "sideBar.background" };
         let page = self.page(&ui, window, cx);
-        div()
+        let view = div()
             .id("knox")
             .relative()
             .size_full()
@@ -180,7 +188,7 @@ impl Render for KnoxView {
             .text_color(ui.foreground())
             .font_family(ui.font.clone())
             .text_size(px(ui.size()))
-            .child(self.selection.listener())
-            .child(page)
+            .child(self.selection.listener());
+        self.frame(view, &ui, page, window, cx)
     }
 }

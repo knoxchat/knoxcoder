@@ -3,6 +3,7 @@
 //! and what they remember that is not drawn is in its `Work`.
 
 mod checkpoints;
+mod code_blocks;
 mod composer;
 mod config;
 mod events;
@@ -19,6 +20,8 @@ mod stream;
 #[cfg(test)]
 mod tests;
 mod tools;
+
+pub use self::recipes::RecipeChoice;
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -218,7 +221,8 @@ impl Controller {
         TEXTS.translate(self.store.read(|state| state.language), key, args)
     }
 
-    fn toast(self: &Arc<Self>, kind: ToastType, message: String) {
+    /// Says something in a corner of the window.
+    pub fn toast(self: &Arc<Self>, kind: ToastType, message: String) {
         self.run(|this| async move {
             if let Err(error) = this.host.ide().show_toast(kind, &message, &[]).await {
                 LOG.warn(format!("showToast: {error:#}"));

@@ -184,17 +184,17 @@ src/vs/workbench/contrib/knox/browser/gui/i18n/zh/stats.ts	16		knox_view/locales
 src/vs/workbench/contrib/knox/browser/gui/i18n/zh/tools.ts	69		knox_view/locales/zh/tools.json	ported	
 src/vs/workbench/contrib/knox/browser/gui/knoxGuiI18n.ts	60		knox_view::TEXTS, knox_util::i18n	ported	
 src/vs/workbench/contrib/knox/browser/gui/knoxGuiIcons.ts	348		knox_gui::icons	partial	the logos of the providers follow with the pages
-src/vs/workbench/contrib/knox/browser/gui/knoxGuiWidget.ts	561			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/a11y.ts	38			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat.ts	20			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/activity.ts	132			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/assistant.ts	359			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/contextPeek.ts	113			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/historyEditor.ts	460			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/list.ts	427			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/stream.ts	238			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/streamError.ts	86			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/chat/user.ts	54			todo	
+src/vs/workbench/contrib/knox/browser/gui/knoxGuiWidget.ts	561		knox_gui::{view, composer::frame, composer::fold}	partial	drawing again, focus, commands, what is around the page, the milestone; no counterpart: patches of the page while a reply streams; left: the dialogs of rules and prompts, with the pages
+src/vs/workbench/contrib/knox/browser/gui/widget/a11y.ts	38		knox_gui::widgets	ported	every control has a role, a name and a place for Tab, and GPUI presses it with Enter and Space; the test is transcript::tests::messages::everything_has_a_name
+src/vs/workbench/contrib/knox/browser/gui/widget/chat.ts	20		knox_gui::transcript	ported	only names the modules
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/activity.ts	132		knox_gui::transcript::activity, knox_gui::widgets::loading	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/assistant.ts	359		knox_gui::transcript::message	ported	GPUI has no live regions, so a screen reader is not told of new text
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/contextPeek.ts	113		knox_gui::transcript::context_peek	ported	the icons of web pages are not loaded
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/historyEditor.ts	460		knox_gui::composer::message	ported	a message is a button until it is opened
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/list.ts	427		knox_gui::transcript::{rows, notices}	ported	the list draws only what shows, so nothing is left of the window of 25 rows; dropped: the cards for a row that throws. The notices stand above the list
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/stream.ts	238		knox_gui::transcript::message, knox_gui::markdown	ported	a reply is drawn from its state, so there is nothing to patch
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/streamError.ts	86		knox_gui::transcript::stream_error	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/chat/user.ts	54		knox_gui::composer::message, knox_gui::transcript::pinned	ported	
 src/vs/workbench/contrib/knox/browser/gui/widget/checkpointDetails.ts	557		knox_view::checkpoints::{details, diff_view, tree}, controller::checkpoints::dialogs	partial	the logic is ported; the markup follows with the drawing
 src/vs/workbench/contrib/knox/browser/gui/widget/checkpointGraph.ts	1350		knox_view::checkpoints::{graph_view, graph_menu, graph}, controller::checkpoints::graph	partial	the logic is ported; the markup follows with the drawing. The place of a menu is left to GPUI
 src/vs/workbench/contrib/knox/browser/gui/widget/checkpoints.ts	23			dropped	only exports
@@ -209,38 +209,38 @@ src/vs/workbench/contrib/knox/browser/gui/widget/checkpoints/page.ts	169		knox_v
 src/vs/workbench/contrib/knox/browser/gui/widget/checkpoints/primitives.ts	133		knox_view::checkpoints (the age of a checkpoint)	partial	the logic is ported; the markup follows with the drawing. checkpointRiskIcon goes with the risk badge, see timeline.ts
 src/vs/workbench/contrib/knox/browser/gui/widget/checkpoints/share.ts	156		knox_view::checkpoints::share	partial	the logic is ported; the markup follows with the drawing. Times of the audit show their date
 src/vs/workbench/contrib/knox/browser/gui/widget/checkpoints/timeline.ts	376		knox_view::checkpoints::timeline	partial	the logic is ported; the markup follows with the drawing. The badges for the risk and the size of a change are gone: the host never sends them. The message of a checkpoint is read from metadata, where the host puts it. "Save recipe" belongs to the recipes
-src/vs/workbench/contrib/knox/browser/gui/widget/chrome.ts	1542			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer.ts	24			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/attachments.ts	132			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/bars.ts	110			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/caret.ts	210			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/codeToEdit.ts	250			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/dragDrop.ts	107			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/editing.ts	255			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/ime.ts	98			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/input.ts	322			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/inputDoc.ts	296			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/layout.ts	194			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/lumpOverlay.ts	63			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/selects.ts	203			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/composer/suggest.ts	322			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/chrome.ts	1542		knox_gui::composer::{frame, toolbar, keys, fold}, knox_gui::transcript	ported	tabs, banner, toolbar, menu of the agent, keys, skip link, scrolling, find bar, menus of the right mouse button and the pinned question; dropped: loading earlier messages, the page for an error while drawing (a panic ends the program) and floating the menu of the web view
+src/vs/workbench/contrib/knox/browser/gui/widget/composer.ts	24		knox_gui::composer	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/attachments.ts	132		knox_gui::composer::images	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/bars.ts	110		knox_gui::composer::bars	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/caret.ts	210		knox_gui::{field, composer::document}	ported	what reads the caret out of HTML has no counterpart
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/codeToEdit.ts	250		knox_gui::composer::code_to_edit	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/dragDrop.ts	107		knox_gui::composer::{images, frame}	partial	files from outside; left: what is dragged from the lists of the app, which has to call KnoxView::drop_uris
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/editing.ts	255		knox_gui::{field, composer::editor}	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/ime.ts	98		knox_gui::field	ported	GPUI gives the state of a composition
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/input.ts	322		knox_gui::composer::{editor, input_bar}	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/inputDoc.ts	296		knox_gui::composer::{document, chips, cards}	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/layout.ts	194		knox_gui::composer, composer::fold	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/lumpOverlay.ts	63		knox_gui::composer::fold	ported	the overlays themselves: knox_gui::overlays
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/selects.ts	203		knox_gui::composer::input_bar	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/composer/suggest.ts	322		knox_gui::composer::picker	ported	
 src/vs/workbench/contrib/knox/browser/gui/widget/controls.ts	345		knox_gui::widgets	ported	
 src/vs/workbench/contrib/knox/browser/gui/widget/dialog.ts	97		knox_gui::widgets::dialog	ported	
-src/vs/workbench/contrib/knox/browser/gui/widget/editCommands.ts	76			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/chatFacade.ts	143			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/editCommands.ts	76		knox_gui::view, field	ported	the workbench calls KnoxView::run_command
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/chatFacade.ts	143			dropped	forwards to widget/chat/*
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/checkpointsFacade.ts	61			dropped	methods that only pass on
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/chromeFacade.ts	112			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/composerFacade.ts	185			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/controlsFacade.ts	90			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/markdownFacade.ts	65			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/chromeFacade.ts	112			dropped	methods that only pass on
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/composerFacade.ts	185			dropped	methods that only pass on
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/controlsFacade.ts	90			dropped	methods that only pass on
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/markdownFacade.ts	65			dropped	forwards to widget/markdown.ts
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/memoryFacade.ts	40			dropped	forwards to widget/memory/*
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/overlaysFacade.ts	69			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/pagesFacade.ts	48			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/panelsFacade.ts	100			dropped	forwards to widget/panels.ts
-src/vs/workbench/contrib/knox/browser/gui/widget/facade/toolsFacade.ts	117			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/facade/toolsFacade.ts	117			dropped	forwards to widget/tools/*
 src/vs/workbench/contrib/knox/browser/gui/widget/facade/widgetState.ts	292			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/images.ts	64			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/markdown.ts	1244		knox_gui::{markdown, code, rich_text}	partial	pictures are links with their text; the bars of code blocks follow with the transcript
+src/vs/workbench/contrib/knox/browser/gui/widget/images.ts	64		knox_gui::images, knox_gui::composer::images	ported	pictures of the web are not loaded, because a server would learn who reads
+src/vs/workbench/contrib/knox/browser/gui/widget/markdown.ts	1244		knox_gui::{markdown, code, rich_text, images}, knox_gui::transcript::code_block	ported	pictures of the web stay links with their text, because loading one could tell a server about the reader
 src/vs/workbench/contrib/knox/browser/gui/widget/memory.ts	20			dropped	re-exports only
 src/vs/workbench/contrib/knox/browser/gui/widget/memory/browser.ts	478		knox_view::memory::browse, controller::memory::browser	partial	the logic; the markup belongs to the drawing agent. What was typed filters the loaded rows only until the core answered (2.x hid matches without the literal text); a memory with an unusual category can be saved
 src/vs/workbench/contrib/knox/browser/gui/widget/memory/cards.ts	64		knox_view::memory::{browse,format}	partial	the logic; the markup belongs to the drawing agent
@@ -263,29 +263,29 @@ src/vs/workbench/contrib/knox/browser/gui/widget/org/settings.ts	719		knox_view:
 src/vs/workbench/contrib/knox/browser/gui/widget/overlays.ts	1138			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/pages.ts	793			todo	
 src/vs/workbench/contrib/knox/browser/gui/widget/panels.ts	1118		knox_view::panels, panels::{git,jobs,memories,meter,review}, task_plan, activity	partial	the logic; the markup belongs to the drawing agent and following the end of a list. A merged job says so, a failed background agent counts as failed; a review shows decoded paths
-src/vs/workbench/contrib/knox/browser/gui/widget/preserve.test.ts	171	10		todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/preserve.ts	295			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/preserve.test.ts	171	10	knox_gui::transcript::tests::list	ported	what the user did stays, because views are kept; dropped: finding elements again after a rebuild
+src/vs/workbench/contrib/knox/browser/gui/widget/preserve.ts	295		knox_gui::transcript	ported	GPUI keeps the scroll positions and the focus, and rich_text the selection; what is open is in Transcript
 src/vs/workbench/contrib/knox/browser/gui/widget/t.ts	11		knox_gui::look	ported	Look::text
-src/vs/workbench/contrib/knox/browser/gui/widget/tools.ts	22			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/askUser.ts	199			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/card.ts	437			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/code.ts	136			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/expand.ts	72			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/paths.ts	50			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/search.ts	115			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/subagent.ts	56			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/terminal.ts	311			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/theme.ts	39			todo	
-src/vs/workbench/contrib/knox/browser/gui/widget/tools/tree.ts	175			todo	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools.ts	22		knox_gui::transcript::tools	ported	only names the modules
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/askUser.ts	199		knox_gui::transcript::tools::ask_user	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/card.ts	437		knox_gui::transcript::tools	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/code.ts	136		knox_gui::transcript::{code_block, tools::file}	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/expand.ts	72		knox_gui::transcript::tools	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/paths.ts	50		knox_gui::transcript::tools::file	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/search.ts	115		knox_gui::transcript::tools::search	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/subagent.ts	56		knox_gui::transcript::tools::subagent	ported	also shows the questions of its calls
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/terminal.ts	311		knox_gui::transcript::tools::terminal	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/theme.ts	39		knox_gui::transcript::tools, knox_gui::look	ported	
+src/vs/workbench/contrib/knox/browser/gui/widget/tools/tree.ts	175		knox_gui::transcript::tools::tree	ported	
 src/vs/workbench/contrib/knox/browser/knox.contributions.ts	108		app workbench::knox	ported	
 src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.test.ts	103	3	app workbench::knox::tests, workbench::view_containers	ported	
 src/vs/workbench/contrib/knox/browser/knoxAuxiliaryBar.ts	123		app workbench::knox, workbench::panel	ported	the chat is pinned to the secondary side bar, and views cannot be moved there
-src/vs/workbench/contrib/knox/browser/knoxChatViewPane.ts	93		app workbench::knox	partial	the view is there; knox_gui draws it
+src/vs/workbench/contrib/knox/browser/knoxChatViewPane.ts	93		app workbench::knox, knox_gui::view	ported	the badge follows the board of the chat
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.css	20		app workbench::knox::inline_diff	ported	
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.test.ts	97	4	app workbench::knox::tests::inline_diffs	ported	
 src/vs/workbench/contrib/knox/browser/knoxDiffDecorations.ts	157		app workbench::knox::inline_diff	ported	
-src/vs/workbench/contrib/knox/browser/knoxGuiA11y.test.ts	306	3		todo	
-src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203		app workbench::knox	partial	to do: finding in the chat
+src/vs/workbench/contrib/knox/browser/knoxGuiA11y.test.ts	306	3	knox_gui::transcript::tests::{messages, list}, knox_gui::composer::tests::frame	partial	names and landmarks of the chat, the composer and the frame, and the cost of a long chat; left: the pages and the look in high contrast
+src/vs/workbench/contrib/knox/browser/knoxGuiActions.ts	203		app workbench::knox	ported	
 src/vs/workbench/contrib/knox/browser/knoxGuiController.test.ts	2889	99	knox_view::controller::tests	ported	dropped: heartbeat, response envelopes, markup, theme, statistics, setInactive, host getters, and Escape in the DOM
 src/vs/workbench/contrib/knox/browser/knoxGuiController.ts	1242		knox_view::controller	ported	the methods of Memory, Checkpoints and the Department follow with their controllers
 src/vs/workbench/contrib/knox/browser/knoxGuiEditCommands.ts	25		app workbench::knox::gui, workbench::input_box_view	ported	the commands for texts go to the view of Knox that has the focus
@@ -296,14 +296,14 @@ src/vs/workbench/contrib/knox/browser/knoxGuiOrg.test.ts	619	25	knox_view::contr
 src/vs/workbench/contrib/knox/browser/knoxGuiOrgModel.test.ts	144	9	knox_view::org::*::tests	ported	bad rows: see knoxGuiOrg.ts
 src/vs/workbench/contrib/knox/browser/knoxGuiParity.test.ts	449	5	knox_view::tests	ported	both languages have every key; dropped: the wording of single texts, and three cases about CSP and CSS files
 src/vs/workbench/contrib/knox/browser/knoxGuiStore.ts	141		knox_view::store, state	ported	
-src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112	knox_view::controller::tests::{memory,panels,recipes,checkpoints}, panels::*::tests, memory::*::tests, recipe_card::tests, checkpoints::*::tests	partial	the logic of the Memory, recipe, panel and checkpoint cases (K-01 to K-17, KN-375, restore preview, merge conflict, NP-19); all markup and the cases of the Department are left
+src/vs/workbench/contrib/knox/browser/knoxGuiWidget.test.ts	4593	112	knox_view::controller::tests::{memory,panels,recipes,checkpoints}, panels::*::tests, memory::*::tests, recipe_card::tests, checkpoints::*::tests, knox_gui::transcript::tests, knox_gui::composer::tests, field::tests, widgets::tests	partial	the logic of the Memory, recipe, panel and checkpoint cases (K-01 to K-17, KN-375, restore preview, merge conflict, NP-19); the chat, its cards, the find bar and scrolling; the composer and the frame: sending, input methods, undo, recall, images, the lists for @ and /, folding, menus, Edit mode, sent messages, tabs, banner, Escape; dropped there: what only looks at HTML (the window of 25 rows, load-earlier, xterm, retry cards of a row), the page for an error while drawing, and patches of the page; the markup of the pages and the cases of the Department are left
 src/vs/workbench/contrib/knox/browser/knoxNativeInventory.test.ts	109	4		dropped	looks for imports of a folder that left the tree long ago
 src/vs/workbench/contrib/knox/browser/knoxService.ts	124		knox_host::{window, connect, checkpoints::pages}, knox_util::messenger	ported	no delegate to wait for: the views and the agent are in one process
 src/vs/workbench/contrib/knox/browser/knoxStatusBar.ts	88		app workbench::knox	ported	
 src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.test.ts	109	7	app workbench::knox::tests, workbench::title_bar_actions::tests	ported	
 src/vs/workbench/contrib/knox/browser/knoxTitlebarActions.ts	247		app workbench::knox	ported	
-src/vs/workbench/contrib/knox/browser/media/knoxGui.css	817			todo	
-src/vs/workbench/contrib/knox/browser/media/knoxGuiChat.css	1473			todo	
+src/vs/workbench/contrib/knox/browser/media/knoxGui.css	817		knox_gui::{look, composer::palette, composer::toolbar, composer::frame}	partial	what the frame, the toolbar and the text of the composer use; left: the rules for the transcript and the pages
+src/vs/workbench/contrib/knox/browser/media/knoxGuiChat.css	1473		knox_gui::transcript	ported	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpointDetails.css	1920			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpoints/base.css	285			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpoints/card.css	92			todo	
@@ -328,14 +328,14 @@ src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpoints/ui-checkbox-selec
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpoints/ui-dialog.css	141			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpoints/ui-input.css	109			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiCheckpoints/ui-responsive.css	30			todo	
-src/vs/workbench/contrib/knox/browser/media/knoxGuiComposer.css	2124			todo	
+src/vs/workbench/contrib/knox/browser/media/knoxGuiComposer.css	2124		knox_gui::composer	ported	left out: the ripple around the button of the folded composer and the movement of buttons under the mouse
 src/vs/workbench/contrib/knox/browser/media/knoxGuiConfig.css	672			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiGraph.css	963			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiMemory.css	1557			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiOrg.css	859			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiPages.css	1432			todo	
 src/vs/workbench/contrib/knox/browser/media/knoxGuiPanels.css	1617			todo	
-src/vs/workbench/contrib/knox/browser/media/knoxGuiThinking.css	918			todo	
+src/vs/workbench/contrib/knox/browser/media/knoxGuiThinking.css	918		knox_gui::transcript, knox_gui::widgets::loading	partial	left: the meter of the turn, the bar that accepts and rejects all, and the edited message
 src/vs/workbench/contrib/knox/common/knoxAgentContract.test.ts	93	8		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_agent and knox_view
 src/vs/workbench/contrib/knox/common/knoxAgentHostContract.test.ts	1410	36		dropped	only reads the text of the TypeScript with patterns; the behaviour it guards has tests of its own in knox_host, knox_view, knox_config and app workbench::knox; the ids of settings, commands and keys are frozen by knox_config::settings::tests
 src/vs/workbench/contrib/knox/common/knoxCheckpointContract.test.ts	151	13		dropped	all 13 cases search TypeScript sources for names

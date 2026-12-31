@@ -1559,6 +1559,12 @@ impl Workbench {
     }
 
     /// `moveEditor` / `doMoveEditorAcrossGroups` of a dropped tab, to `index` or after the target's active editor.
+    /// The tab was dropped on something that takes its file and leaves the tab where it is.
+    pub(super) fn file_of_dropped_tab(&mut self, dragged: &DraggedTab) -> Option<PathBuf> {
+        self.editor_groups.dragged_tab = None;
+        dragged.resource.clone()
+    }
+
     pub(super) fn move_dragged_tab(&mut self, dragged: &DraggedTab, target: u32, index: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
         self.editor_groups.dragged_tab = None;
         // A tab of another window's workbench is a resource drop there (dnd.ts `ResourcesDropHandler`): its file opens.

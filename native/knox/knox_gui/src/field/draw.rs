@@ -6,12 +6,13 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, InspectorElementId, LayoutId, MouseMoveEvent,
-    MouseUpEvent, Pixels, Point, ScrollEvent, SharedString, Size, Style, TextRun, UnderlineStyle, Window, fill, point, px, relative, size,
+    AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, InspectorElementId, LayoutId,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, SharedString, Size, Style, TextRun, UnderlineStyle, Window, fill, point, px, relative, size,
 };
 
-use super::{FieldStyle, TextField};
+use super::{CoverChip, FieldStyle, TextField};
 use crate::text_lines::{Place, TextLines};
+use knox_view::input::doc::Inline;
 
 /// Stands for a character of a password.
 pub const DOT: char = '•';
@@ -56,6 +57,7 @@ pub struct FieldText {
     layout: Rc<RefCell<Layout>>,
     selection: Range<usize>,
     chips: Vec<Range<usize>>,
+    covers: Option<(CoverChip, Vec<Inline>)>,
     /// Where the caret is, and whether this half second shows it.
     caret: Place,
     shows_caret: bool,
@@ -76,13 +78,14 @@ impl FieldText {
         };
         let shown = |range: Range<usize>| field.display_offset(range.start)..field.display_offset(range.end);
         let chips: Vec<Range<usize>> = field.buffer.chips().iter().map(|chip| shown(chip.range.clone())).collect();
-        let runs = runs(&text, &chips, field.buffer.marked().map(shown), &style, if is_empty { style.placeholder } else { style.color });
+        let runs = runs(&text, &chips, field.buffer.marked().map(shown), &style, if is_empty { style.placeholder } else { style.color }, field.accent.clone());
         Self {
             field: entity,
             content: Rc::new(Content { revision: field.revision, text, runs, style }),
             layout: field.layout.clone(),
             selection: shown(field.buffer.selection()),
             chips,
+            covers: field.cover_chip.clone().map(|cover| (cover, field.buffer.chips().iter().map(|chip| chip.value.clone()).collect())),
             caret: field.caret_place(),
             shows_caret: field.shows_caret && !field.is_disabled,
             is_multiline: field.options.is_multiline,
@@ -91,15 +94,54 @@ impl FieldText {
     }
 }
 
+impl FieldText {
+    fn lay_out(&self, bounds: Bounds<Pixels>, window: &Window) {
+        let mut layout = self.layout.borrow_mut();
+        let layout = &mut *layout;
+        layout.shape(&self.content, self.is_multiline.then_some(bounds.size.width), window);
+        let caret = if self.content.text.is_empty() { Point::default() } else { layout.text.position_of(self.caret) };
+        if std::mem::take(&mut layout.reveals_caret) {
+            let reveal = |scroll: Pixels, start: Pixels, length: Pixels, view: Pixels| scroll.max(start + length - view).min(start);
+            layout.scroll.x = reveal(layout.scroll.x, caret.x, px(CARET_WIDTH), bounds.size.width);
+            layout.scroll.y = reveal(layout.scroll.y, caret.y, layout.text.row_height, bounds.size.height);
+        }
+        let width = if self.is_multiline { px(0.) } else { layout.text.width() + px(CARET_WIDTH) };
+        layout.scroll.x = layout.scroll.x.min(width - bounds.size.width).max(px(0.));
+        layout.scroll.y = layout.scroll.y.min(layout.text.height() - bounds.size.height).max(px(0.));
+        layout.origin = bounds.origin - layout.scroll;
+        layout.caret = Some(Bounds::new(layout.origin + caret, size(px(CARET_WIDTH), layout.text.row_height)));
+    }
+}
+
+/// The box of a chip in the window, from that of its text.
+fn chip_box(origin: Point<Pixels>, text: Bounds<Pixels>) -> Bounds<Pixels> {
+    Bounds::new(origin + text.origin - point(px(CHIP_PADDING), px(-1.)), text.size + size(px(2. * CHIP_PADDING), px(-2.)))
+}
+
 /// The parts of the text that look different. They cover all of it.
-fn runs(text: &str, chips: &[Range<usize>], marked: Option<Range<usize>>, style: &FieldStyle, color: gpui::Rgba) -> Vec<TextRun> {
-    let mut edges: Vec<usize> =
-        chips.iter().chain(&marked).flat_map(|range| [range.start, range.end]).chain([0, text.len()]).filter(|edge| *edge <= text.len()).collect();
+fn runs(
+    text: &str,
+    chips: &[Range<usize>],
+    marked: Option<Range<usize>>,
+    style: &FieldStyle,
+    color: gpui::Rgba,
+    accent: Option<(Range<usize>, gpui::Rgba)>,
+) -> Vec<TextRun> {
+    let accented = accent.as_ref().map(|(range, _)| range);
+    let mut edges: Vec<usize> = chips
+        .iter()
+        .chain(&marked)
+        .chain(accented)
+        .flat_map(|range| [range.start, range.end])
+        .chain([0, text.len()])
+        .filter(|edge| *edge <= text.len())
+        .collect();
     edges.sort_unstable();
     edges.dedup();
     let run = |edge: &[usize]| {
         let is_in = |range: &Range<usize>| range.start <= edge[0] && edge[1] <= range.end;
-        let color = if chips.iter().any(is_in) { style.chip.0 } else { color };
+        let accent = accent.as_ref().filter(|(range, _)| is_in(range)).map(|(_, color)| *color);
+        let color = if chips.iter().any(is_in) { style.chip.0 } else { accent.unwrap_or(color) };
         let underline = marked.as_ref().is_some_and(is_in).then(|| UnderlineStyle { thickness: px(1.), color: Some(color.into()), wavy: false });
         TextRun { len: edge[1] - edge[0], font: style.font.clone(), color: color.into(), background_color: None, underline, strikethrough: None }
     };
@@ -108,7 +150,8 @@ fn runs(text: &str, chips: &[Range<usize>], marked: Option<Range<usize>>, style:
 
 impl Element for FieldText {
     type RequestLayoutState = ();
-    type PrepaintState = ();
+    /// The covers of the chips that show.
+    type PrepaintState = Vec<AnyElement>;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -135,21 +178,30 @@ impl Element for FieldText {
         (id, ())
     }
 
-    fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&InspectorElementId>, bounds: Bounds<Pixels>, _: &mut (), window: &mut Window, _: &mut App) {
-        let mut layout = self.layout.borrow_mut();
-        let layout = &mut *layout;
-        layout.shape(&self.content, self.is_multiline.then_some(bounds.size.width), window);
-        let caret = if self.content.text.is_empty() { Point::default() } else { layout.text.position_of(self.caret) };
-        if std::mem::take(&mut layout.reveals_caret) {
-            let reveal = |scroll: Pixels, start: Pixels, length: Pixels, view: Pixels| scroll.max(start + length - view).min(start);
-            layout.scroll.x = reveal(layout.scroll.x, caret.x, px(CARET_WIDTH), bounds.size.width);
-            layout.scroll.y = reveal(layout.scroll.y, caret.y, layout.text.row_height, bounds.size.height);
-        }
-        let width = if self.is_multiline { px(0.) } else { layout.text.width() + px(CARET_WIDTH) };
-        layout.scroll.x = layout.scroll.x.min(width - bounds.size.width).max(px(0.));
-        layout.scroll.y = layout.scroll.y.min(layout.text.height() - bounds.size.height).max(px(0.));
-        layout.origin = bounds.origin - layout.scroll;
-        layout.caret = Some(Bounds::new(layout.origin + caret, size(px(CARET_WIDTH), layout.text.row_height)));
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<AnyElement> {
+        self.lay_out(bounds, window);
+        let Some((cover, values)) = &self.covers else { return Vec::new() };
+        let boxes = |chip| {
+            let layout = self.layout.borrow();
+            let first = layout.text.boxes(chip).into_iter().next()?;
+            Some(chip_box(layout.origin, first)).filter(|chip| bounds.intersects(chip))
+        };
+        let shown = self.chips.iter().zip(values).enumerate().filter_map(|(index, (chip, value))| Some((index, value, boxes(chip)?)));
+        shown
+            .map(|(index, value, chip)| {
+                let mut element = cover(index, value, chip.size, window, cx);
+                element.prepaint_as_root(chip.origin, chip.size.into(), window, cx);
+                element
+            })
+            .collect()
     }
 
     fn paint(
@@ -158,7 +210,7 @@ impl Element for FieldText {
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         _: &mut (),
-        _: &mut (),
+        covers: &mut Vec<AnyElement>,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -171,8 +223,7 @@ impl Element for FieldText {
             let layout = self.layout.borrow();
             let style = &self.content.style;
             for chip in self.chips.iter().flat_map(|chip| layout.text.boxes(chip)) {
-                let chip = Bounds::new(layout.origin + chip.origin - point(px(CHIP_PADDING), px(-1.)), chip.size + size(px(2. * CHIP_PADDING), px(-2.)));
-                window.paint_quad(fill(chip, style.chip.1).corner_radii(px(3.)));
+                window.paint_quad(fill(chip_box(layout.origin, chip), style.chip.1).corner_radii(px(3.)));
             }
             if is_focused {
                 for selected in layout.text.boxes(&self.selection) {
@@ -180,6 +231,9 @@ impl Element for FieldText {
                 }
             }
             layout.text.paint(layout.origin, bounds, window, cx);
+            for cover in covers {
+                cover.paint(window, cx);
+            }
             if let Some(caret) = layout.caret.filter(|_| is_focused && self.shows_caret && self.selection.is_empty()) {
                 window.paint_quad(fill(caret, style.caret));
             }

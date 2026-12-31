@@ -27,6 +27,8 @@
 	"errorRateLimitHintOpenAI": "OpenAI returned HTTP 429. Check usage limits at platform.openai.com, wait, or switch model.",
 	"errorRateLimitHintAnthropic": "Anthropic returned HTTP 429. Check plan limits at console.anthropic.com, wait, or switch model.",
 	"errorRateLimitHintOpenRouter": "OpenRouter is rate limiting this key. Wait, add credits, or switch model.",
+	"errorRefusedHint": "There may be no server at this address. If you run your own, start it, or correct the model's apiBase in config.yaml.",
+	"errorTimedOutHint": "The server took too long to answer. For a slow model, raise requestOptions.timeout (in seconds) in config.yaml.",
 	"errorQuotaHint": "This account is out of quota (HTTP 402). Check billing with the provider, or switch model.",
 	"errorQuotaHintKnoxChat": "KnoxStudio quota is exhausted (HTTP 402). Add billing or switch to a bring-your-own key.",
 	"errorQuotaHintOpenAI": "OpenAI quota or billing failed (HTTP 402). Check billing at platform.openai.com.",

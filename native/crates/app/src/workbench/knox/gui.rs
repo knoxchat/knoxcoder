@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{AnyElement, App, AppContext, Context, Entity, Focusable, FontFeatures, FontStyle, HighlightStyle, IntoElement, ParentElement, Rgba, SharedString, Styled, WeakEntity, Window, div, px};
+use gpui::{AnyElement, App, AppContext, Context, Entity, Focusable, FontFeatures, FontStyle, HighlightStyle, IntoElement, Keystroke, ParentElement, Rgba, SharedString, Styled, WeakEntity, Window, div, px};
 use knox_gui::field;
 use knox_gui::look::{Kind, Look};
 use knox_gui::shell::{Highlighter, Shell};
@@ -200,6 +200,15 @@ impl Workbench {
             let shell = Rc::new(WindowShell { workbench: cx.weak_entity(), theme: theme.clone() });
             let look = look.clone();
             let view = cx.new(|cx| KnoxView::new(controller, look, shell, window, cx));
+            if page.is_none() {
+                cx.observe(&view, |workbench, chat, cx| {
+                    let count = chat.read(cx).controller().store.read(|state| state.org.board.as_ref().map_or(0, |board| board.inbox_count()));
+                    if std::mem::replace(&mut workbench.knox.inbox, count) != count {
+                        cx.notify();
+                    }
+                })
+                .detach();
+            }
             self.knox.drawn.0.push((page, view));
         }
         cx.notify();
@@ -267,6 +276,11 @@ impl Workbench {
     pub(in crate::workbench) fn knox_text_command(&mut self, command: &str, window: &mut Window, cx: &mut Context<Self>) -> Option<Outcome> {
         let view = self.knox.drawn.with_focus(window, cx)?;
         view.update(cx, |view, cx| view.run_command(command, window, cx)).then(Outcome::done)
+    }
+
+    /// The view of Knox that has the focus takes this key itself, as any element does before the shortcuts of the window.
+    pub(in crate::workbench) fn knox_takes_key(&self, keystroke: &Keystroke, window: &Window, cx: &App) -> bool {
+        self.knox.drawn.with_focus(window, cx).is_some_and(|view| view.read(cx).takes_key(keystroke, window, cx))
     }
 
     /// An input method composes in a field of Knox.

@@ -60,6 +60,7 @@ impl Workbench {
 
     /// `getCurrentlyFocusedPart`: the part holding the focus, none when it is nowhere in the workbench.
     pub(super) fn focused_part(&self, window: &Window, cx: &App) -> Option<FocusPart> {
+        self.note_knox_focus(window, cx);
         match self.focused_part_but_editor(self.focused_movable_view(window), window) {
             Some(part) => part,
             None => window.focused(cx).map(|_| FocusPart::Editor),
@@ -83,6 +84,9 @@ impl Workbench {
         }
         // The other bars are views' title actions, named by their view.
         let view = bar.or(view)?;
+        if view == super::knox::KNOX_VIEW {
+            return Some(Some(FocusPart::AuxiliaryBar));
+        }
         Some(self.movable_view(view).map(|view| match self.container_location(self.view_container(&view)) {
             Part::SideBar => FocusPart::SideBar,
             Part::AuxiliaryBar => FocusPart::AuxiliaryBar,

@@ -4795,12 +4795,17 @@ dependencies = [
 name = "knox_gui"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "base64 0.23.1",
  "gpui",
+ "image",
+ "indexmap",
  "knox_types",
  "knox_util",
  "knox_view",
  "pulldown-cmark",
  "serde_json",
+ "tempfile",
  "tokio",
  "unicode-segmentation",
 ]

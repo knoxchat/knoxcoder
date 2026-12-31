@@ -2,16 +2,22 @@
 //! The controls that Knox's views share. Each works with the keyboard and has a name for a screen reader.
 
 mod button;
+mod copy;
 mod dialog;
 mod fields;
+mod loading;
 mod menu;
+mod scrollbar;
 #[cfg(test)]
 mod tests;
 
-pub use button::{Button, ButtonKind, chevron, link, switch};
+pub use button::{Button, ButtonKind, check, chevron, link, switch};
+pub use copy::{CopyButton, copy_button};
 pub use dialog::{Dialog, dialog};
 pub use fields::{input_box, number_field};
-pub use menu::{Choice, MenuItem, menu, select};
+pub use loading::{Loading, loading, tick};
+pub use menu::{Choice, MenuItem, context_menu, menu, select};
+pub use scrollbar::scrollbar;
 
 use std::time::Duration;
 
@@ -45,6 +51,25 @@ pub fn label(text: impl Into<SharedString>) -> Div {
     div().min_w_0().truncate().child(text.into())
 }
 
+/// A label that gives its room to the others in its row.
+pub fn shrinks_first(text: impl Into<SharedString>) -> Div {
+    let mut label = label(text);
+    label.style().flex_shrink = Some(1000.);
+    label
+}
+
+/// A plain text in a `div` is only drawn; this names it for a screen reader, too.
+pub(crate) trait Said: InteractiveElement {
+    fn said(self, id: impl Into<gpui::ElementId>, text: impl Into<SharedString>) -> gpui::Stateful<Self>
+    where
+        gpui::Stateful<Self>: StatefulInteractiveElement,
+    {
+        self.id(id).role(Role::Label).aria_label(text.into())
+    }
+}
+
+impl Said for Div {}
+
 /// The ring around what the keyboard is on.
 pub(crate) fn focus_ring<E: InteractiveElement>(look: &Look, element: E) -> E {
     let color = look.first(&["focusBorder"], 0x159994);
@@ -67,7 +92,7 @@ pub fn badge(look: &Look, text: impl Into<SharedString>, color: gpui::Rgba) -> D
         .child(text.into())
 }
 
-trait WhenContrast: Styled + Sized {
+pub(crate) trait WhenContrast: Styled + Sized {
     /// A line around it in a high contrast theme, where a pale fill does not show.
     fn when_contrast(self, look: &Look) -> Self {
         match look.contrast_border() {

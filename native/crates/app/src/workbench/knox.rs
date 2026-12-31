@@ -3,6 +3,7 @@
 //! the secondary side bar, and the title bar's buttons. Ids, URIs and storage keys are the ones 2.x used, so stored
 //! layouts, tabs and keybindings keep working.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -10,7 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures::channel::{mpsc, oneshot};
-use gpui::{AnyElement, Context, Div, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Rgba, Styled, Window, div};
+use gpui::{AnyElement, Context, Div, FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Rgba, Styled, WeakFocusHandle, Window, div};
 use knox_host::editor::{Sign, StatusItem};
 use knox_host::ide::COPY_BUFFER_KEY;
 use knox_host::{Features, PromptLogger, Shared, language};
@@ -20,8 +21,10 @@ use knox_view::Scope;
 use serde_json::{Value, json};
 
 use super::Workbench;
+use super::editor_groups::DraggedTab;
+use super::explorer_actions::DraggedItems;
 use super::layout::Part;
-use super::panel::PanelView;
+use super::panel::{NumberBadge, PanelView};
 use super::themes::SettingTarget;
 use crate::commands::Outcome;
 use crate::contextkey::{Expr, KeyContext};
@@ -60,15 +63,17 @@ pub(super) const LIGHT_THEME: &str = "Light";
 const OPEN_CHAT: &str = "workbench.action.knox.openChat";
 const TOGGLE_CHAT: &str = "workbench.action.knox.toggleChat";
 const FOCUS_INPUT: &str = "workbench.action.knox.focusInput";
+const FIND_IN_CHAT: &str = "workbench.action.knox.findInChat";
 const IMPORT_SESSION: &str = "knox.session.importTranscript";
 /// The commands the Command Palette lists (`f1: true`): category and title. The rest are contributed by
 /// extensions/builtin/knox, the manifest of Knox's commands, settings, keybindings and menus.
-pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 14] = [
+pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 15] = [
     (TOGGLE_LANGUAGE, None, "Toggle Chat Language"),
     (TOGGLE_COLOR_THEME, None, "Toggle Light/Dark Theme"),
     (OPEN_CHAT, Some("Knox"), "Open Knox"),
     (TOGGLE_CHAT, Some("Knox"), "Toggle Knox"),
     (FOCUS_INPUT, Some("Knox"), "Focus Knox Input"),
+    (FIND_IN_CHAT, Some("Knox"), "Find in Chat"),
     ("workbench.action.knox.newSession", Some("Knox"), "New Session"),
     ("workbench.action.knox.nativeNewSession", Some("Knox"), "New Chat Session"),
     ("workbench.action.knox.applyCodeFromChat", Some("Knox"), "Apply Code From Chat"),
@@ -199,6 +204,10 @@ impl Page {
 pub struct Knox {
     pub(super) chat_focus: FocusHandle,
     page_focus: FocusHandle,
+    /// What had the focus in the chat when somebody last looked, for those who ask without an `App`.
+    focused_in_chat: RefCell<Option<WeakFocusHandle>>,
+    /// How many items of the Department wait for the user.
+    inbox: usize,
     /// knoxAuxiliaryBar.ts: the chat is locked to the secondary side bar and alone there. Set at start by `pin_knox`.
     pub(super) pinned: bool,
     /// Who hears of another active text editor.
@@ -237,7 +246,7 @@ impl Drop for Knox {
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), pinned: false, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
     }
 
     fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
@@ -320,12 +329,24 @@ impl Workbench {
                 workbench.execute_command(own, Vec::new(), window, cx)
             });
         }
-        for command in [OPEN_CHAT, FOCUS_INPUT] {
-            self.commands.register(command, |workbench, _, window, cx| {
-                workbench.open_knox_chat(window, cx);
-                Outcome::done()
-            });
-        }
+        self.commands.register(OPEN_CHAT, |workbench, _, window, cx| {
+            workbench.open_knox_chat(window, cx);
+            Outcome::done()
+        });
+        self.commands.register(FOCUS_INPUT, |workbench, _, window, cx| {
+            workbench.open_knox_chat(window, cx);
+            if let Some(chat) = workbench.knox.drawn.get(None).cloned() {
+                chat.update(cx, |chat, cx| chat.show_composer(window, cx));
+            }
+            Outcome::done()
+        });
+        self.commands.register(FIND_IN_CHAT, |workbench, _, window, cx| {
+            workbench.open_knox_chat(window, cx);
+            if let Some(chat) = workbench.knox.views.get(None) {
+                chat.update_find(|find| find.open = true);
+            }
+            Outcome::done()
+        });
         // The status bar's entry works as the secondary side bar's toggle.
         self.commands.register(TOGGLE_CHAT, |workbench, _, window, cx| {
             if workbench.is_part_visible(Part::AuxiliaryBar) && workbench.active_container_in(Part::AuxiliaryBar) == Some(KNOX_CONTAINER) {
@@ -354,10 +375,10 @@ impl Workbench {
             title: "Knox",
             location: Part::AuxiliaryBar,
             open: |workbench, window, cx| workbench.open_knox_chat(window, cx),
-            render: |workbench, _, _| workbench.knox_chat_body(),
+            render: |workbench, _, cx| workbench.knox_chat_body(cx),
             actions: |_, _, _| div().into_any_element(),
             visible: |_| true,
-            badge: |_| None,
+            badge: |workbench| workbench.knox_inbox_badge(),
         });
     }
 
@@ -611,12 +632,59 @@ impl Workbench {
     /// The view has the focus, or its place while it is not there yet.
     fn focus_knox_view(&self, page: Option<Page>, window: &mut Window, cx: &mut Context<Self>) {
         let place = if page.is_some() { &self.knox.page_focus } else { &self.knox.chat_focus };
-        let focus = self.knox.drawn.get(page).map_or_else(|| place.clone(), |view| view.focus_handle(cx));
-        window.focus(&focus, cx);
+        match (page, self.knox.drawn.get(page).cloned()) {
+            (None, Some(chat)) => chat.update(cx, |chat, cx| chat.focus_input(window, cx)),
+            (_, Some(view)) => window.focus(&view.focus_handle(cx), cx),
+            (_, None) => window.focus(place, cx),
+        }
     }
 
-    fn knox_chat_body(&self) -> AnyElement {
-        div().debug_selector(|| "knox-chat".into()).track_focus(&self.knox.chat_focus).flex_1().min_h_0().flex().flex_col().text_color(self.color("sideBar.foreground")).children(self.knox.drawn.get(None).cloned()).into_any_element()
+    fn knox_chat_body(&self, cx: &mut Context<Self>) -> AnyElement {
+        div()
+            .debug_selector(|| "knox-chat".into())
+            .track_focus(&self.knox.chat_focus)
+            .on_drop(cx.listener(|workbench, items: &DraggedItems, window, cx| {
+                cx.stop_propagation();
+                workbench.drop_on_knox_chat(&items.paths, window, cx);
+            }))
+            .on_drop(cx.listener(|workbench, tab: &DraggedTab, window, cx| {
+                cx.stop_propagation();
+                let file = workbench.file_of_dropped_tab(tab);
+                workbench.drop_on_knox_chat(file.as_slice(), window, cx);
+            }))
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .text_color(self.color("sideBar.foreground"))
+            .children(self.knox.drawn.get(None).cloned())
+            .into_any_element()
+    }
+
+    /// Files of the Explorer and of tabs go along with the next message.
+    fn drop_on_knox_chat(&mut self, files: &[PathBuf], window: &mut Window, cx: &mut Context<Self>) {
+        let Some(chat) = self.knox.drawn.get(None).cloned() else { return };
+        chat.update(cx, |chat, cx| {
+            chat.drop_uris(files.iter().map(|file| knox_util::uri::editor_uri(file)).collect());
+            chat.focus_input(window, cx);
+        });
+    }
+
+    /// Notes what has the focus in the chat, for [`Self::knox_chat_has_focus`].
+    pub(super) fn note_knox_focus(&self, window: &Window, cx: &gpui::App) {
+        if self.knox.chat_focus.contains_focused(window, cx) {
+            *self.knox.focused_in_chat.borrow_mut() = window.focused(cx).map(|focus| focus.downgrade());
+        }
+    }
+
+    pub(super) fn knox_chat_has_focus(&self, window: &Window) -> bool {
+        let noted = self.knox.focused_in_chat.borrow().as_ref().and_then(WeakFocusHandle::upgrade);
+        self.knox.chat_focus.is_focused(window) || noted.is_some_and(|focus| focus.is_focused(window))
+    }
+
+    fn knox_inbox_badge(&self) -> Option<NumberBadge> {
+        let number = self.knox.inbox;
+        (number > 0).then(|| NumberBadge { number, description: knox_host::TEXTS.t_with("ext.orgInboxBadge", &[("count", &number.to_string())]) })
     }
 
     /// titlebarPart.ts `createLeftActionToolBar`: Toggle Primary Side Bar, then the chat language while the secondary

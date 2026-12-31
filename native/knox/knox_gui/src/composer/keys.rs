@@ -1,0 +1,96 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+//! The keys that work everywhere in the view, and what Escape closes.
+
+use gpui::{App, Context, KeyDownEvent, Keystroke, Window};
+use knox_view::chrome::turn_is_active;
+use knox_view::code_block::pending;
+use knox_view::state::{ChatMode, Route, Target};
+
+use crate::field;
+use crate::view::KnoxView;
+
+impl KnoxView {
+    /// Whether this key means something here while the view has the keyboard. The shortcuts of the window may not have it then.
+    pub fn takes_key(&self, keystroke: &Keystroke, window: &Window, cx: &App) -> bool {
+        let modifiers = keystroke.modifiers;
+        let (main, alt, shift) = (modifiers.platform || modifiers.control, modifiers.alt, modifiers.shift);
+        let is_text = field::focused(window, cx).is_some();
+        let has_pending = || self.controller().store.read(|state| pending(&state.chat.apply_states).next().is_some());
+        match keystroke.key.as_str() {
+            "enter" | "backspace" if main && shift => has_pending(),
+            "backspace" => main || is_text,
+            "enter" => is_text || !main && !alt,
+            // A Mac moves by words with Option; elsewhere Alt with an arrow goes through the history of the editor.
+            "left" | "right" | "up" | "down" | "home" | "end" | "delete" => !main && !alt || is_text && (cfg!(target_os = "macos") || !alt),
+            "pageup" | "pagedown" | "tab" | "escape" | "space" => !main && !alt,
+            "." | "f" => main && !alt && !shift,
+            "'" | "\"" => main && !alt,
+            _ => false,
+        }
+    }
+
+    /// A key that nothing below the view took. `false`: it means nothing here either.
+    pub(crate) fn root_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        // The key belongs to what is being composed.
+        if field::focused(window, cx).is_some_and(|field| field.read(cx).is_composing()) {
+            return false;
+        }
+        let modifiers = event.keystroke.modifiers;
+        let (main, shift) = (modifiers.platform || modifiers.control, modifiers.shift);
+        let controller = self.controller().clone();
+        let state = controller.store.snapshot();
+        let has_pending = || pending(&state.chat.apply_states).next().is_some();
+        match event.keystroke.key.as_str() {
+            // Else it would open the quick fixes of the editor.
+            "." if main => {}
+            "tab" if !main && shift => {
+                let changes_mode = state.chat.mode != ChatMode::Edit && !state.chat.is_streaming && state.composer.picker.is_none();
+                if changes_mode {
+                    controller.cycle_permission_mode();
+                } else {
+                    window.focus_prev(cx);
+                }
+            }
+            "tab" if !main => window.focus_next(cx),
+            "f" if main && !shift => controller.update_find(|find| find.open = true),
+            "'" | "\"" if main => controller.cycle_model(!shift),
+            "enter" if main && shift && has_pending() => controller.accept_all(),
+            "backspace" if main && shift && has_pending() => controller.reject_all(),
+            "enter" | "backspace" if main && shift => return false,
+            // Else it deletes a word, where there is one.
+            "backspace" if main && turn_is_active(&state) => controller.cancel(),
+            "escape" => self.escape(window, cx),
+            _ => return false,
+        }
+        true
+    }
+
+    /// Closes one thing at a time, from the top.
+    fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let controller = self.controller().clone();
+        let state = controller.store.snapshot();
+        cx.notify();
+        if state.chat.milestone_open {
+            controller.store.update(|state| state.chat.milestone_open = false);
+        } else if self.composer.images.close() {
+        } else if state.chat.stream_error.is_some() {
+            controller.clear_error();
+        } else if state.chat.find.open {
+            controller.update_find(|find| find.open = false);
+            if state.route == Route::Chat {
+                self.focus_editor_of(Target::Composer, window, cx);
+            }
+        } else if state.composer.picker.is_some() {
+            controller.close_picker();
+            controller.focus_editor();
+        } else if controller.close_add_file() {
+        } else if state.chat.mode == ChatMode::Edit {
+            controller.run(|this| async move { this.exit_edit_mode(true).await });
+        } else {
+            // From there it goes on to the end of the chat.
+            let ui = self.ui(cx);
+            self.transcript.escape(&ui);
+            controller.focus_editor();
+        }
+    }
+}

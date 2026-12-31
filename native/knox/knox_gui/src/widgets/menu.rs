@@ -4,17 +4,19 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    Anchor, AnyElement, App, Bounds, ClickEvent, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent, ParentElement,
-    Pixels, Point, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement, Styled, Window, accesskit::Toggled, anchored, canvas, deferred, div,
-    point, px, relative,
+    Anchor, AnyElement, App, Bounds, ClickEvent, Div, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton,
+    MouseDownEvent, ParentElement, Pixels, Point, RenderOnce, Rgba, Role, SharedString, Size, Stateful, StatefulInteractiveElement, Styled, Window,
+    accesskit::Toggled, anchored, canvas, deferred, div, point, px, relative,
 };
 
 use super::{Button, label, row};
 use crate::icons::Icon;
-use crate::look::{Look, fade};
+use crate::look::{Look, fade, tooltip};
 use crate::ui::Ui;
 
 type Run = Rc<dyn Fn(&mut Window, &mut App)>;
+
+const LEAST_WIDTH: f32 = 160.;
 
 /// A row of a menu.
 pub enum MenuItem {
@@ -34,11 +36,42 @@ pub struct Choice {
     pub color: Option<Rgba>,
     pub is_disabled: bool,
     pub run: Run,
+    /// It is on or off by itself, not one of several.
+    is_toggle: bool,
+    tooltip: Option<SharedString>,
+    /// Small buttons that show at the end of the row under the mouse.
+    actions: Vec<(Icon, SharedString, Rgba, Run)>,
 }
 
 impl Choice {
     pub fn new(label: impl Into<SharedString>, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Self { label: label.into(), detail: None, icon: None, is_checked: None, color: None, is_disabled: false, run: Rc::new(run) }
+        Self {
+            label: label.into(),
+            detail: None,
+            icon: None,
+            is_checked: None,
+            color: None,
+            is_disabled: false,
+            run: Rc::new(run),
+            is_toggle: false,
+            tooltip: None,
+            actions: Vec::new(),
+        }
+    }
+
+    pub fn toggle(mut self, is_on: bool) -> Self {
+        (self.is_checked, self.is_toggle) = (Some(is_on), true);
+        self
+    }
+
+    pub fn tooltip(mut self, tooltip: impl Into<SharedString>) -> Self {
+        self.tooltip = Some(tooltip.into());
+        self
+    }
+
+    pub fn action(mut self, icon: Icon, title: impl Into<SharedString>, color: Rgba, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.actions.push((icon, title.into(), color, Rc::new(run)));
+        self
     }
 
     pub fn checked(mut self, is_checked: bool) -> Self {
@@ -86,6 +119,10 @@ struct Open {
 }
 
 impl Open {
+    fn closed(cx: &mut App) -> Self {
+        Self { is_open: false, trigger: Bounds::default(), focus: cx.focus_handle(), focused_before: None, at: None, closed_by: None }
+    }
+
     fn close(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         self.is_open = false;
         if self.focus.contains_focused(window, cx)
@@ -104,11 +141,25 @@ pub struct Menu {
     trigger: Button,
     items: Box<dyn FnOnce() -> Vec<MenuItem>>,
     is_above: bool,
+    ends_at_button: bool,
+    least_width: f32,
+    starts_on_choice: bool,
+    on_open: Option<Run>,
 }
 
 /// A button that opens a list. `items` is only called while it is open.
 pub fn menu(ui: &Ui, id: impl Into<ElementId>, trigger: Button, items: impl FnOnce() -> Vec<MenuItem> + 'static) -> Menu {
-    Menu { look: ui.look.clone(), id: id.into(), trigger, items: Box::new(items), is_above: false }
+    Menu {
+        look: ui.look.clone(),
+        id: id.into(),
+        trigger,
+        items: Box::new(items),
+        is_above: false,
+        ends_at_button: false,
+        least_width: LEAST_WIDTH,
+        starts_on_choice: false,
+        on_open: None,
+    }
 }
 
 impl Menu {
@@ -117,41 +168,124 @@ impl Menu {
         self.is_above = true;
         self
     }
+
+    /// Its right edge is that of the button.
+    pub fn at_end(mut self) -> Self {
+        self.ends_at_button = true;
+        self
+    }
+
+    pub fn min_width(mut self, width: f32) -> Self {
+        self.least_width = width;
+        self
+    }
+
+    /// The arrows start on the choice that counts now, else on the first.
+    pub fn starts_on_choice(mut self) -> Self {
+        self.starts_on_choice = true;
+        self
+    }
+
+    pub fn on_open(mut self, on_open: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_open = Some(Rc::new(on_open));
+        self
+    }
 }
 
 impl RenderOnce for Menu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self { look, id, trigger, items, is_above } = self;
-        let open: Entity<Open> = window.use_keyed_state(id.clone(), cx, |_, cx| Open {
-            is_open: false,
-            trigger: Bounds::default(),
-            focus: cx.focus_handle(),
-            focused_before: None,
-            at: None,
-            closed_by: None,
-        });
-        let toggle = open.clone();
-        let trigger = trigger.on_click(move |event, window, cx| {
-            toggle.update(cx, |open, cx| {
+        let Self { look, id, trigger, items, is_above, ends_at_button, least_width, starts_on_choice, on_open } = self;
+        let open: Entity<Open> = window.use_keyed_state(id.clone(), cx, |_, cx| Open::closed(cx));
+        let is_open = open.read(cx).is_open;
+        let items = is_open.then(items);
+        if let Some(items) = items.as_ref().filter(|_| starts_on_choice && open.read(cx).at.is_none()) {
+            let mut usable = items.iter().filter_map(|item| if let MenuItem::Choice(choice) = item { Some(choice) } else { None }).filter(|it| !it.is_disabled);
+            let at = usable.position(|choice| choice.is_checked == Some(true)).unwrap_or(0);
+            open.update(cx, |open, _| open.at = Some(at));
+        }
+        let show: Run = {
+            let open = open.clone();
+            Rc::new(move |window, cx| {
+                open.update(cx, |open, cx| {
+                    (open.is_open, open.at, open.focused_before) = (true, None, window.focused(cx));
+                    window.focus(&open.focus, cx);
+                    cx.notify();
+                });
+                if let Some(on_open) = &on_open {
+                    on_open(window, cx);
+                }
+            })
+        };
+        let (toggle, show_by_key) = (open.clone(), show.clone());
+        let is_disabled = trigger.is_disabled;
+        let trigger = trigger.expanded(is_open).on_click(move |event, window, cx| {
+            let opens = toggle.update(cx, |open, cx| {
                 let closed_by = open.closed_by.take();
                 let has_closed = matches!(event, ClickEvent::Mouse(mouse) if Some(mouse.down.position) == closed_by);
                 if open.is_open {
                     open.close(window, cx);
-                } else if !has_closed {
-                    (open.is_open, open.at, open.focused_before) = (true, None, window.focused(cx));
-                    window.focus(&open.focus, cx);
-                    cx.notify();
+                    return false;
                 }
+                !has_closed
             });
+            if opens {
+                show(window, cx);
+            }
         });
         let measured = open.clone();
         let measure = canvas(move |bounds, _, cx| measured.update(cx, |open, _| open.trigger = bounds), |_, (), _, _| ()).absolute().inset_0();
-        let list = open.read(cx).is_open.then(|| draw_list(&look, &open, items(), is_above, cx));
-        div().relative().flex_none().child(measure).child(trigger).children(list)
+        let list = items.map(|items| draw_list(&look, &open, items, (is_above, ends_at_button), least_width, cx));
+        div()
+            .relative()
+            .min_w_0()
+            .map(|menu| if trigger.can_shrink { menu } else { menu.flex_none() })
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if !is_disabled && !is_open && matches!(event.keystroke.key.as_str(), "up" | "down") && !event.keystroke.modifiers.modified() {
+                    cx.stop_propagation();
+                    show_by_key(window, cx);
+                }
+            })
+            .child(measure)
+            .child(trigger)
+            .children(list)
     }
 }
 
-fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, is_above: bool, cx: &App) -> AnyElement {
+#[derive(IntoElement)]
+pub struct ContextMenu {
+    look: Rc<Look>,
+    id: ElementId,
+    area: Stateful<Div>,
+    items: Rc<dyn Fn() -> Vec<MenuItem>>,
+}
+
+/// Opens a list at the mouse after a right click on `area`, unless there are no items.
+pub fn context_menu(ui: &Ui, id: impl Into<ElementId>, area: Stateful<Div>, items: impl Fn() -> Vec<MenuItem> + 'static) -> ContextMenu {
+    ContextMenu { look: ui.look.clone(), id: id.into(), area, items: Rc::new(items) }
+}
+
+impl RenderOnce for ContextMenu {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Self { look, id, area, items } = self;
+        let open: Entity<Open> = window.use_keyed_state(id, cx, |_, cx| Open::closed(cx));
+        let list = open.read(cx).is_open.then(|| draw_list(&look, &open, items(), (false, false), LEAST_WIDTH, cx));
+        area.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+            if items().is_empty() {
+                return;
+            }
+            cx.stop_propagation();
+            open.update(cx, |open, cx| {
+                open.trigger = Bounds::new(event.position, Size::default());
+                (open.is_open, open.at, open.focused_before) = (true, None, window.focused(cx));
+                window.focus(&open.focus, cx);
+                cx.notify();
+            });
+        })
+        .children(list)
+    }
+}
+
+fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, (is_above, is_at_end): (bool, bool), least_width: f32, cx: &App) -> AnyElement {
     let Open { trigger, focus, at, .. } = open.read(cx);
     let runs: Rc<Vec<Run>> = Rc::new(
         items
@@ -178,7 +312,7 @@ fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, is_abov
         .role(Role::Menu)
         .track_focus(focus)
         .occlude()
-        .min_w(px(160.))
+        .min_w(px(least_width))
         .max_w(px(420.))
         .max_h(px(300.))
         .overflow_y_scroll()
@@ -225,14 +359,25 @@ fn draw_list(look: &Rc<Look>, open: &Entity<Open>, items: Vec<MenuItem>, is_abov
                 cx.notify();
             });
         });
-    let (corner, edge) = if is_above { (Anchor::BottomLeft, trigger.origin.y - px(4.)) } else { (Anchor::TopLeft, trigger.bottom() + px(4.)) };
-    let place = anchored().anchor(corner).position(point(trigger.origin.x, edge)).snap_to_window_with_margin(px(8.));
+    let corner = match (is_above, is_at_end) {
+        (true, false) => Anchor::BottomLeft,
+        (true, true) => Anchor::BottomRight,
+        (false, false) => Anchor::TopLeft,
+        (false, true) => Anchor::TopRight,
+    };
+    let x = if is_at_end { trigger.right() } else { trigger.origin.x };
+    let y = if is_above { trigger.origin.y - px(4.) } else { trigger.bottom() + px(4.) };
+    let place = anchored().anchor(corner).position(point(x, y)).snap_to_window_with_margin(px(8.));
     deferred(place.child(list)).with_priority(2).into_any_element()
 }
 
 fn draw_choice(look: &Rc<Look>, open: &Entity<Open>, key: usize, choice: Choice, is_current: bool) -> AnyElement {
-    let Choice { label: text, detail, icon, is_checked, color, is_disabled, run } = choice;
-    let role = if is_checked.is_some() { Role::MenuItemRadio } else { Role::MenuItem };
+    let Choice { label: text, detail, icon, is_checked, color, is_disabled, run, is_toggle, tooltip: hint, actions } = choice;
+    let role = match is_checked {
+        Some(_) if is_toggle => Role::MenuItemCheckBox,
+        Some(_) => Role::MenuItemRadio,
+        None => Role::MenuItem,
+    };
     let hover = look.first(&["menu.selectionBackground", "list.hoverBackground"], 0x094771);
     let color = color.or_else(|| (is_checked == Some(true)).then(|| look.accent()));
     let check = is_checked.map(|is_checked| div().flex_none().size(px(12.)).when(is_checked, |slot| slot.child(Icon::Check.draw(12., look.accent()))));
@@ -249,7 +394,19 @@ fn draw_choice(look: &Rc<Look>, open: &Entity<Open>, key: usize, choice: Choice,
         .children(check)
         .children(icon)
         .child(label(text).flex_1())
-        .children(detail.map(|detail| label(detail).text_size(px(11.)).text_color(look.muted())));
+        .children(detail.map(|detail| label(detail).text_size(px(11.)).text_color(look.muted())))
+        .when_some(hint, |row, hint| row.tooltip(tooltip(hint)));
+    let has_actions = !actions.is_empty();
+    let actions = actions.into_iter().enumerate().map(|(index, (icon, title, color, run))| {
+        let open = open.clone();
+        Button::with_look(look, ("action", index)).color(color).icon(icon, 12.).title(title).on_click(move |_, window, cx| {
+            open.update(cx, |open, cx| open.close(window, cx));
+            run(window, cx);
+        })
+    });
+    let actions =
+        super::row(2.).flex_none().invisible().when(is_current, |actions| actions.visible()).group_hover("choice", |style| style.visible()).children(actions);
+    let row = row.when(has_actions, |row| row.group("choice").child(actions));
     if is_disabled {
         return row.aria_disabled(true).opacity(0.5).into_any_element();
     }

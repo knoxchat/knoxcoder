@@ -21,17 +21,17 @@ extensions/knox/src/core/index.d.ts	1927		knox_types	ported
 extensions/knox/src/core/protocol/agentJobs.ts	59		knox_types	ported	
 extensions/knox/src/core/protocol/core.ts	851		knox_types	ported	
 extensions/knox/src/core/protocol/coreWebview.ts	14		knox_types	ported	
-extensions/knox/src/core/protocol/describeProtocolError.test.ts	56	5		todo	see describeProtocolError.ts
-extensions/knox/src/core/protocol/describeProtocolError.ts	64			todo	for the app, with the errors of the HTTP client
+extensions/knox/src/core/protocol/describeProtocolError.test.ts	56	5	knox_view::stream_error, knox_types::error	ported	the card of the error says what to do when nothing listens at the address and when the time ran out; other causes are in the message itself
+extensions/knox/src/core/protocol/describeProtocolError.ts	64		knox_view::stream_error, knox_types::error	ported	the card of the error says what to do when nothing listens at the address and when the time ran out; other causes are in the message itself
 extensions/knox/src/core/protocol/dispatchHandlers.test.ts	106	6		dropped	see dispatchHandlers.ts
 extensions/knox/src/core/protocol/dispatchHandlers.ts	70			dropped	one handler per request type, and streams have their own types
 extensions/knox/src/core/protocol/ide.ts	157		knox_types	ported	
 extensions/knox/src/core/protocol/ideCore.ts	5		knox_types	ported	
 extensions/knox/src/core/protocol/ideWebview.ts	810		knox_types	ported	
 extensions/knox/src/core/protocol/index.ts	32		knox_types	ported	
-extensions/knox/src/core/protocol/knoxCoderIdentity.test.ts	133	5		todo	the product checks belong to the app; the packaging checks go with the extension
+extensions/knox/src/core/protocol/knoxCoderIdentity.test.ts	133	5		dropped	checks how the extension was packaged into the Electron build; the product is checked by port/tools
 extensions/knox/src/core/protocol/knoxOAuth.ts	85		knox_types	ported	
-extensions/knox/src/core/protocol/messenger/index.ts	155			todo	knox_agent looks handlers up by request type
+extensions/knox/src/core/protocol/messenger/index.ts	155		knox_util::messenger	ported	
 extensions/knox/src/core/protocol/nativeAgent.ts	318		knox_types	ported	
 extensions/knox/src/core/protocol/openrouterOAuth.ts	81		knox_types	ported	
 extensions/knox/src/core/protocol/org.ts	554		knox_types	ported	

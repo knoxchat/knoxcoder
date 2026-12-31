@@ -178,13 +178,14 @@ impl Draft {
 
 /// What the model gets back.
 pub fn output(questions: &[AskQuestion], answers: &IndexMap<String, String>) -> ToolOutputItem {
-    let lines: Vec<_> = questions
-        .iter()
-        .map(|question| {
-            let answer = answers.get(&question.id).filter(|answer| !answer.is_empty()).map_or("(no answer)", String::as_str);
-            format!("Q: {}\nA: {answer}", question.prompt)
-        })
-        .collect();
+    let asked = questions.iter().map(|question| {
+        let answer = answers.get(&question.id).filter(|answer| !answer.is_empty()).map_or("(no answer)", String::as_str);
+        format!("Q: {}\nA: {answer}", question.prompt)
+    });
+    // A call without a usable question still gets a reply from the user.
+    let is_asked = |id: &str| questions.iter().any(|question| question.id == id);
+    let other = answers.iter().filter(|(id, answer)| !answer.is_empty() && !is_asked(id)).map(|(_, answer)| format!("The user replied: {answer}"));
+    let lines: Vec<_> = asked.chain(other).collect();
     let plural = if questions.len() == 1 { "" } else { "s" };
     ToolOutputItem { name: Some("answers".into()), description: Some(format!("Answered {} question{plural}", questions.len())), content: lines.join("\n\n") }
 }
@@ -253,6 +254,7 @@ mod tests {
         let item = output(&[question("q1", "Pick?"), question("q2", "Why?")], &IndexMap::from([("q1".into(), "a, b".into())]));
         assert_eq!(item.content, "Q: Pick?\nA: a, b\n\nQ: Why?\nA: (no answer)");
         assert_eq!(item.description.as_deref(), Some("Answered 2 questions"));
+        assert_eq!(output(&[], &IndexMap::from([("q1".into(), "Use SQLite".into())])).content, "The user replied: Use SQLite");
         assert!(invalid_output().content.contains("A single question string"));
     }
 }

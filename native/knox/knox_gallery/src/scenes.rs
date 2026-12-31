@@ -1,6 +1,8 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What the gallery can show. Each area of the views has a file with its scenes.
 
+mod chat;
+mod composer;
 mod controls;
 
 use gpui::{AnyElement, Context, Window};
@@ -19,5 +21,5 @@ pub struct Scene {
 }
 
 pub fn all() -> impl Iterator<Item = &'static Scene> {
-    [controls::SCENES].into_iter().flatten()
+    [chat::SCENES, composer::SCENES, controls::SCENES].into_iter().flatten()
 }

@@ -3,8 +3,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gpui::TestAppContext;
+use gpui::{Focusable, TestAppContext};
 use knox_view::state::Route;
+use knox_view::stream_error::StreamError;
 
 use super::*;
 use crate::testing::Stage;
@@ -65,6 +66,35 @@ fn a_dialog_closes(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_dialog_takes_the_keyboard_only_from_its_own_view(cx: &mut TestAppContext) {
+    let mut stage = Stage::open(cx, None);
+    let show = |stage: &mut Stage, message: Option<&str>| {
+        let message = message.map(str::to_owned);
+        stage.update(move |state| state.chat.stream_error = message.map(|message| StreamError::in_chat(&message, state)));
+    };
+    let is_in_view = |stage: &mut Stage| stage.view.update_in(stage.cx, |view, window, cx| view.focus_handle(cx).contains_focused(window, cx));
+    // The user types elsewhere in the window when a turn fails.
+    let elsewhere = stage.cx.update(|window, cx| {
+        let elsewhere = cx.focus_handle();
+        window.focus(&elsewhere, cx);
+        elsewhere
+    });
+    stage.settle();
+    show(&mut stage, Some("429 Too many requests"));
+    assert!(stage.shows("Too many requests"));
+    assert!(stage.cx.update(|window, _| elsewhere.is_focused(window)));
+    show(&mut stage, None);
+    assert!(stage.cx.update(|window, _| elsewhere.is_focused(window)));
+
+    stage.view.update_in(stage.cx, |view, window, cx| view.focus_input(window, cx));
+    stage.settle();
+    show(&mut stage, Some("429 Too many requests"));
+    assert!(is_in_view(&mut stage));
+    stage.press("escape");
+    assert!(!stage.shows("Too many requests") && is_in_view(&mut stage), "Escape closes it, and the chat has the keyboard");
+}
+
+#[gpui::test]
 fn a_number_stays_in_its_range(cx: &mut TestAppContext) {
     let mut stage = Stage::open(cx, Some(Route::Stats));
     let value = Rc::new(RefCell::new(0.2));
@@ -121,4 +151,45 @@ fn a_chevron_says_what_a_click_does(cx: &mut TestAppContext) {
     is_open.set(true);
     stage.draw();
     assert!(stage.shows("Collapse"));
+}
+
+#[gpui::test]
+fn a_menu_with_toggles_and_actions(cx: &mut TestAppContext) {
+    let mut stage = Stage::open(cx, Some(Route::Stats));
+    let done = Seen::default();
+    let seen = done.clone();
+    stage.show(move |ui, _, _| {
+        let says = |text: &'static str| {
+            let seen = seen.clone();
+            move |_: &mut gpui::Window, _: &mut gpui::App| seen.borrow_mut().push(text)
+        };
+        let choices = {
+            let (first, plan, current) = (says("first"), says("plan"), says("current"));
+            let (delete, color) = (says("delete"), ui.error());
+            move || {
+                vec![
+                    Choice::new("First", first.clone()).checked(false).into(),
+                    Choice::new("Current", current.clone()).checked(true).action(Icon::Trash, "Delete it", color, delete.clone()).into(),
+                    Choice::new("Plan", plan.clone()).toggle(true).into(),
+                ]
+            }
+        };
+        let trigger = Button::new(ui, "trigger").label("Mode").name("Choose a mode");
+        let list = menu(ui, "modes", trigger, choices).at_end().min_width(200.).starts_on_choice().on_open(says("open"));
+        div().p(px(20.)).pl(px(300.)).child(list).into_any_element()
+    });
+    stage.click("Choose a mode");
+    assert_eq!(*done.borrow(), ["open"]);
+    let plan = stage.find("Plan");
+    assert_eq!((plan.role.as_str(), plan.is_on), ("MenuItemCheckBox", Some(true)));
+    assert!(plan.bounds.size.width >= px(190.) && plan.bounds.right() <= px(400.));
+    stage.press("enter");
+    assert_eq!(done.borrow().last(), Some(&"current"), "the arrows start on the choice that counts");
+    // Up and Down open it too, from its button.
+    stage.press("tab");
+    stage.press("down");
+    assert!(stage.shows("Plan"));
+    stage.click("Delete it");
+    assert_eq!(done.borrow().last(), Some(&"delete"));
+    assert!(!stage.shows("Plan"), "an action closes the menu and does not choose the row");
 }

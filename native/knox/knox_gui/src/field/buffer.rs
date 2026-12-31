@@ -4,7 +4,9 @@
 //! A chip (a file, a slash command) is a part of the text that the caret passes and an edit removes as a whole.
 
 use std::ops::Range;
+use std::rc::Rc;
 
+use knox_view::input::CodeBlock;
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -30,8 +32,16 @@ pub enum Motion {
 struct Snapshot<T> {
     text: String,
     chips: Vec<Chip<T>>,
+    cards: Rc<Vec<CodeBlock>>,
     anchor: usize,
     head: usize,
+}
+
+impl<T> Snapshot<T> {
+    fn new(text: String, chips: Vec<Chip<T>>, cards: Rc<Vec<CodeBlock>>) -> Self {
+        let end = text.len();
+        Self { text, chips, cards, anchor: end, head: end }
+    }
 }
 
 /// Steps that can be undone, and how close together changes are one step, in milliseconds.
@@ -50,13 +60,7 @@ pub struct Buffer<T> {
 
 impl<T> Default for Buffer<T> {
     fn default() -> Self {
-        Self {
-            now: Snapshot { text: String::new(), chips: Vec::new(), anchor: 0, head: 0 },
-            marked: None,
-            undo: Vec::new(),
-            redo: Vec::new(),
-            changed_at: None,
-        }
+        Self { now: Snapshot::new(String::new(), Vec::new(), Rc::default()), marked: None, undo: Vec::new(), redo: Vec::new(), changed_at: None }
     }
 }
 
@@ -93,6 +97,11 @@ impl<T: Clone + PartialEq> Buffer<T> {
         &self.now.chips
     }
 
+    /// Code that stands above the text. The field does not show it, but takes it back with what is undone.
+    pub fn cards(&self) -> &Rc<Vec<CodeBlock>> {
+        &self.now.cards
+    }
+
     pub fn head(&self) -> usize {
         self.now.head
     }
@@ -115,8 +124,23 @@ impl<T: Clone + PartialEq> Buffer<T> {
 
     /// Other text, for example of another session. The caret goes to its end, and nothing before it can be undone.
     pub fn reset(&mut self, text: String, chips: Vec<Chip<T>>) {
-        let end = text.len();
-        *self = Self { now: Snapshot { text, chips, anchor: end, head: end }, ..Self::default() };
+        *self = Self { now: Snapshot::new(text, chips, Rc::default()), ..Self::default() };
+    }
+
+    /// Everything is another one, as one step that can be undone.
+    pub fn replace_all(&mut self, text: String, chips: Vec<Chip<T>>, cards: Rc<Vec<CodeBlock>>, head: usize) {
+        let before = std::mem::replace(&mut self.now, Snapshot::new(text, chips, cards));
+        self.remember(before);
+        self.marked = None;
+        self.move_to(head, false);
+    }
+
+    fn remember(&mut self, before: Snapshot<T>) {
+        self.undo.push(before);
+        if self.undo.len() > DEPTH {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
     }
 
     /// The offset, or the nearer end of the chip or character that it is in.
@@ -286,10 +310,7 @@ impl<T: Clone + PartialEq> Buffer<T> {
             return range;
         }
         if !is_grouped || self.undo.is_empty() {
-            self.undo.push(self.now.clone());
-            if self.undo.len() > DEPTH {
-                self.undo.remove(0);
-            }
+            self.remember(self.now.clone());
         }
         self.redo.clear();
         self.changed_at = Some(now);
@@ -305,6 +326,11 @@ impl<T: Clone + PartialEq> Buffer<T> {
         }
         (self.now.anchor, self.now.head) = (inserted.end, inserted.end);
         inserted
+    }
+
+    /// What was there before cannot be undone any more.
+    pub fn forget_history(&mut self) {
+        (self.undo, self.redo, self.changed_at) = (Vec::new(), Vec::new(), None);
     }
 
     /// The next change can be undone without this one, however soon it comes.

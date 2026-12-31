@@ -4,7 +4,9 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use knox_types::protocol::core::{ConfigAddModel, ConfigDeleteModel, ConfigRefreshProfiles, ConfigUpdateSelectedModel, UpdateReasoningEffortPrefs};
+use knox_types::protocol::core::{
+    ConfigAddModel, ConfigDeleteModel, ConfigOpenProfile, ConfigRefreshProfiles, ConfigUpdateSelectedModel, UpdateReasoningEffortPrefs,
+};
 use knox_types::protocol::host::*;
 use knox_types::protocol::oauth::{KnoxOAuthStatus, OpenRouterOAuthStatus};
 use knox_types::protocol::turn::SetAgentMode;
@@ -169,6 +171,11 @@ impl Controller {
         if self.store.read(|state| state.locked_route) != Some(Route::Config) {
             self.command(OPEN_SETTINGS_COMMAND);
         }
+    }
+
+    /// Opens the file that has the models.
+    pub fn open_profile(&self) {
+        self.post(ConfigOpenProfile { profile_id: self.store.read(|state| state.settings.profile_id.clone()) });
     }
 
     pub fn close_add_model(&self) {

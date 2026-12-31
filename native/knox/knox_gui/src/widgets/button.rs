@@ -35,12 +35,18 @@ pub struct Button {
     id: ElementId,
     kind: ButtonKind,
     icon: Option<AnyElement>,
+    /// After the label.
+    end: Vec<AnyElement>,
     label: Option<SharedString>,
     title: Option<SharedString>,
+    name: Option<SharedString>,
     color: Option<Rgba>,
     is_selected: Option<bool>,
-    is_disabled: bool,
+    pub(super) is_disabled: bool,
+    is_expanded: Option<bool>,
+    pub(super) can_shrink: bool,
     size: f32,
+    is_wide: bool,
     on_click: Option<OnClick>,
 }
 
@@ -55,12 +61,17 @@ impl Button {
             id: id.into(),
             kind: ButtonKind::Plain,
             icon: None,
+            end: Vec::new(),
             label: None,
             title: None,
+            name: None,
             color: None,
             is_selected: None,
             is_disabled: false,
+            is_expanded: None,
+            can_shrink: false,
             size: 12.,
+            is_wide: false,
             on_click: None,
         }
     }
@@ -76,8 +87,20 @@ impl Button {
         self
     }
 
+    /// After the label, such as the arrow of what opens a list.
+    pub fn end(mut self, end: impl IntoElement) -> Self {
+        self.end.push(end.into_any_element());
+        self
+    }
+
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// For a screen reader, when the title says more than the name.
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
@@ -108,9 +131,27 @@ impl Button {
         self
     }
 
+    /// What the button opens is open.
+    pub fn expanded(mut self, is_expanded: bool) -> Self {
+        self.is_expanded = Some(is_expanded);
+        self
+    }
+
+    /// The label ends in `…` where the room does.
+    pub fn shrinks(mut self) -> Self {
+        self.can_shrink = true;
+        self
+    }
+
     /// Of the text.
     pub fn text_size(mut self, size: f32) -> Self {
         self.size = size;
+        self
+    }
+
+    /// Takes its share of the row, as the answers to a question do.
+    pub fn wide(mut self) -> Self {
+        self.is_wide = true;
         self
     }
 
@@ -132,7 +173,7 @@ impl Button {
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.text_color();
-        let Self { look, id, kind, icon, label, title, is_selected, is_disabled, size, on_click, .. } = self;
+        let Self { look, id, kind, icon, end, label, title, name, is_selected, is_disabled, is_expanded, can_shrink, size, is_wide, on_click, .. } = self;
         let black = gpui::rgb(0x000000);
         let (fill, hover) = match kind {
             ButtonKind::Plain => (None, fade(look.primary(), 0.12)),
@@ -145,13 +186,13 @@ impl RenderOnce for Button {
             ButtonKind::Outlined => fade(look.foreground(), 0.22),
             _ => look.contrast_border().unwrap_or(fade(black, 0.)),
         };
-        let name = title.clone().or_else(|| label.clone()).unwrap_or_default();
+        let name = name.or_else(|| title.clone()).or_else(|| label.clone()).unwrap_or_default();
         let button = div()
             .id(id)
             .role(Role::Button)
             .aria_label(name)
             .flex()
-            .flex_none()
+            .map(|button| if can_shrink { button.min_w_0() } else { button.flex_none() })
             .items_center()
             .justify_center()
             .gap(px(4.))
@@ -165,9 +206,12 @@ impl RenderOnce for Button {
             .when_some(is_selected, |button, is_selected| {
                 button.aria_toggled(Toggled::from(is_selected)).when(is_selected, |button| button.bg(fade(look.primary(), 0.2)))
             })
+            .when_some(is_expanded, |button, is_expanded| button.aria_expanded(is_expanded))
             .children(icon)
-            .children(label.map(|label| div().whitespace_nowrap().child(label)))
-            .when_some(title, |button, title| button.tooltip(tooltip(title)));
+            .children(label.map(|label| if can_shrink { super::label(label) } else { div().whitespace_nowrap().child(label) }))
+            .children(end)
+            .when_some(title, |button, title| button.tooltip(tooltip(title)))
+            .when(is_wide, |button| button.flex_1().min_h(px(30.)).rounded_full());
         if is_disabled {
             return button.aria_disabled(true).opacity(0.5).cursor_not_allowed();
         }
@@ -223,4 +267,35 @@ pub fn switch(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, 
         .bg(track)
         .cursor_pointer()
         .child(div().size(px(size - 2.)).rounded_full().bg(thumb).when(is_on, |thumb| thumb.ml(px(size))))
+}
+
+/// A line with a box to tick, or with a round one where only one of several can be chosen.
+pub fn check(ui: &Ui, id: impl Into<ElementId>, name: impl Into<SharedString>, is_on: bool, is_round: bool) -> Stateful<Div> {
+    let border = ui.contrast_border().unwrap_or(fade(ui.foreground(), 0.4));
+    let color = ui.on_fill();
+    let place = div()
+        .flex_none()
+        .size(px(14.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(if is_round { 7. } else { 3. }))
+        .border_1()
+        .border_color(if is_on { ui.fill() } else { border })
+        .when(is_on, |place| place.bg(ui.fill()));
+    let mark =
+        is_on.then(|| if is_round { div().size(px(6.)).rounded_full().bg(color).into_any_element() } else { Icon::Check.draw(10., color).into_any_element() });
+    focus_ring(&ui.look, div().id(id))
+        .role(if is_round { Role::RadioButton } else { Role::CheckBox })
+        .aria_label(name)
+        .aria_toggled(Toggled::from(is_on))
+        .tab_index(0)
+        .flex()
+        .items_start()
+        .gap(px(8.))
+        .min_w_0()
+        .border_1()
+        .border_color(fade(border, 0.))
+        .cursor_pointer()
+        .child(div().flex_none().h(relative(1.)).pt(px(2.)).child(place.children(mark)))
 }

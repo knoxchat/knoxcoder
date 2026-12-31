@@ -45,6 +45,7 @@ impl TextLines {
         for (line, (_, rows)) in self.lines.iter().zip(&self.starts) {
             let origin = origin + point(px(0.), self.row_height * *rows as f32);
             if origin.y < visible.bottom() && origin.y + self.row_height * (line.wrap_boundaries.len() + 1) as f32 > visible.top() {
+                let _ = line.paint_background(origin, self.row_height, TextAlign::Left, None, window, cx);
                 let _ = line.paint(origin, self.row_height, TextAlign::Left, None, window, cx);
             }
         }

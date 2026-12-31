@@ -1,0 +1,219 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+//! The cards of the calls.
+
+use knox_types::{PermissionMode, Tool, ToolFunction};
+use serde_json::json;
+
+use super::*;
+
+fn tool(name: &str, title: &str, would: &str, has: &str) -> Tool {
+    Tool {
+        function: ToolFunction { name: name.into(), ..ToolFunction::default() },
+        display_title: title.into(),
+        would_like_to: Some(would.into()),
+        has_already: Some(has.into()),
+        group: "Built-In".into(),
+        ..Tool::default()
+    }
+}
+
+#[gpui::test]
+fn a_change_counts_its_lines(cx: &mut TestAppContext) {
+    let patch = [
+        "*** Begin Patch",
+        "*** Update File: i915.rs",
+        "@@",
+        " pub fn init() {",
+        "+    let _ = modeset_self_test();",
+        "*** Add File: vlan.rs",
+        "+pub const GATE: &str = \"gate\";",
+        "+fn vlan_self_test() -> bool {",
+        "*** End Patch",
+    ];
+    let calling = |id: &str, name: &str, args: Value| using(vec![call(id, name, args, ToolStatus::Calling, "")]);
+    let mut stage = chat(cx, calling("p", "builtin_apply_patch", json!({ "patch": patch.join("\n") })));
+    stage.update(|state| state.chat.is_streaming = true);
+    assert_eq!(named(&mut stage, "Label").into_iter().filter(|label| !label.is_empty()).collect::<Vec<_>>(), ["1 additions", "2 additions"]);
+    let buttons = named(&mut stage, "Button");
+    assert!(buttons.contains(&"i915.rs".into()) && buttons.contains(&"vlan.rs".into()), "{buttons:?}");
+    show(&mut stage, calling("e", "builtin_edit_file", json!({ "filepath": "main.rs", "old_string": "old", "new_string": "new" })));
+    assert!(named(&mut stage, "Label").contains(&"1 additions, 1 deletions".into()));
+    show(&mut stage, calling("c", "builtin_create_new_file", json!({ "filepath": "src/new.rs", "contents": "one\ntwo" })));
+    assert!(named(&mut stage, "Label").contains(&"2 additions".into()));
+    assert!(stage.shows("src/new.rs") && stage.shows("one\ntwo"));
+    // What is being written grows.
+    show(&mut stage, calling("c", "builtin_create_new_file", json!({ "filepath": "src/new.rs", "contents": "one\ntwo\nthree" })));
+    assert!(stage.shows("one\ntwo\nthree"));
+}
+
+#[gpui::test]
+fn a_command_asks_when_the_host_says_so(cx: &mut TestAppContext) {
+    let mut pending = call("sh", "builtin_run_terminal_command", json!({ "command": "node --check script.js" }), ToolStatus::Generated, "");
+    let mut stage = chat(cx, using(vec![pending.clone()]));
+    stage.update(|state| {
+        state.chat.is_streaming = true;
+        state.chat.permission_mode = PermissionMode::FullAuto;
+        state.tools.tools = vec![tool("builtin_run_terminal_command", "Terminal", "run the following terminal command:", "ran:")];
+    });
+    assert!(!stage.shows("Approve"));
+    pending.awaiting_approval = true;
+    show(&mut stage, using(vec![pending.clone()]));
+    let buttons = named(&mut stage, "Button");
+    assert!(["Deny", "Always", "Approve"].iter().all(|name| buttons.iter().any(|label| label == name)), "{buttons:?}");
+    let title = named(&mut stage, "Group").into_iter().find(|label| label.contains("terminal command")).unwrap();
+    assert!(title.to_lowercase().contains("would like to") && !title.to_lowercase().contains("would like to would like to"), "{title}");
+    press(&mut stage, "Button", "Approve");
+    assert!(!stage.shows("Approve"));
+    // Tab reaches the buttons, and Space presses one.
+    pending.id = "sh2".into();
+    show(&mut stage, using(vec![pending]));
+    let is_allowed = |stage: &Stage| stage.state(|state| state.tools.session_allowlist.contains(&"builtin_run_terminal_command".into()));
+    for _ in 0..40 {
+        if is_allowed(&stage) {
+            break;
+        }
+        // The workbench does this for Tab.
+        stage.cx.update(|window, cx| window.focus_next(cx));
+        stage.draw();
+        if stage.focused().is_some_and(|node| node.label == "Always") {
+            stage.press("space");
+        }
+    }
+    assert!(is_allowed(&stage));
+}
+
+#[gpui::test]
+fn a_subagent_asks_below_the_call_that_started_it(cx: &mut TestAppContext) {
+    let task = call("task", "builtin_task", json!({ "profile": "implement", "prompt": "Fix the parser" }), ToolStatus::Calling, "");
+    let mut stage = chat(cx, using(vec![task]));
+    let child = |id: &str| call(id, "builtin_run_terminal_command", json!({ "command": "rm -r target" }), ToolStatus::Generated, "");
+    stage.update(|state| {
+        state.chat.is_streaming = true;
+        state.chat.child_calls = vec![child("n1"), child("n2")];
+    });
+    stage.draw();
+    assert_eq!(stage.nodes().iter().filter(|node| node.label == "Approve").count(), 2);
+    assert!(place(&mut stage, "Approve").top() > place(&mut stage, "Fix the parser").bottom());
+    press(&mut stage, "Button", "Deny");
+    let answers = stage.host.sent("brain/resolveAutonomousTool");
+    assert_eq!((answers.len(), &answers[0]["callId"], &answers[0]["allow"]), (1, &json!("n1"), &json!(false)));
+    press(&mut stage, "Button", "Approve");
+    assert!(!stage.shows("Approve"));
+    // A question is never without a place, also when its call is not known yet.
+    show(&mut stage, vec![user("u", "go")]);
+    stage.update(|state| state.chat.child_calls = vec![child("n3")]);
+    assert!(stage.shows("Approve"));
+}
+
+#[gpui::test]
+fn a_terminal_shows_the_end_while_it_runs(cx: &mut TestAppContext) {
+    let run = |output: &str, status| using(vec![call("term", "builtin_run_terminal_command", json!({ "command": "seq 20" }), status, output)]);
+    let mut stage = chat(cx, run("", ToolStatus::Calling));
+    stage.update(|state| state.chat.is_streaming = true);
+    assert!(stage.shows("seq 20"));
+    show(&mut stage, run(&format!("\u{1b}[32mok\u{1b}[0m\n{}", lines("line", 20)), ToolStatus::Calling));
+    let output = place(&mut stage, "line 19");
+    assert!(!stage.shows("\u{1b}"), "colours are not text");
+    let card = stage.nodes().into_iter().find(|node| node.role == "Group" && node.label == "Terminal").unwrap().bounds;
+    assert!(card.size.height < px(180.) && output.size.height > px(300.), "{card:?} {output:?}");
+    assert!(output.bottom() <= card.bottom(), "its end shows");
+    // It folds, and shows what comes when it opens again.
+    let fold = stage.nodes().into_iter().rfind(|node| node.label == "Collapse").unwrap();
+    stage.click_at(fold.bounds.center());
+    assert!(!stage.shows("line 19"));
+    show(&mut stage, run(&lines("line", 21), ToolStatus::Calling));
+    let fold = stage.nodes().into_iter().rfind(|node| node.label == "Expand").unwrap();
+    stage.click_at(fold.bounds.center());
+    assert!(stage.shows("line 20"));
+    press(&mut stage, "Button", "Copy output");
+    assert_eq!(*stage.host.copied.lock().unwrap(), [lines("line", 21)]);
+    press(&mut stage, "Button", "Stop");
+    assert_eq!(stage.host.sent("tools/cancel")[0]["toolCallId"], "term");
+    assert_eq!(stage.state(|state| state.chat.history.tool("term").map(|call| call.status)), Some(ToolStatus::Canceled));
+}
+
+#[gpui::test]
+fn each_kind_of_tool_has_its_card(cx: &mut TestAppContext) {
+    let done = |name: &str, args: Value, output: &str| using(vec![call("t", name, args, ToolStatus::Done, output)]);
+    let mut stage = chat(cx, done("builtin_build", json!({ "action": "test" }), "Compiling foo\nFinished test"));
+    assert!(stage.shows("cargo test") && stage.shows("Compiling foo"));
+
+    show(&mut stage, done("builtin_exact_search", json!({ "query": "hit" }), "src/a.ts\n10:const hit = 1;\n11-const skip = 2;"));
+    assert!(stage.shows("hit") && stage.shows("const hit = 1;") && stage.shows("const skip = 2;"));
+    show(&mut stage, done("builtin_exact_search", json!({ "query": "\u{1b}[31mfoo\u{1b}[0m" }), "No matches found"));
+    assert!(stage.shows("foo") && stage.shows("No matches found") && !stage.shows("\u{1b}"));
+
+    show(&mut stage, done("builtin_view_repo_map", json!({}), "src/main.ts\nsrc/lib.rs"));
+    assert!(stage.shows("main.ts") && stage.shows("lib.rs"));
+
+    let mut folder = call("t", "builtin_view_subdirectory", json!({ "directory_path": "src" }), ToolStatus::Done, "src/\n├── a.rs\n└── b/\n    └── c.rs");
+    folder.output_items[0].name = Some("Structure".into());
+    show(&mut stage, using(vec![folder]));
+    assert!(stage.shows("a.rs") && stage.shows("c.rs"));
+
+    show(&mut stage, done("builtin_create_new_file", json!({ "filepath": "src/new.ts", "contents": "export const x = 1;" }), ""));
+    assert!(named(&mut stage, "Button").iter().filter(|label| *label == "src/new.ts").count() == 2);
+
+    show(&mut stage, done("builtin_task", json!({ "profile": "explore", "prompt": "Find the auth entrypoint" }), "auth.rs:12"));
+    assert!(stage.shows("explore — Find the auth entrypoint") && stage.shows("auth.rs:12"));
+    let live =
+        call("t", "builtin_task", json!({ "profile": "explore", "prompt": "Find" }), ToolStatus::Calling, "child: started\nchild: step 1: builtin_read_file");
+    show(&mut stage, using(vec![live]));
+    assert_eq!(named(&mut stage, "Status"), ["child: step 1: builtin_read_file"]);
+}
+
+#[gpui::test]
+fn the_title_says_what_becomes_of_a_call(cx: &mut TestAppContext) {
+    let titles = |stage: &mut Stage| named(stage, "Group").into_iter().next().unwrap();
+    let mut listing = call("dir", "ls", json!({ "directory_path": "src" }), ToolStatus::Canceled, "");
+    listing.parsed_args.insert("dir".into(), json!("src"));
+    let mut stage = chat(cx, using(vec![listing]));
+    stage.update(|state| {
+        let mut view = tool("builtin_view_subdirectory", "View Subdirectory", "View directory structure for \"{{{ directory_path }}}\"", "Viewed it");
+        view.is_currently = Some("Getting directory structure for \"{{{ directory_path }}}\"".into());
+        state.tools.tools = vec![view];
+    });
+    // The words of the catalog are read when the card is made.
+    stage.view.update(stage.cx, |view, _| view.transcript.forget_look());
+    stage.draw();
+    let title = titles(&mut stage);
+    assert!(title.contains("Knox") && title.contains("Canceled") && title.contains("View directory structure for \"src\""), "{title}");
+    show(&mut stage, using(vec![call("empty", "", json!({}), ToolStatus::Errored, "Tool call \"\" failed")]));
+    assert!(titles(&mut stage).contains("Agent Tool Usage"));
+    assert_eq!(named(&mut stage, "Alert").len(), 1);
+    assert!(stage.shows("Tool call \"\" failed"));
+}
+
+#[gpui::test]
+fn a_long_read_opens_with_the_keyboard(cx: &mut TestAppContext) {
+    let read = call("r", "builtin_read_file", json!({ "filepath": "a.ts" }), ToolStatus::Done, &lines("row", 40));
+    let edit = call("e", "builtin_edit_file", json!({ "filepath": "a.ts", "old_string": "x", "new_string": "y\nz" }), ToolStatus::Done, "");
+    let plan = call("p", "builtin_plan", json!({}), ToolStatus::Done, "ok");
+    let mut stage = chat(cx, using(vec![read, edit, plan]));
+    let count = |stage: &mut Stage| named(stage, "Button").iter().filter(|label| *label == "a.ts").count();
+    assert_eq!(count(&mut stage), 1, "the read is closed, the edit is open");
+    let head = stage.nodes().into_iter().find(|node| node.role == "Button" && node.label.contains("Read File")).unwrap().bounds;
+    // A click opens it and gives it the keyboard.
+    stage.click_at(head.origin + point(px(60.), px(12.)));
+    assert_eq!(count(&mut stage), 2);
+    stage.press("enter");
+    assert_eq!(count(&mut stage), 1);
+    stage.press("space");
+    assert_eq!(count(&mut stage), 2);
+    // Down goes to the next card, Up back.
+    stage.press("down enter");
+    assert_eq!(count(&mut stage), 1);
+    assert_eq!(stage.state(|state| state.chat.history.tool("e").unwrap().collapsed), Some(true));
+    stage.press("down down up up enter");
+    assert_eq!(count(&mut stage), 0);
+}
+
+#[gpui::test]
+fn the_arguments_open(cx: &mut TestAppContext) {
+    let mut stage = chat(cx, using(vec![call("g", "github_search", json!({ "query": "last line" }), ToolStatus::Done, "three issues")]));
+    assert!(!stage.shows("last line"));
+    press(&mut stage, "Button", "Show parameters");
+    assert!(stage.shows("last line"));
+    press(&mut stage, "Button", "Hide parameters");
+    assert!(!stage.shows("last line"));
+}

@@ -1390,6 +1390,12 @@
 				"key": "ctrl+shift+alt+backspace",
 				"mac": "cmd+shift+alt+backspace",
 				"when": "knox.shadowDiffVisible"
+			},
+			{
+				"command": "workbench.action.knox.findInChat",
+				"key": "ctrl+f",
+				"mac": "cmd+f",
+				"when": "focusedView == knoxchat.knoxGUIView"
 			}
 		],
 		"submenus": [

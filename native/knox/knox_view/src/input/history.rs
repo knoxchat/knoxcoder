@@ -17,13 +17,17 @@ pub struct InputHistory {
 }
 
 impl InputHistory {
+    pub fn new(entries: Vec<Doc>) -> Self {
+        let mut history = Self { entries, ..Self::default() };
+        history.trim();
+        history
+    }
+
     /// Reads what [`Self::to_storage`] wrote, without malformed entries.
     pub fn from_storage(raw: Option<&str>) -> Self {
         let docs: Vec<Value> = raw.and_then(|raw| serde_json::from_str(raw).ok()).unwrap_or_default();
         let docs = docs.into_iter().filter_map(|doc| serde_json::from_value::<Doc>(doc).ok()).filter(|doc| !doc.is_empty());
-        let mut history = Self { entries: docs.collect(), ..Default::default() };
-        history.trim();
-        history
+        Self::new(docs.collect())
     }
 
     pub fn to_storage(&self) -> serde_json::Result<String> {

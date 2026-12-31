@@ -6,7 +6,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui::{App, SharedString, WeakEntity, Window};
+use gpui::{App, FocusHandle, SharedString, WeakEntity, Window};
 use knox_view::controller::Controller;
 use knox_view::state::State;
 
@@ -31,6 +31,8 @@ pub struct Ui {
     pub markdown: MarkdownCache,
     pub known: KnownCodes,
     pub view: WeakEntity<KnoxView>,
+    /// The view as a whole. It contains the focus while the user works in the view.
+    pub focus: FocusHandle,
 }
 
 impl Deref for Ui {

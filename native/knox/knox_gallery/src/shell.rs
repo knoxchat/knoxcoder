@@ -10,6 +10,19 @@ use gpui::{AnyElement, App, HighlightStyle, IntoElement, ParentElement, Rgba, Sh
 use knox_gui::shell::{Highlighter, Shell};
 use serde_json::Value;
 
+/// `hc_light` only has what differs from the defaults of the workbench.
+const HC_LIGHT: [(&str, u32); 9] = [
+    ("editor.background", 0xffffff),
+    ("sideBar.background", 0xffffff),
+    ("editor.foreground", 0x292929),
+    ("foreground", 0x292929),
+    ("descriptionForeground", 0x292929),
+    ("input.background", 0xffffff),
+    ("contrastBorder", 0x0f4a85),
+    ("focusBorder", 0x006bbd),
+    ("errorForeground", 0xb5200d),
+];
+
 /// The colours of a theme and of those that it includes. The files are JSON with comments.
 pub fn load_theme(sources: &Path, name: &str) -> Result<HashMap<String, Rgba>> {
     let path = sources.join(format!("extensions/theme-defaults/themes/{name}.json"));
@@ -17,6 +30,7 @@ pub fn load_theme(sources: &Path, name: &str) -> Result<HashMap<String, Rgba>> {
     let theme: Value = serde_json::from_str(&without_comments(&text)).with_context(|| path.display().to_string())?;
     let mut colors = match theme["include"].as_str() {
         Some(included) => load_theme(sources, included.trim_start_matches("./").trim_end_matches(".json"))?,
+        None if name == "hc_light" => HC_LIGHT.map(|(id, color)| (id.to_owned(), rgb(color))).into(),
         None => HashMap::new(),
     };
     for (id, color) in theme["colors"].as_object().into_iter().flatten() {

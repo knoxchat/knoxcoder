@@ -8,13 +8,13 @@ use std::time::Duration;
 use indexmap::IndexMap;
 use knox_types::protocol::core::{ConfigAddPrompt, ConfigNewPromptFile, GetContextItems, LoadSubmenuItems, SearchFiles};
 use knox_types::{ChatRole, ContextProviderDescription, ContextProviderType, RangeInFileWithContents, ToastType};
-use knox_util::js;
+use knox_util::{js, uri};
 
 use super::{Controller, LOG, Submit, Timer};
 use crate::edit::add_code;
 use crate::host::Scope;
 use crate::input::commands::{providers_for_mode, with_builtin_commands, with_default_providers};
-use crate::input::doc::{bare_command, base_name};
+use crate::input::doc::bare_command;
 use crate::input::history::InputHistory;
 use crate::input::mentions::*;
 use crate::input::mutate::*;
@@ -44,6 +44,8 @@ pub(super) struct Work {
     open_items: Vec<SuggestItem>,
     chat_history: Option<InputHistory>,
     edit_history: Option<InputHistory>,
+    /// Of the message that is being edited.
+    edited_history: Option<InputHistory>,
 }
 
 impl Work {
@@ -489,14 +491,33 @@ impl Controller {
         let recalled = self.input_history(mode, |history| if back { history.previous(&doc) } else { history.next() });
         if let Some(doc) = recalled {
             self.store.update(|state| {
-                let caret = doc.end();
+                let caret = recalled_caret(&doc, back);
                 state.composer.set_doc(Target::Composer, doc, Some(caret));
+            });
+        }
+    }
+
+    /// The same for the message that is being edited. It goes through the messages on its own.
+    pub fn recall_edited_input(&self, back: bool) {
+        let mode = self.store.read(|state| state.chat.mode);
+        let entries = self.input_history(mode, |history| history.clone());
+        let doc = self.store.read(|state| state.composer.edited_doc.clone());
+        let recalled = {
+            let mut work = self.work();
+            let history = work.composer.edited_history.get_or_insert_with(|| InputHistory::new(entries.entries().to_vec()));
+            if back { history.previous(&doc) } else { history.next() }
+        };
+        if let Some(doc) = recalled {
+            self.store.update(|state| {
+                let caret = recalled_caret(&doc, back);
+                state.composer.set_doc(Target::EditedMessage, doc, Some(caret));
             });
         }
     }
 
     /// Opens the editor of the user's message `index`.
     pub fn begin_edit(&self, index: usize) {
+        self.work().composer.edited_history = None;
         self.store.update_if(|state| {
             let Some(item) = state.chat.history.get(index).filter(|item| item.role == ChatRole::User) else { return false };
             let caret = user_doc(item).end();
@@ -532,12 +553,12 @@ impl Controller {
     }
 
     /// A file that was dropped on the composer.
-    pub fn mention_file(&self, uri: &str) {
+    pub fn mention_file(&self, file: &str) {
         let item = SuggestItem {
-            id: uri.into(),
-            label: base_name(uri).into(),
+            id: file.into(),
+            label: uri::basename(file),
             kind: Some(ItemKind::File),
-            query: Some(uri.into()),
+            query: Some(file.into()),
             icon: Some(FILE_PROVIDER.into()),
             ..SuggestItem::default()
         };
@@ -563,6 +584,34 @@ impl Controller {
                 Vec::new()
             }
         }
+    }
+
+    /// Opens the "Add file" list and looks for what is typed in it. The rows are in the state once they were found.
+    pub fn find_files_to_edit(self: &Arc<Self>, query: &str) {
+        let query = query.to_string();
+        self.store.update(|state| (state.composer.add_file_open, state.composer.add_file_query) = (true, query.clone()));
+        self.run(|this| async move {
+            let hits = this.search_files_to_edit(&query).await;
+            this.store.update_if(|state| {
+                let is_wanted = state.composer.add_file_open && state.composer.add_file_query == query;
+                if is_wanted {
+                    state.composer.add_file_hits = hits;
+                }
+                is_wanted
+            });
+        });
+    }
+
+    /// `false`: it was not open.
+    pub fn close_add_file(&self) -> bool {
+        let mut was_open = false;
+        self.store.update_if(|state| {
+            state.composer.add_file_hits.clear();
+            state.composer.add_file_query.clear();
+            was_open = std::mem::take(&mut state.composer.add_file_open);
+            was_open
+        });
+        was_open
     }
 
     pub async fn add_files_to_edit(&self, uris: &[String]) {
@@ -616,6 +665,11 @@ impl Controller {
             self.submit(Submit { no_context: Some(true), ..Submit::default() });
         }
     }
+}
+
+/// After Up at the start, so that the next Up goes on; after Down at the end.
+fn recalled_caret(doc: &Doc, back: bool) -> Caret {
+    if back { Caret::default() } else { doc.end() }
 }
 
 fn is_added(added: &HashSet<String>, item: &SuggestItem) -> bool {

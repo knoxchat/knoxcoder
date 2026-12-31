@@ -20,6 +20,9 @@ use crate::text_lines::{Place, TextLines};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TextKey(pub usize, pub usize);
 
+/// More texts than a part of a row can have.
+pub(crate) const TEXTS_OF_PART: usize = 1 << 20;
+
 /// Counts the texts of a row, in the order in which they are read.
 #[derive(Clone, Copy, Debug)]
 pub struct Keys(TextKey);
@@ -29,9 +32,19 @@ impl Keys {
         Self(TextKey(row, 0))
     }
 
+    /// Of a part of a row that is drawn apart from its other parts. `part` is its place among all that the row can have.
+    pub fn of_part(row: usize, part: usize) -> Self {
+        Self(TextKey(row, part * TEXTS_OF_PART))
+    }
+
     pub fn next(&mut self) -> TextKey {
+        self.next_of(1)
+    }
+
+    /// The first of this many keys, for texts of which not all are drawn.
+    pub fn next_of(&mut self, count: usize) -> TextKey {
         let key = self.0;
-        self.0.1 += 1;
+        self.0.1 += count;
         key
     }
 }
@@ -48,8 +61,8 @@ pub struct Link {
 /// Draws a picture of the given size in the place of some spaces.
 type Picture = Rc<dyn Fn(f32, &App) -> AnyElement>;
 
-/// Spaces that make room for a picture as wide as a row is high.
-pub const PICTURE_SPACE: &str = "\u{2003}\u{2009}";
+/// Spaces that make room for a picture as wide as a row is high. A line does not break at them, so the picture stays with its name.
+pub const PICTURE_SPACE: &str = "\u{2007}\u{2007}";
 
 pub struct RichText {
     text: String,
@@ -149,6 +162,28 @@ struct Selected {
 #[derive(Clone, Default)]
 pub struct Selection(Rc<RefCell<Selected>>);
 
+/// See [`Selection::pieces`].
+pub(crate) struct Pieces {
+    pub start: TextKey,
+    pub end: TextKey,
+    pub texts: BTreeMap<TextKey, String>,
+}
+
+impl Pieces {
+    /// Each text on lines of its own, and an empty line between the rows of the view.
+    pub fn join(self) -> Option<String> {
+        let mut copied = String::new();
+        let mut before: Option<TextKey> = None;
+        for (key, text) in self.texts {
+            if let Some(before) = before.replace(key) {
+                copied.push_str(if before.0 == key.0 { "\n" } else { "\n\n" });
+            }
+            copied.push_str(&text);
+        }
+        Some(copied.replace(PICTURE_SPACE, "")).filter(|text| !text.is_empty())
+    }
+}
+
 impl Selected {
     fn ordered(&self) -> Option<(Spot, Spot)> {
         self.ends.map(|(anchor, head)| (anchor.min(head), anchor.max(head))).filter(|(start, end)| start != end)
@@ -217,6 +252,31 @@ impl Selection {
         selected.ends.take().is_some_and(|(anchor, head)| anchor != head)
     }
 
+    /// The texts from the first selected to the last, with what is selected of each, and the ends. The view knows best what it has left out,
+    /// because it scrolled past.
+    pub(crate) fn pieces(&self) -> Option<Pieces> {
+        let selected = self.0.borrow();
+        let (start, end) = selected.ordered()?;
+        let texts = selected.texts.range(start.0..=end.0);
+        let texts = texts.map(|(key, content)| (*key, content.text[selected.range_in(*key, &content.text)].to_owned())).collect();
+        Some(Pieces { start: start.0, end: end.0, texts })
+    }
+
+    /// Selects from the start of one text to the start of another, whether they are drawn or not.
+    pub(crate) fn select_between(&self, start: TextKey, end: TextKey) {
+        let mut selected = self.0.borrow_mut();
+        selected.texts = selected.shown.iter().map(|shown| (shown.key, shown.content.clone())).collect();
+        selected.ends = Some(((start, 0), (end, 0)));
+    }
+
+    /// The mouse waits at this place while what is below it scrolls. `true`: more is selected now.
+    pub(crate) fn drag_to(&self, position: Point<Pixels>) -> bool {
+        let mut selected = self.0.borrow_mut();
+        let Some((spot, (anchor, head))) = selected.spot_at(position).zip(selected.ends).filter(|_| selected.is_dragging) else { return false };
+        selected.ends = Some((anchor, spot));
+        spot != head
+    }
+
     /// Selects every text that the view shows.
     pub fn select_all(&self) {
         let mut selected = self.0.borrow_mut();
@@ -226,31 +286,22 @@ impl Selection {
         selected.ends = ends;
     }
 
-    /// Each text on lines of its own, and an empty line between the rows of the view.
     pub fn text(&self) -> Option<String> {
-        let selected = self.0.borrow();
-        let (start, end) = selected.ordered()?;
-        let mut copied = String::new();
-        let mut before: Option<TextKey> = None;
-        for (key, content) in selected.texts.range(start.0..=end.0) {
-            if let Some(before) = before.replace(*key) {
-                copied.push_str(if before.0 == key.0 { "\n" } else { "\n\n" });
-            }
-            copied.push_str(&content.text[selected.range_in(*key, &content.text)]);
-        }
-        Some(copied.replace(PICTURE_SPACE, "")).filter(|text| !text.is_empty())
+        self.pieces()?.join()
     }
 
     /// Follows the mouse while it drags, and ends a selection when it presses elsewhere in the view.
     pub fn listener(&self) -> impl IntoElement + use<> {
         let selection = self.clone();
-        let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
+        let paint = move |_: Bounds<Pixels>, hitbox: Hitbox, window: &mut Window, _: &mut App| {
             let view = window.current_view();
             window.on_mouse_event({
                 let selection = selection.clone();
-                move |event: &MouseDownEvent, phase, _, cx| {
-                    // A text that was pressed has begun its own by the time the event comes back up.
-                    if phase.capture() && bounds.contains(&event.position) && !event.modifiers.shift && event.button == MouseButton::Left && selection.clear() {
+                move |event: &MouseDownEvent, phase, window, cx| {
+                    // A text that was pressed has begun its own by the time the event comes back up. A menu over the view keeps the selection,
+                    // because it may copy it.
+                    let is_new = phase.capture() && !event.modifiers.shift && event.button == MouseButton::Left && hitbox.is_hovered(window);
+                    if is_new && selection.clear() {
                         cx.notify(view);
                     }
                 }
@@ -278,7 +329,7 @@ impl Selection {
                 }
             });
         };
-        canvas(|_, _, _| (), paint).absolute().inset_0()
+        canvas(|bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal), paint).absolute().inset_0()
     }
 }
 

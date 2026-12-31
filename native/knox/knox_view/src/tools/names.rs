@@ -51,7 +51,7 @@ pub fn is_ask_user(name: &str) -> bool {
 }
 
 /// The name without `builtin_`, in lower case with `_`.
-pub(crate) fn bare(name: &str) -> String {
+pub fn bare(name: &str) -> String {
     name.strip_prefix("builtin_").unwrap_or(name).to_lowercase().replace('-', "_")
 }
 

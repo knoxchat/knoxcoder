@@ -133,12 +133,12 @@ impl Window {
             BrainResolveAutonomousTool BrainRunAutonomousLoop BrainSearchBacklogs BrainSearchEntities BrainSearchMemories BrainStoreMemory BrainTrackSession
             BrainUnpinMemories BrainUnpinMemory BrainUpdateConfig BrainUpdateMemory BrainUseSessionAsContext BuildAgentRequest CancelChatTurn CheckoutCheckpoint
             CheckpointGraphGet CheckpointWorkingTree CherryPickCheckpoint ComputeCheckpointDiff ConfigAddModel ConfigAddPrompt ConfigDeleteModel
-            ConfigGetSerializedProfileInfo ConfigListProfiles ConfigNewPromptFile ConfigRefreshProfiles ConfigUpdateSelectedModel ConfigUpdateSharedConfig
+            ConfigGetSerializedProfileInfo ConfigListProfiles ConfigNewPromptFile ConfigOpenProfile ConfigRefreshProfiles ConfigUpdateSelectedModel ConfigUpdateSharedConfig
             CopyCheckpointFilePath CreateCheckpointBranch CreateCheckpointForMessage DeleteCheckpointBranch DeleteCheckpoints DescribeChat
             DidChangeSelectedProfile EditExit EditSendPrompt EvaluateToolPolicy ExportCheckpoint ExportPatch FinishTurn GetAutoContext GetCheckpointConfig
             GetCheckpointDetails GetCheckpointForMessage GetCheckpointForStableId GetCheckpointGraphShell GetCheckpointGraphUiState GetCheckpointTimeline
             GetContextItems GetMemoryViewUiState GetPerformanceDashboard GetPreviousCheckpoint GetReasoningEffortPrefs GetSharedCheckpointBundles
-            GetSymbolsForFiles HistoryDelete HistoryList HistoryLoad HistorySave HistorySearch HydrateAssistant ImportSharedBundle KnoxListModels
+            GetSymbolsForFiles HistoryDelete HistoryList HistoryLoad HistorySave HistorySearch HydrateAssistant ImportSharedBundle InsertAtCursor KnoxListModels
             KnoxOAuthCancel KnoxOAuthSignOut KnoxOAuthStart KnoxOAuthStatusGet ListCheckpoints LoadSubmenuItems MaterializeWorktree MemoryBrainSettingsGet
             MemoryBrainSettingsSet MemoryBuildContext MergeCheckpointBranches OpenCheckpointFileAtRevision OpenCheckpointFileDiff OpenCheckpointWorkingFile
             OpenGitChange OpenRouterListModels OpenRouterOAuthCancel OpenRouterOAuthSignOut OpenRouterOAuthStart OpenRouterOAuthStatusGet OrgAction OrgArtifact

@@ -15,10 +15,12 @@ use crate::ui::Ui;
 
 type Close = Rc<dyn Fn(&mut Window, &mut App)>;
 
-/// A card above everything else in the view. Escape, the cross and a click beside it close it.
+/// A card above everything else in the view. Escape, the cross and a click beside it close it. It takes the keyboard from the view, but not
+/// from the rest of the window, because an error can come while the user works there.
 #[derive(IntoElement)]
 pub struct Dialog {
     look: Rc<Look>,
+    view: FocusHandle,
     id: &'static str,
     title: Option<SharedString>,
     close_text: SharedString,
@@ -29,7 +31,17 @@ pub struct Dialog {
 }
 
 pub fn dialog(ui: &Ui, id: &'static str, close: impl Fn(&mut Window, &mut App) + 'static) -> Dialog {
-    Dialog { look: ui.look.clone(), id, title: None, close_text: ui.text("close"), width: 600., body: Vec::new(), buttons: Vec::new(), close: Rc::new(close) }
+    Dialog {
+        look: ui.look.clone(),
+        view: ui.focus.clone(),
+        id,
+        title: None,
+        close_text: ui.text("close"),
+        width: 600.,
+        body: Vec::new(),
+        buttons: Vec::new(),
+        close: Rc::new(close),
+    }
 }
 
 impl Dialog {
@@ -62,10 +74,14 @@ struct Focus {
 
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self { look, id, title, close_text, width, body, buttons, close } = self;
+        let Self { look, view, id, title, close_text, width, body, buttons, close } = self;
         let focus = window.use_keyed_state(id, cx, |window, cx| {
-            let focus = Focus { here: cx.focus_handle(), before: window.focused(cx) };
-            window.focus(&focus.here, cx);
+            let before = window.focused(cx);
+            let takes_it = before.is_none() || view.contains_focused(window, cx);
+            let focus = Focus { here: cx.focus_handle(), before: before.filter(|_| takes_it) };
+            if takes_it {
+                window.focus(&focus.here, cx);
+            }
             // What had the focus gets it back, unless the user went elsewhere.
             cx.on_release_in(window, |focus: &mut Focus, window, cx| {
                 if let Some(before) = focus.before.take()

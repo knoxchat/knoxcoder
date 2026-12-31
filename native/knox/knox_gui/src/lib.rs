@@ -4,12 +4,14 @@
 //! [`view::KnoxView`] is a view: the chat, or one of the pages. Its parts get a [`ui::Ui`] with everything that they draw with. The rest
 //! here is shared: [`widgets`], [`markdown`], [`code`], [`field`] and [`rich_text`].
 
+mod attached;
 mod checkpoints;
 pub mod code;
 mod composer;
 mod department;
 pub mod field;
 pub mod icons;
+pub mod images;
 pub mod look;
 pub mod markdown;
 mod memory;

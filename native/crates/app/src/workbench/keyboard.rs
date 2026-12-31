@@ -273,6 +273,7 @@ impl Workbench {
 
     /// `softDispatch` and `_doDispatch` share resolution. Only dispatch consumes or starts a repeat.
     pub(super) fn resolve_key(&self, chord: Chord, window: &Window, cx: &App, log: &mut Vec<String>) -> (Resolution, Option<&Item>) {
+        self.note_knox_focus(window, cx);
         let current: Vec<Chord> = self.keybindings.chords.iter().map(|(chord, _)| *chord).collect();
         // GPUI input boxes include fields without a scoped inputFocus key.
         let prefix = self.keybindings.repeat.as_ref()
@@ -350,6 +351,13 @@ impl Workbench {
             return;
         }
         let in_chord_mode = !self.keybindings.chords.is_empty();
+        if !in_chord_mode && self.knox_takes_key(keystroke, window, cx) {
+            self.cancel_keybinding_repeat();
+            if !self.hovers.stays_on_key_down() {
+                self.hide_hover_on_key_down(window, cx);
+            }
+            return;
+        }
         let mut log = Vec::new();
         let (resolution, winner) = self.resolve_key(chord, window, cx, &mut log);
         let repeats = can_repeat && winner.is_some_and(|item| item.repeat.is_some() && item.chords.len() > 1) && matches!(resolution, Resolution::KbFound { .. });

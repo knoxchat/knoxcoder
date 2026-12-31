@@ -12,7 +12,11 @@ workspace = true
 test-support = ["gpui/test-support", "knox_view/test-support", "dep:serde_json", "dep:tokio"]
 
 [dependencies]
+anyhow.workspace = true
+base64 = "0.23"
 gpui.workspace = true
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+indexmap = "2"
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 knox_view = { path = "../knox_view" }
@@ -25,4 +29,5 @@ unicode-segmentation = "1"
 gpui = { workspace = true, features = ["test-support"] }
 knox_view = { path = "../knox_view", features = ["test-support"] }
 serde_json.workspace = true
+tempfile = "3"
 tokio = { version = "1", features = ["rt", "test-util", "time"] }

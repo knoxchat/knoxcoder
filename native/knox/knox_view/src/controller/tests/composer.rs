@@ -6,7 +6,7 @@ use knox_types::protocol::events::{ApplyState, EditStatus};
 
 use super::*;
 use crate::input::commands::{with_builtin_commands, with_default_providers};
-use crate::input::{Block, Doc, ItemKind};
+use crate::input::{Block, Caret, Doc, ItemKind};
 use crate::persist::keys;
 use crate::state::{ChatMode, CodeToEdit, PickerKind, Target};
 
@@ -415,4 +415,60 @@ async fn a_prompt_is_saved_as_a_command() {
     settle().await;
     assert_eq!(window.sent("config/addPrompt"), [json!({ "name": "/ship", "description": "Ship it", "prompt": "Ship {{{ input }}}" })]);
     assert!(view.store.read(|state| state.settings.prompt_draft.is_none()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_caret_after_recalling_is_where_the_next_key_goes_on() {
+    let window = Window::new("file:///w");
+    let view = window.chat().await;
+    for text in ["first", "second"] {
+        view.say(text).await;
+    }
+    let caret = || view.store.read(|state| state.composer.caret);
+    view.recall_input(true);
+    view.recall_input(true);
+    assert_eq!((typed(&view).as_str(), caret()), ("first", Some(Caret::default())));
+    view.recall_input(false);
+    assert_eq!((typed(&view).as_str(), caret()), ("second", Some(Caret { block: 0, offset: 6 })));
+
+    // A message that is edited goes through them on its own.
+    view.show("s", "", vec![user("u1", "sent before")]);
+    view.begin_edit(0);
+    let edited = || view.store.read(|state| state.composer.edited_doc.to_text());
+    view.recall_edited_input(true);
+    assert_eq!((edited().as_str(), typed(&view).as_str()), ("second", "second"));
+    view.recall_edited_input(true);
+    assert_eq!((edited().as_str(), typed(&view).as_str()), ("first", "second"));
+    view.recall_edited_input(false);
+    view.recall_edited_input(false);
+    assert_eq!(edited(), "sent before");
+}
+
+#[tokio::test(start_paused = true)]
+async fn files_to_edit_are_found_for_what_was_typed_last() {
+    let window = Window::new("file:///w");
+    window.reply_with("context/searchFiles", |_, request| {
+        let name = request["query"].as_str().unwrap_or_default();
+        Ok(json!([row(&format!("file:///w/{name}.ts"), name)]))
+    });
+    let view = window.chat().await;
+    view.find_files_to_edit("a");
+    view.find_files_to_edit("ab");
+    settle().await;
+    let hits = || view.store.read(|state| state.composer.add_file_hits.iter().map(|hit| hit.id.clone()).collect::<Vec<_>>());
+    assert_eq!(hits(), ["file:///w/ab.ts"]);
+    view.find_files_to_edit("abc");
+    assert!(view.close_add_file() && !view.close_add_file());
+    settle().await;
+    assert!(hits().is_empty(), "an answer that comes late opens nothing");
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_file_of_the_models_opens() {
+    let window = Window::new("file:///w");
+    let view = window.chat().await;
+    view.store.update(|state| state.settings.profile_id = Some("local".into()));
+    view.open_profile();
+    settle().await;
+    assert_eq!(window.sent("config/openProfile"), [json!({ "profileId": "local" })]);
 }

@@ -14,19 +14,30 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AccessibleAction, App, Bounds, ClipboardItem, Context, CursorStyle, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Global,
-    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Rgba, Role, SharedString,
+    AccessibleAction, AnyElement, App, Bounds, ClipboardItem, Context, CursorStyle, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Global,
+    InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, Rgba, Role, SharedString, Size,
     StatefulInteractiveElement, Styled, Subscription, Task, UTF16Selection, WeakEntity, WeakFocusHandle, Window, div, point, px,
 };
 use knox_util::clock;
-use knox_view::input::doc::Inline;
+use knox_view::input::{CodeBlock, Inline};
 
+use crate::rich_text::PICTURE_SPACE;
 use crate::text_lines::Place;
 use buffer::{Motion, from_utf16, to_utf16};
 use draw::{FieldText, Layout};
 
 pub type Buffer = buffer::Buffer<Inline>;
 pub type Chip = buffer::Chip<Inline>;
+
+/// Everything that a field holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Content {
+    pub text: String,
+    pub chips: Vec<Chip>,
+    /// See [`buffer::Buffer::cards`].
+    pub cards: Rc<Vec<CodeBlock>>,
+    pub caret: usize,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FieldEvent {
@@ -78,6 +89,9 @@ impl FieldOptions {
 pub type OnKey = Rc<dyn Fn(&KeyDownEvent, &mut Window, &mut App) -> bool>;
 pub type OnPaste = Rc<dyn Fn(&ClipboardItem, &mut Window, &mut App) -> bool>;
 
+/// Draws over the box of a chip, in this size: its picture, and what the mouse does there.
+pub type CoverChip = Rc<dyn Fn(usize, &Inline, Size<Pixels>, &mut Window, &mut App) -> AnyElement>;
+
 const BLINK: Duration = Duration::from_millis(500);
 
 pub struct TextField {
@@ -88,6 +102,9 @@ pub struct TextField {
     pub is_disabled: bool,
     pub on_key: Option<OnKey>,
     pub on_paste: Option<OnPaste>,
+    pub cover_chip: Option<CoverChip>,
+    /// A part of the text that has another colour.
+    accent: Option<(Range<usize>, Rgba)>,
     focus: FocusHandle,
     /// Counts the changes of the text, so that the shaped lines are kept until the next one.
     revision: u64,
@@ -144,7 +161,7 @@ impl TextField {
         });
         let blurred = cx.on_blur(&focus, window, |field, _, cx| {
             (field.blink, field.is_selecting) = (None, false);
-            field.buffer.unmark();
+            field.end_composition(cx);
             cx.emit(FieldEvent::Blurred);
             cx.notify();
         });
@@ -156,6 +173,8 @@ impl TextField {
             is_disabled: false,
             on_key: None,
             on_paste: None,
+            cover_chip: None,
+            accent: None,
             focus,
             revision: 0,
             layout: Rc::default(),
@@ -179,6 +198,25 @@ impl TextField {
             self.buffer.reset(text.to_owned(), chips);
             self.revision += 1;
             self.layout.borrow_mut().reveals_caret = true;
+            cx.notify();
+        }
+    }
+
+    /// Everything is another one, which the user can undo as one step. Nobody is told of it.
+    pub fn replace(&mut self, content: Content, cx: &mut Context<Self>) {
+        let Content { text, chips, cards, caret } = content;
+        self.buffer.replace_all(text, chips, cards, caret);
+        self.revision += 1;
+        (self.column, self.ends_row) = (None, false);
+        self.layout.borrow_mut().reveals_caret = true;
+        cx.notify();
+    }
+
+    /// Draws a part of the text in another colour, until the next call.
+    pub fn set_accent(&mut self, accent: Option<(Range<usize>, Rgba)>, cx: &mut Context<Self>) {
+        if self.accent != accent {
+            self.accent = accent;
+            self.revision += 1;
             cx.notify();
         }
     }
@@ -310,9 +348,20 @@ impl TextField {
         self.text().char_indices().nth(offset / draw::DOT.len_utf8()).map_or(self.text().len(), |(index, _)| index)
     }
 
-    fn selected_text(&self) -> Option<String> {
+    /// What an input method composed stays as it is.
+    fn end_composition(&mut self, cx: &mut Context<Self>) {
+        if self.is_composing() {
+            self.composed_at = Some(clock::now_ms());
+            self.buffer.unmark();
+            self.revision += 1;
+            cx.emit(FieldEvent::Changed);
+            cx.notify();
+        }
+    }
+
+    pub fn selected_text(&self) -> Option<String> {
         let selection = self.buffer.selection();
-        (!selection.is_empty() && !self.options.is_password).then(|| self.text()[selection].to_owned())
+        (!selection.is_empty() && !self.options.is_password).then(|| self.text()[selection].replace(PICTURE_SPACE, ""))
     }
 
     pub fn copy(&self, cx: &mut App) -> bool {
@@ -489,7 +538,7 @@ impl TextField {
     fn mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
         cx.stop_propagation();
-        self.buffer.unmark();
+        self.end_composition(cx);
         let place = self.place_at(event.position);
         let offset = place.offset;
         self.is_selecting = true;
@@ -542,11 +591,7 @@ impl EntityInputHandler for TextField {
     }
 
     fn unmark_text(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        if self.is_composing() {
-            self.composed_at = Some(clock::now_ms());
-            self.buffer.unmark();
-            cx.notify();
-        }
+        self.end_composition(cx);
     }
 
     fn paste(&mut self, item: ClipboardItem, window: &mut Window, cx: &mut Context<Self>) {
@@ -608,7 +653,7 @@ impl Render for TextField {
             .role(role)
             .aria_label(self.options.label.clone())
             .aria_placeholder(self.placeholder.clone())
-            .when(!self.options.is_password, |field| field.aria_value(self.buffer.text().to_owned()))
+            .when(!self.options.is_password, |field| field.aria_value(self.buffer.text().replace(PICTURE_SPACE, "")))
             .aria_disabled(self.is_disabled)
             .on_a11y_action(AccessibleAction::SetValue, move |data, _, cx| {
                 if let Some(gpui::accesskit::ActionData::Value(value)) = data {
