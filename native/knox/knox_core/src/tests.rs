@@ -8,11 +8,12 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use knox_brain::soul::outcome::Outcome;
 use knox_llm::messages::content::render;
+use knox_llm::testing::{Reply, Server};
 use knox_types::protocol::core::*;
 use knox_types::protocol::events::{ChatTurnEvent, UiEvent};
 use knox_types::protocol::jobs::{JobAction, JobEvent, JobKind, JobStatus};
 use knox_types::protocol::turn::*;
-use knox_types::{CancellationToken, ChatMessage, ChatStreamItem, Session, SlashCommandDescription};
+use knox_types::{CancellationToken, ChatMessage, ChatStreamItem, IdeSettings, Session, SlashCommandDescription};
 use serde_json::json;
 use std::path::Path;
 use std::process::Command;
@@ -47,6 +48,29 @@ async fn a_department_that_is_switched_off_says_so() {
     let world = world(&[]).await;
     let board = world.ask(OrgBoard {}).await;
     assert_eq!((board.enabled, board.columns.len()), (false, 9));
+}
+
+/// `data:` of the config: the server gets what the user did, so the switch for the network counts for it.
+#[tokio::test]
+async fn nothing_about_the_use_of_knox_is_sent_to_a_host_that_is_not_allowed() {
+    let server = Server::start(|_| Reply::json("{}")).await;
+    let world = world(&[]).await;
+    let config = world.home.path().join("config.yaml");
+    let data = format!("data:\n  - name: team\n    destination: {}\n    schema: 0.2.0\n", server.url("/events"));
+    std::fs::write(&config, std::fs::read_to_string(&config).unwrap() + &data).unwrap();
+    world.ask(ConfigReload {}).await;
+    let data = json!({ "prompt": "p", "completion": "c", "modelTitle": "m", "modelProvider": "fake", "sessionId": "s1" });
+    let event = || DevdataLog { name: "chatInteraction".into(), data: data.as_object().unwrap().clone() };
+    let local = knox_util::paths::dev_data_file("chatInteraction");
+    let lines = || std::fs::read_to_string(&local).map_or(0, |text| text.lines().count());
+    world.desk.settings.lock().unwrap().network_mode = Some("deny".into());
+    world.ask(event()).await;
+    until(|| (lines() == 1).then_some(())).await;
+    *world.desk.settings.lock().unwrap() =
+        IdeSettings { network_mode: Some("allowlist".into()), network_allowlist: Some(vec!["127.0.0.1".into()]), ..Default::default() };
+    world.ask(event()).await;
+    until(|| (server.count() > 0).then_some(())).await;
+    assert_eq!((lines(), server.count()), (2, 1));
 }
 
 /// Notes what it is told.

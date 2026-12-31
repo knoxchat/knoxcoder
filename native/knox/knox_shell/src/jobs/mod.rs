@@ -18,9 +18,11 @@ use knox_types::protocol::jobs::{JobEvent, JobStatus};
 use knox_util::log::Logger;
 use knox_util::{clock, crypto, js, paths};
 use log_file::JobLog;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 
@@ -42,6 +44,7 @@ pub const JOB_PANEL_UPDATE_MS: u64 = 250;
 pub const MAX_COMPLETED_SHELL_JOBS: usize = 20;
 /// Ends the header of a job log.
 pub const JOB_LOG_BODY_MARKER: &str = "# ---\n";
+const LOG_CLEANING_PAUSE: Duration = Duration::from_secs(60 * 60);
 /// From SIGTERM to SIGKILL.
 const FORCE_KILL_MS: u64 = 2_000;
 
@@ -136,6 +139,8 @@ struct Registry {
     options: Mutex<JobsOptions>,
     jobs: Mutex<IndexMap<String, Arc<Job>>>,
     listeners: Mutex<Vec<(u64, Listener)>>,
+    /// The folder where old logs were deleted last, and when.
+    cleaned: Mutex<Option<(PathBuf, Instant)>>,
     #[cfg(feature = "testing")]
     stand_in: Mutex<Option<StandIn>>,
 }
@@ -210,6 +215,8 @@ struct Job {
     pid: Option<u32>,
     input: Mutex<Option<mpsc::UnboundedSender<Vec<u8>>>>,
     state: Mutex<State>,
+    /// While the job is in the list, no window deletes its log.
+    _log: Option<File>,
     progress: watch::Sender<Progress>,
     /// The last signal that has to end it, and when it was sent.
     stopped: watch::Sender<Option<(Signal, Instant)>>,
@@ -307,6 +314,16 @@ impl Registry {
         jobs.iter().filter(|job| job.stop(Signal::Kill)).count()
     }
 
+    /// Deletes old logs, at the first job and then at most once per hour.
+    fn delete_old_logs(&self) {
+        let dir = self.log_dir();
+        let mut cleaned = lock(&self.cleaned);
+        if !cleaned.as_ref().is_some_and(|(cleaned, at)| *cleaned == dir && at.elapsed() < LOG_CLEANING_PAUSE) {
+            *cleaned = Some((dir.clone(), Instant::now()));
+            tokio::task::spawn_blocking(move || log_file::delete_old(&dir));
+        }
+    }
+
     fn log_dir(&self) -> PathBuf {
         match &lock(&self.options).log_dir {
             Some(dir) => {
@@ -368,6 +385,7 @@ impl ShellJobs {
             options: Mutex::default(),
             jobs: Mutex::default(),
             listeners: Mutex::default(),
+            cleaned: Mutex::default(),
             #[cfg(feature = "testing")]
             stand_in: Mutex::default(),
         }))
@@ -426,6 +444,7 @@ impl ShellJobs {
             stand_in.and_then(|stand_in| stand_in(&display, &command)).unwrap_or(command)
         };
         let log = JobLog::create(&self.log_dir(), &id, &display, &cwd);
+        self.0.delete_old_logs();
 
         let in_pty = if pty && self.0.ptys {
             spawn::in_pty(&command, &cwd).inspect_err(|error| LOG.warn(format!("no pseudo terminal, using pipes: {error:#}"))).ok()
@@ -448,6 +467,7 @@ impl ShellJobs {
             pid,
             input: Mutex::new(input),
             state: Mutex::new(State { log_path: log.as_ref().map(|log| log.path.clone()), ..State::default() }),
+            _log: log.as_ref().and_then(JobLog::keeper),
             progress: watch::Sender::new(Progress::default()),
             stopped: watch::Sender::new(None),
         });

@@ -9,7 +9,9 @@ use knox_agent::commands;
 use knox_agent::context::providers;
 use knox_config::config::model::AUTODETECT;
 use knox_config::config::{Complete, KnoxConfig, Loaded, file, shared};
+use knox_config::fetch::Guarded;
 use knox_config::permissions::attach_session_permission;
+use knox_config::policy::network;
 use knox_config::prompts;
 use knox_config::skills::{Skills, Sources};
 use knox_llm::http::Http;
@@ -25,7 +27,7 @@ use knox_types::protocol::events::UiEvent;
 use knox_types::{AgentProfile, CompletionOptions, ConfigResult, ConfigValidationError, Ide, Llm, ModelDescription, ModelRole, UiKnoxConfig};
 use knox_util::i18n::t;
 use knox_util::log::Logger;
-use knox_util::{global_context, paths};
+use knox_util::{global_context, hosts, paths};
 use std::sync::Arc;
 use tokio::sync::watch;
 use tokio::task::spawn_blocking;
@@ -77,6 +79,10 @@ impl Complete for Completion {
             }
         }
         self.models.catalogs.enrich(&mut models).await;
+        if models.iter().any(hosts::is_named_as_in_lists) {
+            let catalogs = self.models.catalogs.clone();
+            tokio::spawn(async move { tokio::join!(catalogs.knox.models(), catalogs.openrouter.models()) });
+        }
         config.settings.models = models;
         providers::add_to_config(config, errors);
         config.settings.context_providers.extend(providers::descriptions(&self.added.all()));
@@ -221,7 +227,8 @@ impl Core {
         let from = sources.clone();
         let mut skills = spawn_blocking(paths::carried(move || Skills::load(&from))).await?;
         if sources.config.urls.as_ref().is_some_and(|urls| !urls.is_empty()) {
-            skills.add_remote(&sources, &Http::default()).await;
+            let policy = network::resolve(&self.ide.ide_settings().await?);
+            skills.add_remote(&sources, &Guarded { http: &Http::default(), policy }).await;
         }
         LOG.info(format_args!("Loaded {} skill(s)", skills.all().len()));
         self.tools.skills.set(skills);

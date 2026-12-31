@@ -6,7 +6,7 @@ Three things are not in this list, because KnoxCoder does not decide where they 
 
 ## Without a model or a sign-in
 
-A fresh installation still calls these by itself: two lists of models, the update feed, and the store for updates of extensions that you installed. A file you open can add more: the schemas of JSON and TOML files, and information about npm packages. The tables below name the switch of each one that has one.
+A fresh installation still calls these by itself: the update feed, and the store for updates of extensions that you installed. A file you open can add more: the schemas of JSON and TOML files, and information about npm packages. The tables below name the switch of each one that has one.
 
 ## Knox
 
@@ -14,7 +14,7 @@ A fresh installation still calls these by itself: two lists of models, the updat
 |---|---|---|---|
 | The chosen model: `https://api.knoxos.com/v1/` (Knox Chat), `https://openrouter.ai/api/v1/`, `https://api.anthropic.com/v1/`, `https://api.openai.com/v1/`, or the `apiBase` in `config.yaml` | Each step of a chat, and [what else asks a model](#what-else-asks-a-model) | Your key and [the conversation](#what-a-model-gets) | Choose another model, for example one on your own machine |
 | `/models` at the address of an OpenAI-compatible model | Once a day for each address and key | Your key | The same |
-| `https://api.knoxos.com/v1/models`, `https://openrouter.ai/api/v1/models` | When a window opens and the last list is older than a day, whichever models you use | Nothing for the first; for the second your OpenRouter key when you are signed in there | Only by disabling the Knox extension |
+| `https://api.knoxos.com/v1/models`, `https://openrouter.ai/api/v1/models` | You use a model of that provider, you sign in to it, or you open **Settings > Models** or the form that adds a model; at most once a day. Both also when another model, on this computer too, is named as in these lists, `vendor/name`: what it can do may stand there | Nothing for the first; for the second your OpenRouter key when you are signed in there | Use models with other names |
 | `https://api.knoxos.com/v1/systemone` or `https://openrouter.ai/api/v1/systemone` | [Judgments](#judgments) during a turn, only with a key of that service | Parts of the conversation | `knoxchat.jev.enabled` |
 | `https://knoxos.com/oauth2/authorize` in the browser, then `https://api.knoxos.com/api/oauth2/` | You sign in to Knox Chat | The sign-in. It makes an API key named "KnoxStudio" in your account | Do not sign in; use a key in `config.yaml` |
 | `https://api.knoxos.com/api/token/self`, `https://api.knoxos.com/api/oauth2/revoke` | You sign out of Knox Chat | The key and the token to delete | |
@@ -26,8 +26,7 @@ A fresh installation still calls these by itself: two lists of models, the updat
 | `https://api.github.com`, or the `domain` you configured | You use `@issue` | The token you configured, if any | The same |
 | An address you wrote | You use `@http` or `/http` | Your query or prompt; for `@http` also the options you configured | The same |
 | The server you configured | You use `@database` or `@postgres` | Your connection and its queries. With Microsoft Entra also `https://login.microsoftonline.com` or the identity service of the Azure machine | Do not configure it |
-| An address in `tools` of `config.yaml` | The agent uses that tool | The arguments of the call | Remove the tool |
-| An address in `skills.urls` of `config.yaml` | Knox loads its skills | A plain request | Remove it |
+| An address in `tools` of `config.yaml` | The agent uses that tool | The arguments of the call | `knoxchat.networkMode`, or remove the tool |
 | `https://registry.npmjs.org` through `npm audit`, your git remote and GitHub through `git` and `gh` | [The Department](department.md), only when you turned that on | The dependencies of the project; the reviewed change, after you said yes to that push | `dependencies.audit.npm` in `org.yaml`, `knoxchat.org.gitHosted` (both off by default) |
 
 Requests of Knox carry `User-Agent: KnoxCoder/<version>`. Those to OpenRouter also name KnoxCoder as the app (`HTTP-Referer`, `X-Title`), without anything about you or your machine. Knox sends no machine id.
@@ -62,7 +61,7 @@ Not only the chat. These use the chat model or the one you chose for them:
 
 Before and during a turn Knox can ask a small, fast model for advice: which skill fits, whether the answer is complete, whether the agent goes in circles, whether a quoted place supports a claim. The answer never decides whether a tool may run. It is on by default (`knoxchat.jev.enabled`) and works only with a key of Knox Chat or OpenRouter. `knoxchat.jev.model` chooses the model.
 
-What goes there, cut to these lengths and without blanking secrets:
+What goes there, cut to these lengths and with known secrets blanked:
 
 - your message (8,000 characters), the last four turns (600 each) and attached pictures;
 - the names and descriptions of your skills, and the start of up to three of them;
@@ -70,13 +69,15 @@ What goes there, cut to these lengths and without blanking secrets:
 - the arguments and output of the last five tool calls (400 each) when the agent repeats itself;
 - up to eight old messages (1,500 each) when a conversation is shortened.
 
-So a judgment can hold text of your files. After three failures in a row Knox asks nothing for five minutes. **Knox: Show Judgments Log** lists the calls.
+So a judgment can hold text of your files: whether a quoted place supports a claim cannot be judged without it. A picture is sent as it is. A judgment may take 2 seconds for the check of an answer and of repeated steps, and 8 for the others. After three failures in a row Knox asks nothing for five minutes. **Knox: Show Judgments Log** lists the calls.
 
 ## The network policy
 
 `knoxchat.networkMode` is `allow` (default), `deny` or `allowlist`. With `allowlist` only the hosts in `knoxchat.networkAllowlist` are reached: exact names, or `*.example.com` for a domain and everything below it. `KNOX_NETWORK_MODE` and `KNOX_NETWORK_ALLOWLIST` in the environment win over the settings.
 
-The policy covers `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord` and `@issue`. It does **not** cover models, lists of models, judgments, sign-in, the HTTP tools and skill addresses of your `config.yaml`, databases, commands in a terminal, or anything of the editor. To keep a machine off the network, use a firewall.
+The policy covers `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord`, `@issue` and tools over HTTP. It also counts for the host that a server redirects to. `deny` blocks servers on this computer too; `allowlist` with `localhost` keeps those.
+
+It does **not** cover models (their `apiBase` and `/models`), the two lists of models, judgments, sign-in, databases and Microsoft Entra, `npm audit`, `git` and `gh` of the Department, commands in a terminal, or anything of the editor: updates, the stores, schemas, npm packages, git. To keep a machine off the network, use a firewall.
 
 Pages for the agent have more rules, whatever the policy says: only `http` and `https`, no user name in the address, only public addresses (checked again for each redirect), at most five redirects, 2 MB and 15 seconds. `KNOX_FETCH_URL_ALLOW_PRIVATE=1` in the environment allows private addresses. The agent needs no permission for a page, also in Edits mode.
 
@@ -106,7 +107,7 @@ Report Issue opens a page in your browser. Nothing is sent until you send it the
 
 Knox uses `requestOptions.proxy` of a model in `config.yaml`, else the proxy of the editor (`http.proxy`, then that of the system). It never uses a proxy for the machine itself. `requestOptions` also takes `caBundlePath`, a client certificate, and `verifySsl: false`, which turns the check of certificates off for that model.
 
-With a proxy, the proxy looks up the names of pages for the agent. Knox still refuses names that lead to a private address when it looks them up itself, but it cannot see what the proxy finds. Block private addresses in the proxy too.
+With a proxy, the proxy looks up the names of pages for the agent. Knox still looks up each name itself first and refuses what is or leads to a private address, so such a request never reaches the proxy. But the proxy gets the name and not the address that was checked, and Knox cannot see what the proxy finds: a name that means something else there, or that changes between the two lookups, gets through. Block private addresses in the proxy too.
 
 Update checks use `curl`, which follows the proxy variables of the environment (`HTTPS_PROXY`) and not `http.proxy`.
 
@@ -128,4 +129,4 @@ Knox works without the network with a model on your own machine. Memory, search,
 }
 ```
 
-The two lists of models are still asked for when a window opens. Without a network that fails with a line in the log, and Knox uses the last lists it has.
+With a model of Knox Chat or OpenRouter in `config.yaml`, its list of models is still asked for. Without a network that fails with a line in the log, and Knox uses the last list it has.

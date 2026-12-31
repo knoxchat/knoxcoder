@@ -16,7 +16,7 @@ extensions/knox/src/core/auth/openrouterOAuth/session.ts	46		knox_llm::oauth::se
 extensions/knox/src/core/jev/answers.test.ts	23	3	knox_llm::jev::tests	ported	
 extensions/knox/src/core/jev/answers.ts	60		knox_llm::jev::answer	ported	
 extensions/knox/src/core/jev/citation.test.ts	255	11	knox_llm::jev::tests	ported	compared with the TypeScript output for 60 answers and histories (fixtures/jev.json)
-extensions/knox/src/core/jev/citation.ts	489		knox_llm::jev::citation	ported	checkCitation and checkCitations are one; the log lines of formatCitationWarnings go to the log
+extensions/knox/src/core/jev/citation.ts	489		knox_llm::jev::citation	ported	checkCitation and checkCitations are one; the log lines of formatCitationWarnings go to the log; a quote is found with its real text and sent with secrets blanked
 extensions/knox/src/core/jev/cjk.test.ts	21	3	knox_llm::jev::tests	ported	
 extensions/knox/src/core/jev/cjk.ts	26		knox_llm::jev::turn	ported	
 extensions/knox/src/core/jev/client.test.ts	356	17	knox_llm::jev::tests	ported	
@@ -30,9 +30,9 @@ extensions/knox/src/core/jev/doomSemantic.ts	174		knox_llm::jev::steps	ported	th
 extensions/knox/src/core/jev/errors.ts	6		knox_llm::http::error	ported	LlmError with a kind instead of matching the message
 extensions/knox/src/core/jev/fixtures/labeledTurns.ts	197		knox_llm/fixtures/jev.json	ported	the first cases of "turns"
 extensions/knox/src/core/jev/guard.test.ts	94	5	knox_llm::jev::tests	ported	
-extensions/knox/src/core/jev/guard.ts	236		knox_llm::jev	ported	one observer instead of three listener lists; the unused purpose "score" is gone
+extensions/knox/src/core/jev/guard.ts	236		knox_llm::jev	ported	one observer instead of three listener lists; the unused purpose "score" is gone; every call blanks known secrets in what it sends; 2.x did not
 extensions/knox/src/core/jev/guardrail.test.ts	122	7	knox_llm::jev::tests	ported	
-extensions/knox/src/core/jev/guardrail.ts	214		knox_llm::jev::guardrail	ported	
+extensions/knox/src/core/jev/guardrail.ts	214		knox_llm::jev::guardrail	ported	secrets of the answer are blanked, so a note says that they were real ones; without it the question about leaked secrets had nothing to find
 extensions/knox/src/core/jev/index.ts	104			dropped	only re-exports
 extensions/knox/src/core/jev/labeledTurns.test.ts	59	1	knox_llm::jev::tests	ported	part of the test "turns"
 extensions/knox/src/core/jev/models.test.ts	63	3	knox_llm::jev::tests	ported	
@@ -63,9 +63,9 @@ extensions/knox/src/core/llm/data/reasoningEffortOverrides.json	42		knox_llm/dat
 extensions/knox/src/core/llm/healToolCallMessages.test.ts	113	5	knox_llm::messages::heal	ported	
 extensions/knox/src/core/llm/healToolCallMessages.ts	189		knox_llm::messages::heal	ported	
 extensions/knox/src/core/llm/imageSupport.test.ts	92	7	knox_llm::{messages::content, model, catalog::capabilities}	ported	
-extensions/knox/src/core/llm/index.ts	871		knox_llm::model	ported	TypeScript bugs fixed: a model without a key could not even be made (the SDK threw), maxTokens could be a fraction (context / 4), a 404 with a body that is no JSON gave a JSON error. The 429 retry of the own fetch never ran in TypeScript and is left out: the agent repeats the turn. Token usage counters are the app's
+extensions/knox/src/core/llm/index.ts	871		knox_llm::model	ported	TypeScript bugs fixed: a model without a key could not even be made (the SDK threw), maxTokens could be a fraction (context / 4), a 404 with a body that is no JSON gave a JSON error. The 429 retry of the own fetch never ran in TypeScript and is left out: the agent repeats the turn. Token usage counters are the app's; the prompt log has no secrets: names of headers without their values, and redact_secrets over the rest (model::prompt_log); errors name an address without its key
 extensions/knox/src/core/llm/knoxChatModels.test.ts	288	15	knox_llm::catalog	ported	
-extensions/knox/src/core/llm/knoxChatModels.ts	800		knox_llm::catalog	ported	The list and its cache are values (Catalogs), not globals; a list request ends after 30 s; isOpenAIReasoningSeriesModel is in model::openai
+extensions/knox/src/core/llm/knoxChatModels.ts	800		knox_llm::catalog	ported	The list and its cache are values (Catalogs), not globals; a list request ends after 30 s; isOpenAIReasoningSeriesModel is in model::openai. A list is asked for only when a configured model may be in it (knox_util::hosts), after a sign-in, or for a page that shows it; 2.x fetched both at each start
 extensions/knox/src/core/llm/knoxChatModelsDisk.ts	40		knox_llm::catalog	ported	Merged into Catalog; written atomically
 extensions/knox/src/core/llm/llmInfo.ts	35		knox_llm::constants	ported	
 extensions/knox/src/core/llm/llms/Anthropic.ts	300		knox_llm::model::anthropic	ported	TypeScript bugs fixed: only the first system message was sent (turn context and plan were lost; with cacheSystemMessage even the system prompt); calls without text and redacted thinking were dropped, which left results without a call; arguments that are no JSON made every later request fail. The API error branch was dead code. As before the text beside tool calls is not sent
@@ -83,7 +83,7 @@ extensions/knox/src/core/llm/modelPricing.json	57		knox_llm/data/model_pricing.j
 extensions/knox/src/core/llm/openaiTypeConverters.test.ts	107	3	knox_llm::model::body	ported	with fixtures/bodies.json
 extensions/knox/src/core/llm/openaiTypeConverters.ts	233		knox_llm::model::body	ported	
 extensions/knox/src/core/llm/openrouterModels.test.ts	251	11	knox_llm::catalog	ported	
-extensions/knox/src/core/llm/openrouterModels.ts	482		knox_llm::catalog	ported	Merged with knoxChatModels.ts, which it repeated
+extensions/knox/src/core/llm/openrouterModels.ts	482		knox_llm::catalog	ported	Merged with knoxChatModels.ts, which it repeated; fetched as rarely
 extensions/knox/src/core/llm/openrouterModelsDisk.ts	40		knox_llm::catalog	ported	Merged into Catalog
 extensions/knox/src/core/llm/parseTextToolCalls.test.ts	589	34	knox_llm::text_tools	ported	as tables and the 253 inputs of fixtures/text_tools.json
 extensions/knox/src/core/llm/parseTextToolCalls.ts	809		knox_llm::text_tools	ported	tool names come from knox_config::tool_names; reasoning or knoxMsMeta in the same chunk as text is kept (TypeScript dropped it)

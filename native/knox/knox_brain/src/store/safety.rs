@@ -113,6 +113,7 @@ fn back_up(path: &Path, version: i64) -> Result<PathBuf> {
     let to = dir.join(format!("brain-v{version}-{}.sqlite", time::file_stamp()));
     let conn = Connection::open(path)?;
     conn.busy_timeout(BUSY)?;
+    knox_util::private::create(&to)?;
     // Another window that reads keeps the log; VACUUM INTO reads through it either way.
     conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
     conn.execute("VACUUM INTO ?", [to.to_str().context("the path of the brain is not text")?])?;

@@ -7,13 +7,14 @@ use super::guardrail::{Guardrail, INPUT_QUESTIONS, Side};
 use super::profile::{self, judged_profile, leaves_a_doubt, own_profile};
 use super::questions::{question, questions};
 use super::skill::{Skill, SkillAdvice, skill_questions};
-use super::{Jev, LOG, Purpose, error, one_line};
+use super::{Jev, LOG, Purpose, clip, error, one_line};
 use crate::http::LlmErrorKind;
 use crate::messages::content::{join_text, parts, render};
 use anyhow::Result;
 use knox_config::agent_profile::WorkspaceHints;
 use knox_types::{AgentProfile, CancellationToken, ChatMessage, ChatRole, CompletionOptions, MessagePart};
 use knox_util::js;
+use knox_util::redact::contains_secret;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::time::Instant;
@@ -100,15 +101,20 @@ impl Turn<'_> {
         let mut last: Vec<(ChatRole, String)> =
             self.recent.iter().rev().map(|(role, text)| (*role, one_line(text))).filter(|(_, text)| !text.is_empty()).take(RECENT_TURNS).collect();
         last.reverse();
-        last.into_iter().map(|(role, text)| json!({ "role": role, "text": js::truncate(&text, RECENT_CHARS) })).collect()
+        last.into_iter().map(|(role, text)| json!({ "role": role, "text": clip(&text, RECENT_CHARS) })).collect()
     }
 
     /// `formatDecisionsTurnState`. Jev finds images anywhere in the state; other models only see those at its top level.
     fn state(&self, model: &str, recent_context: &Value, asks_profile: Option<WorkspaceHints>) -> Result<Value> {
         let gemini = is_gemini(model);
-        let images = self.images.iter().map(|url| js::trim(url)).filter(|url| accepts_image(url, gemini)).take(if gemini { 16 } else { 4 });
+        let images = self
+            .images
+            .iter()
+            .map(|url| js::trim(url))
+            .filter(|url| accepts_image(url, gemini) && (url.starts_with("data:") || !contains_secret(url)))
+            .take(if gemini { 16 } else { 4 });
         let images: Vec<Value> = images.map(|url| json!({ "type": "image_url", "image_url": { "url": url } })).collect();
-        let user_message = js::truncate(&self.user_message, 8_000);
+        let user_message = clip(&self.user_message, 8_000);
         if gemini && !images.is_empty() {
             let mut state = vec![user_message.into()];
             state.extend(images);
@@ -265,7 +271,7 @@ impl Jev {
         let state = turn.state(&runtime.model, &recent_context, asks_profile)?;
 
         let started = Instant::now();
-        let answers = self.ask(runtime, Purpose::Route, &state, asked, None, cancel).await?;
+        let answers = self.ask(runtime, Purpose::Route, state, asked, None, cancel).await?;
         let confidence = answers.choice("route").map_or(0.0, |(_, confidence)| confidence);
         if confidence < ROUTE_CONFIDENCE && is_cjk_heavy(&turn.user_message) {
             LOG.info(format!("CJK turn confidence {confidence}; using heuristic"));

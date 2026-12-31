@@ -13,7 +13,7 @@ use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use indexmap::IndexMap;
-use knox_util::{atomic, clock, js};
+use knox_util::{clock, js, private};
 use rusqlite::types::Value as Sql;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -97,7 +97,7 @@ fn write(path: &Path, snapshot: &Snapshot, compress: bool) -> Result<()> {
     } else {
         js::stringify_pretty(snapshot)?.into_bytes()
     };
-    Ok(atomic::write(path, &bytes)?)
+    Ok(private::write(path, &bytes)?)
 }
 
 /// `checkpoint-<milliseconds>.json`, moved on while the name is taken.

@@ -3,7 +3,8 @@
 //!
 //! It gives advice only: while it is off, cannot be reached or answers nonsense, everything goes on with heuristics, unless
 //! `jev.failOpen` is false. It never decides whether a tool may run. A request holds the user's message, the last turns, tool
-//! names, shortened arguments and outputs, and for a citation check the part of the file that was quoted.
+//! names, shortened arguments and outputs, the text of old messages when a chat is shortened, and for a citation check the
+//! start of the file that was quoted. Secrets are blanked in all of it, which 2.x did not do.
 //!
 //! Every request has a time limit, and after three failures in a row Jev rests for five minutes (K-007), so a dead network
 //! never slows down the chat for long.
@@ -35,9 +36,11 @@ use answer::Answers;
 use anyhow::Result;
 use config::Settings;
 use knox_types::{CancellationToken, JevConfig, ModelDescription};
+use knox_util::redact::redact_secrets;
 use knox_util::{clock, js, log::Logger};
 use questions::Questions;
 use serde_json::Value;
+use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -215,8 +218,8 @@ impl Jev {
         &self,
         runtime: &Runtime,
         purpose: Purpose,
-        state: &Value,
-        questions: Questions,
+        mut state: Value,
+        mut questions: Questions,
         left: Option<Duration>,
         cancel: &CancellationToken,
     ) -> Result<Answers> {
@@ -246,7 +249,9 @@ impl Jev {
         }
         let _in_flight = InFlight(self);
         self.tell(Event::Activity);
-        let result = client::ask(&self.0.http, self.0.origin.as_deref(), runtime, state, questions, limit, cancel).await;
+        blank_secrets(&mut state);
+        questions.values_mut().for_each(blank_secrets);
+        let result = client::ask(&self.0.http, self.0.origin.as_deref(), runtime, &state, questions, limit, cancel).await;
 
         let failure = result.as_ref().err();
         let cancelled = failure.is_some_and(crate::is_cancelled);
@@ -289,6 +294,35 @@ impl Runtime {
             Err(error) => Err(error),
         }
     }
+}
+
+/// Blanks the secrets in all texts of a request, but not in images.
+fn blank_secrets(value: &mut Value) {
+    match value {
+        Value::String(text) if !text.starts_with("data:") => {
+            if let Cow::Owned(redacted) = redact_secrets(text) {
+                *text = redacted;
+            }
+        }
+        Value::Array(values) => values.iter_mut().for_each(blank_secrets),
+        Value::Object(values) => values.values_mut().for_each(blank_secrets),
+        _ => {}
+    }
+}
+
+/// The first `chars` characters of a text, without secrets. They are blanked before the cut, because half a key has no known
+/// shape. Only what is near the start is looked at, however long the text is.
+fn clip(text: &str, chars: usize) -> Cow<'_, str> {
+    const MARGIN: usize = 2_000;
+    let start = js::truncate(text, chars + MARGIN);
+    let mut clipped = redact_secrets(start);
+    // The end of `start` may have cut a key in two.
+    let end = if start.len() < text.len() { js::len(&clipped).saturating_sub(MARGIN).min(chars) } else { chars };
+    match &mut clipped {
+        Cow::Borrowed(text) => *text = js::truncate(text, end),
+        Cow::Owned(text) => text.truncate(js::truncate(text, end).len()),
+    }
+    clipped
 }
 
 /// The text on one line, without the space around it.

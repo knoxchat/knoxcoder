@@ -227,7 +227,7 @@ impl Engine {
         let write = || {
             // No other window deletes a blob meanwhile.
             let bundle = with_store_lock(&self.store, || self.bundle(options))??;
-            atomic::write(file, js::stringify_pretty(&bundle)?.as_bytes()).with_context(|| format!("cannot write {}", file.display()))?;
+            atomic::write_out(file, js::stringify_pretty(&bundle)?.as_bytes()).with_context(|| format!("cannot write {}", file.display()))?;
             Ok((bundle.checkpoints.len(), bundle.blobs.len()))
         };
         let written: anyhow::Result<(usize, usize)> = write();

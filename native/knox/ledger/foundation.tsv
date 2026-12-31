@@ -55,10 +55,10 @@ extensions/knox/src/core/util/globalDirName.ts	10		knox_util::paths	ported
 extensions/knox/src/core/util/knoxLog.test.ts	62	5	knox_util::log	ported	the `log` crate filters by level; IS_BINARY went with the Node build
 extensions/knox/src/core/util/knoxLog.ts	80		knox_util::log	ported	
 extensions/knox/src/core/util/pathToUri.ts	34		knox_util::uri	ported	
-extensions/knox/src/core/util/paths.ts	337		knox_util::paths	ported	
+extensions/knox/src/core/util/paths.ts	337		knox_util::paths	ported	the folder is closed to other users (knox_util::private), except one that KNOX_GLOBAL_DIR names and that exists
 extensions/knox/src/core/util/redactSecrets.formats.test.ts	88	4	knox_util::redact	ported	
 extensions/knox/src/core/util/redactSecrets.test.ts	117	9	knox_util::redact	ported	
-extensions/knox/src/core/util/redactSecrets.ts	131		knox_util::redact	ported	
+extensions/knox/src/core/util/redactSecrets.ts	131		knox_util::redact	ported	also keys in the query of a URL; mask_secrets keeps the length of a text
 extensions/knox/src/core/util/schemaVersions.ts	48		knox_util::schema	ported	
 extensions/knox/src/core/util/uri.ts	215		knox_util::uri	ported	
 extensions/knox/src/core/util/uriApi.ts	39		knox_util::uri	ported	

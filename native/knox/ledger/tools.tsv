@@ -4,7 +4,7 @@ extensions/knox/src/core/tools/applyPatchFormat.ts	756		knox_config::patch, knox
 extensions/knox/src/core/tools/builtIn.test.ts	158	11	knox_config::tool_names::tests, knox_tools::args::tests	ported	
 extensions/knox/src/core/tools/builtIn.ts	466		knox_config::tool_names	ported	resolveViewSubdirectoryMaxFiles is in knox_tools::tools::view_subdirectory.
 extensions/knox/src/core/tools/callTool.routing.test.ts	72	5	knox_tools::call::tests, knox_tools::registry::tests	ported	A tool cannot be listed without its run: both are one value.
-extensions/knox/src/core/tools/callTool.ts	296		knox_tools::call, knox_tools::call::http	ported	Tools over HTTP use the user's proxy and certificates.
+extensions/knox/src/core/tools/callTool.ts	296		knox_tools::call, knox_tools::call::http	ported	Tools over HTTP use the user's proxy and certificates. They follow knoxchat.networkMode, also for redirects; 2.x did not ask it.
 extensions/knox/src/core/tools/catalog.ts	75		knox_tools::registry	ported	toolGroups and getToolByName are not needed.
 extensions/knox/src/core/tools/catalogSchema.test.ts	86	3	knox_tools::registry::tests::schemas_suit_every_provider	ported	
 extensions/knox/src/core/tools/debug/mockDap.ts	169			dropped	Only a stand-in for tests. The debugger of the editor is tested with a fake adapter in knox_host::debug, and the tool with recorded requests.
@@ -73,7 +73,7 @@ extensions/knox/src/core/tools/implementations/enhancedTools.ts	154			dropped	It
 extensions/knox/src/core/tools/implementations/exactSearch.test.ts	97	4	knox_tools::tools::exact_search::tests	ported	Without the test of K-084: there is no second host for searches.
 extensions/knox/src/core/tools/implementations/exactSearch.ts	105		knox_tools::tools::exact_search	ported	Runs ripgrep itself instead of asking the editor.
 extensions/knox/src/core/tools/implementations/fetchUrl.test.ts	152	13	knox_tools::tools::fetch_url::tests	ported	
-extensions/knox/src/core/tools/implementations/fetchUrl.ts	323		knox_tools::tools::fetch_url	ported	Markdown is made by htmd, and the main part is what the page marks as such, so the text differs from that of Readability. Fixed: the checked address is the one that is called, each redirect is checked against the network policy, and IPv4 addresses inside IPv6 ones are recognised in every spelling. Request headers for the model no longer go to web pages.
+extensions/knox/src/core/tools/implementations/fetchUrl.ts	323		knox_tools::tools::fetch_url	ported	Markdown is made by htmd, and the main part is what the page marks as such, so the text differs from that of Readability. Fixed: the checked address is the one that is called, each redirect is checked against the network policy, and IPv4 addresses inside IPv6 ones are recognised in every spelling. Request headers for the model no longer go to web pages. With a proxy the name goes to the proxy, so there only what is private here is refused
 extensions/knox/src/core/tools/implementations/generateTests.test.ts	17	2	knox_tools::tools::generate_tests::tests	ported	
 extensions/knox/src/core/tools/implementations/generateTests.ts	170		knox_tools::tools::generate_tests	ported	An edit like any other: locked, guarded, checked and stopped with the turn. In 2.x it was none of these.
 extensions/knox/src/core/tools/implementations/git.test.ts	252	14	knox_tools::tools::git::tests, knox_tools::tools::recorded	ported	Compared with 2.x in real repositories (fixtures/git.json).

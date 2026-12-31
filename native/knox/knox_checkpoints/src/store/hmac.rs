@@ -64,7 +64,7 @@ pub fn attach(file: &Path, key_path: &Path) -> anyhow::Result<Signature> {
     let signature = Signature { hmac_sha256: sign(digest, &key), key_id: key_id(&key) };
     bundle.insert("hmacSha256".into(), signature.hmac_sha256.clone().into());
     bundle.insert("hmacKeyId".into(), signature.key_id.clone().into());
-    atomic::write(file, js::stringify_pretty(&bundle)?.as_bytes())?;
+    atomic::write_out(file, js::stringify_pretty(&bundle)?.as_bytes())?;
     Ok(signature)
 }
 

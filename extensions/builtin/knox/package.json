@@ -97,7 +97,7 @@
 				"knoxchat.jev.enabled": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Enable harness judgments (System One Decisions models): skill hints, passage/tool gates, citation checks, and `auto` profile confirm. Uses your KnoxStudio or OpenRouter API key (OAuth session or yaml). Optional `jev.apiKey` override. KnoxStudio calls https://api.knoxos.com/v1/systemone; OpenRouter calls https://openrouter.ai/api/v1/systemone. Pick the Decisions model with `knoxchat.jev.model` (TypeSafe Jev or Gemini Decision 1). Fail-open to current heuristics. Agent always uses the model you pick in chat. YAML `jev.enabled` overrides this."
+					"markdownDescription": "Enable harness judgments (System One Decisions models): skill hints, passage/tool gates, citation checks, and `auto` profile confirm. Uses your KnoxStudio or OpenRouter API key (OAuth session or yaml). Optional `jev.apiKey` override. KnoxStudio calls https://api.knoxos.com/v1/systemone; OpenRouter calls https://openrouter.ai/api/v1/systemone. Pick the Decisions model with `knoxchat.jev.model` (TypeSafe Jev or Gemini Decision 1). Fail-open to current heuristics. Agent always uses the model you pick in chat. What is sent, cut to a limited length and with known secrets blanked: your message and attached images, short recent turns, names and descriptions of skills, the answer, up to three places of files or tool results that the answer quotes, tool arguments and output when the agent repeats itself, and old messages when a conversation is shortened. YAML `jev.enabled` overrides this."
 				},
 				"knoxchat.jev.model": {
 					"type": "string",
@@ -119,7 +119,7 @@
 				"knoxchat.jev.showStatusBar": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Show a status bar indicator when harness judgments are enabled. Hidden while the Knox Settings toggle (or YAML `jev.enabled`) is off. Click the indicator to open the judgments log. The chip names the live Decisions model (Jev or Gemini). Calls send only the user message, short recent-turn summaries, tool names/argument previews, truncated assistant text, and attached images; never file contents. Each call has a hard latency budget (gates 800 ms, others 2 s) and a circuit breaker (3 consecutive failures skip judgments for 5 minutes)."
+					"markdownDescription": "Show a status bar indicator when harness judgments are enabled. Hidden while the Knox Settings toggle (or YAML `jev.enabled`) is off. Click the indicator to open the judgments log. The chip names the live Decisions model (Jev or Gemini). Calls can hold text of your files, with known secrets blanked: `#knoxchat.jev.enabled#` lists what is sent. Each call has a hard time limit (2 s for the check of an answer and of repeated steps, 8 s for others) and a circuit breaker (3 consecutive failures skip judgments for 5 minutes)."
 				},
 				"knoxchat.memoryBrain.maxBytes": {
 					"type": "number",
@@ -215,7 +215,7 @@
 						"allowlist"
 					],
 					"default": "allow",
-					"markdownDescription": "Network policy for `builtin_fetch_url`. `deny` blocks fetch_url; `allowlist` restricts it to `knoxchat.networkAllowlist`. `KNOX_NETWORK_MODE` overrides this."
+					"markdownDescription": "Network policy for `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord`, `@issue`, and tools over HTTP. `deny` blocks them all, those on this computer too; `allowlist` restricts them to `#knoxchat.networkAllowlist#`, also after a redirect. It does not cover models, model lists, judgments, sign-in, databases, commands in a terminal, or the editor itself. `KNOX_NETWORK_MODE` overrides this."
 				},
 				"knoxchat.networkAllowlist": {
 					"type": "array",
@@ -223,7 +223,7 @@
 						"type": "string"
 					},
 					"default": [],
-					"markdownDescription": "Hostnames allowed when `knoxchat.networkMode` is `allowlist` (exact or `*.suffix`). `KNOX_NETWORK_ALLOWLIST` is a comma-separated override."
+					"markdownDescription": "Hostnames allowed when `knoxchat.networkMode` is `allowlist` (exact, such as `localhost`, or `*.suffix`). `KNOX_NETWORK_ALLOWLIST` is a comma-separated override."
 				},
 				"knoxchat.compatInstructions": {
 					"type": "array",

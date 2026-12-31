@@ -15,8 +15,8 @@ use futures::future::BoxFuture;
 use knox_shell::jobs::ShellJobs;
 use knox_types::checkpoint::*;
 use knox_types::{
-    CancellationToken, ChatMessage, ChatStream, CheckpointCipher, CompletionOptions, ContextItem, CurrentFile, FileType, Ide, Llm, ModelDescription,
-    PostEditVerification, Range, TextStream, ToastType, Tool, WorkspaceCheckpoints,
+    CancellationToken, ChatMessage, ChatStream, CheckpointCipher, CompletionOptions, ContextItem, CurrentFile, FileType, Ide, IdeSettings, Llm,
+    ModelDescription, PostEditVerification, Range, TextStream, ToastType, Tool, WorkspaceCheckpoints,
 };
 use knox_util::fs_ide::FileSystemIde;
 use knox_util::testing::{GlobalDir, TempDir};
@@ -45,6 +45,7 @@ pub struct MemoryIde {
     pub checkpoints: Mutex<Option<Arc<TestCheckpoints>>>,
     /// What [`Ide::diff`] answers, with changes that are not staged and without.
     pub diff: Mutex<[Vec<String>; 2]>,
+    pub settings: Mutex<IdeSettings>,
 }
 
 pub type TestIde = Layered<MemoryIde>;
@@ -65,6 +66,7 @@ impl MemoryIde {
             verification: Mutex::default(),
             checkpoints: Mutex::default(),
             diff: Mutex::default(),
+            settings: Mutex::default(),
         }))
     }
 
@@ -122,6 +124,9 @@ impl IdeLayer for MemoryIde {
         self.change("remove", uri)?;
         self.files.lock().unwrap().remove(uri);
         Ok(())
+    }
+    async fn ide_settings(&self) -> Result<IdeSettings> {
+        Ok(self.settings.lock().unwrap().clone())
     }
     async fn save_file(&self, _uri: &str) -> Result<()> {
         Ok(())

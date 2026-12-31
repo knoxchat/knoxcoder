@@ -6,13 +6,14 @@ use super::config::Runtime;
 use super::guardrail::Guardrail;
 use super::questions::{Questions, question, question_about};
 use super::turn::{Judgment, user_text};
-use super::{Jev, LOG, Purpose, one_line};
+use super::{Jev, LOG, Purpose, clip, one_line};
 use crate::messages::content::render;
 use anyhow::Result;
 use knox_types::{CancellationToken, ChatMessage, ChatRole};
 use knox_util::js;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use std::borrow::Cow;
 
 /// From this confidence on a verdict stands without a look at it.
 const SURE: f64 = 0.8;
@@ -68,28 +69,31 @@ pub(super) struct Source {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Quote<'a> {
     path: &'a str,
+    /// What is looked for in the sources, here and not by the model.
     text: &'a str,
+    /// What the model reads of it.
+    shown: Cow<'a, str>,
     claim: String,
 }
 
 impl Quote<'_> {
     /// The part of a source to show the model. `None` when the quote is made up.
-    fn section<'a>(&self, sources: &'a [Source]) -> Option<&'a str> {
+    fn section<'a>(&self, sources: &'a [Source]) -> Option<Cow<'a, str>> {
         let quote = normalized(self.text);
         let holds = |source: &&Source| js::len(&quote) >= SHORTEST_QUOTE && normalized(&source.content).contains(&quote);
         let source = match sources.iter().find(|source| same_file(self.path, &source.path)) {
             Some(source) => Some(source).filter(holds),
             None => sources.iter().find(holds),
         };
-        source.map(|source| js::truncate(&source.content, SECTION_CHARS))
+        source.map(|source| clip(&source.content, SECTION_CHARS))
     }
 
     fn state(&self, section: &str) -> Value {
         let claim = if self.claim.is_empty() { format!("The assistant quoted {} as evidence.", self.path) } else { self.claim.clone() };
         json!({
-            "claim": js::truncate(&claim, CLAIM_CHARS),
+            "claim": clip(&claim, CLAIM_CHARS),
             "section": section,
-            "quote": js::truncate(self.text, QUOTE_CHARS),
+            "quote": self.shown,
             "source_path": self.path,
         })
     }
@@ -122,7 +126,7 @@ fn path_of_fence(header: &str) -> Option<&str> {
 fn last_sentence(text: &str) -> String {
     let text = one_line(text);
     let start = text.match_indices(' ').filter(|(at, _)| text[..*at].ends_with(['.', '!', '?'])).last().map_or(0, |(at, _)| at + 1);
-    js::truncate(&text[start..], CLAIM_CHARS).to_string()
+    clip(&text[start..], CLAIM_CHARS).into_owned()
 }
 
 /// `extractFileCitations`
@@ -134,7 +138,7 @@ fn quotes(completion: &str) -> Vec<Quote<'_>> {
         let start = fence.get_match().start();
         let text = js::trim(text);
         if let Some(path) = path_of_fence(header).filter(|_| js::len(text) >= SHORTEST_QUOTE) {
-            found.push(Quote { path, text: js::truncate(text, QUOTE_CHARS), claim: last_sentence(&completion[end..start]) });
+            found.push(Quote { path, text: js::truncate(text, QUOTE_CHARS), shown: clip(text, QUOTE_CHARS), claim: last_sentence(&completion[end..start]) });
             if found.len() == MOST_CITATIONS {
                 break;
             }
@@ -252,7 +256,7 @@ impl Jev {
         if sources.is_empty() {
             return Ok(Vec::new());
         }
-        let sections: Vec<Option<&str>> = quotes.iter().map(|quote| quote.section(&sources)).collect();
+        let sections: Vec<Option<Cow<str>>> = quotes.iter().map(|quote| quote.section(&sources)).collect();
         let mut citations: Vec<Citation> = quotes
             .iter()
             .zip(&sections)
@@ -264,7 +268,7 @@ impl Jev {
             })
             .collect();
         let found: Vec<(usize, Value)> =
-            quotes.iter().zip(sections).enumerate().filter_map(|(index, (quote, section))| Some((index, quote.state(section?)))).collect();
+            quotes.iter().zip(sections).enumerate().filter_map(|(index, (quote, section))| Some((index, quote.state(&section?)))).collect();
         if !found.is_empty() && runtime.key.is_some() {
             let (indexes, states): (Vec<usize>, Vec<Value>) = found.into_iter().unzip();
             for (index, relation) in indexes.into_iter().zip(self.relations(&runtime, states, cancel).await?) {
@@ -294,7 +298,7 @@ impl Jev {
             .map(|index| (key(index), if single { question("relation") } else { question_about("relation_of_several", "{index}", &index.to_string()) }));
         let asked: Questions = asked.collect();
         let state = if single { states.swap_remove(0) } else { json!({ "citations": states }) };
-        let answers = runtime.lenient("citation check", self.ask(runtime, Purpose::Unspecified, &state, asked, None, cancel).await)?;
+        let answers = runtime.lenient("citation check", self.ask(runtime, Purpose::Unspecified, state, asked, None, cancel).await)?;
         let relation = |index| answers.as_ref()?.choice(&key(index)).map(|(relation, confidence)| (relation.to_string(), confidence));
         Ok((0..count).map(relation).collect())
     }

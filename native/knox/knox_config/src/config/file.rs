@@ -8,7 +8,7 @@ use anyhow::{Context, Result, anyhow};
 use knox_types::{ModelDescription, ModelRole, RequestOptions};
 use knox_util::i18n::t;
 use knox_util::log::Logger;
-use knox_util::{atomic, js, paths, schema};
+use knox_util::{js, paths, private, schema};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
@@ -211,7 +211,7 @@ pub fn default_config() -> Value {
 pub fn config_file() -> Result<PathBuf> {
     let file = paths::config_yaml();
     if !file.exists() {
-        atomic::write(&file, yaml::stringify(&default_config())).with_context(|| format!("Could not write {}", file.display()))?;
+        private::write(&file, yaml::stringify(&default_config())).with_context(|| format!("Could not write {}", file.display()))?;
     }
     Ok(file)
 }
@@ -223,7 +223,7 @@ pub fn edit(change: impl FnOnce(&mut Map<String, Value>) -> Result<()>) -> Resul
         Value::Object(mut config) => {
             change(&mut config)?;
             schema::backup_once(&file, "pre-edit");
-            atomic::write(&file, yaml::stringify(&config.into()))?;
+            private::write(&file, yaml::stringify(&config.into()))?;
         }
         _ => LOG.warn(t("configYamlNotValidObject")),
     }

@@ -44,9 +44,9 @@ If the checkpoint of a turn fails, the agent goes on without it, and Knox's log 
 
 ### What a checkpoint leaves out
 
-**A restore does not bring these back, and does not remove them.**
+**A restore does not bring these back, and does not remove them**, also when an older checkpoint still has one of them.
 
-- Files with secrets by name: `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore`, `id_rsa`, `id_ed25519`, `credentials.json`, `.npmrc`, `.pypirc`, `secrets.*`.
+- Files with secrets by name: `.env`, `.env.*`, `*.pem`, `*.p12`, `*.pfx`, `*.ppk`, private keys of SSH (`id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`), `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `credentials.json`, and also `*.key`, `*.keystore`, `*.jks` and `secrets.*`.
 - The lock files `package-lock.json`, `yarn.lock` and `Cargo.lock`.
 - `.git`, `node_modules`, `dist`, `build`, `out`, `target`, `coverage`, `.vscode`, `.idea`, `*.log`, and similar output.
 - Archives, programs and videos, and files over 5 MB (`knox.checkpoints.maxFileSizeBytes`).

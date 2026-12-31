@@ -78,7 +78,7 @@ Files that every request brings along, later ones with more weight:
 
 ### Skills
 
-A skill is a folder with a `SKILL.md` that the agent reads when a task needs it. Knox looks in `.claude/skills` and `.agents/skills` of the project and your home folder, in `skills` of the project and in `~/.knoxcoder/skills`. `config.yaml` can name more places (`skills.paths`, `skills.urls`). `/skills` lists them.
+A skill is a folder with a `SKILL.md` that the agent reads when a task needs it. Knox looks in `.claude/skills` and `.agents/skills` of the project and your home folder, in `skills` of the project and in `~/.knoxcoder/skills`. `/skills` lists them.
 
 ### Agents
 

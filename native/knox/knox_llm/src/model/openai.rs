@@ -112,7 +112,7 @@ impl Inner {
         let fetch = async {
             let response = self.fetch(self.with_own_headers(Request::get(url.as_str())), &CancellationToken::new()).await?;
             let models = listed(response.json().await?);
-            self.shared.catalogs.seed_from_host(&self.description.provider, self.description.api_base.as_deref(), &models);
+            self.shared.catalogs.seed_from_host(&self.description, &models);
             Ok(models)
         };
         let models = self.shared.catalogs.of_host(url.as_str(), self.key(), fetch).await;

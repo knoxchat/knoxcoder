@@ -14,11 +14,13 @@ pub(crate) use error::{root_cause, truthy};
 use anyhow::{Context, Result};
 use attribution::apply_openrouter_attribution;
 use indexmap::IndexMap;
+use knox_config::policy::network::NetworkPolicy;
 use knox_types::{CancellationToken, ClientCertificate, OneOrMany, RequestOptions};
 use knox_util::js;
 use knox_util::log::Logger;
+use knox_util::redact::redact_secrets;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, USER_AGENT};
-use reqwest::{Certificate, Client, ClientBuilder, Identity, Method, Proxy, Response};
+use reqwest::{Certificate, Client, ClientBuilder, Identity, Method, Proxy, Response, redirect};
 use serde_json::{Map, Value};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
@@ -82,6 +84,8 @@ fn app_proxy(url: &Url) -> Option<String> {
 #[derive(Debug, Default)]
 pub struct Http {
     options: Option<RequestOptions>,
+    /// Which hosts a server may redirect to; `None` = any.
+    redirects: Option<NetworkPolicy>,
     /// Built on first use, because reading certificates can fail and the file may be there the next time.
     direct: Mutex<Option<Client>>,
     /// With the proxy it uses.
@@ -97,11 +101,30 @@ impl Http {
         self.options.as_ref()
     }
 
+    fn build_client(&self, proxy: Option<&str>) -> Result<Client> {
+        let mut builder = client_builder(self.options.as_ref(), proxy)?;
+        if let Some(policy) = self.redirects.clone() {
+            builder = builder.redirect(redirect::Policy::custom(move |attempt| {
+                let host = attempt.url().host_str().unwrap_or_default();
+                match () {
+                    () if !policy.allows(host) => {
+                        let message = policy.denied_message(host);
+                        attempt.error(message)
+                    }
+                    // As many as without a policy.
+                    () if attempt.previous().len() > 10 => attempt.error("too many redirects"),
+                    () => attempt.follow(),
+                }
+            }));
+        }
+        builder.build().context("Cannot set up the HTTP client")
+    }
+
     fn client(&self, proxy: Option<&str>) -> Result<Client> {
         let Some(proxy) = proxy else {
             let mut direct = self.direct.lock().unwrap_or_else(PoisonError::into_inner);
             if direct.is_none() {
-                *direct = Some(build_client(self.options.as_ref(), None)?);
+                *direct = Some(self.build_client(None)?);
             }
             return direct.clone().context("Cannot set up the HTTP client");
         };
@@ -109,14 +132,14 @@ impl Http {
         if let Some((_, client)) = proxied.as_ref().filter(|(used, _)| used == proxy) {
             return Ok(client.clone());
         }
-        let client = build_client(self.options.as_ref(), Some(proxy))?;
+        let client = self.build_client(Some(proxy))?;
         *proxied = Some((proxy.to_string(), client.clone()));
         Ok(client)
     }
 
     /// Sends `request`. The answer may have any status. Dropping the future or cancelling closes the connection.
     pub async fn send(&self, request: Request, cancel: &CancellationToken) -> Result<Response> {
-        let mut url = Url::parse(&request.url).with_context(|| format!("Invalid URL: {}", request.url))?;
+        let mut url = Url::parse(&request.url).with_context(|| format!("Invalid URL: {}", redact_secrets(&request.url)))?;
         let options = self.options.as_ref();
         let excluded =
             options.and_then(|options| options.no_proxy.as_ref()).is_some_and(|hosts| hosts.iter().any(|host| Some(host.as_str()) == url.host_str()));
@@ -153,7 +176,10 @@ fn request_error(url: &Url, error: &reqwest::Error) -> LlmError {
     if error.is_timeout() {
         return LlmError { cause: Some(cause), ..LlmError::new(LlmErrorKind::Timeout, "Request timed out.") };
     }
-    LlmError { cause: Some(cause.clone()), ..LlmError::new(LlmErrorKind::Connection, format!("request to {url} failed, reason: {cause}")) }
+    LlmError {
+        cause: Some(cause.clone()),
+        ..LlmError::new(LlmErrorKind::Connection, format!("request to {} failed, reason: {cause}", redact_secrets(url.as_str())))
+    }
 }
 
 /// `{...body, ...extra}` on the JSON text of a body; `None` when the body is no JSON object.
@@ -180,10 +206,6 @@ fn header_map(headers: &IndexMap<String, String>) -> Result<HeaderMap> {
     Ok(map)
 }
 
-fn build_client(options: Option<&RequestOptions>, proxy: Option<&str>) -> Result<Client> {
-    client_builder(options, proxy)?.build().context("Cannot set up the HTTP client")
-}
-
 /// The client for a page of the web, with the proxy of the app for `url` and the same certificates as for models.
 pub fn page_client(url: &Url) -> Result<ClientBuilder> {
     client_builder(None, app_proxy(url).as_deref())
@@ -201,7 +223,7 @@ fn client_builder(options: Option<&RequestOptions>, proxy: Option<&str>) -> Resu
         // The certificates of the system are trusted anyway; Mozilla's make a system without any work.
         .tls_certs_merge(mozilla_certificates()?);
     if let Some(proxy) = proxy {
-        builder = builder.proxy(Proxy::all(proxy).with_context(|| format!("Invalid proxy URL: {}", without_password(proxy)))?);
+        builder = builder.proxy(Proxy::all(proxy).with_context(|| format!("Invalid proxy URL: {}", without_login(proxy)))?);
     }
     for path in options.and_then(|options| options.ca_bundle_path.as_ref()).map(paths).unwrap_or_default() {
         let pem = std::fs::read(path).with_context(|| format!("Cannot read the CA bundle {path}"))?;
@@ -227,9 +249,11 @@ fn paths(bundle: &OneOrMany) -> Vec<&str> {
     }
 }
 
-fn without_password(proxy: &str) -> String {
+/// The proxy's address for a message. Its user name may be a token.
+pub(crate) fn without_login(proxy: &str) -> String {
     let Ok(mut url) = Url::parse(proxy) else { return "(not a URL)".into() };
-    if url.password().is_some() && url.set_password(Some("***")).is_err() {
+    let has_login = !url.username().is_empty() || url.password().is_some();
+    if has_login && (url.set_password(None).is_err() || url.set_username("***").is_err()) {
         return "(not a URL)".into();
     }
     url.to_string()

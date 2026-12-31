@@ -159,12 +159,6 @@ impl Window {
         Self::open_on(runtime().handle().clone(), shared, editor, ui, features, prompts)
     }
 
-    /// Asks for the lists of models now, so that the first chat does not have to wait for them.
-    pub fn fetch_models(&self) {
-        let catalogs = self.shared.models.catalogs.clone();
-        runtime().spawn(async move { tokio::join!(catalogs.knox.models(), catalogs.openrouter.models()) });
-    }
-
     /// [`Self::open`] on the threads of `runtime`.
     pub fn open_on(
         runtime: Handle,

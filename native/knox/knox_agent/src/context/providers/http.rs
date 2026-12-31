@@ -49,7 +49,7 @@ impl ContextProvider for Http {
             headers.retain(|(other, _)| !other.eq_ignore_ascii_case(&name));
             headers.push((name, value));
         }
-        let request = Request { url: self.0.text("url").unwrap_or_default(), headers, body: Some(js::stringify(&body)?), options: None };
+        let request = Request { url: self.0.text("url").unwrap_or_default(), headers, body: Some(js::stringify(&body)?), ..Request::default() };
         // A server on this machine is what this provider is for.
         let answer = web::json(cx, request, Reach::Configured).await?;
         Ok(match &answer {

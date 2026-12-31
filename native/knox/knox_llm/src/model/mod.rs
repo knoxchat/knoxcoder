@@ -8,6 +8,7 @@ mod anthropic;
 pub mod body;
 mod mock;
 mod openai;
+mod prompt_log;
 
 pub(crate) use openai::{jitter, retry_after};
 
@@ -32,6 +33,7 @@ use knox_types::{
 };
 use knox_util::i18n::t_with;
 use knox_util::js;
+use knox_util::redact::redact_secrets;
 use reqwest::Response;
 use serde_json::{Map, Value};
 use std::sync::Arc;
@@ -73,7 +75,7 @@ impl Provider {
     }
 }
 
-/// Takes what models are asked and what they answer, for the prompt log.
+/// Takes what models are asked and what they answer, for the prompt log. Secrets are blanked before.
 pub type PromptLogger = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// What all models share. Cheap to clone.
@@ -230,7 +232,7 @@ fn bare(model: &str) -> &str {
 
 impl Inner {
     async fn prepare(&self, options: CompletionOptions, cancel: &CancellationToken) -> Result<Prepared> {
-        let log = self.shared.prompt_log.clone().filter(|_| options.log != Some(false));
+        let log = self.shared.prompt_log.clone().filter(|_| options.log != Some(false)).map(prompt_log::without_secrets);
         let options = merge(self.description.completion_options.clone().unwrap_or_default(), options);
         let is_openai = matches!(self.provider, Provider::OpenAi | Provider::KnoxChat | Provider::OpenRouter);
         let (options, metadata) = if is_openai { self.use_live_limits(options, cancel).await? } else { (options, None) };
@@ -299,7 +301,7 @@ impl Inner {
         }
         let mut text = format!("##### Completion options #####\n{}", js::stringify_pretty(&options).unwrap_or_default());
         if let Some(options) = self.http.options() {
-            text += &format!("\n\n##### Request options #####\n{}", js::stringify_pretty(options).unwrap_or_default());
+            text += &format!("\n\n##### Request options #####\n{}", js::stringify_pretty(&prompt_log::safe_options(options)).unwrap_or_default());
         }
         log(&format!("{text}\n\n##### Prompt #####\n{prompt}"));
     }
@@ -321,7 +323,7 @@ impl Inner {
         if status.is_success() {
             return Ok(response);
         }
-        let (url, headers) = (response.url().to_string(), response.headers().clone());
+        let (url, headers) = (redact_secrets(response.url().as_str()).into_owned(), response.headers().clone());
         let text = tokio::select! {
             () = cancel.cancelled() => return Err(LlmError::cancelled().into()),
             text = response.text() => text.map_err(|error| sse::body_error(&error))?,

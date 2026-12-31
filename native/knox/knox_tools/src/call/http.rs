@@ -3,11 +3,13 @@
 
 use crate::context::ToolContext;
 use crate::tool::Args;
-use anyhow::{Result, anyhow};
-use knox_config::fetch::Request;
+use anyhow::{Context, Result, anyhow};
+use knox_config::fetch::{Fetch, Guarded, Request};
+use knox_config::policy::network;
 use knox_types::{ContextItem, ToolCallError, ToolCallErrorCode};
 use serde::Deserialize;
 use serde_json::json;
+use url::Url;
 
 #[derive(Deserialize)]
 struct Answer {
@@ -24,11 +26,18 @@ pub(super) async fn call(uri: &str, args: Args, cx: &ToolContext) -> Result<Vec<
         Some(scheme) => return Err(invalid(format!("Unsupported protocol: {scheme}")).with("protocol", scheme).into()),
     }
     let http = cx.services.http.as_ref().ok_or_else(|| anyhow!("Tools over HTTP are not available here"))?;
+    let settings = cx.ide.ide_settings().await.context("Cannot read the network settings")?;
+    let policy = network::resolve(&settings);
+    let host = Url::parse(uri).ok().and_then(|url| url.host_str().map(String::from)).unwrap_or_default();
+    if !policy.allows(&host) {
+        return Err(ToolCallError::new(ToolCallErrorCode::NetworkError, uri, policy.denied_message(&host)).retryable(false).into());
+    }
+    let http = Guarded { http: &**http, policy };
     let request = Request {
         url: uri.into(),
         headers: vec![("Content-Type".into(), "application/json".into())],
         body: Some(json!({ "arguments": args }).to_string()),
-        options: None,
+        ..Request::default()
     };
     let response = http.fetch(request).await?;
     if !response.is_ok() {

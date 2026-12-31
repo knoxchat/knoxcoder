@@ -16,13 +16,16 @@ All notable changes to KnoxCoder are documented in this file.
 - **Report Issue** opens the issue page in the browser with its text filled in, instead of a window of its own.
 - **Knox for other extensions.** Extensions can use Knox's models and tools through `vscode.lm`, under the names of VS Code and those of 2.x. You are asked before an extension uses a model, and *Manage Language Model Access...* changes the answer.
 - **Icons** that are newer than KnoxCoder's own set are those of VS Code.
+- **Lists of models.** Those of Knox Chat and OpenRouter are fetched only when you use a model of theirs, or another one that is named as theirs are (`vendor/name`), sign in there, or open the page that adds a model. In 2.x every start asked for them.
+- **Network policy.** `knoxchat.networkMode` also covers tools over HTTP from `config.yaml`, and the hosts that they are redirected to. With `deny` such a tool no longer works, also one on this computer: put `localhost` on `knoxchat.networkAllowlist` and use `allowlist`.
+- **Logs of commands** in `~/.knoxcoder/jobs` are deleted after 7 days, or after a day when there are more than 100. In 2.x they stayed forever.
 - **Turning Knox off** in the Extensions view takes effect when the window reloads, and leaves no button, entry or view of it.
 - **Databases of `@database`.** The certificate of a SQL Server is checked, and for MySQL also the name in it. For a server with a certificate of its own, name its authority (`options.cryptoCredentialsDetails.ca` or `ssl.ca`), or turn the check off (`trustServerCertificate: true` or `ssl.rejectUnauthorized: false`). TLS older than 1.2 and `ssl.pfx` no longer work.
 
 ### Fixed
 
 - **Apply and edits.** A function that only looks like another one no longer replaces it. Text that you changed while a model was answering is kept. What a model thinks is no longer written into the file. Diffs with a line break at the end, or with a removed line that starts with `--`, apply.
-- **Checkpoints.** Files with an unchanged size or time are still compared, and a folder that cannot be read no longer counts as deleted. Restores in one folder run one after the other. The numbers of the monitor are real.
+- **Checkpoints.** Files with an unchanged size or time are still compared, and a folder that cannot be read no longer counts as deleted. Restores in one folder run one after the other. The numbers of the monitor are real. A restore, a switch or a merge no longer deletes a file that checkpoints leave out by now.
 - **Memory Brain.** A forgotten fact also leaves the snapshots, so a rollback does not bring it back. "[mem:semantic:3] is wrong" corrects that memory. A fact without a conversation is found again. An import keeps what was forgotten, archived or limited in time.
 - **Recipes.** A replay stops when a file has changed since its plan, instead of writing over it.
 - **Models.** Anthropic models get every system message, not only the first. The o series keeps its token limit. The time limit in `requestOptions` works. A model without a key gives a clear error.
@@ -42,7 +45,11 @@ All notable changes to KnoxCoder are documented in this file.
 - **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
 - **Tools for extensions.** A tool that another extension calls through Knox follows your tool settings, the command policy and the hooks, and asks before it changes something. In 2.x it ran without a question.
 - **Messages from extensions.** Through Knox's API an extension can no longer change the config, read chats or memories, or run tools. It also no longer receives the config with its API keys, neither as a message nor as a context provider.
-- **Web access.** The address that was checked is the one that is called, also after a redirect.
+- **Web access.** The address that was checked is the one that is called, also after a redirect. Behind a proxy that looks up names itself, Knox only refuses what is private on this computer's own lookup.
+- **Your data is for you alone.** On macOS and Linux other users of the computer can no longer open `~/.knoxcoder` and the logs of Knox. A folder that `KNOX_GLOBAL_DIR` names keeps its rights.
+- **Secrets in logs.** The prompt log no longer holds API keys or the values of headers, and the logs of commands and hooks no longer hold known secrets. Old logs are not cleaned: delete them if they may hold a key.
+- **Secrets in judgments.** Known secrets are blanked in all that is sent for harness judgments. The text of `knoxchat.jev.enabled` now says what that is, parts of files among it.
+- **Secret files.** Checkpoints also leave out `.netrc`, `.git-credentials`, `.pgpass`, `*.ppk`, `id_dsa` and `id_ecdsa`.
 - **GitHub Enterprise.** The menu of `@issue` sends the token to your own server only.
 - **Databases.** With `encrypt: true` no password goes to a SQL Server that offers no encryption.
 

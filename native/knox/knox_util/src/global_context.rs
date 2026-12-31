@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! `globalContext.json`: choices kept between runs (`core/util/GlobalContext.ts`).
 
-use crate::{atomic, js, paths};
+use crate::{js, paths, private};
 use knox_types::{ModelRole, ReasoningEffortPrefs};
 use serde_json::{Map, Value, json};
 use std::fs;
@@ -33,7 +33,7 @@ pub fn update(key: &str, value: Value) {
         Map::new()
     };
     map.insert(key.to_string(), value);
-    let written = js::stringify_pretty(&map).map_err(std::io::Error::from).and_then(|text| atomic::write(&paths::global_context(), text));
+    let written = js::stringify_pretty(&map).map_err(std::io::Error::from).and_then(|text| private::write(&paths::global_context(), text));
     if let Err(error) = written {
         LOG.warn(format_args!("Error updating global context: {error}"));
     }

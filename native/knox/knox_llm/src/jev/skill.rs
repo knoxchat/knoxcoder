@@ -5,7 +5,7 @@
 use super::answer::{Answer, Answers};
 use super::config::Runtime;
 use super::questions::{Questions, choice_among, question_about, questions};
-use super::{Jev, LOG, Purpose, one_line};
+use super::{Jev, LOG, Purpose, clip, one_line};
 use anyhow::Result;
 use knox_types::CancellationToken;
 use knox_util::js;
@@ -47,7 +47,7 @@ pub(super) fn skill_questions(skills: &[Skill]) -> Questions {
         let name = js::trim(skill.name);
         if !name.is_empty() && name != NONE {
             let description = if skill.description.is_empty() { name } else { skill.description };
-            options.insert(name.into(), js::truncate(description, 240).into());
+            options.insert(name.into(), clip(description, 240).into());
         }
     }
     if options.is_empty() {
@@ -79,12 +79,12 @@ fn rerank_questions(shortlist: &[Skill]) -> Questions {
     let options = shortlist.iter().map(|skill| {
         let text = one_line(skill.content);
         let text = [text.as_str(), skill.description, skill.name].into_iter().find(|text| !text.is_empty()).unwrap_or_default();
-        (skill.name.to_string(), format!("{} — {}", skill.description, js::truncate(text, 700)).into())
+        (skill.name.to_string(), format!("{} — {}", skill.description, clip(text, 700)).into())
     });
     let mut asked = Questions::from_iter([("which".to_string(), choice_among("which", options.collect()))]);
     for skill in shortlist {
         let mut fits = question_about("fits", "{name}", skill.name);
-        fits["criteria"]["true"] = Value::from(format!("{}: {}", skill.name, js::truncate(skill.description, 240)));
+        fits["criteria"]["true"] = Value::from(format!("{}: {}", skill.name, clip(skill.description, 240)));
         asked.insert(format!("fits::{}", skill.name), fits);
     }
     asked
@@ -125,8 +125,8 @@ impl Jev {
             LOG.info("skill rerank skipped; first-pass timeout remaining too small");
             return Ok(first());
         }
-        let state = json!({ "user_message": js::truncate(user_message, 8_000), "recent_context": recent_context });
-        let answers = self.ask(runtime, Purpose::Unspecified, &state, rerank_questions(&shortlist), Some(left), cancel).await;
+        let state = json!({ "user_message": clip(user_message, 8_000), "recent_context": recent_context });
+        let answers = self.ask(runtime, Purpose::Unspecified, state, rerank_questions(&shortlist), Some(left), cancel).await;
         let Some(answers) = runtime.lenient("skill rerank", answers)? else { return Ok(first()) };
         Ok(match winner(&answers, &shortlist) {
             Err(()) => first(),

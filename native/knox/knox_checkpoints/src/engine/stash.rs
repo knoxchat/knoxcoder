@@ -150,7 +150,7 @@ impl Engine {
             self.audit(event.detail("op", "apply").detail("conflictCount", paths.len()));
             return Ok(ApplyResult { stash_id: Some(id), conflicts: conflicts(&paths), ..ApplyResult::default() });
         }
-        let written = self.write_files(&super::files::changes(&ours, &merged))?;
+        let written = self.write_files(&self.file_changes(&ours, &merged))?;
         let count = written.written.len() + written.removed.len();
         self.audit(Event::success(Action::Stash).resource(&id).count("files", count).detail("op", "apply"));
         Ok(ApplyResult { success: true, stash_id: Some(id), restored_files: written.written, removed_files: written.removed, ..ApplyResult::default() })

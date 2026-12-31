@@ -11,7 +11,7 @@ use knox_types::protocol::host::*;
 use knox_types::protocol::oauth::{KnoxOAuthStatus, OpenRouterOAuthStatus};
 use knox_types::protocol::turn::SetAgentMode;
 use knox_types::{ModelDescription, ModelRole};
-use knox_util::js;
+use knox_util::{hosts, js};
 
 use super::{Controller, LOG};
 use crate::chrome::OPEN_SETTINGS_COMMAND;
@@ -26,6 +26,8 @@ use crate::state::{ChatMode, Overlay, Route, SettingsTab, State};
 pub(super) struct Work {
     /// Provider and id of the models that are being added, so that a double click adds one.
     connecting: HashSet<(String, String)>,
+    /// The lists that were asked for because a configured model needs them.
+    used_catalogs: HashSet<CatalogProvider>,
 }
 
 impl ModelsState {
@@ -152,6 +154,30 @@ impl Controller {
         self.store.update(|state| state.toggle_overlay(overlay));
         if overlay == Some(Overlay::Models) {
             self.post(ConfigRefreshProfiles {});
+        }
+    }
+
+    /// Asks for the lists that tell something about the configured models, once. Whoever has other models asks Knox and OpenRouter for nothing.
+    pub(super) fn load_used_catalogs(self: &Arc<Self>) {
+        let (knox, open_router) = self.store.read(|state| {
+            let has = |is_of: fn(&ModelDescription) -> bool| state.models.models.iter().any(is_of);
+            (has(hosts::is_of_knox) || has(hosts::is_named_as_in_lists), has(hosts::is_of_openrouter))
+        });
+        let is_new = |catalog| self.work().models.used_catalogs.insert(catalog);
+        if knox && is_new(CatalogProvider::KnoxChat) {
+            self.run(|this| async move { this.load_knox_chat_models().await });
+        }
+        if open_router && is_new(CatalogProvider::OpenRouter) {
+            self.run(|this| async move { this.load_open_router_models().await });
+        }
+    }
+
+    /// Until somebody asks for the list of Knox Chat, the one that is part of Knox has to do.
+    pub(super) fn use_built_in_models(&self) {
+        if self.store.read(|state| state.models.knox_chat.models.is_empty() && !state.models.knox_chat.loading) {
+            let models = fallback_models();
+            let known = models.iter().map(KnownModel::from).collect();
+            self.set_catalog(CatalogProvider::KnoxChat, models, Some(known));
         }
     }
 

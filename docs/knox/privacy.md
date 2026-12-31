@@ -20,7 +20,7 @@ Knox keeps its data in `~/.knoxcoder`. `KNOX_GLOBAL_DIR` in the environment name
 | `worktrees/`, `bg/` | Copies of a project that you opened from a checkpoint, and those of background agents |
 | `org/` | Tickets, reviews, patches and the log of [the Department](department.md), once you turned it on |
 | `reports/` | Drafts of the self-review of recipes, once you turned it on |
-| `jobs/` | A log of each command that the agent ran, with everything it printed |
+| `jobs/` | A log of each command that the agent ran, with what it printed |
 | `config.yaml`, `rules/`, `prompts/`, `skills/`, `agents/`, `.knoxrules` | What you configured. A key that you write into `config.yaml` stays there as text; `${{ secrets.NAME }}` takes it from the environment variable `NAME` instead |
 
 The folder also holds `extensions/`, the extensions you installed. Settings, window state and the logs, those of Knox among them, are in the editor's own folder: `~/.config/KnoxCoder`, `~/Library/Application Support/KnoxCoder` or `%APPDATA%\KnoxCoder`.
@@ -35,7 +35,11 @@ Files are not encrypted, with these exceptions:
 - **Checkpoints**, when you turn on encryption in their settings. Contents are encrypted, names and times of files are not.
 - **Exports of the memory**, when you give a password.
 
-Only your account can read sign-ins, exports of the memory, signing keys, and the patches and work copies of the Department. Chats, the memory database and its backups, checkpoints and all logs get the rights that new files have on your system. On a computer that others use too, close the folder: `chmod 700 ~/.knoxcoder`.
+On macOS and Linux only your account can open `~/.knoxcoder` and the folder with the logs of the editor. Knox sets these rights each time it starts, so what an earlier version left there is covered too. New files with chats, memories, checkpoints, keys or output of commands are for you alone besides. On Windows the rights of your profile folder do the same.
+
+Knox never changes the rights of a folder that `KNOX_GLOBAL_DIR` names and that exists: it may be shared on purpose. When other users can write to it, new files there get the rights that are usual on your system. Close it yourself if it is only yours: `chmod 700`.
+
+A checkpoint bundle, a chat or a team bundle that you export gets the usual rights too, because it is made to be passed on.
 
 Every program that runs as you can read these files. That includes the extensions you install and the commands the agent runs.
 
@@ -52,19 +56,20 @@ Knox knows the shape of common secrets: private keys, passwords in addresses, `A
 | Exported team bundles | A file with a secret is left out |
 | Records and messages of the Department | Yes |
 | What you type and attach with `@` | No, neither in the chat's file nor on the way to the model |
-| Judgments | No, but what tools returned had them replaced before |
-| The output channel **Knox - LLM Prompt/Completion** | No. It holds each prompt and the request options of a model with their headers, and is a file in the editor's log folder |
-| The logs of commands in `jobs/` | No |
+| Judgments | Yes, but not in pictures |
+| The output channel **Knox - LLM Prompt/Completion** | Yes. It holds each prompt with the options of the request, and is a file in the editor's log folder. Of headers it has the names, and values only of harmless ones such as `Content-Type` |
+| The output channel **Knox Hooks** | Yes |
+| The logs of commands in `jobs/` | Yes, each byte with a `*`, so that the places in the log stay right |
 | Checkpoints and patches of the Department | No. They have to be exact |
 
-Files whose name says that they are secret (`.env`, `*.pem`, `*.p12`, `*.pfx`, `id_rsa` and its kind, `.npmrc`, `.netrc`, `credentials.json`) are treated with more care. The agent has to ask before a tool reads one, also in Auto mode. A command in the terminal can still read them; see the [threat model](threat-model.md). Checkpoints have [their own list](memory-and-checkpoints.md#what-a-checkpoint-leaves-out) of files that they leave out.
+Files whose name says that they are secret (`.env`, `*.pem`, `*.p12`, `*.pfx`, `id_rsa` and its kind, `.npmrc`, `.netrc`, `credentials.json`) are treated with more care. The agent has to ask before a tool reads one, also in Auto mode. A command in the terminal can still read them; see the [threat model](threat-model.md). Checkpoints leave the same files out, and [some more](memory-and-checkpoints.md#what-a-checkpoint-leaves-out).
 
 ## How long it stays
 
 - **Chats** stay until you delete them. Deleting a chat also deletes its conversation from the memory. The facts learned in it stay.
 - **Memories** stay until you forget them, except those with a time limit. The database has a size limit of 1 GiB (`knoxchat.memoryBrain.maxBytes`).
 - **Checkpoints** are deleted after 7 days, or when there are more than 1000 or more than 1 GB of them. Those that you pinned or that something still needs stay.
-- **Logs** of the editor stay for the last ten sessions. The logs of commands in `jobs/` stay until you delete them.
+- **Logs** of the editor stay for the last ten sessions. The logs of commands in `jobs/` stay for 7 days. When there are more than 100, the oldest go after a day. The log of a command that still runs, in any window, stays.
 
 ## Delete
 
@@ -80,7 +85,7 @@ Files whose name says that they are secret (`.env`, `*.pem`, `*.p12`, `*.pfx`, `
 |---|---|
 | `knoxchat.memoryBrain.enabled`, `knoxchat.memoryBrain.workspaceEnabled` | No memory, everywhere or in this project. Nothing is read or written; what is there stays until you wipe it. `KNOX_BRAIN_ENABLED=0` does the same |
 | `knoxchat.jev.enabled` | No judgments |
-| `knoxchat.networkMode` | Which pages the agent and your `@` sources reach |
+| `knoxchat.networkMode` | Which pages and servers the agent, its HTTP tools and your `@` sources reach |
 | `knoxchat.recipes.enabled`, `knoxchat.selfImprove.enabled`, `knoxchat.org.enabled` | Recipes, their self-review, the Department. All off by default |
 
 Disabling the Knox extension in the Extensions view turns all of Knox off once the window has reloaded: no agent, no memory, no request. The files stay.

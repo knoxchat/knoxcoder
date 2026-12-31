@@ -59,6 +59,11 @@ impl Channels {
         static WINDOWS: AtomicU32 = AtomicU32::new(0);
         let window = WINDOWS.fetch_add(1, Ordering::Relaxed);
         let logs = exthost::session::window_logs_path(user_data);
+        // Prompts are nothing for other users of the computer, also not those in the logs of earlier sessions.
+        let all = user_data.join("logs");
+        if let Err(error) = knox_util::private::folder(&all) {
+            eprintln!("cannot protect the logs in {}: {error}", all.display());
+        }
         Channels { own: logs.join(format!("output_knox{window}")), logs, known: Mutex::default() }
     }
 
@@ -115,6 +120,8 @@ mod tests {
         log("knox", Level::Warn, "[Checkpoints] slow");
         log("wgpu", Level::Error, "not of Knox");
         let lines = std::fs::read_to_string(&channel.file).unwrap();
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(dir.join("logs")).unwrap().permissions()) & 0o777, 0o700);
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(lines.trim_end().ends_with("[warning] [Checkpoints] slow") && lines.lines().count() == 1, "{lines}");
     }

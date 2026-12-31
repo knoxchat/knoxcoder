@@ -22,6 +22,10 @@ struct Rule {
     replace: Replace,
 }
 
+/// Names of parameters in URLs whose values are keys: `?key=`, `&access_token=`, `X-Amz-Signature=`. A `sort_key` or a `partition_key` is none.
+const URL_KEY: &str =
+    "(?:[a-z0-9_.-]{0,48}(?:token|secret|password|passwd|pwd|signature|credential|(?:api|access|account|auth|client|function|subscription)[_-]?key)|key|sig)";
+
 /// Keeps the first group and redacts the second, unless it is redacted already.
 fn after_lead(captures: &Captures) -> Option<String> {
     (!captures[2].starts_with(REDACTED)).then(|| format!("{}{REDACTED}", &captures[1]))
@@ -36,6 +40,14 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             Some("[REDACTED PRIVATE KEY]".to_string())
         }),
         (r"(?i)(?-u:\b)([a-z][a-z0-9+.-]*://)([^\s:/@]*):([^\s@/]+)@".into(), |c| Some(format!("{}{}:{REDACTED}@", &c[1], &c[2]))),
+        (format!(r#"(?i)([?&]{URL_KEY}=)([^\s&\#"'`<>]{{8,}})"#), |c| {
+            // `pageToken` and the like only turn a page, and the agent needs them to follow a link. Source code puts a key together
+            // (`?key=${apiKey}`) or names it (`?key=YOUR_API_KEY`): blanked, it would come back into the file as `[REDACTED]`.
+            let name = c[1].to_ascii_lowercase();
+            let is_place = ["page", "next", "continuation"].iter().any(|word| name.contains(word));
+            let is_value = c[2].bytes().any(|byte| byte.is_ascii_digit()) && !c[2].contains(['$', '{', '}', '(', '[']);
+            if is_value && !is_place { after_lead(c) } else { None }
+        }),
         (r"(?-u:\b)(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}".into(), |c| Some(format!("{} {REDACTED}", &c[1]))),
         // `Authorization: <scheme> <credential>`, any scheme.
         (r#"(?i)((?-u:\b)authorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token|Digest|Negotiate|ApiKey)\s+)?)([^\s"',;]{12,})"#.into(), after_lead),
@@ -75,6 +87,29 @@ pub fn redact_secrets(text: &str) -> Cow<'_, str> {
     out
 }
 
+/// Writes a `*` over each byte of the secrets. The text keeps its length and its lines, so that places in it stay right.
+pub fn mask_secrets(text: &str) -> Cow<'_, str> {
+    let mut out = Cow::Borrowed(text);
+    for Rule { pattern, replace } in RULES.iter() {
+        let mask = |captures: &Captures| {
+            let found = &captures[0];
+            let replaced = replace(captures)?;
+            // What stands around the marker is of the text itself.
+            let (before, after) = replaced.split_once("[REDACTED")?;
+            let after = after.split_once(']')?.1;
+            let secret = &found[before.len()..found.len() - after.len()];
+            let stars: String = secret.bytes().map(|byte| if matches!(byte, b'\n' | b'\r') { char::from(byte) } else { '*' }).collect();
+            Some(format!("{before}{stars}{after}"))
+        };
+        let masked = match pattern.replace_all(&out, |captures: &Captures| mask(captures).unwrap_or_else(|| captures[0].to_string())) {
+            Cow::Owned(masked) => masked,
+            Cow::Borrowed(_) => continue,
+        };
+        out = Cow::Owned(masked);
+    }
+    out
+}
+
 pub fn contains_secret(text: &str) -> bool {
     redact_secrets(text) != text
 }
@@ -87,17 +122,22 @@ pub fn redact_context_items(items: &mut [ContextItem]) {
     }
 }
 
-/// `.env*`, `*.pem`, `id_*` and the like need approval to be read; templates and public keys do not.
+/// Files with secrets, as patterns of an ignore file. Tools need approval to read them, in Auto mode too: the list is that of 2.x, because each
+/// further entry is one more question. Checkpoints leave them out, and others besides.
+pub const SECRET_FILES: &[&str] =
+    &[".env", ".env.*", "*.pem", "*.p12", "*.pfx", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".npmrc", ".netrc", "credentials.json"];
+
+/// Whether a file is one of [`SECRET_FILES`]. Templates and public keys are not.
 pub fn is_sensitive_secret_file(path: &str) -> bool {
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_ascii_lowercase();
-    let ends = |suffixes: &[&str]| suffixes.iter().any(|suffix| name.ends_with(suffix));
-    if ends(&[".example", ".sample", ".template", ".dist", ".default", ".defaults", ".pub"]) {
+    if [".example", ".sample", ".template", ".dist", ".default", ".defaults", ".pub"].iter().any(|suffix| name.ends_with(suffix)) {
         return false;
     }
-    name == ".env"
-        || name.strip_prefix(".env.").is_some_and(|rest| !rest.is_empty())
-        || [".pem", ".p12", ".pfx"].iter().any(|suffix| name.len() > suffix.len() && name.ends_with(suffix))
-        || matches!(name.as_str(), "id_rsa" | "id_dsa" | "id_ecdsa" | "id_ed25519" | ".npmrc" | ".netrc" | "credentials.json")
+    SECRET_FILES.iter().any(|pattern| match (pattern.strip_prefix('*'), pattern.strip_suffix('*')) {
+        (Some(end), _) => name.len() > end.len() && name.ends_with(end),
+        (_, Some(start)) => name.len() > start.len() && name.starts_with(start),
+        _ => name == *pattern,
+    })
 }
 
 #[cfg(test)]
@@ -138,6 +178,9 @@ mod tests {
             ("KNOX_API_KEY=kc_live_abcdef1234567890".into(), "abcdef1234567890".into()),
             ("{\"refresh_token\":\"1//0gAbCdEfGhIjKlMnOpQrStUv\"}".into(), "0gAbCdEfGhIjKlMnOpQrStUv".into()),
             (format!("{}api03-abcdefghijklmnopqrstuvwxyz", "sk-ant-"), "abcdefghijklmnopqrstuvwxyz".into()),
+            ("GET https://api.test/v1/models?alt=sse&key=fake-key-0123456789&x=1 failed".into(), "fake-key-0123456789".into()),
+            ("https://files.test/a.zip?X-Amz-Credential=FAKE%2F20260101&X-Amz-Signature=0123456789abcdef".into(), "0123456789abcdef".into()),
+            ("https://api.test/v1?access_token=fake-token-12345".into(), "fake-token-12345".into()),
             ("DB_PASSWORD=hunter2hunter2\nexport API_KEY=abcd1234efgh".into(), "abcd1234".into()),
         ]
         .into()
@@ -156,6 +199,20 @@ mod tests {
     }
 
     #[test]
+    fn a_mask_keeps_the_length_and_the_lines() {
+        for (text, secret) in cases() {
+            let text = format!("before\n{text}\nafter ü");
+            let out = mask_secrets(&text).into_owned();
+            assert!(!out.contains(&secret) && out.contains("****"), "{out}");
+            assert_eq!(out.len(), text.len(), "{out}");
+            assert_eq!(out.lines().map(str::len).collect::<Vec<_>>(), text.lines().map(str::len).collect::<Vec<_>>(), "{out}");
+            assert_eq!(mask_secrets(&out), out);
+        }
+        assert_eq!(mask_secrets("DB_PASSWORD=pässword1 x"), "DB_PASSWORD=********** x");
+        assert_eq!(mask_secrets("a [REDACTED] text"), "a [REDACTED] text");
+    }
+
+    #[test]
     fn code_and_prose_stay() {
         for text in [
             "const token = getToken();\nif (password.length > 8) { return key; }\nSee the README.",
@@ -164,6 +221,11 @@ mod tests {
             "git commit 0123456789abcdef0123456789abcdef01234567",
             "The authorization header is required.",
             "https://github.com/knoxchat/knoxcoder",
+            "https://api.test/list?pageToken=CAUQAA1234567&sort_key=created_at_1&partition_key=customer-12345&key=short",
+            "fetch(`https://api.test/v1?key=${apiKey1234}&x=1`)",
+            "url = f\"https://api.test/v1?api_key={settings.api_key_2}\"",
+            "curl https://api.test/v1?token=$MY_TOKEN_1",
+            "https://api.test/v1?key=YOUR_API_KEY",
         ] {
             assert!(!contains_secret(text), "{text}");
         }
@@ -185,10 +247,10 @@ mod tests {
 
     #[test]
     fn sensitive_files() {
-        for path in ["/a/.env", "/a/.env.local", "C:\\a\\key.pem", "/home/u/.ssh/id_rsa", "credentials.json"] {
+        for path in ["/a/.env", "/a/.env.local", "C:\\a\\key.pem", "/home/u/.ssh/id_rsa", "credentials.json", "~/.netrc", "deploy.PEM"] {
             assert!(is_sensitive_secret_file(path), "{path}");
         }
-        for path in ["/a/.env.example", "/home/u/.ssh/id_rsa.pub", "/a/src/environment.ts", "/a/.env/x.ts"] {
+        for path in ["/a/.env.example", "/home/u/.ssh/id_rsa.pub", "/a/src/environment.ts", "/a/.env/x.ts", ".pem", ".env.", "my.netrc"] {
             assert!(!is_sensitive_secret_file(path), "{path}");
         }
     }

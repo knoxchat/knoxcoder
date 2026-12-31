@@ -2,7 +2,7 @@
 //! Applies what one checkpoint changed to the head (CP-41), or undoes it there (CP-42) (`cherryPick.ts`).
 
 use super::branch::predecessor;
-use super::files::{changes, same, snapshots};
+use super::files::{same, snapshots};
 use super::merge::{all_paths, merge_trees};
 use super::merge_state::{MergeState, Operation, conflicts, refused};
 use super::replay::Tree;
@@ -143,7 +143,7 @@ impl Engine {
             self.audit(details(Event::success(operation.action()).resource(&source.id)).detail("empty", true));
             return Ok(ApplyResult { success: true, empty: Some(true), ..ApplyResult::default() });
         }
-        let written = self.write_files(&changes(&ours, &merged))?;
+        let written = self.write_files(&self.file_changes(&ours, &merged))?;
         let info = Checkpoint { description, label, intent, tags: Some(tags), ..Checkpoint::default() };
         let event = details(Event::success(operation.action())).detail("sourceId", source.id.as_str());
         let (id, written) = self.commit_written(written, info, files, &merged, event)?;

@@ -18,7 +18,7 @@ use knox_tools::worktree::{Worktree, git};
 use knox_types::CancellationToken;
 use knox_types::protocol::jobs::{BackgroundJob, JobEvent, JobKind, JobStatus};
 use knox_util::log::Logger;
-use knox_util::{atomic, clock, js, lock as file_lock, paths};
+use knox_util::{clock, js, lock as file_lock, paths, private};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::ErrorKind;
@@ -231,7 +231,7 @@ impl Background {
             std::fs::create_dir_all(folder)?;
         }
         let text = serde_json::to_string_pretty(job)?;
-        file_lock::with_file_lock_sync(&file.with_extension("json.lock"), Default::default(), || atomic::write(&file, text))??;
+        file_lock::with_file_lock_sync(&file.with_extension("json.lock"), Default::default(), || private::write(&file, text))??;
         Ok(())
     }
 

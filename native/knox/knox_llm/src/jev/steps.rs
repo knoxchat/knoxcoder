@@ -3,7 +3,7 @@
 //! (`core/jev/doomSemantic.ts`, `compactionScore.ts`, `traceScore.ts`).
 
 use super::questions::{question_about, questions};
-use super::{Jev, LOG, Purpose};
+use super::{Jev, LOG, Purpose, clip};
 use anyhow::Result;
 use knox_types::CancellationToken;
 use knox_util::js;
@@ -35,8 +35,18 @@ pub struct Step {
 
 impl Step {
     fn state(&self) -> Result<Value> {
-        let args = self.args.as_ref().filter(|args| !args.is_null()).map_or_else(|| Ok("{}".into()), js::stringify)?;
-        Ok(json!({ "name": self.name, "args": js::truncate(&args, STEP_CHARS), "ok": self.ok, "output_head": js::truncate(&self.output, STEP_CHARS) }))
+        let args = self.args.as_ref().filter(|args| !args.is_null()).map_or_else(|| Ok("{}".into()), |args| js::stringify(&clipped(args)))?;
+        Ok(json!({ "name": self.name, "args": clip(&args, STEP_CHARS), "ok": self.ok, "output_head": clip(&self.output, STEP_CHARS) }))
+    }
+}
+
+/// The arguments with short texts. Secrets go first: in the JSON text the quotes around them have backslashes.
+fn clipped(args: &Value) -> Value {
+    match args {
+        Value::String(text) => clip(text, STEP_CHARS).into(),
+        Value::Array(values) => values.iter().map(clipped).collect(),
+        Value::Object(values) => values.iter().map(|(key, value)| (key.clone(), clipped(value))).collect(),
+        value => value.clone(),
     }
 }
 
@@ -96,9 +106,9 @@ impl Jev {
             return Ok(None);
         }
         let calls = last.iter().map(Step::state).collect::<Result<Vec<_>>>()?;
-        let state = json!({ "user_message": js::truncate(js::trim(user_message), 4_000), "recent_calls": calls });
+        let state = json!({ "user_message": clip(js::trim(user_message), 4_000), "recent_calls": calls });
         let asked = questions(&["repeating_failed_strategy", "progress_made"]);
-        let Some(answers) = runtime.lenient("semantic doom", self.ask(&runtime, Purpose::Gate, &state, asked, None, cancel).await)? else {
+        let Some(answers) = runtime.lenient("semantic doom", self.ask(&runtime, Purpose::Gate, state, asked, None, cancel).await)? else {
             return Ok(None);
         };
         let repeating = answers.noul("repeating_failed_strategy").unwrap_or(0.0);
@@ -129,10 +139,10 @@ impl Jev {
         let judged = &messages[..messages.len().min(SCORED_MESSAGES)];
         let key = |index: usize| format!("relevance_{index}");
         let texts: Vec<Value> =
-            judged.iter().enumerate().map(|(index, (role, text))| json!({ "index": index, "role": role, "text": js::truncate(text, 1_500) })).collect();
+            judged.iter().enumerate().map(|(index, (role, text))| json!({ "index": index, "role": role, "text": clip(text, 1_500) })).collect();
         let asked = (0..judged.len()).map(|index| (key(index), question_about("relevance", "{index}", &index.to_string()))).collect();
         let state = json!({ "query": query, "messages": texts });
-        if let Some(answers) = runtime.lenient("compaction score", self.ask(&runtime, Purpose::Unspecified, &state, asked, None, cancel).await)? {
+        if let Some(answers) = runtime.lenient("compaction score", self.ask(&runtime, Purpose::Unspecified, state, asked, None, cancel).await)? {
             for (index, score) in scores.iter_mut().take(SCORED_MESSAGES).enumerate() {
                 *score = answers.score(&key(index)).filter(|(_, confidence)| *confidence >= SCORE_CONFIDENCE).map(|(score, _)| (score / 2.0).clamp(0.0, 1.0));
             }
@@ -147,14 +157,14 @@ impl Jev {
             return Ok(None);
         }
         let state = json!({
-            "user_message": js::truncate(trace.user_message, 4_000),
+            "user_message": clip(trace.user_message, 4_000),
             "stopped_reason": trace.stopped_reason,
-            "summary": js::truncate(trace.summary, 2_000),
-            "oracle_summary": js::truncate(trace.oracle_summary, 1_500),
+            "summary": clip(trace.summary, 2_000),
+            "oracle_summary": clip(trace.oracle_summary, 1_500),
             "steps": trace.steps.iter().take(TRACE_STEPS).map(Step::state).collect::<Result<Vec<_>>>()?,
         });
         let asked = questions(&["tool_calls_match_request", "oracle_ignored", "test_tamper", "outcome"]);
-        let Some(answers) = runtime.lenient("trace score", self.ask(&runtime, Purpose::Unspecified, &state, asked, None, cancel).await)? else {
+        let Some(answers) = runtime.lenient("trace score", self.ask(&runtime, Purpose::Unspecified, state, asked, None, cancel).await)? else {
             return Ok(None);
         };
         let noul = |key: &str| answers.noul(key).unwrap_or(0.0);

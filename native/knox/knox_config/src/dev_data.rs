@@ -10,12 +10,12 @@ use futures::future::join_all;
 use knox_types::IdeInfo;
 use knox_types::protocol::core::{DevdataLog, TokensPerDay, TokensPerModel};
 use knox_util::i18n::{t, t_with};
-use knox_util::{clock, js, log::Logger, paths, uri};
+use knox_util::{clock, js, log::Logger, paths, private, uri};
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Write};
 use std::path::Path;
 use std::time::Duration;
 use url::Url;
@@ -73,11 +73,10 @@ fn at_level(event: &DevdataLog, level: DataLevel, info: Option<&IdeInfo>, profil
     Schema::Object(fields).parse(&data.into()).map_err(|issues| anyhow!("Failed to parse event data for event {}\n:{issues}", event.name))
 }
 
-fn append(file: &Path, data: &impl Serialize) -> Result<()> {
+fn append(file: &Path, open: impl FnOnce(&Path) -> io::Result<File>, data: &impl Serialize) -> Result<()> {
     // One write, so that lines of two windows do not mix.
     let line = format!("{}\n", js::stringify(data)?);
-    let mut file = OpenOptions::new().create(true).append(true).open(file).with_context(|| format!("Could not write {}", file.display()))?;
-    Ok(file.write_all(line.as_bytes())?)
+    Ok(open(file).with_context(|| format!("Could not write {}", file.display()))?.write_all(line.as_bytes())?)
 }
 
 /// Saves the event on this computer and sends it to every destination. What fails is logged: no task waits for it.
@@ -87,7 +86,7 @@ pub async fn log(event: &DevdataLog, info: Option<&IdeInfo>, profile_id: &str, d
         return;
     }
     let saved = match at_level(event, DataLevel::All, info, profile_id) {
-        Ok(data) => append(&paths::dev_data_file(&event.name), &data),
+        Ok(data) => append(&paths::dev_data_file(&event.name), private::open_to_append, &data),
         Err(error) => {
             LOG.debug(format_args!("not saved: {error:#}"));
             Ok(())
@@ -116,7 +115,7 @@ async fn send(event: &DevdataLog, to: &DataDestination, info: Option<&IdeInfo>, 
             let mut headers = vec![("Content-Type".into(), "application/json".into())];
             headers.extend(to.api_key.as_ref().filter(|key| !key.is_empty()).map(|key| ("Authorization".into(), format!("Bearer {key}"))));
             let body = js::stringify(&json!({ "name": event.name, "data": data, "level": to.level, "profileId": profile_id }))?;
-            let request = Request { url: to.destination.clone(), headers, body: Some(body), options: to.request_options.clone() };
+            let request = Request { url: to.destination.clone(), headers, body: Some(body), options: to.request_options.clone(), ..Request::default() };
             let response = fetch.fetch(request).await?;
             if !response.is_ok() {
                 bail!("Post request failed. {}", response.status);
@@ -131,7 +130,7 @@ async fn send(event: &DevdataLog, to: &DataDestination, info: Option<&IdeInfo>, 
             if to.level == DataLevel::NoCode {
                 data.retain(|name, _| !CODE.contains(&name.as_str()));
             }
-            append(&folder.join(format!("{}.jsonl", event.name)), &data)
+            append(&folder.join(format!("{}.jsonl", event.name)), |file| OpenOptions::new().create(true).append(true).open(file), &data)
         }
         scheme => bail!(t_with("unsupportedUriScheme", &[("scheme", &scheme)])),
     }

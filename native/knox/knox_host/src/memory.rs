@@ -13,6 +13,7 @@ use knox_types::Ide;
 use knox_types::protocol::host::{GetMemoryViewUiState, SaveMemoryViewUiState};
 use knox_types::protocol::turn::{MemoryBrainSettings, MemoryBrainSettingsGet, MemoryBrainSettingsSet};
 use knox_util::log::Logger;
+use knox_util::redact::redact_secrets;
 use knox_util::{js, paths, uri};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -152,7 +153,7 @@ impl Window {
         if !self.has_folder(ran.folder.as_deref()).await {
             return;
         }
-        self.editor.append_output(HOOKS, log::format(&ran.entry));
+        self.editor.append_output(HOOKS, redact_secrets(&log::format(&ran.entry)).into_owned());
         // The one outcome that the user has to see right away.
         if is_new
             && ran.entry.outcome == "deny"

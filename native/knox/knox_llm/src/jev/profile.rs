@@ -5,11 +5,10 @@
 use super::answer::Answers;
 use super::questions::questions;
 use super::turn::DIFFICULT;
-use super::{Jev, LOG, Purpose};
+use super::{Jev, LOG, Purpose, clip};
 use anyhow::Result;
 use knox_config::agent_profile::{WorkspaceHints, resolve};
 use knox_types::{AgentProfile, CancellationToken};
-use knox_util::js;
 use serde_json::{Value, json};
 
 const CONFIDENCE_FLOOR: f64 = 0.55;
@@ -48,8 +47,8 @@ impl Jev {
         if !runtime.can_ask() || !leaves_a_doubt(hints) {
             return Ok(own_profile(hints));
         }
-        let asked = json!({ "user_message": js::truncate(user_message, 8_000), "workspace_hints": state(hints) });
-        let answers = self.ask(&runtime, Purpose::Unspecified, &asked, questions(&["profile", "difficulty"]), None, cancel).await;
+        let asked = json!({ "user_message": clip(user_message, 8_000), "workspace_hints": state(hints) });
+        let answers = self.ask(&runtime, Purpose::Unspecified, asked, questions(&["profile", "difficulty"]), None, cancel).await;
         let Some(answers) = runtime.lenient("auto profile", answers)? else {
             return Ok(own_profile(hints));
         };

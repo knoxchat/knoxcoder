@@ -170,6 +170,7 @@ impl Brain {
         let dir = safety::backups_dir(&self.path);
         fs::create_dir_all(&dir)?;
         let backup = dir.join(format!("wipe-{}.sqlite", time::file_stamp()));
+        knox_util::private::create(&backup)?;
         // Not a copy of the file, whose free pages still have the erased text.
         db.run("VACUUM INTO ?", [backup.to_string_lossy()])?;
         Ok(backup)

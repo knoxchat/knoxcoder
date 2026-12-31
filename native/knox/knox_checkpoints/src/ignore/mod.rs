@@ -6,14 +6,15 @@ pub mod presets;
 
 pub use gitignore::Gitignore;
 use knox_util::log::Logger;
+use knox_util::redact::SECRET_FILES;
 
 const LOG: Logger = Logger("Checkpoints");
 
-/// Files with secrets. A `.knoxignore` can take one back, for example with `!.env`.
-pub const SECRETS: &[&str] =
-    &[".env", ".env.*", "*.pem", "*.key", "id_rsa", "id_ed25519", "credentials.json", "*.p12", "*.pfx", ".npmrc", ".pypirc", "secrets.*", "*.keystore"];
+/// Files that often hold secrets, besides [`SECRET_FILES`]. A `.knoxignore` can take one back, for example with `!secrets.ts`.
+const MAYBE_SECRETS: &[&str] =
+    &["*.key", "secrets.*", "*.keystore", "*.jks", "*.ppk", "id_ecdsa_sk", "id_ed25519_sk", ".pypirc", "_netrc", ".git-credentials", ".pgpass"];
 
-/// Dependencies, build output, editor folders and lock files. [`SECRETS`] come after them.
+/// Dependencies, build output, editor folders and lock files. The secrets come after them.
 pub const JUNK: &[&str] = &[
     "node_modules/",
     ".git/",
@@ -45,7 +46,7 @@ pub struct Filter(Option<Gitignore>);
 impl Filter {
     /// The default patterns, then `texts` (ignore files) in this order: later rules win.
     pub fn new<'a>(texts: impl IntoIterator<Item = &'a str>) -> Self {
-        let defaults = JUNK.iter().chain(SECRETS).copied();
+        let defaults = JUNK.iter().chain(SECRET_FILES).chain(MAYBE_SECRETS).copied();
         Self::only(defaults.chain(texts))
     }
 
@@ -125,6 +126,16 @@ mod tests {
         }
         for path in ["src/index.ts", "README.md", "environment.ts", "node_modules"] {
             assert!(!filter.ignores(path, false), "{path}");
+        }
+    }
+
+    /// What a tool may only read with approval is not copied into a checkpoint either.
+    #[test]
+    fn the_secret_files_of_the_tools_are_left_out() {
+        let filter = Filter::new([]);
+        for pattern in SECRET_FILES {
+            let path = format!("deep/{}", pattern.replace('*', "x"));
+            assert!(filter.ignores(&path, false) && knox_util::redact::is_sensitive_secret_file(&path), "{path}");
         }
     }
 

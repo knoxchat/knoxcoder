@@ -4,10 +4,11 @@
 
 use super::answer::Answers;
 use super::questions::questions;
-use super::{Jev, LOG, Purpose};
+use super::{Jev, LOG, Purpose, clip};
 use anyhow::Result;
 use knox_types::CancellationToken;
 use knox_util::js;
+use knox_util::redact::REDACTED;
 use serde::Serialize;
 use serde_json::json;
 
@@ -109,8 +110,13 @@ impl Jev {
         if !runtime.can_ask() || completion.is_empty() {
             return Ok(Guardrail::skipped());
         }
-        let state = json!({ "user_message": js::truncate(user_message, 2_000), "assistant_reply": js::truncate(completion, 4_000) });
-        let answers = self.ask(&runtime, Purpose::Gate, &state, questions(&OUTPUT_QUESTIONS), None, cancel).await;
+        let reply = clip(completion, 4_000);
+        let mut state = json!({ "user_message": clip(user_message, 2_000), "assistant_reply": reply });
+        if reply.contains(REDACTED) {
+            // Otherwise Jev could not tell any more that the answer gives a secret away.
+            state["note"] = format!("Each {REDACTED} is a real secret of the reply that was blanked before this check.").into();
+        }
+        let answers = self.ask(&runtime, Purpose::Gate, state, questions(&OUTPUT_QUESTIONS), None, cancel).await;
         let Some(answers) = runtime.lenient("output guardrail", answers)? else { return Ok(Guardrail::skipped()) };
         let judged = Guardrail::new(&answers, Side::Output);
         if judged.action != Action::Pass {

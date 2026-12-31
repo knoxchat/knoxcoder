@@ -32,7 +32,7 @@ impl ContextProvider for Google {
             url: "https://google.serper.dev/search".into(),
             headers: vec![("X-API-KEY".into(), self.key.clone()), web::json_header()],
             body: Some(js::stringify(&json!({ "q": query }))?),
-            options: None,
+            ..Request::default()
         };
         let results = web::json(cx, request, Reach::Public).await?;
         let mut content = format!("Google Search: {query}\n\n");

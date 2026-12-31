@@ -8,7 +8,7 @@ use knox_util::{clock, js};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use serde_with::skip_serializing_none;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
@@ -168,7 +168,7 @@ pub fn append(store: &Path, mut event: Event, limits: Limits) -> anyhow::Result<
     let path = log_path(store);
     let line = js::stringify(&event)? + "\n";
     fs::create_dir_all(store)
-        .and_then(|()| OpenOptions::new().create(true).append(true).open(&path)?.write_all(line.as_bytes()))
+        .and_then(|()| knox_util::private::open_to_append(&path)?.write_all(line.as_bytes()))
         .with_context(|| format!("cannot write {}", path.display()))?;
     rotate(store, limits)?;
     Ok(event)

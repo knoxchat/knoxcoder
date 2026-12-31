@@ -5,23 +5,28 @@
 //! waits for the disk, which a capture of thousands of blobs cannot afford.
 
 use anyhow::Context;
-use knox_util::crypto;
+use knox_util::{crypto, private};
 use std::io::ErrorKind;
 use std::path::Path;
 use std::{fs, io};
 
-/// Writes `bytes` to `path`, creating its folder.
+/// Writes `bytes` to `path` for the user alone, creating its folder.
 pub fn write(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
-    replace(path, bytes).with_context(|| format!("cannot write {}", path.display()))
+    replace(path, bytes, private::write_new).with_context(|| format!("cannot write {}", path.display()))
 }
 
-fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+/// [`write`] for a file that the user saves somewhere, with the rights that files have there.
+pub fn write_out(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
+    replace(path, bytes, |path, bytes| fs::write(path, bytes)).with_context(|| format!("cannot write {}", path.display()))
+}
+
+fn replace(path: &Path, bytes: &[u8], write: impl FnOnce(&Path, &[u8]) -> io::Result<()>) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let temporary = path.with_file_name(format!(".{name}.{}.tmp", crypto::uuid()));
-    let result = fs::write(&temporary, bytes).and_then(|()| move_over(&temporary, path));
+    let result = write(&temporary, bytes).and_then(|()| move_over(&temporary, path));
     if result.is_err() {
         // It may never have been created.
         let _ = fs::remove_file(&temporary);

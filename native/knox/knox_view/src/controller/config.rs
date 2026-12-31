@@ -123,7 +123,7 @@ impl Controller {
         } else {
             self.setup_chat().await;
         }
-        self.run(|this| async move { this.load_knox_chat_models().await });
+        self.use_built_in_models();
         self.store.update(|state| state.setup_complete = true);
     }
 
@@ -192,6 +192,7 @@ impl Controller {
         let is_saved = persist::saved_permission(self.host.stored(Scope::Workspace, keys::WORKSPACE_PERMISSION).as_deref()).is_some();
         let applies = has_permission && !is_saved && !std::mem::replace(&mut self.work().config.permission_applied, true);
         self.store.update(|state| state.apply_config(config, errors, applies));
+        self.load_used_catalogs();
         self.select_profile(profile.profile_id);
     }
 

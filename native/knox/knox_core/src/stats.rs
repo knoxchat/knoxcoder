@@ -4,6 +4,8 @@
 use crate::Core;
 use crate::history::blocking;
 use knox_config::dev_data::{self, tokens};
+use knox_config::fetch::Guarded;
+use knox_config::policy::network::{self, NetworkMode, NetworkPolicy};
 use knox_llm::http::Http;
 use knox_types::protocol::core::{DevdataLog, GetTokensPerDay, GetTokensPerModel, GetTokensPerModelWithCost};
 use knox_util::log::Logger;
@@ -29,6 +31,11 @@ impl Core {
         let profile_id = self.config.profiles().selected_profile_id.unwrap_or_default();
         let config = self.current_config().await;
         let destinations = config.as_ref().map(|config| config.data.as_slice()).unwrap_or_default();
-        dev_data::log(event, info.as_ref(), &profile_id, destinations, &Http::default()).await;
+        let policy = match self.ide.ide_settings().await {
+            Ok(settings) => network::resolve(&settings),
+            // Without the settings nothing is sent.
+            Err(_) => NetworkPolicy { mode: NetworkMode::Deny, ..NetworkPolicy::default() },
+        };
+        dev_data::log(event, info.as_ref(), &profile_id, destinations, &Guarded { http: &Http::default(), policy }).await;
     }
 }

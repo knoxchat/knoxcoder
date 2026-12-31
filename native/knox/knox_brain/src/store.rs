@@ -124,6 +124,7 @@ impl Db {
         let lock = PathBuf::from(format!("{}.init.lock", path.display()));
         let db = knox_util::lock::with_file_lock_sync(&lock, knox_util::lock::Options::default(), || {
             safety::prepare(path);
+            knox_util::private::create(path)?;
             let db = Self {
                 conn: Connection::open(path)?,
                 path: path.to_path_buf(),

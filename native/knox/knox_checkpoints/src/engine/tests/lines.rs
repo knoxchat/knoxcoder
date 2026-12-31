@@ -576,3 +576,65 @@ fn a_restore_keeps_large_files_that_are_new() {
     assert_eq!((restored.success, restored.removed), (true, strings(&["small.txt"])));
     assert!(ws.exists("large.txt"), "no checkpoint has it, and 2.x deleted it");
 }
+
+/// A checkpoint of before may have files that are left out by now, for example `.netrc`. A newer one lacks them, which must not
+/// delete them from the workspace.
+#[test]
+fn a_file_that_is_left_out_by_now_is_never_deleted() {
+    let ws = Workspace::new(&[("a.ts", "one\n"), (".netrc", "fake login\n")]);
+    let global_ignore = knox_util::paths::global_knoxignore();
+    std::fs::write(&global_ignore, "!.netrc\n").unwrap();
+    let old = ws.checkpoint("with the login");
+    assert_eq!(ws.tree(&old), [".netrc", "a.ts"]);
+    std::fs::remove_file(&global_ignore).unwrap();
+    ws.write("a.ts", "two\n");
+    let new = ws.checkpoint("without it");
+    assert_eq!(ws.tree(&new), ["a.ts"]);
+    let (engine, main) = (&ws.engine, ws.engine.main_branch().unwrap());
+    let login = || ws.read(".netrc");
+
+    // On a line whose newest checkpoint has the file.
+    let line = engine.create_branch("old", &old, "").unwrap();
+    assert!(engine.switch_branch(&main.id, None).unwrap().success());
+    assert!(engine.switch_branch(&line.id, None).unwrap().success());
+    assert_eq!((ws.read("a.ts").as_str(), login().as_str()), ("one\n", "fake login\n"));
+    let picked = engine.cherry_pick(&new).unwrap();
+    assert!(picked.success && picked.removed_files.is_empty(), "{picked:?}");
+    assert_eq!((ws.read("a.ts").as_str(), login().as_str()), ("two\n", "fake login\n"));
+    assert!(engine.switch_branch(&main.id, None).unwrap().success());
+    assert!(engine.switch_branch(&line.id, None).unwrap().success());
+    assert_eq!(login(), "fake login\n");
+
+    // A restore of a checkpoint without the file, and of the one with it, whose safety checkpoint brings the own text back.
+    ws.write(".netrc", "my fake login\n");
+    assert!(engine.restore(&new, &RestoreOptions::default()).unwrap().success);
+    assert_eq!(login(), "my fake login\n");
+    let before = ws.ids();
+    let restored = engine.restore(&old, &RestoreOptions::default()).unwrap();
+    assert_eq!((restored.success, login().as_str()), (true, "fake login\n"));
+    let backup = ws.ids().into_iter().find(|id| !before.contains(id)).unwrap();
+    assert!(engine.restore(&backup, &RestoreOptions::default()).unwrap().success);
+    assert_eq!((ws.read("a.ts").as_str(), login().as_str()), ("two\n", "my fake login\n"));
+}
+
+#[test]
+fn a_merge_that_is_given_up_keeps_a_file_that_is_left_out_by_now() {
+    let ws = Workspace::new(&[("a.ts", "one\n")]);
+    let global_ignore = knox_util::paths::global_knoxignore();
+    let base = ws.checkpoint("base");
+    let main = ws.engine.main_branch().unwrap();
+    let line = ws.engine.create_branch("logins", &base, "").unwrap();
+    assert!(ws.engine.switch_branch(&line.id, None).unwrap().success());
+    std::fs::write(&global_ignore, "!.netrc\n").unwrap();
+    ws.write(".netrc", "fake login\n");
+    ws.write("a.ts", "theirs\n");
+    let theirs = ws.checkpoint("with the login");
+    std::fs::remove_file(&global_ignore).unwrap();
+    assert!(ws.engine.switch_branch(&main.id, None).unwrap().success());
+    ws.write(".netrc", "fake login\n");
+    ws.write("a.ts", "ours\n");
+    ws.checkpoint("ours");
+    assert_eq!(ws.engine.cherry_pick(&theirs).unwrap().merge_in_progress, Some(true));
+    assert!(ws.engine.abort_merge().unwrap().success);
+    assert_eq!((ws.read("a.ts").as_str(), ws.read(".netrc").as_str()), ("ours\n", "fake login\n"));
+}

@@ -140,6 +140,46 @@ async fn models_do_what_the_typescript_classes_did() {
     }
 }
 
+/// The log holds the prompt, the answer and the names of the headers, and no key from any of them.
+#[tokio::test]
+async fn the_prompt_log_holds_no_keys() {
+    let secret = |name: &str| format!("fake-{name}-0123456789");
+    let answer = format!("Use API_KEY={} then.", secret("answer"));
+    let server = Server::start(move |_| Reply::events(&[json!({"choices": [{"delta": {"content": answer}}]})])).await;
+    let logs = Arc::new(Mutex::new(String::new()));
+    let kept = logs.clone();
+    let models = Models { prompt_log: Some(Arc::new(move |line: &str| *kept.lock().unwrap() += line)), ..Default::default() };
+    let description = json!({"title": "T", "provider": "openai", "model": "gpt-4.1", "apiBase": server.url("/v1/"), "apiKey": secret("api"),
+    "requestOptions": {
+        "headers": {"Authorization": secret("authorization"), "X-Team": secret("team"), "cf": "short", "Content-Type": "application/json"},
+        "noProxy": ["127.0.0.1"], "proxy": format!("http://{}:{}@proxy.test:8080", secret("user"), secret("password")),
+        "extraBodyProperties": {"api_key": secret("body"), "top_k": 7},
+    }});
+    let model = models.from_description(describe(description), "id").unwrap();
+    let prompt = ChatMessage::user(format!("Why does DB_PASSWORD={} not work?", secret("prompt")));
+    let mut stream = model.stream_chat(vec![prompt], CancellationToken::new(), CompletionOptions::default()).await.unwrap();
+    while let Some(item) = stream.next().await {
+        item.unwrap();
+    }
+    let log = logs.lock().unwrap().clone();
+    assert!(!log.contains("fake-") && !log.contains("short"), "{log}");
+    for kept in ["\"Authorization\"", "\"X-Team\"", "\"cf\"", "\"Content-Type\": \"application/json\"", "proxy.test:8080", "\"top_k\": 7"] {
+        assert!(log.contains(kept), "{kept}: {log}");
+    }
+    assert!(log.contains("Why does DB_PASSWORD=[REDACTED] not work?") && log.contains("Completion:\nUse API_KEY=[REDACTED] then."), "{log}");
+}
+
+/// An address may hold a key, and the error goes to the chat and to the log.
+#[tokio::test]
+async fn an_error_names_the_address_without_its_key() {
+    let (http, cancel) = (Http::new(None), CancellationToken::new());
+    let ask = |url: &str| http.send(Request::get(url), &cancel);
+    let unreachable = ask("http://127.0.0.1:1/v1?key=fake-key-0123456789").await.unwrap_err();
+    assert!(unreachable.to_string().contains("/v1?key=[REDACTED] failed"), "{unreachable}");
+    let invalid = ask("no-url?key=fake-key-0123456789").await.unwrap_err();
+    assert_eq!(invalid.to_string(), "Invalid URL: no-url?key=[REDACTED]");
+}
+
 #[test]
 fn a_description_becomes_a_model() {
     let models = Models::default();

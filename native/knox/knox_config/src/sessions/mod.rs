@@ -17,7 +17,7 @@ use knox_util::i18n::{t, t_with};
 use knox_util::lock::{self, with_file_lock_sync};
 use knox_util::log::Logger;
 use knox_util::schema::{SESSION_SCHEMA_VERSION, backup_once, session_version_of};
-use knox_util::{atomic, clock, js, paths, uri};
+use knox_util::{clock, js, paths, private, uri};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
@@ -157,7 +157,7 @@ pub fn save(session: &Session) -> Result<()> {
             Err(_) => drop(backup_once(&file, "unreadable")),
         }
     }
-    atomic::write(&file, to_text(session, MAX_FILE_BYTES)?).with_context(|| format!("Could not write {}", file.display()))?;
+    private::write(&file, to_text(session, MAX_FILE_BYTES)?).with_context(|| format!("Could not write {}", file.display()))?;
 
     edit_list(|sessions| {
         if let Some(entry) = sessions.iter_mut().find(|entry| entry["sessionId"] == session.session_id.as_str()) {
@@ -194,7 +194,7 @@ fn edit_list(change: impl FnOnce(&mut Vec<Value>)) -> Result<()> {
             }
         };
         change(&mut sessions);
-        Ok(atomic::write(&file, js::stringify_pretty(&sessions)?)?)
+        Ok(private::write(&file, js::stringify_pretty(&sessions)?)?)
     };
     with_file_lock_sync(lock.as_ref(), lock::Options::default(), edit).flatten().map_err(|error| {
         let message = error.to_string();

@@ -48,7 +48,7 @@ extensions/knox/src/core/config/yaml/loadYaml.ts	435		knox_config::config::load,
 extensions/knox/src/core/config/yaml/localPlatformClient.test.ts	52	3	knox_config::config::unroll::tests	ported	
 extensions/knox/src/core/config/yaml/models.ts	186		knox_config::config::model	ported	AUTODETECT and making the models belong to knox_llm through config::Complete
 extensions/knox/src/core/data/devdataSqlite.ts	91		knox_config::dev_data::tokens	ported	only reads: nothing in 2.x called logTokensGenerated any more, and a database is no longer made or altered to read it
-extensions/knox/src/core/data/log.ts	196		knox_config::dev_data::log	ported	TS bug fixed: a file:// destination with level noCode got prompts, completions, paths and diffs
+extensions/knox/src/core/data/log.ts	196		knox_config::dev_data::log	ported	TS bug fixed: a file:// destination with level noCode got prompts, completions, paths and diffs; a destination over HTTP follows knoxchat.networkMode; nothing sends events, as in 2.x
 extensions/knox/src/core/hooks/auditLog.ts	52		knox_config::hooks::log	ported	
 extensions/knox/src/core/hooks/hooks.test.ts	229	13	knox_config::hooks::tests	ported	
 extensions/knox/src/core/hooks/hooks.ts	394		knox_config::hooks	ported	an invalid matcher is in the audit log as an error; 2.x ignored it silently
@@ -64,7 +64,7 @@ extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.ts	39		knox_c
 extensions/knox/src/core/skills/bundled.test.ts	52	3	knox_config::skills::tests	ported	
 extensions/knox/src/core/skills/descriptionBuilder.ts	58		knox_config::skills	ported	
 extensions/knox/src/core/skills/discovery.test.ts	12	1	knox_config::skills::tests	ported	
-extensions/knox/src/core/skills/discovery.ts	191		knox_config::skills::remote	ported	files that leave the folder of the skill are refused
+extensions/knox/src/core/skills/discovery.ts	191		knox_config::skills::remote	ported	files that leave the folder of the skill are refused; the loader follows knoxchat.networkMode, but no config sets skills.urls: the schema of config.yaml has no skills, in 2.x neither
 extensions/knox/src/core/skills/frontmatter.ts	216		knox_config::skills::front_matter	ported	
 extensions/knox/src/core/skills/index.ts	58		knox_config::skills	ported	
 extensions/knox/src/core/skills/integration-test.ts	255			dropped	a script for people, not a test
@@ -91,7 +91,7 @@ extensions/knox/src/core/util/checkpointIgnore.ts	113		knox_checkpoints::ignore:
 extensions/knox/src/core/util/clipboardCache.ts	71		knox_config::clipboard	ported	TS bug fixed: a text copied a second time was forgotten; now it moves to the front
 extensions/knox/src/core/util/constants.ts	3		knox_config::sessions::new_title	ported	
 extensions/knox/src/core/util/guiThemeContrast.test.ts	135	3		dropped	checks style sheets of the React GUI, which knox_ui replaces
-extensions/knox/src/core/util/history.ts	246		knox_config::sessions	ported	TS bug fixed: deleting a session while sessions.json was damaged emptied the list. The plan of a session (planStore) is loaded and removed by the caller
+extensions/knox/src/core/util/history.ts	246		knox_config::sessions	ported	TS bug fixed: deleting a session while sessions.json was damaged emptied the list. The plan of a session (planStore) is loaded and removed by the caller; chats are written for the user alone
 extensions/knox/src/core/util/ideUtils.test.ts	69	6	knox_config::project_path::tests	ported	
 extensions/knox/src/core/util/ideUtils.ts	198		knox_config::project_path	ported	inferResolvedUriFromRelativePath is to_write. TS bugs fixed: b.rs meant the open file ab.rs, an absolute path of the workspace was put below its folder, app/main.py of a package app lost its app, a path with the name of the second folder went to the first
 extensions/knox/src/core/util/ignore.ts	69		knox_config::walk	ported	

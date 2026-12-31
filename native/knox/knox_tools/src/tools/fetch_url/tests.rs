@@ -174,6 +174,54 @@ async fn other_answers_are_errors() {
     assert_eq!(get("https://example.com/slow", &pages([])).await.unwrap_err(), "Timed out fetching https://example.com/slow");
 }
 
+/// The address that a name has here, and requests over the real network.
+struct Named(IpAddr, Web);
+
+#[async_trait]
+impl Pages for Named {
+    async fn resolve(&self, _: &str) -> Result<Vec<IpAddr>> {
+        Ok(vec![self.0])
+    }
+    async fn ask(&self, url: &Url, addresses: &[IpAddr], headers: &[(&str, &str)], body: Option<&str>) -> Result<Answer> {
+        self.1.ask(url, addresses, headers, body).await
+    }
+}
+
+/// A proxy gets the name and not the address that was checked, and looks it up itself. What is private here never gets to it.
+#[tokio::test]
+async fn a_proxy_only_gets_what_is_public_here() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy = format!("http://{}", listener.local_addr().unwrap());
+    let (asked, mut seen) = tokio::sync::mpsc::unbounded_channel();
+    let served = tokio::spawn(async move {
+        loop {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = vec![0; 4096];
+            let length = stream.read(&mut request).await.unwrap();
+            asked.send(String::from_utf8_lossy(&request[..length]).lines().next().unwrap_or_default().to_string()).unwrap();
+            stream.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
+        }
+    });
+    let web = |address: &str| {
+        let proxy = proxy.clone();
+        let client = move |_: &Url| Ok(ClientBuilder::new().proxy(reqwest::Proxy::all(&proxy)?));
+        Named(address.parse().unwrap(), Web { client: Some(Arc::new(client)) })
+    };
+    let public = web("93.184.216.34");
+    for (url, line) in [("http://pages.example/a", "GET http://pages.example/a HTTP/1.1"), ("https://pages.example/a", "CONNECT pages.example:443 HTTP/1.1")] {
+        fetch(url, &guard(false), &public, TIME_LIMIT).await.unwrap_err();
+        assert_eq!(seen.recv().await.unwrap(), line);
+    }
+    for url in ["http://127.0.0.1/", "http://10.0.0.5/", "http://[::1]/", "http://localhost/", "http://169.254.169.254/latest"] {
+        let error = fetch(url, &guard(false), &public, TIME_LIMIT).await.unwrap_err().to_string();
+        assert!(error.starts_with("Blocked "), "{url}: {error}");
+    }
+    let error = fetch("http://intranet.example/", &guard(false), &web("10.0.0.5"), TIME_LIMIT).await.unwrap_err();
+    assert_eq!(error.to_string(), "Blocked host (resolves to a private address): intranet.example");
+    assert!(seen.try_recv().is_err(), "the proxy was not asked");
+    served.abort();
+}
+
 /// The host has no address anywhere else, so an answer shows that the request went to the given one.
 #[tokio::test]
 async fn a_request_goes_to_the_checked_address() {
@@ -196,7 +244,7 @@ async fn a_request_goes_to_the_checked_address() {
 }
 
 fn request(url: &str) -> Request {
-    Request { url: url.into(), headers: vec![("X-API-KEY".into(), "SECRET".into())], body: Some("{}".into()), options: None }
+    Request { url: url.into(), headers: vec![("X-API-KEY".into(), "SECRET".into())], body: Some("{}".into()), ..Request::default() }
 }
 
 async fn ask(url: &str, reach: Reach, pages: &Prepared) -> Result<Response, String> {

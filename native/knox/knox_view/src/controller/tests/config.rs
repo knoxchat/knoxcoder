@@ -130,6 +130,29 @@ async fn the_catalog_of_open_router() {
 
 /// KN-360. The two accounts are apart.
 #[tokio::test(start_paused = true)]
+async fn a_list_is_asked_for_when_a_configured_model_needs_it() {
+    let at = |provider: &str, base: &str, id: &str| json!({ "title": id, "provider": provider, "model": id, "apiBase": base });
+    for (config, asked) in [
+        (at("openai", "http://localhost:1234/v1/", "gpt-oss-20b"), (0, 0)),
+        (at("openai", "http://localhost:1234/v1/", "openai/gpt-oss-20b"), (1, 0)),
+        (model("Claude", "anthropic", "claude-sonnet-5-5"), (0, 0)),
+        (model("Grok", "knoxchat", "spacexai/grok"), (1, 0)),
+        (model("Grok", "openrouter", "spacexai/grok"), (0, 1)),
+        (at("openai", "https://gateway.example/v1/", "spacexai/grok"), (1, 0)),
+    ] {
+        let window = Window::new("file:///w");
+        let view = window.chat().await;
+        assert!(window.sent("knoxchat/listModels").is_empty() && window.sent("openrouter/listModels").is_empty(), "there is no model");
+        assert!(view.store.read(|state| !state.models.knox_chat.models.is_empty()), "the built-in list is there");
+        for _ in 0..2 {
+            view.use_config(json!({ "models": [config] }));
+            settle().await;
+        }
+        assert_eq!((window.sent("knoxchat/listModels").len(), window.sent("openrouter/listModels").len()), asked, "{config}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn sign_in() {
     let window = Window::new("file:///w");
     let view = window.chat().await;

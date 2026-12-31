@@ -581,7 +581,6 @@ impl Workbench {
     /// Reads the user's profiles, which tests do not.
     fn load_knox_config(&self) {
         let Some(window) = self.knox.window.clone() else { return };
-        window.fetch_models();
         knox_host::runtime().spawn(async move {
             let loaded = window.config.reload_profiles().await;
             loaded.inspect_err(|error| knox_util::log::Logger("Knox").error(format!("The config did not load: {error:#}")))

@@ -129,6 +129,7 @@ fn back_up(conn: &Connection, db: &Path, version: usize) -> Result<PathBuf> {
     let name = |n: usize| dir.join(format!("org-v{version}-{}{}.sqlite", stamp(), if n == 0 { String::new() } else { format!("-{n}") }));
     let Some(copy) = (0..).map(name).find(|path| !path.exists()) else { anyhow::bail!("no free name for a backup") };
     fold_log(conn);
+    knox_util::private::create(&copy)?;
     conn.execute("VACUUM INTO ?", [copy.to_string_lossy()])?;
     let mut backups: Vec<PathBuf> = fs::read_dir(&dir)?.flatten().map(|entry| entry.path()).collect();
     backups.retain(|path| path.file_name().and_then(|name| name.to_str()).is_some_and(|name| name.starts_with("org-v") && name.ends_with(".sqlite")));
@@ -168,10 +169,12 @@ pub(super) fn transaction<T>(conn: &Connection, work: impl FnOnce(&Connection) -
 pub(super) fn open(db: &Path, migrations: &[Migration]) -> Result<Opened> {
     remove_orphan_log(db);
     let mut corrupt = None;
+    knox_util::private::create(db).with_context(|| format!("cannot create {}", db.display()))?;
     let (conn, from_version) = match probe(db) {
         Ok(opened) => opened,
         Err(error) if is_corruption(&error) && db.exists() => {
             corrupt = Some(move_aside(db)?);
+            knox_util::private::create(db)?;
             (Connection::open(db)?, 0)
         }
         Err(error) => return Err(error.context(format!("cannot open {}", db.display()))),

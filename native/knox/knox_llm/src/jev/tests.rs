@@ -293,7 +293,7 @@ async fn answers_and_errors() {
         let server = Server::start(move |_| Reply::status(status, body.clone())).await;
         let jev = jev_at(&server, json!({ "failOpen": false, "apiKey": if case["provider"] == "openrouter" { "sk-or-x" } else { "k" } })).await;
         let runtime = jev.runtime();
-        let answers = jev.ask(&runtime, Purpose::Unspecified, &json!("x"), questions::questions(&["route"]), None, &CancellationToken::new()).await;
+        let answers = jev.ask(&runtime, Purpose::Unspecified, json!("x"), questions::questions(&["route"]), None, &CancellationToken::new()).await;
         match answers {
             Err(error) => assert_eq!(error.to_string(), text(case, "error"), "{case}"),
             Ok(answers) => {
@@ -469,6 +469,64 @@ fn what_a_route_changes() {
     {
         assert_eq!(escalate_reasoning_effort(current), expected);
     }
+}
+
+/// Whatever is judged, no secret goes along, also none that the limit of a text cuts in two.
+#[tokio::test]
+async fn nothing_that_is_sent_has_a_secret() {
+    let server = Server::start(|request: &Received| match request.json()["questions"].get("skill") {
+        Some(_) => Reply::json(json!({ "answers": { "route": { "type": "choice", "choice": "chat", "confidence": 0.9 },
+            "acts_on_user_system": { "type": "noul", "noul": 1.0 }, "skill": { "type": "choice", "choice": "deploy", "confidence": 0.9 } } })),
+        None => Reply::json(json!({ "answers": {} })),
+    })
+    .await;
+    let (jev, cancel) = (jev_at(&server, json!({ "timeoutMs": 8000 })).await, CancellationToken::new());
+    let secret = "API_KEY=\"fake-secret-0123456789\"";
+    // The limits of the texts lie between 240 and 8,000 characters. Each is reached in the middle of the value.
+    let at = |limit: usize| format!("{} {secret} the rest", "x".repeat(limit - 16));
+    let all: Vec<String> = [240, 400, 600, 700, 800, 1_500, 2_000, 4_000, 8_000].map(at).into_iter().chain([format!("Use {secret} here")]).collect();
+    for text in &all {
+        let skill = [Skill { name: "deploy", description: text, content: text }];
+        let turn = Turn {
+            user_message: text.clone(),
+            recent: vec![(ChatRole::User, text.clone())],
+            images: vec!["https://files.test/a.png?token=fake-secret-0123456789".into()],
+            skills: &skill,
+            ..Turn::default()
+        };
+        jev.judge_turn(&turn, &cancel).await.unwrap();
+        let hints = WorkspaceHints { systems: true, cargo: true };
+        jev.confirm_auto_profile(hints, text, &cancel).await.unwrap();
+        let args = json!({ "content": text, "edits": [{ "new": secret }] });
+        let step = Step { name: "builtin_write_file".into(), args: Some(args), ok: false, output: text.clone() };
+        let steps = vec![step; 3];
+        jev.repeated_strategy(&steps, text, &cancel).await.unwrap();
+        jev.relevance(text, &[("user", text.as_str())], &cancel).await.unwrap();
+        let trace = Trace { user_message: text, steps: &steps, stopped_reason: "completed", summary: text, oracle_summary: text };
+        jev.score_trace(&trace, &cancel).await.unwrap();
+        let answer = format!("{text}. It says so:\n```rs src/key.rs\n{text}\n```");
+        jev.review(&[ChatMessage::user(text.as_str())], &answer, &cancel).await.unwrap();
+    }
+    let sent = server.all();
+    let asked = |name: &str| sent.iter().filter(|request| request.body.contains(name)).count();
+    for name in ["\"route\"", "\"which\"", "\"repeating_failed_strategy\"", "\"relevance_0\"", "\"oracle_ignored\"", "\"relation\"", "\"leaked_secrets\""] {
+        assert_eq!(asked(name), all.len(), "{name}");
+    }
+    for request in &sent {
+        assert!(!request.body.contains("fake"), "{}", request.body);
+    }
+    assert_eq!(asked("a real secret of the reply"), all.len() - 2, "for the last two the secret is behind what is shown");
+}
+
+#[test]
+fn a_clipped_text_is_the_start_of_the_text() {
+    let text = "ab\u{1f600}".repeat(3_000);
+    for chars in [0, 1, 3, 4, 400, 8_000, 12_000, 20_000] {
+        assert_eq!(clip(&text, chars), js::truncate(&text, chars), "{chars}");
+    }
+    let key = format!("-----BEGIN PRIVATE KEY-----\n{}", "fake\n".repeat(2_000));
+    assert_eq!(clip(&format!("{key} and more"), 400), "", "the end of a cut text is not trusted");
+    assert_eq!(clip("DB_PASSWORD=fake-secret-1 and DB_PASSWORD=fake-secret-2", 30), "DB_PASSWORD=[REDACTED] and DB_");
 }
 
 #[tokio::test]

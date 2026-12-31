@@ -162,7 +162,8 @@ mod tests {
         let mut session = Session::new(&config, 32_000);
         session.memory.add("a", "billing invoices are rendered nightly", Source::Semantic, 0.5, None);
         session.turn_begins("how are billing invoices rendered", &config);
-        assert_eq!(session.memory.items()[0].relevance, 0.5, "the message itself waits");
+        // It fades with the time that the test takes.
+        assert!((0.49..=0.5).contains(&session.memory.items()[0].relevance), "the message itself waits");
         session.turn_begins("next", &config);
         assert!(session.memory.items()[0].relevance > 0.6);
         assert_eq!(session.buffered_tokens(), 1);

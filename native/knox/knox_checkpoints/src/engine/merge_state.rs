@@ -3,7 +3,7 @@
 //! `mergeState.ts`).
 
 use super::branch::lineage;
-use super::files::{New, changes, same, snapshots};
+use super::files::{New, same, snapshots};
 use super::merge::{Conflict, all_paths, conflict_markers, has_conflict_markers};
 use super::replay::{FileState, Tree};
 use super::{Engine, LOG};
@@ -181,7 +181,7 @@ impl Engine {
     /// workspace; 2.x deleted it.
     pub(super) fn begin_conflict(&self, mut state: MergeState, ours: &Tree, merged: &Tree, conflicts: &[Conflict]) -> anyhow::Result<()> {
         let paths: HashSet<&str> = conflicts.iter().map(|conflict| conflict.path.as_str()).collect();
-        let mut files = changes(ours, merged);
+        let mut files = self.file_changes(ours, merged);
         files.retain(|(path, _)| !paths.contains(path.as_str()));
         state.auto_merged_paths = Some(files.iter().map(|(path, _)| path.clone()).collect());
         let gone = files.iter().filter(|(_, new)| *new == New::Gone);
@@ -302,8 +302,9 @@ impl Engine {
                 let inventory: HashSet<&String> = inventory.iter().collect();
                 paths.extend(tree.keys().filter(|path| !inventory.contains(path)));
             }
-            let files: Vec<(String, New)> =
+            let mut files: Vec<(String, New)> =
                 paths.into_iter().map(|path| (path.clone(), tree.get(path).map_or(New::Gone, |file| New::Blob(file.clone())))).collect();
+            self.keep_left_out(&mut files);
             self.write_files(&files)?;
         }
         self.clear_merge_state()?;

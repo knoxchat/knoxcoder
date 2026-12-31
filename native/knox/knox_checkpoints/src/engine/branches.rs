@@ -2,7 +2,7 @@
 //! Named lines of checkpoints: making, checking out, merging and deleting them (CP-24, CP-39, `branches.ts`).
 
 use super::branch::{MAIN, default_branch};
-use super::files::{changes, snapshots};
+use super::files::snapshots;
 use super::merge::{common_ancestor, merge_trees};
 use super::merge_state::{MergeState, Operation, conflicts, refused};
 use super::restore::RestoreOptions;
@@ -308,7 +308,7 @@ impl Engine {
 
         let detail = |event: Event| event.detail("op", "merge").detail("sourceBranchId", source_id).detail("targetBranchId", target_id);
         let disputed_paths: Vec<String> = disputed.iter().map(|conflict| conflict.path.clone()).collect();
-        let changed = changes(&ours, &merged);
+        let changed = self.file_changes(&ours, &merged);
         let written: HashSet<&str> = changed.iter().map(|(path, _)| path).chain(&disputed_paths).map(String::as_str).collect();
         let unsaved = self.overlapping(&written.into_iter().collect::<Vec<_>>(), &[&ours, &merged, &theirs]);
         if !unsaved.is_empty() {

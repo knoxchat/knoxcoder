@@ -12,14 +12,14 @@ pub use metadata::ModelMetadata;
 pub(crate) use metadata::number;
 
 use crate::http::attribution::OPENROUTER_ATTRIBUTION;
-use crate::http::hosts::is_knox_url;
 use crate::http::{Http, Request};
 use crate::oauth::session::{SessionKey, SessionKeys};
 use anyhow::{Result, bail};
+use futures::future::join_all;
 use knox_types::{CancellationToken, ModelDescription};
 use knox_util::i18n::{t, t_with};
 use knox_util::log::Logger;
-use knox_util::{atomic, clock, js, paths};
+use knox_util::{atomic, clock, hosts, js, paths};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -253,16 +253,6 @@ impl Default for Catalogs {
     }
 }
 
-/// `shouldEnrichFromKnoxChatApi`.
-fn uses_knox_list(provider: &str, api_base: Option<&str>) -> bool {
-    provider == "knoxchat" || api_base.is_some_and(is_knox_url)
-}
-
-/// `shouldEnrichFromOpenRouterApi`.
-fn uses_openrouter_list(provider: &str, api_base: Option<&str>) -> bool {
-    provider == "openrouter" || api_base.is_some_and(|base| base.to_lowercase().contains("openrouter.ai"))
-}
-
 impl Catalogs {
     pub fn new(keys: &SessionKeys) -> Self {
         Self::with_urls(KNOX_CHAT_MODELS_URL, OPENROUTER_MODELS_URL, keys)
@@ -281,14 +271,14 @@ impl Catalogs {
         }
     }
 
-    /// Fills limits, capabilities, parameters and modalities of configured models from the live lists.
+    /// Fills limits, capabilities, parameters and modalities of configured models from the live lists. Only the lists of their providers are
+    /// asked for.
     pub async fn enrich(&self, models: &mut [ModelDescription]) {
-        for (catalog, uses) in [(&self.knox, uses_knox_list as fn(&str, Option<&str>) -> bool), (&self.openrouter, uses_openrouter_list)] {
-            if !models.iter().any(|model| uses(&model.provider, model.api_base.as_deref())) {
-                continue;
-            }
-            let entries = catalog.models().await;
-            for model in models.iter_mut().filter(|model| uses(&model.provider, model.api_base.as_deref())) {
+        let used = [(&self.knox, hosts::is_of_knox as fn(&ModelDescription) -> bool), (&self.openrouter, hosts::is_of_openrouter)];
+        let used: Vec<_> = used.into_iter().filter(|(_, is_of)| models.iter().any(is_of)).collect();
+        let lists = join_all(used.iter().map(|(catalog, _)| catalog.models())).await;
+        for ((_, is_of), entries) in used.into_iter().zip(lists) {
+            for model in models.iter_mut().filter(|model| is_of(model)) {
                 if let Some(entry) = entries.iter().find(|entry| entry.is(&model.model)) {
                     entry.enrich(model);
                 }
@@ -319,10 +309,10 @@ impl Catalogs {
     }
 
     /// Keeps the shared lists as new as what a model's own server answered.
-    pub(crate) fn seed_from_host(&self, provider: &str, api_base: Option<&str>, models: &[ModelMetadata]) {
-        if uses_knox_list(provider, api_base) {
+    pub(crate) fn seed_from_host(&self, model: &ModelDescription, models: &[ModelMetadata]) {
+        if hosts::is_of_knox(model) {
             self.knox.seed(models.to_vec());
-        } else if uses_openrouter_list(provider, api_base) {
+        } else if hosts::is_of_openrouter(model) {
             self.openrouter.seed(models.to_vec());
         }
     }
@@ -451,6 +441,23 @@ mod tests {
         ];
         catalogs.enrich(&mut models).await;
         assert_eq!(models.map(|model| model.context_length), [Some(1000), Some(2000), Some(2000), Some(1000), None]);
+    }
+
+    #[tokio::test]
+    async fn only_the_lists_of_configured_providers_are_asked_for() {
+        let list = async || Server::start(|_| Reply::json(json!({"data": [{"id": "vendor/m", "context_length": 9000}]}))).await;
+        for (provider, api_base, asked) in
+            [("openai", Some("http://localhost:1234/v1/"), (0, 0)), ("anthropic", None, (0, 0)), ("knoxchat", None, (1, 0)), ("openrouter", None, (0, 1))]
+        {
+            let _dir = GlobalDir::new();
+            let (knox, openrouter) = (list().await, list().await);
+            let catalogs = Catalogs::with_urls(&knox.url("/models"), &openrouter.url("/models"), &SessionKeys::default());
+            let mut models =
+                [ModelDescription { provider: provider.into(), model: "vendor/m".into(), api_base: api_base.map(Into::into), ..Default::default() }];
+            catalogs.enrich(&mut models).await;
+            assert_eq!((knox.count(), openrouter.count()), asked, "{provider}");
+            assert_eq!(models[0].context_length, (asked != (0, 0)).then_some(9000));
+        }
     }
 
     #[tokio::test]

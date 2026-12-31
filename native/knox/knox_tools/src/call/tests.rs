@@ -10,7 +10,7 @@ use futures::future::BoxFuture;
 use knox_config::fetch::{Fetch, Request, Response};
 use knox_config::hooks::Hooks;
 use knox_config::policy::PolicyDecision;
-use knox_types::{CancellationToken, PolicyAction, ToolFunction};
+use knox_types::{CancellationToken, IdeSettings, PolicyAction, ToolFunction};
 use serde_json::json;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -365,4 +365,21 @@ async fn a_tool_of_the_config_may_be_a_url() {
         let error = call(uri, status, "").await.0.unwrap_err();
         assert_eq!((error.code, error.message.as_str()), (code, message));
     }
+}
+
+#[tokio::test]
+async fn a_tool_of_the_config_only_calls_hosts_that_are_allowed() {
+    let settings = IdeSettings { network_mode: Some("allowlist".into()), network_allowlist: Some(vec!["*.good.example".into()]), ..IdeSettings::default() };
+    let ide = MemoryIde::with([]);
+    *ide.0.settings.lock().unwrap() = settings;
+    let server = Arc::new(Server(Response { status: 200, body: r#"{"output": []}"#.into() }, Mutex::default()));
+    let services = Arc::new(Services { http: Some(Arc::clone(&server) as _), ..Services::default() });
+    let cx = ToolContext { services, options: Arc::new(CallOptions { retries: 0, ..CallOptions::default() }), ..context(ide) };
+    let call = async |uri: &str| call_tool(&Tool { uri: Some(uri.into()), ..Tool::default() }, &json!({}), &cx).await;
+    let error = call("https://tools.example/run?key=FAKE").await.unwrap_err();
+    assert!(error.message.contains("tools.example") && error.message.contains("knoxchat.networkAllowlist") && !error.message.contains("FAKE"), "{error:?}");
+    assert!(!error.retryable && server.1.lock().unwrap().is_empty());
+    call("https://tools.good.example/run").await.unwrap();
+    // The policy goes along, for redirects.
+    assert_eq!(server.1.lock().unwrap()[0].policy.allowlist, ["*.good.example"]);
 }

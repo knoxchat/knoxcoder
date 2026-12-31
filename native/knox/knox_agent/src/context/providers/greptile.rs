@@ -64,7 +64,7 @@ impl ContextProvider for Greptile {
             url: "https://api.greptile.com/v2/query".into(),
             headers: vec![("Authorization".into(), format!("Bearer {token}")), ("X-GitHub-Token".into(), github_token), web::json_header()],
             body: Some(js::stringify(&body)?),
-            options: None,
+            ..Request::default()
         };
         let answer = web::json(cx, request, Reach::Public).await.map_err(|error| {
             LOG.warn(error);

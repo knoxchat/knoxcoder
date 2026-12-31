@@ -7,6 +7,7 @@ use super::Engine;
 use super::capture::is_uncovered;
 use super::merge::all_paths;
 use super::replay::{FileState, Tree};
+use super::scan::is_left_out;
 
 use crate::model::{CaptureMode, ChangeType, Checkpoint, FileSnapshot, Manifest};
 use crate::store::audit;
@@ -41,7 +42,7 @@ pub(super) struct Written {
 }
 
 /// The files that differ between two trees.
-pub(super) fn changes(from: &Tree, to: &Tree) -> Vec<(String, New)> {
+fn changes(from: &Tree, to: &Tree) -> Vec<(String, New)> {
     let changed = all_paths(&[from, to]).into_iter().filter(|path| !same(from, to, path));
     changed.map(|path| (path.to_owned(), to.get(path).map_or(New::Gone, |file| New::Blob(file.clone())))).collect()
 }
@@ -94,6 +95,21 @@ impl Engine {
     /// The bytes of a workspace file, or `None` without one.
     pub(super) fn live(&self, path: &str) -> anyhow::Result<Option<Vec<u8>>> {
         Ok(read_there(&self.writable(path).with_context(|| format!("unsafe path {path}"))?)?.map(|(bytes, _)| bytes))
+    }
+
+    /// What makes the files of the workspace those of the tree `to`. Nothing is deleted that checkpoints leave out by now: an old
+    /// checkpoint may still have such a file, and a newer one lacks it although it is there.
+    pub(super) fn file_changes(&self, from: &Tree, to: &Tree) -> Vec<(String, New)> {
+        let mut changed = changes(from, to);
+        self.keep_left_out(&mut changed);
+        changed
+    }
+
+    pub(super) fn keep_left_out(&self, changed: &mut Vec<(String, New)>) {
+        if changed.iter().any(|(_, new)| *new == New::Gone) {
+            let (settings, ignore) = (self.settings(), self.ignore_filter());
+            changed.retain(|(path, new)| *new != New::Gone || !is_left_out(path, &settings.tracking, &ignore));
+        }
     }
 
     /// Changes all of `files`, or none when one of them fails. The blobs are checked before the first file changes.

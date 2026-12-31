@@ -64,6 +64,7 @@ impl Shared {
     /// `storage` is Knox's folder below `globalStorage`. Of `editor` only what is no window's own is used: the keychain and the
     /// global state.
     pub fn new(storage: PathBuf, editor: Arc<dyn Editor>) -> Self {
+        knox_util::private::protect_global();
         let secrets = Arc::new(SecretStorage::new(storage.clone(), editor.clone()));
         let keys = SessionKeys::default();
         let state = Arc::new(GlobalState(editor));
