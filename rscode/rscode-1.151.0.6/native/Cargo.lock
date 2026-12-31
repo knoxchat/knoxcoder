@@ -4740,6 +4740,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "knox_gui"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "knox_types",
+ "knox_util",
+ "knox_view",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "knox_host"
 version = "0.1.0"
 dependencies = [
