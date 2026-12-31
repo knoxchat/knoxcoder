@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "checkpointId": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+  "startedAt": "2026-12-31T00:34:37.114Z",
+  "plannedWrites": [
+    "logo.png",
+    "wide.txt",
+    "src/app.ts",
+    "docs/中文.md",
+    "src/helpers.ts"
+  ],
+  "plannedDeletes": [
+    "logo.png",
+    "wide.txt",
+    "src/app.ts",
+    "docs/中文.md",
+    "src/helpers.ts"
+  ],
+  "completedWrites": [],
+  "status": "writing"
+}

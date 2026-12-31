@@ -1,0 +1,118 @@
+{
+  "indexVersion": 1,
+  "messageCheckpoints": {
+    "msg-1": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5"
+  },
+  "stableIdCheckpoints": {
+    "stable-1": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5"
+  },
+  "checkpointHistory": [
+    {
+      "id": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+      "description": "baseline \"quoted\" 🎉",
+      "created": "2026-12-31T00:34:36.649Z",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "workspaceKey": "bd0ef274fe819a08",
+      "captureMode": "baseline",
+      "skippedFiles": [],
+      "schemaVersion": 2,
+      "contentSha256": "15ae58663b32eba19ac59e72fdbbed2f281ac87f23e41bd24a2fc7c9a75daea1",
+      "tags": [
+        "one",
+        "two"
+      ],
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "changedPaths": [
+        "empty.txt",
+        "logo.png",
+        "wide.txt",
+        "src/app.ts",
+        "docs/中文.md",
+        "src/util.ts"
+      ],
+      "fileStats": {
+        "total": 6,
+        "created": 6,
+        "deleted": 0,
+        "modified": 0,
+        "inventoryCount": 6
+      }
+    },
+    {
+      "id": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+      "description": "for a message",
+      "created": "2026-12-31T00:34:37.027Z",
+      "messageId": "msg-1",
+      "stableId": "stable-1",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "workspaceKey": "bd0ef274fe819a08",
+      "captureMode": "delta",
+      "skippedFiles": [],
+      "schemaVersion": 2,
+      "contentSha256": "62031d9cd45111fb27a6d319a924710f66b9f12abcadc8a1acf7acdd70efee99",
+      "pinned": true,
+      "sessionId": "session-1",
+      "intent": "do it",
+      "label": "Do it · 1 file",
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "parentCheckpointId": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+      "changedPaths": [
+        "src/helpers.ts",
+        "empty.txt"
+      ],
+      "conversationContext": {
+        "role": "user",
+        "messageContent": "do   it",
+        "timestamp": "2026-08-01T10:00:00.000Z",
+        "index": 3,
+        "sessionId": "session-1"
+      },
+      "fileStats": {
+        "total": 3,
+        "created": 0,
+        "deleted": 1,
+        "modified": 0,
+        "inventoryCount": 5,
+        "renamed": 1
+      }
+    },
+    {
+      "id": "cp_ffdce480-50db-4fd2-90b6-3306b155cbb4",
+      "description": "landing",
+      "created": "2026-12-31T00:34:37.061Z",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "workspaceKey": "bd0ef274fe819a08",
+      "captureMode": "delta",
+      "skippedFiles": [],
+      "schemaVersion": 2,
+      "contentSha256": "f28b9299b99d7b8b1192727332f3560561aca8daab2e06e4853fa4c0e785ae60",
+      "tags": [
+        "org"
+      ],
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "parentCheckpointId": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+      "changedPaths": [
+        "src/app.ts"
+      ],
+      "fileStats": {
+        "total": 1,
+        "created": 0,
+        "deleted": 0,
+        "modified": 1,
+        "inventoryCount": 5
+      }
+    }
+  ],
+  "branches": [
+    {
+      "id": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "name": "main",
+      "headCheckpointId": "cp_ffdce480-50db-4fd2-90b6-3306b155cbb4",
+      "baseCheckpointId": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+      "createdAt": "2026-12-31T00:34:36.649Z",
+      "description": "Default checkpoint line"
+    }
+  ],
+  "activeBranchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+  "lastUpdated": "2026-12-31T00:34:37.062Z"
+}

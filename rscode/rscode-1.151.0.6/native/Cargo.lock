@@ -4537,18 +4537,21 @@ dependencies = [
 name = "knox_checkpoints"
 version = "0.1.0"
 dependencies = [
+ "aes-gcm",
  "anyhow",
  "async-trait",
  "base64 0.23.1",
+ "chrono",
  "flate2",
  "futures",
+ "getrandom 0.4.4",
  "indexmap",
  "knox_types",
  "knox_util",
  "regex",
  "serde",
  "serde_json",
- "sha2 0.11.3",
+ "serde_with",
  "tokio",
 ]
 

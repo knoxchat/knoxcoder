@@ -1,0 +1,82 @@
+{
+  "id": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+  "description": "baseline \"quoted\" 🎉",
+  "created": "2026-12-31T00:34:36.649Z",
+  "workspacePath": "/tmp/knox-fixture/project",
+  "workspaceKey": "bd0ef274fe819a08",
+  "fileSnapshots": [
+    {
+      "relativePath": "empty.txt",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:36.626Z",
+      "size": 0,
+      "changeType": "created"
+    },
+    {
+      "relativePath": "logo.png",
+      "hash": "ffdb519b788f33bddc8647611c3a24cc5e1a9ef5780c1f6f828a637c309ad8f1",
+      "encoding": "base64",
+      "lastModified": "2026-12-31T00:34:36.626Z",
+      "size": 6,
+      "changeType": "created"
+    },
+    {
+      "relativePath": "wide.txt",
+      "hash": "5489e3597a1e2f5799f3757d093cbffaa6d1330e15e81be25d2d4b0acdd2b226",
+      "encoding": "utf16le",
+      "lastModified": "2026-12-31T00:34:36.626Z",
+      "size": 12,
+      "changeType": "created"
+    },
+    {
+      "relativePath": "src/app.ts",
+      "hash": "037ecd1db38c230c248787e60fd7bfc0cb0101b187b59535b6e7483be762d350",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:36.626Z",
+      "size": 20,
+      "changeType": "created"
+    },
+    {
+      "relativePath": "docs/中文.md",
+      "hash": "4600567536b0924e08c9db19a0634d6d1f26bdef2b03b473193a77d447f11ced",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:36.626Z",
+      "size": 15,
+      "changeType": "created"
+    },
+    {
+      "relativePath": "src/util.ts",
+      "hash": "24490edfe0630b71acb9691ee9232e610392b8737e0a2d468966045abe5479a6",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:36.626Z",
+      "size": 5400,
+      "changeType": "created"
+    }
+  ],
+  "fileInventory": [
+    "empty.txt",
+    "logo.png",
+    "wide.txt",
+    "src/app.ts",
+    "docs/中文.md",
+    "src/util.ts"
+  ],
+  "captureMode": "baseline",
+  "skippedFiles": [],
+  "changedPaths": [
+    "empty.txt",
+    "logo.png",
+    "wide.txt",
+    "src/app.ts",
+    "docs/中文.md",
+    "src/util.ts"
+  ],
+  "tags": [
+    "one",
+    "two"
+  ],
+  "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+  "schemaVersion": 2,
+  "contentSha256": "15ae58663b32eba19ac59e72fdbbed2f281ac87f23e41bd24a2fc7c9a75daea1"
+}

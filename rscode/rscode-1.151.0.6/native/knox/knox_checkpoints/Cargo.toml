@@ -8,16 +8,22 @@ license = "GPL-3.0-only"
 workspace = true
 
 [dependencies]
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 anyhow.workspace = true
 async-trait = "0.1"
 base64 = "0.23"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 flate2 = "1"
 futures = "0.3"
+getrandom = "0.4"
 indexmap = { version = "2", features = ["serde"] }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 regex = "1"
 serde.workspace = true
 serde_json.workspace = true
-sha2 = "0.11"
-tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+serde_with = { version = "3", default-features = false, features = ["macros"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "test-util"] }

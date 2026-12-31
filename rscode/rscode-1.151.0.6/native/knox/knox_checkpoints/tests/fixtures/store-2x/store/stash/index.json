@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "st_0bc62a89-ff7b-4beb-abb7-6161c2fcc639",
+      "message": "my stash",
+      "createdAt": "2026-12-31T00:34:37.084Z",
+      "baseCheckpointId": "cp_ffdce480-50db-4fd2-90b6-3306b155cbb4",
+      "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+      "fileSnapshots": [
+        {
+          "relativePath": "src/app.ts",
+          "hash": "a360181b89767b6e18600eddd1730ea83b75c344d28b7128c25aaf640d5d2fae",
+          "encoding": "utf8",
+          "lastModified": "2026-12-31T00:34:37.078Z",
+          "size": 8,
+          "changeType": "modified"
+        }
+      ]
+    }
+  ]
+}

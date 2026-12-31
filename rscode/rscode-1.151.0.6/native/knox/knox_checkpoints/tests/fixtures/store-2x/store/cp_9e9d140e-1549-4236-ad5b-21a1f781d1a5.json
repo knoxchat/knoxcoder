@@ -1,0 +1,66 @@
+{
+  "id": "cp_9e9d140e-1549-4236-ad5b-21a1f781d1a5",
+  "description": "for a message",
+  "created": "2026-12-31T00:34:37.027Z",
+  "messageId": "msg-1",
+  "stableId": "stable-1",
+  "workspacePath": "/tmp/knox-fixture/project",
+  "workspaceKey": "bd0ef274fe819a08",
+  "fileSnapshots": [
+    {
+      "relativePath": "src/helpers.ts",
+      "hash": "6551c5e4f7909d61f25fc651171cc6054b4a629204f533a31fc94b649b75d97b",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:37.018Z",
+      "size": 5445,
+      "changeType": "created",
+      "renamedFrom": "src/util.ts"
+    },
+    {
+      "relativePath": "empty.txt",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:37.024Z",
+      "size": 0,
+      "deleted": true,
+      "changeType": "deleted"
+    },
+    {
+      "relativePath": "src/util.ts",
+      "hash": "24490edfe0630b71acb9691ee9232e610392b8737e0a2d468966045abe5479a6",
+      "encoding": "utf8",
+      "lastModified": "2026-12-31T00:34:37.024Z",
+      "size": 0,
+      "deleted": true,
+      "changeType": "deleted"
+    }
+  ],
+  "fileInventory": [
+    "logo.png",
+    "wide.txt",
+    "src/app.ts",
+    "docs/中文.md",
+    "src/helpers.ts"
+  ],
+  "captureMode": "delta",
+  "skippedFiles": [],
+  "sessionId": "session-1",
+  "intent": "do it",
+  "changedPaths": [
+    "src/helpers.ts",
+    "empty.txt"
+  ],
+  "conversationContext": {
+    "role": "user",
+    "messageContent": "do   it",
+    "timestamp": "2026-08-01T10:00:00.000Z",
+    "index": 3,
+    "sessionId": "session-1"
+  },
+  "parentCheckpointId": "cp_b9388a6f-3de1-4539-904e-87c8f04b7035",
+  "branchId": "br_93162f47-1663-47ac-940c-277d61d96068",
+  "schemaVersion": 2,
+  "contentSha256": "62031d9cd45111fb27a6d319a924710f66b9f12abcadc8a1acf7acdd70efee99",
+  "label": "Do it · 1 file",
+  "pinned": true
+}

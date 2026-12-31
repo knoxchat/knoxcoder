@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sessions": [
+    {
+      "id": "s1",
+      "type": "agent",
+      "workspacePath": "/tmp/knox-fixture/project",
+      "created": "2026-08-01T00:00:00.000Z",
+      "lastAccessed": "2026-08-02T00:00:00.000Z",
+      "metadata": {
+        "mode": "fast"
+      }
+    }
+  ]
+}
