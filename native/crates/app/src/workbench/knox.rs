@@ -642,7 +642,7 @@ impl Workbench {
             let Ok(imported) = imported.await else { return };
             if imported.failed > 0 {
                 let _ = workbench.update(cx, |workbench, cx| {
-                    workbench.notify_warning(knox_host::TEXTS.t_with("secrets.notImported", &[("count", &imported.failed)]));
+                    workbench.notify_warning(workbench.knox_text("secrets.notImported", &[("count", &imported.failed)]));
                     cx.notify();
                 });
             }
@@ -682,7 +682,15 @@ impl Workbench {
 
     /// Knox's core writes its texts in the language of the UI.
     fn apply_knox_language(&self) {
-        knox_util::i18n::set_language(Language::from_code(self.knox_language()).unwrap_or_default());
+        // The tests of the workbench run side by side in one process, and one of them speaks Chinese.
+        if !cfg!(test) {
+            knox_util::i18n::set_language(Language::from_code(self.knox_language()).unwrap_or_default());
+        }
+    }
+
+    /// A text of Knox in the language of this window.
+    fn knox_text(&self, key: &str, args: knox_util::i18n::Args) -> String {
+        knox_host::TEXTS.translate(Language::from_code(self.knox_language()).unwrap_or_default(), key, args)
     }
 
     pub(super) fn knox_context(&self, window: &Window, context: &mut KeyContext) {
@@ -789,7 +797,7 @@ impl Workbench {
 
     fn knox_inbox_badge(&self) -> Option<NumberBadge> {
         let number = self.knox.inbox;
-        (number > 0).then(|| NumberBadge { number, description: knox_host::TEXTS.t_with("ext.orgInboxBadge", &[("count", &number.to_string())]) })
+        (number > 0).then(|| NumberBadge { number, description: self.knox_text("ext.orgInboxBadge", &[("count", &number.to_string())]) })
     }
 
     /// titlebarPart.ts `createLeftActionToolBar`: Toggle Primary Side Bar, then the chat language while the secondary
