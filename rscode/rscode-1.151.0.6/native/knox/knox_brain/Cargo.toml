@@ -8,14 +8,25 @@ license = "GPL-3.0-only"
 workspace = true
 
 [dependencies]
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
+aho-corasick = "1"
 anyhow.workspace = true
 async-trait = "0.1"
+base64 = "0.23"
+fancy-regex = "0.22"
+flate2 = "1"
 futures = "0.3"
+getrandom = "0.4"
 indexmap = { version = "2", features = ["serde"] }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
+parking_lot = "0.12"
 regex = "1"
 rusqlite = { version = "0.44", features = ["backup", "bundled", "functions"] }
+scrypt = { version = "0.12", default-features = false }
 serde.workspace = true
-serde_json.workspace = true
+# Snapshots and exports hold scores: a number must read back as the one that was written.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+# The version of an anchored file is a SHA-1 in every existing brain.
+sha1_smol = "1"
 tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }

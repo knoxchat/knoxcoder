@@ -1,0 +1,7 @@
+{
+  "version": "knox-brain-encrypted-v1",
+  "salt": "ldJF/7ySewwYiwHFH1T6gA==",
+  "iv": "CyiPhOub8JVrkfn/",
+  "tag": "iHbnCIVJSRf6vxUe237S0w==",
+  "ciphertext": "Ucus0yuBJHdj9dPlAclSFzX/GCvtv5Ri4ZjSwsw+7fa/"
+}
