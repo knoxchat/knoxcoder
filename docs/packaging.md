@@ -189,7 +189,7 @@ For store distribution, register the Snap name and obtain classic approval befor
 
 ## What a release needs
 
-A release is made by hand. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for all systems when it is started by hand, and publishes nothing; RSCode's workflows in `port/rscode/github/workflows` do not run here. What must be true:
+A release is made by hand. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for all systems when it is started by hand or a push changes the packaging, and publishes nothing; RSCode's workflows in `port/rscode/github/workflows` do not run here. What must be true:
 
 - `knoxcoderVersion` in `port/product.json` is raised, and `port/tools/build/build-exthost` ran after that.
 - One run of `port/tools/macos/package-app` per arch, with `.env.signing`, or with `IDENTITY` and `NOTARIZE=1`, on a machine with a GUI session. `PRERELEASE=1` makes an Insiders build; `TAG` must be the tag the files are uploaded to, because the feed entry's URL names it.

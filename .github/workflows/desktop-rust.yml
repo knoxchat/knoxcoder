@@ -1,6 +1,7 @@
 # Builds and tests the packages of KnoxCoder 3 on Linux, macOS and Windows.
 #
-# Manual only (Actions -> "Build desktop apps (Rust)" -> Run workflow). It publishes nothing: the packages and their update
+# Runs by hand (Actions -> "Build desktop apps (Rust)" -> Run workflow) and when a push to main changes how packages are made,
+# then for all systems with the defaults below and for Windows on Arm, which 2.x has too. It publishes nothing: the packages and their update
 # feed entries are artifacts of the run, unsigned on Windows and signed ad-hoc on macOS. An installed KnoxCoder 2.x on macOS
 # accepts only an update signed by the same team, so a release for it is signed on the signing Mac with
 # port/tools/macos/package-app. docs/packaging.md describes the packages, the upgrade from 2.x and
@@ -9,6 +10,16 @@
 name: Build desktop apps (Rust)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/desktop-rust.yml
+      - .github/actions/setup/**
+      - port/product.json
+      - port/tools/linux/**
+      - port/tools/macos/**
+      - port/tools/package/**
+      - port/tools/windows/**
   workflow_dispatch:
     inputs:
       platforms:
@@ -46,6 +57,7 @@ defaults:
 
 env:
   PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
+  UPGRADE_FROM: ${{ github.event_name == 'push' && 'v2.3.6' || inputs.upgrade_from }}
   # The packages are stripped, so the release profile's debug info is not built.
   CARGO_PROFILE_RELEASE_DEBUG: 'false'
 
@@ -68,7 +80,7 @@ jobs:
 
   linux:
     name: Linux ${{ matrix.arch }} (${{ matrix.format }})
-    if: inputs.platforms == 'all' || inputs.platforms == 'linux'
+    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux'
     strategy:
       fail-fast: false
       matrix:
@@ -137,7 +149,7 @@ jobs:
 
   macos:
     name: macOS ${{ matrix.arch }}
-    if: inputs.platforms == 'all' || inputs.platforms == 'macos'
+    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'macos'
     strategy:
       fail-fast: false
       matrix:
@@ -189,12 +201,12 @@ jobs:
 
   windows:
     name: Windows ${{ matrix.arch }}
-    if: inputs.platforms == 'all' || inputs.platforms == 'windows'
+    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows'
     strategy:
       fail-fast: false
       matrix:
         # build-desktop.yml needs extra steps for VS Code's native modules on Arm; whether these do is not known yet.
-        arch: ${{ fromJSON(inputs.windows_arm64 && '["x64","arm64"]' || '["x64"]') }}
+        arch: ${{ fromJSON((github.event_name == 'push' || inputs.windows_arm64) && '["x64","arm64"]' || '["x64"]') }}
     runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: 240
     env:
@@ -232,11 +244,11 @@ jobs:
           bun port/tools/windows/user-setup system
       # The checks run after a failed one too: one run shows every failure.
       - name: Upgrade an installed 2.x with both setups
-        if: ${{ !cancelled() && inputs.upgrade_from != '' }}
+        if: ${{ !cancelled() && env.UPGRADE_FROM != '' }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          OLD_TAG: ${{ inputs.upgrade_from }}
+          OLD_TAG: ${{ env.UPGRADE_FROM }}
         run: |
           foreach ($scope in 'user', 'system') {
             gh release download $env:OLD_TAG --repo $env:GITHUB_REPOSITORY --pattern "KnoxCoder-*-win32-${{ matrix.arch }}-$scope-setup.exe" --dir "$env:RUNNER_TEMP\old"
