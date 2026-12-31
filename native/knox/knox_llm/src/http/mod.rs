@@ -246,7 +246,8 @@ fn identity(options: &ClientCertificate) -> Result<Identity> {
     Identity::from_pem(format!("{certificate}\n{key}").as_bytes()).context("Cannot use the client certificate")
 }
 
-fn decrypt_key(pem: &str, passphrase: &str) -> Result<String> {
+/// An encrypted private key (PKCS#8, `BEGIN ENCRYPTED PRIVATE KEY`) as a plain one, both in the PEM format.
+pub fn decrypt_key(pem: &str, passphrase: &str) -> Result<String> {
     use pkcs8::der::pem::LineEnding;
     if pem.contains("DEK-Info") {
         anyhow::bail!("the key has the old OpenSSL encryption; convert it with `openssl pkcs8 -topk8 -v2 aes-256-cbc`");

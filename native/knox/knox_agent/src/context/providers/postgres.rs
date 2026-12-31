@@ -2,7 +2,7 @@
 //! `@postgres`: the columns and the first rows of a table (`PostgresContextProvider.ts`).
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
-use crate::context::pg::{self, Database};
+use crate::context::databases::postgres::{self, Database};
 use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
 use knox_types::{ContextItem, ContextProviderDescription, ContextProviderType, ContextSubmenuItem};
@@ -52,7 +52,7 @@ impl Postgres {
 }
 
 fn failed(error: &anyhow::Error) -> anyhow::Error {
-    anyhow!(t_with("failedToQueryPostgres", &[("error", &pg::describe(error))]))
+    anyhow!(t_with("failedToQueryPostgres", &[("error", &postgres::describe(error))]))
 }
 
 #[async_trait]

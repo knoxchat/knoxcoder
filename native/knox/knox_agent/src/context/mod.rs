@@ -11,10 +11,10 @@
 pub mod auto_context;
 mod cargo_card;
 pub mod codebase_card;
+mod databases;
 mod imports;
 pub mod mentions;
 pub(crate) mod params;
-mod pg;
 pub mod providers;
 pub mod requests;
 pub mod serial;

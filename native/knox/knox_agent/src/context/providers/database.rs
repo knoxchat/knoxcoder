@@ -3,11 +3,11 @@
 //! `dbinfoz` that it used).
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
-use crate::context::pg;
+use crate::context::databases::{Tables, Wanted, mssql, mysql, postgres};
 use anyhow::{Context as _, Result, anyhow, bail};
 use async_trait::async_trait;
 use knox_types::{ContextItem, ContextProviderDescription, ContextProviderType, ContextSubmenuItem};
-use knox_util::i18n::{t, t_with};
+use knox_util::i18n::t;
 use knox_util::{js, uri};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value, json};
@@ -34,26 +34,26 @@ impl Database {
 }
 
 impl Source {
-    /// The columns by name in each table (`getAllTablesAndSchemas`).
-    async fn tables(&self, cx: &ProviderContext) -> Result<Map<String, Value>> {
+    /// All tables, and the columns by name in each of the wanted ones (`getAllTablesAndSchemas`).
+    async fn tables(&self, cx: &ProviderContext, wanted: Wanted<'_>) -> Result<Tables> {
         match self.kind.as_str() {
-            "postgres" => postgres_tables(&self.params).await.map_err(|error| anyhow!(pg::describe(&error))),
+            "postgres" => postgres_tables(&self.params).await.map_err(|error| anyhow!(postgres::describe(&error))),
             "sqlite" => {
                 let file = self.params.text("filename").context("`filename` of the database is missing")?;
                 let dirs = cx.ide.workspace_dirs().await?;
                 let file = dirs.first().map(|dir| uri::to_path(dir)).unwrap_or_default().join(file);
                 tokio::task::spawn_blocking(move || sqlite_tables(&file)).await?
             }
-            "mysql" => bail!(t_with("databaseNotSupported", &[("kind", &"MySQL")])),
-            "mssql" => bail!(t_with("databaseNotSupported", &[("kind", &"Microsoft SQL Server")])),
+            "mysql" => mysql::tables(&self.params, wanted).await,
+            "mssql" => mssql::tables(&self.params, wanted).await,
             _ => bail!("Unsupported database type"),
         }
     }
 }
 
-async fn postgres_tables(params: &Params) -> Result<Map<String, Value>> {
+async fn postgres_tables(params: &Params) -> Result<Tables> {
     const SCHEMA: &str = "public";
-    let database = pg::Database::connect(params).await?;
+    let database = postgres::Database::connect(params).await?;
     let names = database.tables(SCHEMA).await?;
     let mut columns = database.columns(SCHEMA, None).await?;
     let table = |name: String| {
@@ -64,7 +64,7 @@ async fn postgres_tables(params: &Params) -> Result<Map<String, Value>> {
     Ok(names.into_iter().map(table).collect())
 }
 
-fn sqlite_tables(file: &Path) -> Result<Map<String, Value>> {
+fn sqlite_tables(file: &Path) -> Result<Tables> {
     let database = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     let mut tables = database.prepare(&format!("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT {MAX_TABLES}"))?;
     let names = tables.query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -97,7 +97,7 @@ impl ContextProvider for Database {
         for source in &self.0 {
             let Source { name, kind, .. } = source;
             let Some(table) = query.strip_prefix(name.as_str()).and_then(|rest| rest.strip_prefix('.')) else { continue };
-            let tables = source.tables(cx).await?;
+            let tables = source.tables(cx, &|name| table == "all" || table == name).await?;
             if table == "all" {
                 let content = format!("Schema for all tables on {kind} is {}", js::stringify(&tables)?);
                 items.push(ContextItem::new(format!("{name}-all-tables-schemas"), t("allTableSchemas"), content));
@@ -114,7 +114,7 @@ impl ContextProvider for Database {
         let mut items = Vec::new();
         for source in &self.0 {
             let name = &source.name;
-            let tables = source.tables(cx).await?;
+            let tables = source.tables(cx, &|_| false).await?;
             items.push(entry(format!("{name}.all"), format!("{name} All Table Schemas")));
             items.extend(tables.keys().map(|table| entry(format!("{name}.{table}"), format!("{name}.{table} schema"))));
         }

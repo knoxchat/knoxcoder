@@ -15,6 +15,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Pictures of web pages are not loaded** in the chat. The link stays.
 - **Report Issue** opens the issue page in the browser with its text filled in, instead of a window of its own.
 - **Turning Knox off** in the Extensions view takes effect when the window reloads, and leaves no button, entry or view of it.
+- **Databases of `@database`.** The certificate of a SQL Server is checked, and for MySQL also the name in it. For a server with a certificate of its own, name its authority (`options.cryptoCredentialsDetails.ca` or `ssl.ca`), or turn the check off (`trustServerCertificate: true` or `ssl.rejectUnauthorized: false`). TLS older than 1.2 and `ssl.pfx` no longer work.
 
 ### Fixed
 
@@ -26,6 +27,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Chat.** A stopped turn leaves every tool call with a result, so the next message works. A message keeps its pictures when a part of it is shortened. Deleting a chat no longer empties the list when the list was damaged.
 - **Worktrees.** What an agent did in its worktree is still there when the window opens again.
 - **Test results.** The place of a failed test is also read from Node 18 to 22.
+- **Databases of `@database`.** The `options` of a SQL Server count. Tables of the same name in several schemas keep their own columns. A MySQL table may have a dot in its name.
 - **Terminals.** `^d` ends the input of a command instead of being typed into it, and the end of a long output is kept, not its start.
 
 ### Security
@@ -34,6 +36,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
 - **Web access.** The address that was checked is the one that is called, also after a redirect.
 - **GitHub Enterprise.** The menu of `@issue` sends the token to your own server only.
+- **Databases.** With `encrypt: true` no password goes to a SQL Server that offers no encryption.
 
 ### Removed
 

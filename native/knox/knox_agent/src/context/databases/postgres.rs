@@ -2,28 +2,23 @@
 //! Reads a PostgreSQL database for the model: in one read-only transaction, with limits, and with names and values that cannot leave their
 //! place in a statement. Values come as text and get the shape that the JSON of 2.x's driver had.
 
-use super::params::Params;
-use anyhow::{Context as _, Result, anyhow, bail};
+use super::postgres_settings::Settings;
+use super::{CONNECT_LIMIT, MAX_TABLES, MAX_VALUE_CHARS, STATEMENT_LIMIT, milliseconds, shortened, socket, tcp, variable, within};
+use crate::context::params::Params;
+use anyhow::{Result, bail};
 use indexmap::IndexMap;
-use knox_util::i18n::t;
+use knox_util::i18n::t_with;
 use knox_util::js;
 use serde_json::{Map, Number, Value, json};
 use std::collections::HashMap;
-use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio_postgres::config::SslMode;
 use tokio_postgres::{Client, Config, NoTls, SimpleQueryMessage, SimpleQueryRow};
 
-const CONNECT_LIMIT: Duration = Duration::from_secs(10);
-/// Of one statement, by the server.
-const STATEMENT_LIMIT: &str = "10s";
-/// Tables of a list.
-const MAX_TABLES: usize = 1_000;
-/// Of one value. A longer one is cut.
-const MAX_VALUE_CHARS: usize = 10_000;
-
-pub(super) struct Database(Client);
+pub(in crate::context) struct Database(Client);
 
 /// A column, with the name of its type in the catalog, such as `int4` and `_int4` for a list of them.
-pub(super) struct Column {
+pub(in crate::context) struct Column {
     pub name: String,
     pub data_type: String,
     pub max_length: Option<u32>,
@@ -41,46 +36,48 @@ fn name(text: &str) -> String {
     format!("\"{}\"", text.replace('"', "\"\""))
 }
 
-/// The settings as `pg` takes them, with its environment variables. None of them is in an error.
-fn config(params: &Params) -> Result<Config> {
-    if params.flag("ssl").unwrap_or(false) {
-        bail!(t("databaseWithoutTls"));
+/// `pg` begins with this question, and the server answers with one letter.
+const TLS_REQUEST: [u8; 8] = [0, 0, 0, 8, 0x04, 0xd2, 0x16, 0x2f];
+
+async fn open(settings: Settings, config: &Config) -> Result<Database> {
+    let Settings { host, port, tls, direct, hints, .. } = settings;
+    let mut stream = if host.starts_with('/') { socket(&format!("{host}/.s.PGSQL.{port}")).await? } else { Box::new(tcp(&host, port).await?) };
+    if let Some(mut tls) = tls {
+        if direct {
+            tls.protocol = Some(b"postgresql");
+        } else {
+            stream.write_all(&TLS_REQUEST).await?;
+            if stream.read_u8().await? != b'S' {
+                bail!(t_with("databaseServerWithoutTls", &[("option", &hints.off)]));
+            }
+        }
+        // A socket has no name to check.
+        let name = if host.starts_with('/') { "localhost" } else { &host };
+        stream = Box::new(tls.connect(stream, name, hints).await?);
     }
-    let mut config = match params.text("connectionString") {
-        Some(text) => text.parse::<Config>().map_err(|_| anyhow!("`connectionString` is not valid"))?,
-        None => Config::new(),
-    };
-    let setting = |key, variable| params.text(key).or_else(|| std::env::var(variable).ok().filter(|value| !value.is_empty()));
-    if let Some(host) = setting("host", "PGHOST") {
-        config.host(host);
-    } else if config.get_hosts().is_empty() {
-        config.host("localhost");
-    }
-    if let Some(port) = setting("port", "PGPORT") {
-        config.port(port.parse().context("`port` is not a number")?);
-    }
-    if let Some(user) = setting("user", "PGUSER") {
-        config.user(user);
-    }
-    if let Some(password) = setting("password", "PGPASSWORD") {
-        config.password(password);
-    }
-    if let Some(database) = setting("database", "PGDATABASE") {
-        config.dbname(database);
-    }
-    config.connect_timeout(CONNECT_LIMIT).application_name("KnoxCoder");
-    Ok(config)
+    let (client, connection) = config.connect_raw(stream, NoTls).await?;
+    // It ends with the client, which also gets its errors.
+    drop(tokio::spawn(connection));
+    Ok(Database(client))
 }
 
 impl Database {
     /// Dropping it closes the connection, also in the middle of a statement.
     pub async fn connect(params: &Params) -> Result<Self> {
-        let (client, connection) = tokio::time::timeout(CONNECT_LIMIT, config(params)?.connect(NoTls)).await.context("The server did not answer")??;
-        // It ends with the client, which also gets its errors.
-        drop(tokio::spawn(connection));
-        let database = Self(client);
+        let settings = Settings::read(params, &variable)?;
+        let mut config = Config::new();
+        // `open` has done that.
+        config.ssl_mode(SslMode::Disable);
+        config.application_name(&settings.application);
+        settings.user.as_ref().map(|user| config.user(user));
+        settings.password.as_ref().map(|password| config.password(password));
+        settings.database.as_ref().map(|database| config.dbname(database));
+        settings.options.as_ref().map(|options| config.options(options));
+        let limit = milliseconds(params, "connectionTimeoutMillis").unwrap_or(CONNECT_LIMIT);
+        let database = within(limit, open(settings, &config)).await?;
         // One transaction and not settings of the session, which a connection pooler would give to others.
-        database.0.batch_execute(&format!("BEGIN READ ONLY; SET LOCAL statement_timeout = '{STATEMENT_LIMIT}'")).await?;
+        let seconds = STATEMENT_LIMIT.as_secs();
+        database.0.batch_execute(&format!("BEGIN READ ONLY; SET LOCAL statement_timeout = '{seconds}s'")).await?;
         Ok(database)
     }
 
@@ -131,7 +128,7 @@ impl Database {
 /// What a value of type `kind` is in JSON. A date is taken as UTC; 2.x took one without a zone as local time.
 fn value(kind: &str, text: &str) -> Value {
     if js::len(text) > MAX_VALUE_CHARS {
-        return format!("{}… ({} characters)", js::truncate(text, MAX_VALUE_CHARS), js::len(text)).into();
+        return shortened(text).into();
     }
     if let Some(kind) = kind.strip_prefix('_') {
         return list(kind, text).unwrap_or_else(|| text.into());
@@ -223,7 +220,7 @@ fn list(kind: &str, text: &str) -> Option<Value> {
 }
 
 /// The text of an error as 2.x had it. The server's message says what is wrong; its details may hold values of rows.
-pub(super) fn describe(error: &anyhow::Error) -> String {
+pub(in crate::context) fn describe(error: &anyhow::Error) -> String {
     match error.downcast_ref::<tokio_postgres::Error>().and_then(tokio_postgres::Error::as_db_error) {
         Some(error) => format!("error: {}", error.message()),
         None => format!("Error: {error:#}"),
@@ -231,12 +228,13 @@ pub(super) fn describe(error: &anyhow::Error) -> String {
 }
 
 #[cfg(test)]
-pub(super) mod stand_in {
+pub(in crate::context) mod stand_in {
     //! A server for one connection that speaks as much of the protocol as `simple_query` needs.
 
     use std::sync::{Arc, Mutex};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::{TcpListener, TcpStream};
+    use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+    use tokio::net::TcpListener;
+    use tokio_rustls::TlsAcceptor;
 
     /// Names of columns, and rows.
     pub type Answer = (Vec<&'static str>, Vec<Vec<Option<String>>>);
@@ -251,7 +249,11 @@ pub(super) mod stand_in {
         [&[kind][..], &(body.len() as i32 + 4).to_be_bytes(), body].concat()
     }
 
-    async fn serve(mut stream: TcpStream, got: &Mutex<Vec<String>>, answer: impl Fn(&str) -> Result<Answer, String>) -> std::io::Result<()> {
+    async fn serve(
+        mut stream: impl AsyncRead + AsyncWrite + Unpin,
+        got: &Mutex<Vec<String>>,
+        answer: impl Fn(&str) -> Result<Answer, String>,
+    ) -> std::io::Result<()> {
         let length = stream.read_i32().await?;
         stream.read_exact(&mut vec![0; length as usize - 4]).await?;
         stream.write_all(&message(b'R', &3_i32.to_be_bytes())).await?;
@@ -294,13 +296,30 @@ pub(super) mod stand_in {
     }
 
     pub async fn start(answer: impl Fn(&str) -> Result<Answer, String> + Send + Sync + 'static) -> Server {
+        start_tls(None, answer).await
+    }
+
+    /// With TLS from the first byte on, or after the question of the client.
+    pub async fn start_tls(tls: Option<TlsAcceptor>, answer: impl Fn(&str) -> Result<Answer, String> + Send + Sync + 'static) -> Server {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let (port, got) = (listener.local_addr().unwrap().port(), Arc::<Mutex<Vec<String>>>::default());
         let seen = Arc::clone(&got);
         tokio::spawn(async move {
-            while let Ok((stream, _)) = listener.accept().await {
+            while let Ok((mut stream, _)) = listener.accept().await {
                 // The end of a connection is an error of reading.
-                serve(stream, &seen, &answer).await.ok();
+                let Some(tls) = &tls else {
+                    serve(stream, &seen, &answer).await.ok();
+                    continue;
+                };
+                let mut first = [0];
+                stream.peek(&mut first).await.unwrap();
+                if first == [0] {
+                    stream.read_exact(&mut [0; 8]).await.unwrap();
+                    stream.write_all(b"S").await.unwrap();
+                }
+                if let Ok(stream) = tls.accept(stream).await {
+                    serve(stream, &seen, &answer).await.ok();
+                }
             }
         });
         Server { port, got }
@@ -310,7 +329,9 @@ pub(super) mod stand_in {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::context::databases::testing::Authority;
     use crate::testing::fixture;
+    use knox_util::testing::TempDir;
 
     /// The names of the catalog for those in the fixture.
     fn udt(data_type: &str, text: &str) -> &'static str {
@@ -361,17 +382,73 @@ mod tests {
         assert!(value("jsonb", &"x".repeat(20_000)).as_str().unwrap().ends_with("x… (20000 characters)"));
     }
 
+    fn params(connection: &str) -> Params {
+        Params::from(Some(&json!({ "connectionString": connection })))
+    }
+
+    /// `KNOX_TEST_PG_TLS_URL`, such as `postgres://me:password@db.example.com/test?sslrootcert=/path/of/ca.crt`.
+    #[tokio::test]
+    async fn a_real_server_is_read_through_tls() {
+        let Ok(url) = std::env::var("KNOX_TEST_PG_TLS_URL") else { return eprintln!("skipped: KNOX_TEST_PG_TLS_URL is not set") };
+        for more in ["", "&sslnegotiation=direct"] {
+            let database = match Database::connect(&params(&format!("{url}{more}"))).await {
+                Ok(database) => database,
+                // Before PostgreSQL 17 a server waits for the question.
+                Err(error) if !more.is_empty() => return eprintln!("no direct TLS: {error:#}"),
+                Err(error) => panic!("{error:#}"),
+            };
+            let rows = database.rows("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()").await.unwrap();
+            assert_eq!(rows[0].get(0), Some("t"));
+            assert!(database.tables("pg_catalog").await.unwrap().contains(&"pg_class".into()));
+            assert_eq!(database.columns("pg_catalog", Some("pg_class")).await.unwrap()["pg_class"][1].name, "relname");
+            let refused = database.rows("CREATE TABLE knox_other (id int)").await.err().unwrap();
+            assert!(describe(&refused).contains("read-only transaction"), "{refused:#}");
+        }
+    }
+
+    #[tokio::test]
+    async fn tls_comes_before_the_login() {
+        let authority = Authority::new();
+        let dir = TempDir::new("postgres-tls");
+        let ca = dir.path().join("ca.crt");
+        std::fs::write(&ca, authority.pem()).unwrap();
+        let acceptor = authority.acceptor(&authority.issue(&["localhost"], "db"), false);
+        let server = stand_in::start_tls(Some(acceptor), |_| Ok((vec!["table_name"], vec![vec![Some("users".into())]]))).await;
+        let url = |host: &str, more: &str| params(&format!("postgres://me:SECRET@{host}:{}/shop?{more}", server.port));
+        let trusted = format!("sslrootcert={}", ca.display());
+        for more in [trusted.clone(), format!("{trusted}&sslnegotiation=direct"), "sslmode=no-verify".into()] {
+            assert_eq!(Database::connect(&url("localhost", &more)).await.unwrap().tables("public").await.unwrap(), ["users"], "{more}");
+        }
+        for (host, more, words) in [("localhost", "sslmode=require", "`sslrootcert`"), ("127.0.0.1", trusted.as_str(), "another name")] {
+            let error = format!("{:?}", Database::connect(&url(host, more)).await.err().unwrap());
+            assert!(error.contains(words) && error.contains("`sslmode=no-verify`") && !error.contains("SECRET"), "{error}");
+        }
+        let logins = server.got.lock().unwrap().iter().filter(|text| *text == "SECRET").count();
+        assert_eq!(logins, 3, "nobody who was refused got the password");
+    }
+
+    #[tokio::test]
+    async fn a_server_without_tls_gets_no_login() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut question = [0; 8];
+            stream.read_exact(&mut question).await.unwrap();
+            stream.write_all(b"N").await.unwrap();
+            let mut rest = Vec::new();
+            stream.read_to_end(&mut rest).await.unwrap();
+            (question, rest)
+        });
+        let connection = json!({ "host": "127.0.0.1", "port": port, "user": "me", "password": "SECRET", "ssl": { "rejectUnauthorized": false } });
+        let error = Database::connect(&Params::from(Some(&connection))).await.err().unwrap().to_string();
+        assert!(error.contains("`ssl: false`"), "{error}");
+        assert_eq!(server.await.unwrap(), (TLS_REQUEST, vec![]));
+    }
+
     #[test]
     fn names_and_texts_stay_in_their_place() {
         assert_eq!(literal(r"a' OR '1'='1\"), r"E'a'' OR ''1''=''1\\'");
         assert_eq!(name(r#"users"; DROP TABLE x; --"#), r#""users""; DROP TABLE x; --""#);
-    }
-
-    #[test]
-    fn settings_are_in_no_error() {
-        for settings in [json!({ "connectionString": "postgres://u:SECRET@h:x/db" }), json!({ "port": "SECRET" }), json!({ "ssl": { "key": "SECRET" } })] {
-            let error = format!("{:?}", config(&Params::from(Some(&settings))).unwrap_err());
-            assert!(!error.contains("SECRET"), "{error}");
-        }
     }
 }

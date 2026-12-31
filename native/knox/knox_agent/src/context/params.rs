@@ -48,6 +48,24 @@ impl Params {
         Self::from(self.get(key))
     }
 
+    /// Takes from `defaults` what is missing, empty, zero or false here.
+    pub fn with_defaults(&self, defaults: Map<String, Value>) -> Self {
+        let mut all = self.0.clone();
+        for (key, value) in defaults {
+            if self.flag(&key) != Some(true) {
+                all.insert(key, value);
+            }
+        }
+        Self(all)
+    }
+
+    /// Takes everything that is in `values`, also what is null there.
+    pub fn replaced_by(&self, values: Map<String, Value>) -> Self {
+        let mut all = self.0.clone();
+        all.extend(values);
+        Self(all)
+    }
+
     /// Texts by name, such as headers.
     pub fn texts(&self) -> impl Iterator<Item = (String, String)> {
         self.0.keys().filter_map(|key| Some((key.clone(), self.text(key)?)))

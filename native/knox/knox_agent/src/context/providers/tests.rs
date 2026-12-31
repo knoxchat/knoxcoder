@@ -414,7 +414,8 @@ async fn requests_of_the_ui() {
 
 mod databases {
     use super::*;
-    use crate::context::pg::stand_in::{Answer, Server, start};
+    use crate::context::databases::postgres::stand_in::{Answer, Server, start};
+    use crate::context::databases::testing::MySql;
 
     fn cells<const N: usize>(cells: [Option<&str>; N]) -> Vec<Option<String>> {
         cells.map(|cell| cell.map(str::to_string)).to_vec()
@@ -529,6 +530,28 @@ mod databases {
     }
 
     #[tokio::test]
+    async fn a_table_of_mysql_has_the_texts_of_2_x() {
+        let server = MySql::recorded("MySQL 8.4").await;
+        let connection = json!({ "host": "127.0.0.1", "port": server.port, "user": "me", "password": "SECRET", "database": "shop" });
+        let database = provider("database", &json!({ "connections": [{ "name": "shop", "connection_type": "mysql", "connection": connection }] }));
+        let cx = context(World::named("app").ide(), services());
+        let tables = fixture::<Value>("databases.json")["mysql"]["MySQL 8.4"]["tables"].as_str().unwrap().to_string();
+        let all = database.items("shop.all", &cx).await.unwrap();
+        assert_eq!(
+            (all[0].name.as_str(), all[0].content.as_str()),
+            ("shop-all-tables-schemas", format!("Schema for all tables on mysql is {tables}").as_str())
+        );
+        let one = database.items("shop.recent", &cx).await.unwrap();
+        let recent = r#"{"id":{"type":"int unsigned","nullable":false,"key":"","default":"0"},"email":{"type":"varchar(190)","nullable":false,"key":"","default":null}}"#;
+        assert_eq!((one[0].name.as_str(), one[0].content.as_str()), ("shop-recent-schema", format!("Schema for recent on mysql is {recent}").as_str()));
+        let before = server.ended().await.len();
+        let ids: Vec<_> = database.submenu(&cx).await.unwrap().into_iter().map(|item| item.id).collect();
+        assert_eq!(ids, ["shop.all", "shop.odd name `x`", "shop.orders", "shop.recent", "shop.users"]);
+        // The menu needs no columns: a login, a transaction, the names and a goodbye.
+        assert_eq!(server.ended().await.len() - before, 4);
+    }
+
+    #[tokio::test]
     async fn sqlite_files_are_only_read() {
         let expected = &fixture::<Value>("context_providers.json")["sqlite"];
         let dir = TempDir::new("context-sqlite");
@@ -544,9 +567,12 @@ mod databases {
         assert_eq!(database.submenu(&cx).await.unwrap().len(), 4);
         assert_eq!(std::fs::read(&file).unwrap(), before);
 
-        for (kind, message) in
-            [("mysql", "cannot read MySQL databases"), ("mssql", "cannot read Microsoft SQL Server"), ("oracle", "Unsupported database type")]
-        {
+        for (kind, message) in [
+            ("mysql", "`database` of the connection is missing"),
+            ("mssql", "`server` of the connection is missing"),
+            ("sqlite", "`filename` of the database is missing"),
+            ("oracle", "Unsupported database type"),
+        ] {
             let error = provider("database", &json!({ "connections": [connection("x", kind, "")] })).submenu(&cx).await.unwrap_err();
             assert!(error.to_string().contains(message), "{error}");
         }

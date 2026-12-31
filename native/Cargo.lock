@@ -4659,8 +4659,11 @@ dependencies = [
  "anyhow",
  "async-stream",
  "async-trait",
+ "aws-lc-rs",
+ "base64 0.23.1",
  "fastrand",
  "futures",
+ "hmac",
  "http",
  "indexmap",
  "knox_brain",
@@ -4670,15 +4673,25 @@ dependencies = [
  "knox_tools",
  "knox_types",
  "knox_util",
+ "md-5",
+ "md4",
  "parking_lot",
+ "percent-encoding",
+ "rcgen",
  "regex",
  "rusqlite",
+ "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "sha1",
+ "sha2 0.11.3",
  "tokio",
  "tokio-postgres",
+ "tokio-rustls",
  "treesitter",
+ "url",
+ "webpki-root-certs",
 ]
 
 [[package]]
@@ -5311,6 +5324,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
 dependencies = [
  "cfg-if",
+ "digest 0.11.3",
+]
+
+[[package]]
+name = "md4"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bd76fb0fd6b2e4be62a73f8e0858ca97f81babcb1af322dcaca196f735f17f80"
+dependencies = [
  "digest 0.11.3",
 ]
 
