@@ -30,3 +30,4 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 # The version of an anchored file is a SHA-1 in every existing brain.
 sha1_smol = "1"
 tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+unicode-normalization = "0.1"

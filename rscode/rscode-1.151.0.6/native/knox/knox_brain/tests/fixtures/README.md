@@ -7,5 +7,7 @@ The TypeScript of KnoxCoder 2.x wrote everything here (`extensions/knox/src/core
 - `db/<date>.migrated.json`: the same brain after the TypeScript of 2026-12-29 opened it: `sqlite_master`, and the rows of every table. Of a full-text index it has the words.
 - `db/replay.ops.json`: calls of the store. `replay.json` has what each returned and the tables after them, `replay.sqlite` the database, `replay.export.json` its export and `replay.snapshot.json.gz` a checkpoint of it.
 - `db/project-memory.sqlite`: the database of project memory from before the brain.
+- `recipes/texts.json`: fingerprints, slots, merges, diffs and commands, each with its result. `recipes/workspaces.json`: small workspaces in memory with their turns and requests: what was captured, found, previewed, written and restored, and the rows of the recipes at the end. The clock starts at 2026-06-01 and goes on a minute with every step, also from one workspace to the next. `recipes/shared.json`: entries of bundles, most of them hostile, and events of the audit log with their numbers.
+- `soul.json`: the texts of events, checkpoints and verdicts. `self-improve.json`: issue drafts and reports. The relevance gate of 2.x answered for the samples in them.
 
 Times of the run are written as `now` and random ids as `uuid`.

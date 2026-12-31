@@ -49,7 +49,7 @@ extensions/knox/src/core/context/memory/brain/LearningEngine.ts	188			todo	here 
 extensions/knox/src/core/context/memory/brain/LlmMemoryService.ts	730			todo	
 extensions/knox/src/core/context/memory/brain/LlmResilience.ts	443			todo	
 extensions/knox/src/core/context/memory/brain/LocalAutonomousLoop.ts	337			todo	
-extensions/knox/src/core/context/memory/brain/MemoryHierarchy.ts	390			todo	
+extensions/knox/src/core/context/memory/brain/MemoryHierarchy.ts	390		knox_brain::recipes::surface::footprint	partial	missing: all but M5 (getM5Contribution, procedureRowTokens, getUncoveredProcedureTokens)
 extensions/knox/src/core/context/memory/brain/MemoryPipeline.ts	1032			todo	
 extensions/knox/src/core/context/memory/brain/MemorySnapshot.ts	154			todo	
 extensions/knox/src/core/context/memory/brain/PerformanceMonitor.ts	476			todo	
@@ -104,8 +104,8 @@ extensions/knox/src/core/context/memory/brain/index.ts	285			todo
 extensions/knox/src/core/context/memory/brain/injectFormat.ts	62		knox_brain::inject_format	ported	
 extensions/knox/src/core/context/memory/brain/invariants.ts	895		knox_brain::invariants, knox_brain::brain::Brain::note_budget, knox_brain::brain::Brain::check_invariants	ported	the last results are in Brain::cycle, not in a global
 extensions/knox/src/core/context/memory/brain/itemHeader.ts	41			todo	
-extensions/knox/src/core/context/memory/brain/m5Surface.test.ts	46	3		todo	
-extensions/knox/src/core/context/memory/brain/m5Surface.ts	96			todo	
+extensions/knox/src/core/context/memory/brain/m5Surface.test.ts	46	3	knox_brain::recipes::surface	ported	
+extensions/knox/src/core/context/memory/brain/m5Surface.ts	96		knox_brain::recipes::surface	ported	Coverage::owns is the IsRecipe of retrieval
 extensions/knox/src/core/context/memory/brain/manager/associations.ts	20			todo	store::learning::associate; left: the event
 extensions/knox/src/core/context/memory/brain/manager/checkpoints.ts	89			todo	store::snapshots, store::sessions::trim_after; left: events, resets after a rollback, pinForWorkspaceCheckpoint
 extensions/knox/src/core/context/memory/brain/manager/consolidation.ts	141			todo	
@@ -141,8 +141,8 @@ extensions/knox/src/core/context/memory/brain/memory-batch-m.test.ts	346	18	knox
 extensions/knox/src/core/context/memory/brain/memory-buffer-gauges.test.ts	190	4		todo	
 extensions/knox/src/core/context/memory/brain/memory-buffer-lifetimes.test.ts	149	6		todo	
 extensions/knox/src/core/context/memory/brain/memory-calibration.test.ts	409	19	knox_brain::calibration, knox_brain::thompson	partial	missing: the five cases that run fusion or buildContext
-extensions/knox/src/core/context/memory/brain/memory-checkpoint-leaf.test.ts	206	3	knox_brain::store::tests::knowledge	partial	missing: writing the leaf (soul/checkpointPointer.ts), fusion and the inject line
-extensions/knox/src/core/context/memory/brain/memory-checkpoint.test.ts	716	12	knox_brain::store::tests::snapshots	partial	missing: strategy, lifecycle clean-up and undo (CheckpointManager.ts), useSessionAsContext, the rewind of a linked checkpoint, relinking recipes
+extensions/knox/src/core/context/memory/brain/memory-checkpoint-leaf.test.ts	206	3	knox_brain::store::tests::knowledge, knox_brain::soul::journal, knox_brain::soul::pointer	partial	missing: fusion and the inject case
+extensions/knox/src/core/context/memory/brain/memory-checkpoint.test.ts	716	12	knox_brain::store::tests::snapshots, knox_brain::soul::journal	partial	missing: strategy, lifecycle clean-up and undo (CheckpointManager.ts), useSessionAsContext
 extensions/knox/src/core/context/memory/brain/memory-cite-check.test.ts	90	4	knox_brain::cite	partial	missing: "a supported cite in a passing turn is credited" (attribution.ts)
 extensions/knox/src/core/context/memory/brain/memory-code-entities.test.ts	104	3		todo	
 extensions/knox/src/core/context/memory/brain/memory-contradiction-check.test.ts	168	5	knox_brain::store::tests::knowledge, knox_brain::store::conflicts	partial	missing: the run over a bounded number of pairs, with and without a model
@@ -167,8 +167,8 @@ extensions/knox/src/core/context/memory/brain/memory-invariants.test.ts	367	15	k
 extensions/knox/src/core/context/memory/brain/memory-item-header.test.ts	58	3		todo	
 extensions/knox/src/core/context/memory/brain/memory-lexical-route.test.ts	80	3		todo	
 extensions/knox/src/core/context/memory/brain/memory-lone-word.test.ts	37	3		todo	
-extensions/knox/src/core/context/memory/brain/memory-m5-recipes.test.ts	284	6		todo	
-extensions/knox/src/core/context/memory/brain/memory-m5-surface.test.ts	236	5		todo	
+extensions/knox/src/core/context/memory/brain/memory-m5-recipes.test.ts	284	6	knox_brain::recipes::surface	partial	missing: the two cases of Hippocampus persist
+extensions/knox/src/core/context/memory/brain/memory-m5-surface.test.ts	236	5	knox_brain::recipes::surface	partial	missing: injected procedures, Hippocampus persist and BasalGanglia
 extensions/knox/src/core/context/memory/brain/memory-mismatch.test.ts	487	17	knox_brain::store::tests::writes, knox_brain::store::tests::model, knox_brain::store::tests::forgetting	partial	ported: 7 (one row per decision) and that a search counts nothing. Missing: the fifteen cases of the gate, working memory and the pipeline
 extensions/knox/src/core/context/memory/brain/memory-neighbours.test.ts	87	4		todo	
 extensions/knox/src/core/context/memory/brain/memory-outcomes.test.ts	107	4	knox_brain::channel_refit, knox_brain::store::supersession, knox_brain::store::tests::knowledge	partial	missing: recall returns the newer decision and demotes a reverted one
@@ -181,7 +181,7 @@ extensions/knox/src/core/context/memory/brain/memory-prefrontal-goal.test.ts	70	
 extensions/knox/src/core/context/memory/brain/memory-project-identity.test.ts	122	7	knox_brain::project	ported	retrieval across two paths is checked by the project ids that scope it
 extensions/knox/src/core/context/memory/brain/memory-query-class.test.ts	58	5		todo	
 extensions/knox/src/core/context/memory/brain/memory-read.test.ts	108	6		todo	
-extensions/knox/src/core/context/memory/brain/memory-recipe-hint-attribution.test.ts	276	6		todo	
+extensions/knox/src/core/context/memory/brain/memory-recipe-hint-attribution.test.ts	276	6	knox_brain::recipes::feedback, knox_brain::store::attribution	partial	missing: the five cases that go from a citation to the counts of a recipe (attribution.ts). The Value of replays and hints together is ported
 extensions/knox/src/core/context/memory/brain/memory-refit.test.ts	309	13		todo	
 extensions/knox/src/core/context/memory/brain/memory-regressions.test.ts	1767	57	knox_brain::store::tests::io, knox_brain::store::tests::model, knox_brain::store::tests::writes, knox_brain::store::tests::knowledge, knox_brain::config	partial	ported: edit in place, batches, export and import, backlog search with its scope, tier exemption of pins, entities without a cap, settings, full history, F and the prune threshold, reviews. Missing: everything that runs recall, the pipeline, working memory, sleep, loops or metrics
 extensions/knox/src/core/context/memory/brain/memory-relevance-gate.test.ts	218	14		todo	
@@ -270,7 +270,7 @@ extensions/knox/src/core/context/memory/brain/store/maintenance.ts	255		knox_bra
 extensions/knox/src/core/context/memory/brain/store/mappers.ts	259		knox_brain::types, knox_brain::store::row	ported	
 extensions/knox/src/core/context/memory/brain/store/orgKnowledge.ts	152		knox_brain::store::org_knowledge	ported	
 extensions/knox/src/core/context/memory/brain/store/organization.ts	107		knox_brain::store::organization	ported	a tag or an item that exists returns its own id, not that of the last insert
-extensions/knox/src/core/context/memory/brain/store/recipeRollback.test.ts	174	6	knox_brain::store::tests::snapshots	partial	missing: relinking a recipe whose memory was dropped (memoryLink.ts)
+extensions/knox/src/core/context/memory/brain/store/recipeRollback.test.ts	174	6	knox_brain::store::tests::snapshots, knox_brain::recipes::memory_link	ported	
 extensions/knox/src/core/context/memory/brain/store/recipeSchema.test.ts	217	7	knox_brain::store::tests::schema	ported	
 extensions/knox/src/core/context/memory/brain/store/runtime.ts	295		knox_brain::store::rate_limit, knox_brain::store::audit, knox_brain::store::topics	ported	
 extensions/knox/src/core/context/memory/brain/store/schema.theorem.test.ts	440	8	knox_brain::store::tests::schema, knox_brain::store::tests::migration	ported	with a database of seven older versions each, made by their own code
@@ -300,92 +300,92 @@ extensions/knox/src/core/context/memory/brain/types/pipeline.ts	382		knox_brain:
 extensions/knox/src/core/context/memory/brain/userGlobal.ts	10		knox_brain::project::is_user_global	ported	
 extensions/knox/src/core/context/memory/brain/when.ts	111		knox_brain::text::when	ported	
 extensions/knox/src/core/context/memory/brain/window.ts	188		knox_brain::window, knox_brain::brain::Brain::set_window	ported	the last routed window belongs to a Brain
-extensions/knox/src/core/context/memory/recipes/RecipeMatcher.test.ts	243	16		todo	
-extensions/knox/src/core/context/memory/recipes/RecipeMatcher.ts	284			todo	
-extensions/knox/src/core/context/memory/recipes/RecipeStore.test.ts	243	17		todo	
-extensions/knox/src/core/context/memory/recipes/RecipeStore.ts	843			todo	
-extensions/knox/src/core/context/memory/recipes/adapt.test.ts	195	14		todo	
-extensions/knox/src/core/context/memory/recipes/adapt.ts	248			todo	
-extensions/knox/src/core/context/memory/recipes/agentView.test.ts	58	3		todo	
-extensions/knox/src/core/context/memory/recipes/agentView.ts	138			todo	
-extensions/knox/src/core/context/memory/recipes/blobPins.ts	23			todo	
-extensions/knox/src/core/context/memory/recipes/budget.ts	240			todo	
-extensions/knox/src/core/context/memory/recipes/budgetAndScope.test.ts	161	8		todo	
-extensions/knox/src/core/context/memory/recipes/bundle.test.ts	116	6		todo	
-extensions/knox/src/core/context/memory/recipes/bundle.ts	138			todo	
-extensions/knox/src/core/context/memory/recipes/capture.test.ts	483	28		todo	
-extensions/knox/src/core/context/memory/recipes/capture.ts	539			todo	
-extensions/knox/src/core/context/memory/recipes/compose.test.ts	99	3		todo	
-extensions/knox/src/core/context/memory/recipes/compose.ts	66			todo	
-extensions/knox/src/core/context/memory/recipes/family.test.ts	153	5		todo	
-extensions/knox/src/core/context/memory/recipes/family.ts	247			todo	
-extensions/knox/src/core/context/memory/recipes/feedback.ts	133			todo	
-extensions/knox/src/core/context/memory/recipes/fuzz.test.ts	108	7		todo	
-extensions/knox/src/core/context/memory/recipes/inspector.test.ts	57	4		todo	
-extensions/knox/src/core/context/memory/recipes/inspector.ts	82			todo	
-extensions/knox/src/core/context/memory/recipes/intentFingerprint.test.ts	72	11		todo	
-extensions/knox/src/core/context/memory/recipes/intentFingerprint.ts	154			todo	
-extensions/knox/src/core/context/memory/recipes/largeRepo.test.ts	149	6		todo	
-extensions/knox/src/core/context/memory/recipes/memoryLink.test.ts	123	6		todo	
-extensions/knox/src/core/context/memory/recipes/memoryLink.ts	159			todo	
-extensions/knox/src/core/context/memory/recipes/merge3.test.ts	35	6		todo	
-extensions/knox/src/core/context/memory/recipes/merge3.ts	139			todo	
-extensions/knox/src/core/context/memory/recipes/metrics.test.ts	100	6		todo	
-extensions/knox/src/core/context/memory/recipes/metrics.ts	144			todo	
-extensions/knox/src/core/context/memory/recipes/preconditions.test.ts	135	9		todo	
-extensions/knox/src/core/context/memory/recipes/preconditions.ts	255			todo	
-extensions/knox/src/core/context/memory/recipes/promotion.test.ts	152	13		todo	
-extensions/knox/src/core/context/memory/recipes/promotion.ts	50			todo	
-extensions/knox/src/core/context/memory/recipes/recipe-value.test.ts	265	7		todo	
-extensions/knox/src/core/context/memory/recipes/recipeChannel.test.ts	220	9		todo	
+extensions/knox/src/core/context/memory/recipes/RecipeMatcher.test.ts	243	16	knox_brain::recipes::matcher	ported	
+extensions/knox/src/core/context/memory/recipes/RecipeMatcher.ts	284		knox_brain::recipes::matcher	ported	
+extensions/knox/src/core/context/memory/recipes/RecipeStore.test.ts	243	17	knox_brain::recipes::store	ported	
+extensions/knox/src/core/context/memory/recipes/RecipeStore.ts	843		knox_brain::recipes::store	ported	create checks and inserts in one transaction; absorb and delete too, and a repeated id counts once. A damaged search index is rebuilt and asked again. Unknown fields of slots, checks and steps survive an edit. purge_stale reads SQLite times as UTC. pinnedBlobRefCounts is pinned_blobs, without counts nobody read
+extensions/knox/src/core/context/memory/recipes/adapt.test.ts	195	14	knox_brain::recipes::adapt, knox_brain::recipes::replay	ported	the case about 70% fewer tokens measured its own input and is dropped
+extensions/knox/src/core/context/memory/recipes/adapt.ts	248		knox_brain::recipes::adapt	ported	a file that changed after the plan stops the replay, 2.x wrote over it. Several operations on one extra file build on each other, and an added file that is there shows as modified. replayAdapt dropped: only tests called it
+extensions/knox/src/core/context/memory/recipes/agentView.test.ts	58	3	knox_brain::recipes::agent_view	ported	
+extensions/knox/src/core/context/memory/recipes/agentView.ts	138		knox_brain::recipes::agent_view	ported	
+extensions/knox/src/core/context/memory/recipes/blobPins.ts	23		knox_brain::recipes::store::pinned_blobs	ported	
+extensions/knox/src/core/context/memory/recipes/budget.ts	240		knox_brain::recipes::budget	ported	all in one transaction. A pinned variant stays when a family is cut. maxRecipesPerProject dropped: nothing read it. The host of 2.x passed no blob sizes, so the 256 MB never applied; the app must pass them
+extensions/knox/src/core/context/memory/recipes/budgetAndScope.test.ts	161	8	knox_brain::recipes::budget, knox_brain::recipes::promotion, knox_brain::recipes::store	ported	
+extensions/knox/src/core/context/memory/recipes/bundle.test.ts	116	6	knox_brain::recipes::bundle	ported	
+extensions/knox/src/core/context/memory/recipes/bundle.ts	138		knox_brain::recipes::bundle	ported	also refuses paths in .git and with ":". Compared with 2.x over 47 entries, most of them hostile
+extensions/knox/src/core/context/memory/recipes/capture.test.ts	483	28	knox_brain::recipes::capture, knox_brain::recipes::tests::fixtures	ported	
+extensions/knox/src/core/context/memory/recipes/capture.ts	539		knox_brain::recipes::capture	ported	arguments of a tool that are JSON text count for its command too. too_many_files and delete_not_replayable could not happen and are gone, like the drop counts nobody read
+extensions/knox/src/core/context/memory/recipes/compose.test.ts	99	3	knox_brain::recipes::compose	ported	
+extensions/knox/src/core/context/memory/recipes/compose.ts	66		knox_brain::recipes::compose	ported	
+extensions/knox/src/core/context/memory/recipes/family.test.ts	153	5	knox_brain::recipes::family	ported	
+extensions/knox/src/core/context/memory/recipes/family.ts	247		knox_brain::recipes::family	ported	
+extensions/knox/src/core/context/memory/recipes/feedback.ts	133		knox_brain::recipes::feedback	ported	a replay and its fact are counted in one transaction. FeedbackHooks dropped: no live caller
+extensions/knox/src/core/context/memory/recipes/fuzz.test.ts	108	7	knox_brain::recipes::tests::properties	ported	same seeds. New: paths, merges, and that a failed replay leaves the files as they were
+extensions/knox/src/core/context/memory/recipes/inspector.test.ts	57	4	knox_brain::recipes::inspector, knox_brain::recipes::matcher	ported	
+extensions/knox/src/core/context/memory/recipes/inspector.ts	82		knox_brain::recipes::inspector	ported	
+extensions/knox/src/core/context/memory/recipes/intentFingerprint.test.ts	72	11	knox_brain::recipes::intent, knox_brain::recipes::tests::properties	ported	
+extensions/knox/src/core/context/memory/recipes/intentFingerprint.ts	154		knox_brain::recipes::intent	ported	"constructor" is a plain word; 2.x took the function of that name for a synonym
+extensions/knox/src/core/context/memory/recipes/largeRepo.test.ts	149	6	knox_brain::recipes::tests::soak, knox_brain::recipes::preconditions	partial	missing: the count of the queries for a list. Its steps are read and compared for 150 recipes
+extensions/knox/src/core/context/memory/recipes/memoryLink.test.ts	123	6	knox_brain::recipes::memory_link	ported	
+extensions/knox/src/core/context/memory/recipes/memoryLink.ts	159		knox_brain::recipes::memory_link	ported	storing the fact is the trait Memories. A recipe whose conversation is gone or that was saved by hand gets its fact; in 2.x the foreign key refused it
+extensions/knox/src/core/context/memory/recipes/merge3.test.ts	35	6	knox_brain::recipes::merge3	ported	
+extensions/knox/src/core/context/memory/recipes/merge3.ts	139		knox_brain::recipes::merge3	ported	compared with 2.x over 150 merges
+extensions/knox/src/core/context/memory/recipes/metrics.test.ts	100	6	knox_brain::recipes::metrics	ported	
+extensions/knox/src/core/context/memory/recipes/metrics.ts	144		knox_brain::recipes::metrics	ported	the app writes the events into the audit log
+extensions/knox/src/core/context/memory/recipes/preconditions.test.ts	135	9	knox_brain::recipes::preconditions	ported	
+extensions/knox/src/core/context/memory/recipes/preconditions.ts	255		knox_brain::recipes::preconditions	ported	a check that cannot be read refuses the replay
+extensions/knox/src/core/context/memory/recipes/promotion.test.ts	152	13	knox_brain::recipes::promotion	ported	
+extensions/knox/src/core/context/memory/recipes/promotion.ts	50		knox_brain::recipes::promotion	ported	
+extensions/knox/src/core/context/memory/recipes/recipe-value.test.ts	265	7	knox_brain::recipes::budget	ported	
+extensions/knox/src/core/context/memory/recipes/recipeChannel.test.ts	220	9	knox_brain::recipes::tests::channel, knox_brain::store::tests::schema	ported	
 extensions/knox/src/core/context/memory/recipes/recipeFts.ts	204		knox_brain::store::fts	ported	fill_recipe_lex and rebuild_recipes, triggers in store::schema. An index over rows that were there before is filled
-extensions/knox/src/core/context/memory/recipes/recipeHint.test.ts	90	4		todo	
-extensions/knox/src/core/context/memory/recipes/recipeHint.ts	144			todo	
-extensions/knox/src/core/context/memory/recipes/replayPreview.test.ts	103	5		todo	
-extensions/knox/src/core/context/memory/recipes/replayPreview.ts	167			todo	
-extensions/knox/src/core/context/memory/recipes/replayer.test.ts	312	20		todo	
-extensions/knox/src/core/context/memory/recipes/replayer.ts	276			todo	
-extensions/knox/src/core/context/memory/recipes/restoreFeedback.test.ts	25	2		todo	
-extensions/knox/src/core/context/memory/recipes/selfReview.test.ts	62	7		todo	
-extensions/knox/src/core/context/memory/recipes/selfReview.ts	184			todo	
-extensions/knox/src/core/context/memory/recipes/selfReviewApply.test.ts	174	9		todo	
-extensions/knox/src/core/context/memory/recipes/selfReviewApply.ts	159			todo	
-extensions/knox/src/core/context/memory/recipes/skillFromRecipe.test.ts	124	9		todo	
-extensions/knox/src/core/context/memory/recipes/skillFromRecipe.ts	197			todo	
-extensions/knox/src/core/context/memory/recipes/skillWrite.ts	38			todo	
-extensions/knox/src/core/context/memory/recipes/slots.test.ts	209	21		todo	
-extensions/knox/src/core/context/memory/recipes/slots.ts	396			todo	
-extensions/knox/src/core/context/memory/recipes/soak.test.ts	216	1		todo	
-extensions/knox/src/core/context/memory/recipes/types.ts	136			todo	
-extensions/knox/src/core/context/memory/selfImprove/attributionLoad.test.ts	51	2		todo	
-extensions/knox/src/core/context/memory/selfImprove/attributionLoad.ts	108			todo	
-extensions/knox/src/core/context/memory/selfImprove/attributionStats.test.ts	48	2		todo	
-extensions/knox/src/core/context/memory/selfImprove/attributionStats.ts	146			todo	
-extensions/knox/src/core/context/memory/selfImprove/ghHandoff.test.ts	43	4		todo	
-extensions/knox/src/core/context/memory/selfImprove/ghHandoff.ts	71			todo	
-extensions/knox/src/core/context/memory/selfImprove/healthReport.test.ts	125	7		todo	
-extensions/knox/src/core/context/memory/selfImprove/healthReport.ts	320			todo	
-extensions/knox/src/core/context/memory/selfImprove/issueDraft.test.ts	61	4		todo	
-extensions/knox/src/core/context/memory/selfImprove/issueDraft.ts	117			todo	
-extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.test.ts	94	3		todo	
-extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.ts	93			todo	
-extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.test.ts	166	4		todo	
-extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.ts	264			todo	
-extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.test.ts	136	7		todo	
-extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.ts	375			todo	
+extensions/knox/src/core/context/memory/recipes/recipeHint.test.ts	90	4	knox_brain::recipes::hint	ported	
+extensions/knox/src/core/context/memory/recipes/recipeHint.ts	144		knox_brain::recipes::hint	ported	a file behind a link that leads out of the workspace is not read
+extensions/knox/src/core/context/memory/recipes/replayPreview.test.ts	103	5	knox_brain::recipes::preview	ported	
+extensions/knox/src/core/context/memory/recipes/replayPreview.ts	167		knox_brain::recipes::preview	ported	filled slots are shown and merged like a blob; 2.x showed the text before it was filled and wrote over edits. The preview keeps the hash of each file it read, and a later edit stops the replay
+extensions/knox/src/core/context/memory/recipes/replayer.test.ts	312	20	knox_brain::recipes::replay, knox_brain::recipes::feedback	ported	
+extensions/knox/src/core/context/memory/recipes/replayer.ts	276		knox_brain::recipes::replay, knox_brain::recipes::ports	ported	paths in .git and links that lead out are refused, an unsafe extra path before the checkpoint. After a failed restore the model is told which files are left changed. A replay must run to its end: cancel it before, not in it
+extensions/knox/src/core/context/memory/recipes/restoreFeedback.test.ts	25	2	knox_brain::recipes::feedback	ported	
+extensions/knox/src/core/context/memory/recipes/selfReview.test.ts	62	7	knox_brain::recipes::self_review	ported	
+extensions/knox/src/core/context/memory/recipes/selfReview.ts	184		knox_brain::recipes::self_review	ported	
+extensions/knox/src/core/context/memory/recipes/selfReviewApply.test.ts	174	9	knox_brain::recipes::self_review	ported	
+extensions/knox/src/core/context/memory/recipes/selfReviewApply.ts	159		knox_brain::recipes::self_review	ported	a merge of duplicates is one transaction
+extensions/knox/src/core/context/memory/recipes/skillFromRecipe.test.ts	124	9	knox_brain::recipes::skill	ported	
+extensions/knox/src/core/context/memory/recipes/skillFromRecipe.ts	197		knox_brain::recipes::skill	ported	the parser of skills in knox_config reads the front matter and passes name, description and body
+extensions/knox/src/core/context/memory/recipes/skillWrite.ts	38		knox_brain::recipes::skill	ported	only a Proposal can be written, and never through a link out of the workspace
+extensions/knox/src/core/context/memory/recipes/slots.test.ts	209	21	knox_brain::recipes::slots	ported	
+extensions/knox/src/core/context/memory/recipes/slots.ts	396		knox_brain::recipes::slots	ported	fixed: "component called Card" filled the slot with "called". Requests are compared up to 4,000,000 cells
+extensions/knox/src/core/context/memory/recipes/soak.test.ts	216	1	knox_brain::recipes::tests::soak	ported	the same 1000 turns; the slot is filled and replayed in every run
+extensions/knox/src/core/context/memory/recipes/types.ts	136		knox_brain::recipes	ported	
+extensions/knox/src/core/context/memory/selfImprove/attributionLoad.test.ts	51	2	knox_brain::self_improve::brain_file	ported	
+extensions/knox/src/core/context/memory/selfImprove/attributionLoad.ts	108		knox_brain::self_improve::brain_file	ported	
+extensions/knox/src/core/context/memory/selfImprove/attributionStats.test.ts	48	2	knox_brain::self_improve::theorem	ported	
+extensions/knox/src/core/context/memory/selfImprove/attributionStats.ts	146		knox_brain::self_improve::theorem	ported	with readTheoremErrors, loadTheoremErrors and formatTheoremErrorsLine of bench/errors.ts
+extensions/knox/src/core/context/memory/selfImprove/ghHandoff.test.ts	43	4	knox_brain::self_improve::gh	ported	
+extensions/knox/src/core/context/memory/selfImprove/ghHandoff.ts	71		knox_brain::self_improve::gh	ported	the app starts gh (trait Runner). The body goes through stdin, not through a temporary file
+extensions/knox/src/core/context/memory/selfImprove/healthReport.test.ts	125	7	knox_brain::self_improve::health, knox_brain::self_improve::tests	ported	
+extensions/knox/src/core/context/memory/selfImprove/healthReport.ts	320		knox_brain::self_improve::health	ported	
+extensions/knox/src/core/context/memory/selfImprove/issueDraft.test.ts	61	4	knox_brain::self_improve::issue, knox_brain::self_improve::tests	ported	
+extensions/knox/src/core/context/memory/selfImprove/issueDraft.ts	117		knox_brain::self_improve::issue	ported	only a scrubbed Draft can be made, so nothing else can be sent
+extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.test.ts	94	3	knox_brain::self_improve::brain_file	ported	
+extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.ts	93		knox_brain::self_improve::brain_file	ported	
+extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.test.ts	166	4	knox_brain::self_improve::analysis, knox_brain::self_improve::tests	ported	
+extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.ts	264		knox_brain::self_improve::analysis	ported	a number that the baseline lacks is n/a, not undefined. The section about the Department comes in as text. scripts/mc-self-improve.mts, its only caller, has no Rust runner yet
+extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.test.ts	136	7	knox_brain::self_improve::tuning, knox_brain::self_improve::tests	ported	
+extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.ts	375		knox_brain::self_improve::tuning	ported	the gate of retrieval comes in as the trait Gate. Tuning::approved returns the changes instead of calling a writer
 extensions/knox/src/core/context/memory/types.ts	51		knox_brain::project_memory	ported	
-extensions/knox/src/core/context/soul/checkpointPointer.ts	233			todo	
-extensions/knox/src/core/context/soul/extractToolFiles.ts	178			todo	
-extensions/knox/src/core/context/soul/index.ts	27			todo	
-extensions/knox/src/core/context/soul/memoryAccess.ts	31			todo	
-extensions/knox/src/core/context/soul/oracleEvents.test.ts	81	6		todo	
-extensions/knox/src/core/context/soul/oracleEvents.ts	110			todo	
-extensions/knox/src/core/context/soul/oracleVerdict.test.ts	102	9		todo	
-extensions/knox/src/core/context/soul/oracleVerdict.ts	89			todo	
-extensions/knox/src/core/context/soul/recordSoulEvent.ts	479			todo	extractConvention, which it calls, is project_memory::remember_task
-extensions/knox/src/core/context/soul/soulEvent.test.ts	178	8		todo	
-extensions/knox/src/core/context/soul/turnIntent.test.ts	83	11		todo	
-extensions/knox/src/core/context/soul/turnIntent.ts	121			todo	
-extensions/knox/src/core/context/soul/turnOutcome.test.ts	40	3		todo	
-extensions/knox/src/core/context/soul/turnOutcome.ts	49			todo	
-extensions/knox/src/core/context/soul/types.ts	38			todo	
+extensions/knox/src/core/context/soul/checkpointPointer.ts	233		knox_brain::soul::pointer	ported	
+extensions/knox/src/core/context/soul/extractToolFiles.ts	178		knox_brain::soul::text	ported	formatLinkedRestoreOffer is in store::snapshots
+extensions/knox/src/core/context/soul/index.ts	27		knox_brain::soul	ported	
+extensions/knox/src/core/context/soul/memoryAccess.ts	31		knox_brain::soul::access	ported	
+extensions/knox/src/core/context/soul/oracleEvents.test.ts	81	6	knox_brain::soul::oracle	ported	with the output of the parsers as input
+extensions/knox/src/core/context/soul/oracleEvents.ts	110		knox_brain::soul::oracle	ported	the parsers of knox_shell::build come in as a function
+extensions/knox/src/core/context/soul/oracleVerdict.test.ts	102	9	knox_brain::soul::oracle, knox_brain::soul::tests	ported	
+extensions/knox/src/core/context/soul/oracleVerdict.ts	89		knox_brain::soul::oracle	ported	
+extensions/knox/src/core/context/soul/recordSoulEvent.ts	479		knox_brain::soul::journal	ported	a Journal of the app, not a global. extractConvention, which it calls, is project_memory::remember_task. A rewind that failed is not reported as done. resolveLinkedWorkspaceCheckpointId dropped: no caller
+extensions/knox/src/core/context/soul/soulEvent.test.ts	178	8	knox_brain::soul::text, knox_brain::soul::journal, knox_brain::soul::pointer, knox_brain::soul::access	ported	
+extensions/knox/src/core/context/soul/turnIntent.test.ts	83	11	knox_brain::soul::turn, knox_brain::soul::tests	ported	
+extensions/knox/src/core/context/soul/turnIntent.ts	121		knox_brain::soul::turn	ported	
+extensions/knox/src/core/context/soul/turnOutcome.test.ts	40	3	knox_brain::soul::outcome, knox_brain::soul::tests	ported	
+extensions/knox/src/core/context/soul/turnOutcome.ts	49		knox_brain::soul::outcome	ported	
+extensions/knox/src/core/context/soul/types.ts	38		knox_brain::soul	ported	

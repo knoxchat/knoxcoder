@@ -27,6 +27,13 @@ pub fn assert_close(actual: f64, expected: f64, tolerance: f64) {
     assert!((actual - expected).abs() <= tolerance * expected.abs().max(1.0), "{actual} is not {expected}");
 }
 
+/// Compares in JSON, where JavaScript has one kind of number.
+#[track_caller]
+pub fn same_json(actual: impl serde::Serialize, expected: &Value, at: &str) {
+    let actual: Value = serde_json::from_str(&knox_util::js::stringify(&actual).unwrap()).unwrap();
+    assert!(actual == *expected, "{at}\n   is {actual}\n  not {expected}");
+}
+
 /// A brain in a folder of its own, open.
 pub struct TestBrain {
     pub dir: TempDir,

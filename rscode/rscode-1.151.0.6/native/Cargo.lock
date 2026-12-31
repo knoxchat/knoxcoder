@@ -4661,6 +4661,7 @@ dependencies = [
  "serde_json",
  "sha1_smol",
  "tokio",
+ "unicode-normalization",
 ]
 
 [[package]]
