@@ -218,7 +218,7 @@ async fn node_tests() {
     let red = call(&workshop, json!({"action": "test"})).await;
     let result = named(&red, "Test results");
     assert_eq!(result.description, "failing");
-    for part in ["Test results (node:test): 1 passed, 1 failed", "- adds (sum.test.js:3)", "Do not delete, skip"] {
+    for part in ["Test results (node:test): 1 passed, 1 failed", "- adds (", "sum.test.js:3)", "Do not delete, skip"] {
         assert!(result.content.contains(part), "{part}: {}", result.content);
     }
     let some = call(&workshop, json!({"action": "test", "filter": "zero"})).await;

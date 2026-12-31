@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The parsers of build logs against the output of the TypeScript ones on the same logs. Most logs were made with the real
-//! tools; those of tools that were missing (Go, pytest, jest, kernel oopses) are written by hand.
+//! tools; those of tools that were missing (Go, pytest, jest, kernel oopses) are written by hand. "node-tap" also has the places of the
+//! failed tests, which TypeScript did not read.
 
 use knox_shell::build::cargo::is_cargo_red;
 use knox_shell::build::diagnostics::{diagnostic_signature, format_build_diagnostics, parse_build_output};

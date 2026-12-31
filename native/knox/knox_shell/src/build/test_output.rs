@@ -167,14 +167,23 @@ fn parse_node_test(lines: &[&str]) -> Option<TestRun> {
     let count = |label: &str| counts.iter().find(|count| &count[1] == label).map(|count| number(&count[2]));
     count("tests")?;
     let mut names: IndexSet<String> = IndexSet::new();
+    // Up to version 22 Node writes TAP when nobody watches, with the place below each test that failed.
+    let mut tap_places: Vec<Option<(String, u64)>> = Vec::new();
     for line in lines {
         if let Some(test) = pattern!(r"^\s*✖\s+(.+?)(?:\s+\([\d.]+m?s\))?\s*$").captures(line)
             && !pattern!(r"(?i)^failing tests:?$").is_match(&test[1])
         {
             names.insert(test[1].to_string());
         }
-        if let Some(test) = pattern!(r"^\s*not ok \d+ - (.+?)\s*$").captures(line) {
-            names.insert(test[1].to_string());
+        if let Some(test) = pattern!(r"^\s*not ok \d+ - (.+?)\s*$").captures(line)
+            && names.insert(test[1].to_string())
+        {
+            tap_places.resize(names.len(), None);
+        }
+        if let Some(place) = pattern!(r"^\s+location: '(.+):(\d+):\d+'\s*$").captures(line)
+            && let Some(last @ None) = tap_places.last_mut()
+        {
+            *last = Some((place[1].to_string(), number(&place[2])));
         }
     }
     let places: Vec<Captures> = lines.iter().flat_map(|line| pattern!(r"test at (\S+?):(\d+):\d+").captures_iter(line)).collect();
@@ -185,7 +194,10 @@ fn parse_node_test(lines: &[&str]) -> Option<TestRun> {
             let file = place[1].strip_prefix("file://").unwrap_or(&place[1]).to_string();
             TestFailure { name, file: Some(file), line: Some(number(&place[2])), message: None }
         }
-        None => TestFailure { name, ..TestFailure::default() },
+        None => {
+            let (file, line) = tap_places.get(at).cloned().flatten().unzip();
+            TestFailure { name, file, line, message: None }
+        }
     };
     let failures: Vec<TestFailure> = names.into_iter().enumerate().map(failure).collect();
     Some(TestRun {
@@ -453,6 +465,27 @@ Test Suites: 1 failed, 1 total
 test at a.test.js:2:1
 ✖ adds (0.661583ms)
 ";
+    const NODE_TAP: &str = "TAP version 13
+# Subtest: adds
+not ok 1 - adds
+  ---
+  duration_ms: 1.719639
+  type: 'test'
+  location: '/tmp/p1/a.test.js:3:1'
+  failureType: 'testCodeFailure'
+  ...
+# Subtest: ok
+ok 2 - ok
+  ---
+  duration_ms: 0.200476
+  ...
+1..2
+# tests 2
+# pass 1
+# fail 1
+# skipped 0
+# todo 0
+";
     const UNITTEST: &str = "test_ok (test_a.T.test_ok) ... ok
 
 ======================================================================
@@ -506,6 +539,8 @@ FAILED tests/test_math.py::test_mul - AssertionError: bad
         assert_eq!(jest.failures.len(), 1);
         let node = check(NODE, "node:test", (Some(1), 1, Some(0)), Some(("adds", Some("a.test.js"), Some(2))));
         assert_eq!(node.failures.len(), 1);
+        let tap = check(NODE_TAP, "node:test", (Some(1), 1, Some(0)), Some(("adds", Some("/tmp/p1/a.test.js"), Some(3))));
+        assert_eq!(tap.failures.len(), 1);
         let mocha = "  2 passing (5ms)\n  1 failing\n\n  1) math\n       adds:\n     AssertionError: expected 2 to equal 3\n";
         check(mocha, "mocha", (Some(2), 1, None), Some(("math adds", None, None)));
     }

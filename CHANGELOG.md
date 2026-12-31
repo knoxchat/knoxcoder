@@ -24,6 +24,8 @@ All notable changes to KnoxCoder are documented in this file.
 - **Recipes.** A replay stops when a file has changed since its plan, instead of writing over it.
 - **Models.** Anthropic models get every system message, not only the first. The o series keeps its token limit. The time limit in `requestOptions` works. A model without a key gives a clear error.
 - **Chat.** A stopped turn leaves every tool call with a result, so the next message works. A message keeps its pictures when a part of it is shortened. Deleting a chat no longer empties the list when the list was damaged.
+- **Worktrees.** What an agent did in its worktree is still there when the window opens again.
+- **Test results.** The place of a failed test is also read from Node 18 to 22.
 - **Terminals.** `^d` ends the input of a command instead of being typed into it, and the end of a long output is kept, not its start.
 
 ### Security

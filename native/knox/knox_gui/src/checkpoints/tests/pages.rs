@@ -63,6 +63,8 @@ fn shared_checkpoints_and_the_audit_trail(cx: &mut TestAppContext) {
     assert!(!stage.shows("\"n\":3"));
 }
 
+const SELECT_ALL: &str = if cfg!(target_os = "macos") { "cmd-a" } else { "ctrl-a" };
+
 /// K-16.
 #[gpui::test]
 fn the_settings_say_what_is_wrong_and_are_saved(cx: &mut TestAppContext) {
@@ -81,19 +83,19 @@ fn the_settings_say_what_is_wrong_and_are_saved(cx: &mut TestAppContext) {
     let field = |value: &str| fields.iter().find(|node| node.value == value).unwrap_or_else(|| panic!("{value} in {fields:#?}")).bounds.center();
 
     stage.click_at(field("1.0 MB"));
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     stage.cx.simulate_input("lots");
     stage.settle();
     stage.draw();
     assert!(stage.find(&save).is_disabled && stage.shows("nsaved"));
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     stage.cx.simulate_input("2048mb");
     stage.press("tab");
     stage.draw();
     assert!(stage.shows("2.0 GB"), "the size is shown in the largest unit when the field is left");
 
     stage.click_at(field("100"));
-    stage.press("ctrl-a");
+    stage.press(SELECT_ALL);
     stage.cx.simulate_input("50");
     stage.settle();
     stage.draw();

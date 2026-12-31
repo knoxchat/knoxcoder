@@ -94,6 +94,11 @@ fn real(path: &Path) -> PathBuf {
     real_path_or_self(&path.to_string_lossy()).into()
 }
 
+/// Two names of one folder. Git gives the real path, and the temporary folder of macOS is a link.
+pub fn is_same_folder(one: &Path, other: &Path) -> bool {
+    real(one) == real(other)
+}
+
 /// What is left of `path` below `root`. Windows and macOS do not tell names apart by their case.
 fn below(path: &Path, root: &Path) -> Option<PathBuf> {
     let fold = |name: &OsStr| name.to_string_lossy().to_lowercase();

@@ -170,7 +170,9 @@ async fn work_that_cannot_be_read_stays() {
     let worktree = repo.git(&["worktree", "list", "--porcelain"]).split("worktree ").nth(2).unwrap().lines().next().unwrap().to_string();
     let text = merged.to_text();
     assert!(text.starts_with("Merge: ERROR could not capture the worktree change (git add): "), "{text}");
-    assert!(text.ends_with(&format!(". The worktree is kept at {}.", worktree)), "{text}");
+    let kept = text.split_once(". The worktree is kept at ").unwrap().1.strip_suffix('.').unwrap();
+    // Git gives the real path, and the temporary folder of macOS is a link.
+    assert_eq!(fs::canonicalize(kept).unwrap(), fs::canonicalize(&worktree).unwrap());
     fs::remove_dir_all(worktree).unwrap();
 }
 

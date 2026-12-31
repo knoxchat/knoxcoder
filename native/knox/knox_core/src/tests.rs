@@ -219,11 +219,29 @@ async fn reviewed_edits_are_applied_or_thrown_away() {
 /// What the agent did in its worktree is still there when the window opens again. 2.x threw it away on `enter`.
 #[tokio::test]
 async fn a_worktree_outlives_its_window() {
+    leave_a_worktree(|_| {}).await;
+}
+
+/// As the temporary folder of macOS is.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_worktree_outlives_its_window_also_behind_a_link() {
+    let real = knox_util::testing::TempDir::new("trees");
+    leave_a_worktree(|trees| {
+        std::fs::create_dir_all(trees.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(real.path(), trees).unwrap();
+    })
+    .await;
+}
+
+/// `prepare` gets the folder for the worktrees of the repository, which is not there yet.
+async fn leave_a_worktree(prepare: impl FnOnce(&Path)) {
     let world = world(&[("a.txt", "one\n")]).await;
     let dir = world.dir.path();
     git(dir, &["init", "-q"]);
     git(dir, &["add", "."]);
     git(dir, &["commit", "-qm", "one"]);
+    prepare(knox_tools::worktree::default_path(&std::fs::canonicalize(dir).unwrap(), "s1").parent().unwrap());
     let ask = |action: &str| AgentWorktree { action: action.into(), session_id: Some("s1".into()) };
     assert_eq!(world.ask(ask("apply")).await.error.as_deref(), Some("No agent worktree is active."));
     let entered = world.ask(ask("enter")).await;

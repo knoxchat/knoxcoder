@@ -69,7 +69,10 @@ fn normal(text: &str, home: &str) -> String {
         // It says where it stopped to look.
         (re!(r"fatal: not a git repository .*(?:\nStopping at .*)?"), "fatal: not a git repository"),
         (re!(r"Not Committed Yet \d{4}-\d\d-\d\d"), "Not Committed Yet 2024-01-09"),
+        // The words are those of the system's library.
+        (re!(r"(fatal: invalid regex: ).*"), "${1}unmatched"),
         // How git shows a commit depends on its version.
+        (re!(r"(?m)^(\^?[0-9a-f]{7})[0-9a-f]? \("), "$1 ("),
         (re!(r"(is the first bad commit)\n[\s\S]*?\n\n(first_bad:)"), "$1\n\n$2"),
         (re!(r"finished in \d+\.\d+s"), "finished in 0.00s"),
     ] {
@@ -101,7 +104,8 @@ async fn replay(recorded: &str, wrap: impl Fn(&Workshop) -> Arc<dyn Ide>) {
                     }
                     let items: Vec<[String; 3]> =
                         items.iter().map(|item| [&item.name, &item.description, &item.content].map(|text| normal(text, home))).collect();
-                    assert_eq!(items, call.items, "{at}");
+                    let expected: Vec<_> = call.items.iter().map(|item| item.each_ref().map(|text| normal(text, home))).collect();
+                    assert_eq!(items, expected, "{at}");
                 }
                 Err(error) => assert_eq!(Some(normal(&error.to_string(), home)), call.error, "{at}"),
             }

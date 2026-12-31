@@ -196,7 +196,11 @@ impl Core {
         let path = default_path(&root, session_id);
         // Git knows the worktrees of the repository. A folder that is only in the same place is not taken.
         let known = worktree::git(&root, &["worktree", "list", "--porcelain", "-z"]).await;
-        let is_known = known.stdout.split('\0').filter_map(|line| line.strip_prefix("worktree ")).any(|known| std::path::Path::new(known) == path);
+        let is_known = known
+            .stdout
+            .split('\0')
+            .filter_map(|line| line.strip_prefix("worktree "))
+            .any(|known| worktree::is_same_folder(std::path::Path::new(known), &path));
         if !is_known || !path.is_dir() {
             return None;
         }
