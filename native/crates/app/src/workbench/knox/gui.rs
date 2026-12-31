@@ -20,7 +20,6 @@ use knox_view::state::Route;
 use super::Page;
 use super::views::WindowHost;
 use crate::commands::Outcome;
-use crate::file_icons::FolderIcon;
 use crate::languages::Languages;
 use crate::syntax::Tokenization;
 use crate::theme::{Theme, ThemeKind};
@@ -62,11 +61,6 @@ struct WindowShell {
     theme: Rc<Theme>,
 }
 
-/// An icon theme has pictures of 16 pixels, which a smaller box centres.
-fn in_box(icon: impl IntoElement, size: f32) -> AnyElement {
-    div().flex().flex_none().items_center().justify_center().size(px(size)).child(icon).into_any_element()
-}
-
 impl Shell for WindowShell {
     fn codicon(&self, name: &str, size: f32, color: Rgba, cx: &App) -> AnyElement {
         let Some(workbench) = self.workbench.upgrade() else { return div().into_any_element() };
@@ -77,16 +71,16 @@ impl Shell for WindowShell {
         let workbench = self.workbench.upgrade()?;
         let (workbench, path) = (workbench.read(cx), Path::new(path));
         let language = workbench.languages.language_of(path, "");
-        let icon = workbench.file_icons.as_ref()?.file_icon(path, language, self.theme.kind, 13., size, workbench.color("foreground"))?;
-        Some(in_box(icon, size))
+        path.file_name()?;
+        let icon = workbench.file_icons.as_ref()?.icon_in_square(path, None, language, self.theme.kind, size, workbench.color("foreground"))?;
+        Some(icon.into_any_element())
     }
 
     fn folder_icon(&self, path: &str, is_open: bool, size: f32, cx: &App) -> Option<AnyElement> {
         let workbench = self.workbench.upgrade()?;
         let workbench = workbench.read(cx);
-        let folder = FolderIcon { path: Path::new(path), is_root: false, expanded: is_open };
-        let icon = workbench.file_icons.as_ref()?.folder_icon(folder, self.theme.kind, 13., size, workbench.color("foreground"))?;
-        Some(in_box(icon, size))
+        let icon = workbench.file_icons.as_ref()?.icon_in_square(Path::new(path), Some(is_open), "", self.theme.kind, size, workbench.color("foreground"))?;
+        Some(icon.into_any_element())
     }
 
     fn highlighter(&self, language: &str, path: Option<&str>, cx: &App) -> Option<Box<dyn Highlighter>> {

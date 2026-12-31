@@ -12,7 +12,7 @@ extensions/knox/src/core/tools/debug/types.ts	90		knox_types::ide, knox_tools::t
 extensions/knox/src/core/tools/deferred.test.ts	128	10	knox_tools::deferred::tests	ported	Whether the brain has memories is a fact of Session; the agent loop asks for it.
 extensions/knox/src/core/tools/deferred.ts	325		knox_tools::deferred	ported	The titles of builtin_tool_search follow the language of the user.
 extensions/knox/src/core/tools/definitions/advanced/enhancedSearch.ts	169			dropped	builtin_enhanced_search is offered to no model.
-extensions/knox/src/core/tools/definitions/advanced/index.ts	79		knox_tools::tools::generate_tests	partial	Only builtin_generate_tests: builtin_enhanced_search and builtin_intelligent_chain are offered to no model.
+extensions/knox/src/core/tools/definitions/advanced/index.ts	79		knox_tools::tools::generate_tests	ported	Only builtin_generate_tests: builtin_enhanced_search and builtin_intelligent_chain are offered to no model.
 extensions/knox/src/core/tools/definitions/applyPatch.ts	49		knox_tools::tools::apply_patch	ported	
 extensions/knox/src/core/tools/definitions/askUser.ts	71		knox_tools::tools::ask_user	ported	
 extensions/knox/src/core/tools/definitions/awaitShell.ts	53		knox_tools::tools::await_shell	ported	

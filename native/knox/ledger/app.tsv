@@ -16,7 +16,7 @@ extensions/knox/src/host/activation/knoxPublicApi.ts	197		knox_host::{api, lm}, 
 extensions/knox/src/host/activation/knoxUriHandler.test.ts	148	6	knox_util::links	ported	
 extensions/knox/src/host/activation/knoxUriHandler.ts	109		knox_util::links, app workbench::knox	ported	a transcript on another machine (UNC path) is not opened from a link; the path is decoded once
 extensions/knox/src/host/activation/knoxUriHandler.vitest.ts	53	3	knox_util::links	ported	
-extensions/knox/src/host/activation/marketplaceConflict.test.ts	67	4	knox_host::output::tests	partial	the notice; the two cases about who skips are of the Knox of the marketplace, which finds vscode.knox in the extension host and does it itself
+extensions/knox/src/host/activation/marketplaceConflict.test.ts	67	4	knox_host::output::tests	ported	the notice; the two cases about who skips are of the Knox of the marketplace, which finds vscode.knox in the extension host and does it itself
 extensions/knox/src/host/activation/marketplaceConflict.ts	28		knox_host::output	ported	the Knox of the marketplace skips itself: vscode.knox is there as a built-in extension
 extensions/knox/src/host/activation/packaging.test.ts	454	18		dropped	about the gulp build, the npm folders and the native modules of 2.x
 extensions/knox/src/host/activation/remoteNativeAddons.test.ts	146	6		dropped	as installRemoteNativeAddons.ts

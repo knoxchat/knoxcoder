@@ -1,6 +1,8 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The memory: what the chat needs to know of it, and the Memory page. [`crate::memory`] turns it into what is shown.
 
+use std::sync::Arc;
+
 use indexmap::IndexSet;
 use knox_types::protocol::brain::*;
 use knox_types::protocol::core::InjectedMemory;
@@ -143,7 +145,8 @@ pub enum Selected {
 
 #[derive(Clone, Debug, Default)]
 pub struct BrowserState {
-    pub memories: Vec<MemoryRow>,
+    /// Shared, because each change of the state copies it.
+    pub memories: Arc<Vec<MemoryRow>>,
     /// The search that `memories` answer.
     pub searched: String,
     pub filter: MemoryFilter,
@@ -293,7 +296,7 @@ mod tests {
     fn browser(query: &str, searched: &str) -> BrowserState {
         let row = |id, title: &str| MemoryRow { id, title: title.into(), ..Default::default() };
         let filter = MemoryFilter { query: query.into(), ..Default::default() };
-        BrowserState { memories: vec![row(1, "Tabs"), row(2, "Spaces")], searched: searched.into(), filter, ..Default::default() }
+        BrowserState { memories: vec![row(1, "Tabs"), row(2, "Spaces")].into(), searched: searched.into(), filter, ..Default::default() }
     }
 
     #[test]

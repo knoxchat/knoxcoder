@@ -39,7 +39,7 @@ impl BrowserState {
     }
 
     fn remove(&mut self, ids: &[i64]) {
-        self.memories.retain(|row| !ids.contains(&row.id));
+        Arc::make_mut(&mut self.memories).retain(|row| !ids.contains(&row.id));
         if let Some(selection) = &mut self.selection {
             selection.retain(|id| !ids.contains(id));
         }
@@ -94,11 +94,12 @@ impl Controller {
             let Some(rows) = known(rows) else { return true };
             browser.has_more = rows.len() > skipped + PAGE;
             if !more {
-                browser.memories.clear();
+                browser.memories = Arc::default();
             }
+            let memories = Arc::make_mut(&mut browser.memories);
             for row in rows.into_iter().skip(skipped).take(PAGE) {
-                if !browser.memories.iter().any(|known| known.id == row.id) {
-                    browser.memories.push(row);
+                if !memories.iter().any(|known| known.id == row.id) {
+                    memories.push(row);
                 }
             }
             browser.searched = query;
@@ -288,7 +289,9 @@ impl Controller {
     }
 
     fn set_pinned(&self, ids: &[i64], pinned: bool) {
-        self.store.update(|state| state.memory.browser.memories.iter_mut().filter(|row| ids.contains(&row.id)).for_each(|row| row.pinned = pinned));
+        self.store.update(|state| {
+            Arc::make_mut(&mut state.memory.browser.memories).iter_mut().filter(|row| ids.contains(&row.id)).for_each(|row| row.pinned = pinned)
+        });
     }
 
     /// "Not relevant": the memory counts less for prompts like the last one.
@@ -348,7 +351,7 @@ impl Controller {
                     return Ok(Outcome::Error(Text::key(failed)));
                 }
                 self.store.update(|state| {
-                    if let Some(row) = state.memory.browser.memories.iter_mut().find(|row| row.id == id) {
+                    if let Some(row) = Arc::make_mut(&mut state.memory.browser.memories).iter_mut().find(|row| row.id == id) {
                         (row.category, row.title, row.content) = (Some(category), title, content);
                     }
                 });
@@ -369,8 +372,9 @@ impl Controller {
             }
             let row = MemoryRow { id, category: Some(category), title, content, created_at: Some(clock::now_iso()), ..Default::default() };
             self.store.update(|state| {
-                state.memory.browser.memories.retain(|known| known.id != id);
-                state.memory.browser.memories.insert(0, row);
+                let memories = Arc::make_mut(&mut state.memory.browser.memories);
+                memories.retain(|known| known.id != id);
+                memories.insert(0, row);
             });
             Ok(Outcome::Notice(Text::key("memoryCreated")))
         };

@@ -69,7 +69,7 @@ impl Default for BrowserTab {
 
 fn is_same(before: &State, now: &State) -> bool {
     let (a, b) = (&before.memory.browser, &now.memory.browser);
-    a.filter == b.filter && a.searched == b.searched && a.memories == b.memories
+    a.filter == b.filter && a.searched == b.searched && (Arc::ptr_eq(&a.memories, &b.memories) || a.memories == b.memories)
 }
 
 impl List {

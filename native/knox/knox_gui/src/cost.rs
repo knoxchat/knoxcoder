@@ -85,12 +85,10 @@ fn memories(cx: &mut TestAppContext) {
     stage.host.reply("brain/searchMemories", memories(20));
     stage.controller.show_memory_tab(MemoryTab::Memories);
     stage.draw();
-    let [short, mut long] = [20, 20_000].map(|count| {
-        stage.update(|state| state.memory.browser.memories = serde_json::from_value(memories(count)).unwrap());
+    let [short, long] = [20, 20_000].map(|count| {
+        stage.update(|state| state.memory.browser.memories = serde_json::from_value::<Vec<_>>(memories(count)).unwrap().into());
         frames("memories", count as usize, &mut stage, point(px(200.), px(500.)), |state, index| state.memory.browser.expanded = Some(index as i64 % 2))
     });
-    // The state has a copy of all of them after each change, which is not the work of the frame.
-    long[1] = short[1];
     assert_like(short, long);
 }
 

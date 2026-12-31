@@ -108,7 +108,7 @@ fn filters_and_search(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_long_list_draws_what_is_in_view(cx: &mut TestAppContext) {
     let mut stage = list(cx, memories(50));
-    stage.update(|state| state.memory.browser.memories = serde_json::from_value(memories(600)).expect("memories"));
+    stage.update(|state| state.memory.browser.memories = serde_json::from_value::<Vec<_>>(memories(600)).expect("memories").into());
     let rows = labels(&mut stage, "ListItem");
     assert!((3..40).contains(&rows.len()), "{}", rows.len());
     assert!(stage.shows("600 memories found"), "{:?}", labels(&mut stage, "Label"));

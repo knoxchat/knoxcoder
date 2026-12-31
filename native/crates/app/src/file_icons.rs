@@ -191,6 +191,20 @@ impl FileIconTheme {
         self.icon(self.definition_id("", language_id, kind)?, font_size, line_height, foreground)
     }
 
+    /// The icon of a file or, with `folder`, of a folder in the middle of a square, for places that are no label.
+    pub fn icon_in_square(&self, path: &Path, folder: Option<bool>, language_id: &str, kind: ThemeKind, size: f32, foreground: Rgba) -> Option<Div> {
+        const FONT_SIZE: f32 = 13.;
+        let id = match folder {
+            Some(expanded) => self.folder_definition_id(FolderIcon { path, is_root: false, expanded }, kind)?,
+            None => self.definition_id(&path.to_string_lossy(), language_id, kind)?,
+        };
+        let definition = &self.definitions[id];
+        let is_glyph = definition.image.is_none() && definition.mask.is_none();
+        let width = if is_glyph { FONT_SIZE * self.font_scale } else { 16. };
+        let icon = self.icon(id, FONT_SIZE, size, foreground)?;
+        Some(div().relative().flex_none().size(px(size)).child(icon.absolute().top_0().left(px((size - width) / 2.))))
+    }
+
     fn icon(&self, id: &str, font_size: f32, line_height: f32, foreground: Rgba) -> Option<Div> {
         let definition = &self.definitions[id];
         let label_box = || div().relative().w(px(16.)).h(px(line_height)).flex_none();
