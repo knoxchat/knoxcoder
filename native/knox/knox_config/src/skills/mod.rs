@@ -7,7 +7,7 @@
 //! `skills` and `skill` in the workspace folders; the paths and the remote indexes of [`SkillsConfig`].
 
 mod bundled;
-mod front_matter;
+pub mod front_matter;
 mod matching;
 mod remote;
 #[cfg(test)]

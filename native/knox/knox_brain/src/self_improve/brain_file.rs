@@ -4,13 +4,11 @@
 
 use super::health::{Audit, RecipeHealth, Tally};
 use crate::channel_refit::{Channel, Current, DEFAULT_WEIGHTS, THETA_DEFAULT};
-use crate::recipes::metrics::{self, Logged};
 use crate::store::LOG;
 use crate::types::AttributionRow;
 use indexmap::IndexMap;
 use knox_util::js;
 use rusqlite::{Connection, OpenFlags, Result, Row};
-use serde_json::{Map, Value};
 use std::path::Path;
 
 /// The attribution log, and θ and the weights as they are now.
@@ -62,34 +60,13 @@ pub fn attribution(path: &Path) -> Option<Attribution> {
     })
 }
 
-/// The recipes that are not retired. `audit` is the log of the checkpoints (`events.jsonl`), if there is one.
-pub fn recipes(path: &Path, audit: Option<&Path>) -> Option<RecipeHealth> {
-    let audit = audit.filter(|path| path.exists()).and_then(|path| {
-        let log = std::fs::read(path).inspect_err(|error| LOG.warn(format_args!("{} could not be read for the report: {error}", path.display()))).ok()?;
-        Some(audit_of(&String::from_utf8_lossy(&log)))
-    });
+/// The recipes that are not retired. `audit` is from the log of the checkpoints.
+pub fn recipes(path: &Path, audit: Audit) -> Option<RecipeHealth> {
     let sql = "SELECT status, memory_id IS NOT NULL, COALESCE(replay_count, 0), COALESCE(reverted_count, 0) + COALESCE(failed_verify_count, 0)
         FROM brain_recipes WHERE status != 'retired'";
     let tallies =
         read(path, |file| rows(file, sql, |row| Ok(Tally { status: row.get(0)?, is_linked: row.get(1)?, replays: row.get(2)?, wrong: row.get(3)? })))?;
-    Some(RecipeHealth::of(tallies, audit.unwrap_or_default()))
-}
-
-/// What the log of the checkpoints says about recipes. A broken line is left out.
-pub fn audit_of(jsonl: &str) -> Audit {
-    let lines: Vec<Map<String, Value>> = jsonl.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
-    let none = Map::new();
-    let events = lines.iter().filter_map(|line| {
-        let part = |name: &str| line.get(name).and_then(Value::as_object).unwrap_or(&none);
-        Some(Logged { action: line.get("action")?.as_str()?, counts: part("counts"), details: part("details") })
-    });
-    let found = metrics::summarize(events);
-    Audit {
-        skips: found.skips.unwrap_or(0),
-        skip_reasons: found.skip_reasons.unwrap_or_default(),
-        near_misses: found.near_misses.unwrap_or(0),
-        wrong_apply_rate: (found.attempts > 0).then_some(found.wrong_apply_rate),
-    }
+    Some(RecipeHealth::of(tallies, audit))
 }
 
 #[cfg(test)]
@@ -105,10 +82,10 @@ mod tests {
     fn a_file_that_is_no_brain() {
         let folder = TempDir::new("report");
         let path = folder.path().join("brain.sqlite");
-        assert_eq!((attribution(&path), recipes(&path, None)), (None, None));
+        assert_eq!((attribution(&path), recipes(&path, Audit::default())), (None, None));
         assert!(!path.exists());
         std::fs::write(&path, "text").unwrap();
-        assert_eq!((attribution(&path), recipes(&path, None)), (None, None));
+        assert_eq!((attribution(&path), recipes(&path, Audit::default())), (None, None));
     }
 
     #[test]
@@ -131,7 +108,7 @@ mod tests {
     }
 
     #[test]
-    fn recipes_and_the_audit_log() {
+    fn recipes_that_are_not_retired() {
         let brain = TestBrain::new();
         let create = |path: &str| {
             let oracle = Some(Oracle { kind: OracleKind::Build, passed_at: "2026-01-01T00:00:00.000Z".into(), command: None });
@@ -142,13 +119,7 @@ mod tests {
         store::transition(&brain.db(), &id, Status::Verified).unwrap();
         store::record_replay(&brain.db(), &id, ReplayOutcome::Ok).unwrap();
         create("src/a.ts");
-        let audit = brain.db().dir().join("events.jsonl");
-        let log = [
-            r#"{"action":"recipe_capture","details":{"captured":false,"reason":"no_oracle"}}"#,
-            r#"{"action":"recipe_capture","details":{"captured":false,"reason":"no_oracle"}}"#,
-            r#"{"action":"recipe_match","details":{"replayable":false,"nearMiss":true,"title":"close"}}"#,
-        ];
-        std::fs::write(&audit, log.join("\n")).unwrap();
+        let audit = Audit { skips: 2, skip_reasons: [("no_oracle".to_owned(), 2)].into(), near_misses: 1, wrong_apply_rate: None };
         let expected = RecipeHealth {
             verified: 1,
             candidate: 1,
@@ -157,23 +128,8 @@ mod tests {
             wrong_reuse: 0,
             replays: 1,
             wrong_apply_rate: 0.0,
-            audit: Audit { skips: 2, skip_reasons: [("no_oracle".to_owned(), 2)].into(), near_misses: 1, wrong_apply_rate: None },
+            audit: audit.clone(),
         };
-        assert_eq!(recipes(brain.db().path(), Some(&audit)), Some(expected));
-    }
-
-    #[test]
-    fn a_broken_line_is_left_out() {
-        let log = [
-            r#"{"action":"recipe_capture","details":{"captured":false,"reason":"secret_detected"}}"#,
-            "not-json",
-            "",
-            r#"{"action":"recipe_capture","details":{"captured":true}}"#,
-            r#"{"action":"recipe_match","details":{"replayable":false,"nearMiss":true}}"#,
-            r#"{"action":7}"#,
-        ];
-        let expected = Audit { skips: 1, skip_reasons: [("secret_detected".to_owned(), 1)].into(), near_misses: 1, wrong_apply_rate: None };
-        assert_eq!(audit_of(&log.join("\n")), expected);
-        assert_eq!(audit_of(r#"{"action":"recipe_replay","details":{"status":"failed_verify"}}"#).wrong_apply_rate, Some(1.0));
+        assert_eq!(recipes(brain.db().path(), audit), Some(expected));
     }
 }

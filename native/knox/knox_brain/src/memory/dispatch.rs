@@ -19,8 +19,8 @@ use crate::store::batch::{self, Target};
 use crate::store::snapshots::{self, linked_restore_offer};
 use crate::store::{archive, episodic, graph as store_graph, io, learning, maintenance, organization, review, semantic, sessions, tiers, topics};
 use crate::types::{
-    AddEdgeInput, AddEntityInput, AssociateInput, BacklogSearchInput, LearnPatternInput, MemoryKind, MemoryMode, MemoryRef, MemoryTier, SemanticCategory,
-    StoreInput, StoreProcedureInput, SummaryDetail, TaggedType,
+    AddEdgeInput, AddEntityInput, AssociateInput, LearnPatternInput, MemoryKind, MemoryMode, MemoryRef, MemoryTier, SemanticCategory, StoreInput,
+    StoreProcedureInput, SummaryDetail, TaggedType,
 };
 use crate::{edits, graph, llm};
 use anyhow::{Context, Result, anyhow, bail};
@@ -144,7 +144,6 @@ impl Memory {
 
     /// The actions that ask a model or wait for something.
     async fn act_with_model(&self, action: &str, args: Args<'_>) -> Option<Result<String>> {
-        let ask = self.inner.ask();
         Some(match action {
             "close_session" => match args.text("session_id") {
                 Some(id) => self.close_session(id).await,
@@ -156,30 +155,21 @@ impl Memory {
                 None => Err(anyhow!("Checkpoint #{} not found", args.shown_id("checkpoint_id"))),
             },
             "run_pipeline" => self.pipeline_action(args).await,
-            "llm_extract_entities" => {
-                llm::extract_entities(&ask, args.either("text", "content"), None).await.map(|llm::ExtractedEntities { found, llm_used }| {
-                    self.inner.listeners.changed();
-                    let list = graph_search::format_entities(&found.entities, "Extracted entities:");
-                    format!("LLM Entity Extraction: {} added, {} updated (LLM used: {llm_used})\n{list}", found.added, found.updated)
-                })
-            }
+            "llm_extract_entities" => self.extract_entities(args.either("text", "content")).await.map(|llm::ExtractedEntities { found, llm_used }| {
+                let list = graph_search::format_entities(&found.entities, "Extracted entities:");
+                format!("LLM Entity Extraction: {} added, {} updated (LLM used: {llm_used})\n{list}", found.added, found.updated)
+            }),
             "llm_summarize_session" => {
                 let (id, detail) = (args.text("session_id").unwrap_or_default(), args.text("detail_level").map(SummaryDetail::parse_or_default));
-                llm::summarize(&ask, id, detail).await.map(|written| {
-                    self.inner.summarized(id, &written.summary);
-                    format!("Session Summary (LLM used: {}):\n{}", written.llm_used, written.summary)
-                })
+                self.summarize(id, detail).await.map(|written| format!("Session Summary (LLM used: {}):\n{}", written.llm_used, written.summary))
             }
             "llm_evaluate_importance" => {
-                let judged = llm::evaluate_importance(&ask, args.either("content", "text"), args.text("role"), args.text("context")).await;
+                let judged = self.evaluate_importance(args.either("content", "text"), args.text("role"), args.text("context")).await;
                 Ok(format!("Importance Score: {} (LLM used: {})\nReason: {}", js::to_fixed(judged.score, 2), judged.llm_used, judged.reason))
             }
             "llm_post_action_memory" => {
                 let (action, result) = (args.text("action_description").unwrap_or_default(), args.text("action_result").unwrap_or_default());
-                let kept = llm::remember(&ask, &llm::Exchange { action, result, session_id: args.text("session_id"), ..llm::Exchange::default() }).await;
-                if kept.memories + kept.entities + kept.patterns > 0 {
-                    self.inner.listeners.changed();
-                }
+                let kept = self.remember(&llm::Exchange { action, result, session_id: args.text("session_id"), ..llm::Exchange::default() }).await;
                 Ok(format!(
                     "Post-Action Memory Update (LLM used: {}):\n  Memories created: {}\n  Entities created: {}\n  Patterns recorded: {}",
                     kept.llm_used, kept.memories, kept.entities, kept.patterns
@@ -387,11 +377,7 @@ impl Memory {
         let named = args.shown("session_id");
         let id = args.text("session_id").unwrap_or_default();
         Ok(match action {
-            "summarize_session" => {
-                let summary = llm::summarize_session(&*self.inner.db()?, id)?;
-                self.inner.summarized(id, &summary);
-                summary
-            }
+            "summarize_session" => self.summarize_by_rule(id)?,
             "list_sessions" => format::sessions(&sessions::list(&*self.inner.db()?, args.rows(50), args.text("workspace_directory"))?),
             "get_session" => {
                 let db = self.inner.db()?;
@@ -405,30 +391,11 @@ impl Memory {
                 topics => format::topics(&topics),
             },
             "auto_extract" => {
-                let id = if id.is_empty() { "manual" } else { id };
                 let (content, role) = (args.either("content", "text"), args.text("role").unwrap_or("user"));
-                let learned = self.inner.telling(|news| {
-                    {
-                        let db = self.inner.db()?;
-                        if sessions::get(&db, id)?.is_none() {
-                            sessions::create(&db, id, "Auto-extract session", "")?;
-                            news.changed();
-                        }
-                    }
-                    self.inner.read_message(id, role, content, None, news)
-                })?;
-                format!("Auto-extraction complete: {} semantic memories, {} entities extracted.", learned.facts, learned.entities)
+                let (facts, entities) = self.learn_from(Some(id), role, content)?;
+                format!("Auto-extraction complete: {} semantic memories, {} entities extracted.", facts, entities)
             }
-            _ => {
-                let mut search: BacklogSearchInput = args.read()?;
-                search.session_id = self.inner.session_or_active(search.session_id.as_deref());
-                let db = self.inner.db()?;
-                let sessions = match search.session_ids.clone() {
-                    Some(sessions) => Some(sessions),
-                    None => project::scope_of(&db, search.session_id.as_deref(), search.workspace_dir.as_deref())?.sessions,
-                };
-                format::backlog(&io::search_backlog(&db, &search, sessions.as_deref())?)
-            }
+            _ => format::backlog(&self.search_backlog(args.read()?)?),
         })
     }
 

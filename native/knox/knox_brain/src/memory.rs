@@ -16,6 +16,7 @@ mod dispatch;
 mod events;
 mod facts;
 mod format;
+mod pages;
 mod probes;
 mod report;
 mod sessions;
@@ -28,7 +29,10 @@ pub use sessions::Start;
 pub use turn::{FinishedTurn, NewMessage};
 
 use crate::brain::{Brain, DbGuard};
-use crate::llm::{Ask, MemoryModel};
+use crate::config::MemoryConfig;
+use crate::extraction::rules;
+use crate::graph;
+use crate::llm::{self, Ask, MemoryModel};
 use crate::pipeline::phases::Progress;
 use crate::pipeline::session::Session;
 use crate::pipeline::shown::Prompts;
@@ -38,6 +42,8 @@ use crate::retrieval::tree::BeamCapacity;
 use crate::sleep::Cycle;
 use crate::sleep::schedule::Sleeper;
 use crate::store::Db;
+use crate::text::sanitize;
+use crate::text::words::detect_intent;
 use crate::types::MemoryRef;
 use crate::window::MemoryWindow;
 use anyhow::Result;
@@ -196,6 +202,17 @@ impl Memory {
 
     pub fn stop_listening(&self, listener: u64) {
         self.inner.listeners.remove(listener);
+    }
+
+    /// Reads a message without keeping anything, on a thread that may wait. The patterns for it are compiled when they are first used, and that
+    /// is most of the time that the first turn of a window would take.
+    pub fn warm_up() {
+        const MESSAGE: &str = "We always deploy the service with the script ship.sh.";
+        rules::extract(MESSAGE, "user");
+        graph::extract(MESSAGE);
+        detect_intent(MESSAGE, "", MemoryConfig::default().topic_shift_jaccard);
+        llm::estimate_importance(MESSAGE, "user");
+        sanitize::scan(MESSAGE);
     }
 
     /// The schedule of the sleeps: run [`Sleeper::watch`] once, on a task of its own.

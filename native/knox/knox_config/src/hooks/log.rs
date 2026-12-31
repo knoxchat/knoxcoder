@@ -4,43 +4,52 @@
 use super::LOG;
 use knox_types::protocol::core::HookEntry;
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use tokio::sync::broadcast;
 
 const MAX_ENTRIES: usize = 500;
 
-static ENTRIES: Mutex<VecDeque<HookEntry>> = Mutex::new(VecDeque::new());
-static NEW: LazyLock<broadcast::Sender<HookEntry>> = LazyLock::new(|| broadcast::Sender::new(MAX_ENTRIES));
+/// A hook that ran, and the first folder of the window that it ran for: all windows of the app write here.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ran {
+    pub folder: Option<PathBuf>,
+    pub entry: HookEntry,
+}
 
-fn lock() -> MutexGuard<'static, VecDeque<HookEntry>> {
+static ENTRIES: Mutex<VecDeque<Ran>> = Mutex::new(VecDeque::new());
+static NEW: LazyLock<broadcast::Sender<Ran>> = LazyLock::new(|| broadcast::Sender::new(MAX_ENTRIES));
+
+fn lock() -> MutexGuard<'static, VecDeque<Ran>> {
     ENTRIES.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub(super) fn add(entry: HookEntry) {
+pub(super) fn add(folder: Option<&Path>, entry: HookEntry) {
     LOG.info(format(&entry));
+    let ran = Ran { folder: folder.map(Path::to_path_buf), entry };
     let mut entries = lock();
-    entries.push_back(entry.clone());
+    entries.push_back(ran.clone());
     if entries.len() > MAX_ENTRIES {
         entries.pop_front();
     }
-    drop(entries);
     // It fails when no one listens.
-    let _ = NEW.send(entry);
+    let _ = NEW.send(ran);
 }
 
 /// The last `limit` entries, the newest at the end.
 pub fn last(limit: usize) -> Vec<HookEntry> {
     let entries = lock();
-    entries.iter().skip(entries.len().saturating_sub(limit)).cloned().collect()
+    entries.iter().skip(entries.len().saturating_sub(limit)).map(|ran| ran.entry.clone()).collect()
 }
 
 pub fn clear() {
     lock().clear();
 }
 
-/// Entries from now on.
-pub fn subscribe() -> broadcast::Receiver<HookEntry> {
-    NEW.subscribe()
+/// What ran so far, and what runs from now on.
+pub fn subscribe() -> (Vec<Ran>, broadcast::Receiver<Ran>) {
+    let entries = lock();
+    (entries.iter().cloned().collect(), NEW.subscribe())
 }
 
 /// The entry in one line, with its time in UTC.

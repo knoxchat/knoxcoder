@@ -259,7 +259,8 @@ mod tests {
             tokio::time::sleep(12 * MINUTE).await;
             assert_eq!(cycles(&asking, "idle"), 0);
             std::fs::remove_dir(lock(&asking)).unwrap();
-            tokio::time::sleep(MINUTE).await;
+            // The next look can be a little more than a minute away.
+            tokio::time::sleep(2 * MINUTE).await;
             assert_eq!(cycles(&asking, "idle"), 1);
         })
         .await;

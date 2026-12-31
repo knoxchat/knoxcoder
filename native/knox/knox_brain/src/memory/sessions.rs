@@ -312,6 +312,16 @@ impl Inner {
         self.probes.close(id);
     }
 
+    /// The database was emptied, so nothing that is held of a conversation is true any more. The open one stays the open one.
+    pub(super) fn forget_conversations(&self) {
+        let (active, open) = {
+            let open = self.open.lock();
+            (open.active.clone(), open.sessions.keys().cloned().collect::<Vec<_>>())
+        };
+        open.iter().for_each(|id| self.let_go(id));
+        self.open.lock().active = active;
+    }
+
     /// Pins facts and tells it (`pinMemories`).
     pub(super) fn pin(&self, ids: &[i64], news: &mut News) -> Result<usize> {
         let db = self.db()?;

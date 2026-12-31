@@ -4,11 +4,15 @@
 
 use crate::agent::private_folder;
 use crate::agent::shadow::components;
+use crate::checkpoints::Learning;
 use crate::editor::WindowEvent;
-use crate::{Editor, Shared, Window, runtime};
+use crate::recipes::WindowRecipes;
+use crate::{Editor, Shared, Window, memory, runtime};
 use anyhow::{Context, Result};
 use knox_checkpoints::model::ChangeType;
+use knox_checkpoints::store::blobs;
 use knox_core::features::{Features, Host};
+use knox_core::memory::{MemoryParts, WindowMemory};
 use knox_core::{Core, Parts, answer_for_missing_parts};
 use knox_llm::Jev;
 use knox_llm::model::PromptLogger;
@@ -23,7 +27,7 @@ use knox_util::log::Logger;
 use knox_util::{paths, uri};
 use serde_json::json;
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use std::time::{Duration, SystemTime};
 use std::{fs, io};
 use tempfile::TempDir;
@@ -83,10 +87,10 @@ impl Host for WindowHost {
 
 /// Work that starts once nobody has asked for it for a while.
 #[derive(Default)]
-struct Later(Mutex<Option<AbortHandle>>);
+pub(crate) struct Later(Mutex<Option<AbortHandle>>);
 
 impl Later {
-    fn start(&self, runtime: &Handle, delay: Duration, work: impl Future<Output = ()> + Send + 'static) {
+    pub(crate) fn start(&self, runtime: &Handle, delay: Duration, work: impl Future<Output = ()> + Send + 'static) {
         let waiting = runtime.spawn(async move {
             tokio::time::sleep(delay).await;
             // What has begun is not cut off by the next one.
@@ -123,11 +127,20 @@ impl Staged {
 /// The core of a window, and what waits to be told to it.
 pub(crate) struct Connection {
     core: Arc<Core>,
-    runtime: Handle,
+    pub(crate) memory: Arc<WindowMemory>,
+    pub(crate) recipes: Arc<WindowRecipes>,
+    pub(crate) runtime: Handle,
     settings: Later,
     git: Later,
     debugger: Later,
     staged: Staged,
+}
+
+impl Connection {
+    /// What learns from the checkpoints of the window.
+    pub(crate) fn learning(&self) -> Learning {
+        Learning { memory: self.memory.clone(), recipes: self.recipes.clone(), intents: self.core.intents.clone() }
+    }
 }
 
 impl Drop for Connection {
@@ -161,18 +174,34 @@ impl Window {
         models.prompt_log = prompts.map(with_rules);
         let (jev, grammars) = (Jev::new(models.keys.clone()), shared.grammars.clone());
         let host = Arc::new(WindowHost(editor.clone()));
+        // The checkpoints are made after the memory, which asks them for the size of a blob.
+        let of_window: Arc<OnceLock<Weak<Self>>> = Arc::default();
+        let blobs_of = of_window.clone();
+        let memory = WindowMemory::new(MemoryParts {
+            runtime: runtime.clone(),
+            ripgrep: features.ripgrep.clone(),
+            catalogs: shared.models.catalogs.clone(),
+            blob_size: Box::new(move |hash| blobs_of.get().and_then(Weak::upgrade).map_or(0, |window| window.blob_size(hash))),
+            switches: memory::switches(&*editor),
+        });
+        let recipes = WindowRecipes::new(memory.clone(), editor.clone(), runtime.clone());
+        let features = Features { recipes: recipes.clone(), ..memory.join(features) };
         let window = Self::with_config(shared, editor, ui, |ide, messenger| {
             let (ide, messenger, runtime) = (ide.clone(), messenger.clone(), runtime.clone());
             let core = Core::new(Parts { ide, messenger, models, jev, grammars, host, runtime: runtime.clone(), features });
             let (settings, git, debugger, staged) = Default::default();
-            (core.config.clone(), Some(Connection { core, runtime, settings, git, debugger, staged }))
+            (core.config.clone(), Some(Connection { core, memory, recipes, runtime, settings, git, debugger, staged }))
         });
+        drop(of_window.set(Arc::downgrade(&window)));
         window.serve_editor();
         window.follow_editor();
         window.follow_settings();
         window.watch_config(paths::config_yaml(), CONFIG_INTERVAL);
-        if let Some(core) = window.core() {
+        if let Some(Connection { core, memory, recipes, .. }) = &window.connection {
             window.show_judgments(core.jev.clone());
+            memory.serve(core);
+            memory::serve(&window, memory);
+            recipes.serve(&window);
             // The last one, because it answers what nobody else does.
             answer_for_missing_parts(core);
         }
@@ -189,6 +218,19 @@ impl Window {
         if let Some(core) = self.core() {
             core.close();
         }
+    }
+
+    /// [`Self::close`], and waits until what the last turns taught is stored and a replay is done or taken back. The app waits for it, for a
+    /// few seconds, before it exits.
+    pub async fn end(&self) {
+        if let Some(core) = self.core() {
+            core.end().await;
+        }
+    }
+
+    fn blob_size(&self, hash: &str) -> u64 {
+        let folders = self.checkpoints.manager.folders();
+        folders.iter().map(|folder| blobs::size(&folder.engine.store, hash)).find(|size| *size > 0).unwrap_or(0)
     }
 
     fn serve_editor(self: &Arc<Self>) {
@@ -277,6 +319,13 @@ impl Window {
 
     fn document_saved(self: &Arc<Self>, uri: &str) {
         self.tell_core(FilesChanged { uris: vec![uri.into()] });
+        let Some(connection) = self.connection.as_ref() else { return };
+        let (recipes, uri) = (connection.recipes.clone(), uri.to_owned());
+        connection.runtime.spawn(async move {
+            if let Err(error) = recipes.saved(&uri).await {
+                LOG.warn(format_args!("The edit does not count for the recipes: {error:#}"));
+            }
+        });
     }
 
     /// Files of the workspace changed on the disk.

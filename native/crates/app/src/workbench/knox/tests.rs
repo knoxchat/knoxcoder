@@ -121,7 +121,7 @@ fn the_chat_opens_at_the_start_and_keeps_the_secondary_side_bar(cx: &mut gpui::T
 }
 
 /// The commands that wait for the parts of Knox that answer them. The list only gets shorter.
-const NOT_PORTED: [&str; 2] = ["knox.agents.", "knoxchat.showHooksLog"];
+const NOT_PORTED: [&str; 1] = ["knox.agents."];
 const NOT_PORTED_OF_BATCH_DIFF: [&str; 3] = ["knox.batch.acceptSelected", "knox.batch.rejectSelected", "knox.batch.show"];
 
 #[gpui::test]

@@ -228,7 +228,7 @@ impl CheckpointManager {
         match self.change_active("restore", step).await {
             Ok(Some(step)) => {
                 if let Some(checkpoint) = self.folder_of(&step.checkpoint_id).and_then(|folder| folder.engine.find(&step.checkpoint_id)) {
-                    self.announce(checkpoint, step.restored, true).await;
+                    self.announce(checkpoint, step.restored, step.removed, true).await;
                 }
                 host.notify(Level::Info, &TEXTS.t_with(done, &[("id", &js::truncate(&step.checkpoint_id, 8))]));
                 true

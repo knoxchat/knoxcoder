@@ -65,6 +65,12 @@ pub type Answer = Arc<dyn Fn(&'static str, Vec<Value>) -> BoxFuture<'static, Res
 /// The text of a document, by its URI.
 pub type TextProvider = Arc<dyn Fn(String) -> BoxFuture<'static, Result<String>> + Send + Sync>;
 
+/// Shorter texts, in bytes, say nothing. So a window does nothing for a key that is typed.
+pub const MIN_INSERTED_TEXT: usize = 8;
+
+/// Hears the URI of a document and the text that an edit put into it.
+pub type InsertedText = Arc<dyn Fn(&str, &str) + Send + Sync>;
+
 /// A language provider, such as one of code lenses or of inline completions.
 pub struct Provider {
     /// The method of `MainThreadLanguageFeaturesShape` that registers it.
@@ -267,6 +273,10 @@ pub trait Editor: Send + Sync {
     fn setting(&self, key: &str) -> Value;
     /// Changes a setting of the user; `None` removes it.
     async fn set_setting(&self, key: &str, value: Option<Value>) -> Result<()>;
+    /// Changes a setting for this workspace only. It fails where that cannot be done, because the setting of the user is for all workspaces.
+    async fn set_workspace_setting(&self, _key: &str, _value: Option<Value>) -> Result<()> {
+        cannot("change a setting of the workspace")
+    }
     /// Calls `callback` when the value of the setting may be another.
     fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>);
     /// Whether the extension is installed and enabled.
@@ -298,6 +308,9 @@ pub trait Editor: Send + Sync {
     /// Calls `callback` with the URI of each newly active text editor.
     fn on_did_change_active_file(&self, callback: Arc<dyn Fn(String) + Send + Sync>);
 
+    /// Calls `callback` when an edit put a text of [`MIN_INSERTED_TEXT`] or more into a document, several places of one edit joined. It is on
+    /// the thread of the edit, so it must return at once.
+    fn on_did_insert_text(&self, _callback: InsertedText) {}
     async fn selection(&self) -> Result<Option<Selection>>;
     /// Replaces what is selected in the active text editor, or inserts at its cursor.
     async fn insert_text(&self, text: &str) -> Result<()>;

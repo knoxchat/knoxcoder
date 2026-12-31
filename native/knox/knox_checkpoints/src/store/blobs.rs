@@ -60,6 +60,11 @@ pub fn exists(store: &Path, hash: &str) -> bool {
     places(store, hash).iter().any(|path| path.exists())
 }
 
+/// The bytes that a blob takes on the disk; 0 when it is not there.
+pub fn size(store: &Path, hash: &str) -> u64 {
+    places(store, hash).iter().find_map(|path| fs::metadata(path).ok()).map_or(0, |found| found.len())
+}
+
 pub fn gzip(bytes: &[u8]) -> io::Result<Vec<u8>> {
     let mut encoder = GzEncoder::new(Vec::with_capacity(bytes.len() / 3), Compression::default());
     encoder.write_all(bytes)?;

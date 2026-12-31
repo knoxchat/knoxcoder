@@ -12,7 +12,7 @@ mod product;
 mod tests;
 
 use crate::agent::{debugging, diagnostics, mode, refactoring, screenshot, shadow};
-use crate::{Window, output, tips};
+use crate::{Window, memory, output, tips};
 use anyhow::{Context, Result};
 use futures::FutureExt;
 use futures::future::BoxFuture;
@@ -65,6 +65,7 @@ commands! {
     "knoxchat.hideInlineTip" => tips::hide,
     "knoxchat.viewLogs" => output::show_log,
     "knoxchat.showJevLog" => output::show_judgments_log,
+    "knoxchat.showHooksLog" => memory::show_hooks_log,
 
     "knox.openSettings" => product::open_settings,
     "knox.team.export" => product::export_team,

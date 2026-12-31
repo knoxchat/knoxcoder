@@ -7,13 +7,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, anyhow};
-use config::service::Settings;
+use config::service::{Settings, Target};
 use exthost::main_thread_secret_state::MainThreadSecretState;
 use futures::StreamExt;
 use futures::channel::{mpsc, oneshot};
 use gpui::{Context, PromptLevel, Window};
 use knox_host::Editor;
-use knox_host::editor::{Breakpoint, ChatState, DebugSession, Diagnostic, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent};
+use knox_host::editor::{Breakpoint, ChatState, DebugSession, Diagnostic, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, InsertedText, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent};
 use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType};
 use search::ripgrep::Cancellation;
 use serde_json::{Value, json};
@@ -195,6 +195,14 @@ impl WorkbenchEditor {
         answer.await.map_err(|_| anyhow!("The window is closed"))
     }
 
+    async fn write_setting(&self, target: Target, key: &str, value: Option<Value>) -> Result<()> {
+        let mut request = json!({ "target": target as u64, "key": key });
+        if let Some(value) = value {
+            request["value"] = value;
+        }
+        self.run(move |workbench, _, cx| workbench.update_configuration(&request, cx)).await?.map_err(anyhow::Error::msg)
+    }
+
     async fn command(&self, command: &str, args: Vec<Value>) -> Result<Value> {
         let command = command.to_owned();
         answer(self.run(move |workbench, window, cx| workbench.execute_command(&command, args, window, cx)).await?).await
@@ -228,11 +236,15 @@ impl Editor for WorkbenchEditor {
 
     async fn set_setting(&self, key: &str, value: Option<Value>) -> Result<()> {
         // `ConfigurationTarget.Global`.
-        let mut request = json!({ "target": config::service::Target::User as u64, "key": key });
-        if let Some(value) = value {
-            request["value"] = value;
-        }
-        self.run(move |workbench, _, cx| workbench.update_configuration(&request, cx)).await?.map_err(anyhow::Error::msg)
+        self.write_setting(Target::User, key, value).await
+    }
+
+    async fn set_workspace_setting(&self, key: &str, value: Option<Value>) -> Result<()> {
+        self.write_setting(Target::Workspace, key, value).await
+    }
+
+    fn on_did_insert_text(&self, callback: InsertedText) {
+        self.events.listen_to_text(callback);
     }
 
     async fn has_extension(&self, id: &str) -> Result<bool> {

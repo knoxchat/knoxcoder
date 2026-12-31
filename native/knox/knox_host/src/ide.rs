@@ -609,6 +609,12 @@ impl Ide for EditorIde {
         Ok(self.calls("_executeProvideOutgoingCalls", &location).await)
     }
 
+    async fn recipe_control(&self, request: RecipeControlRequest) -> Result<RecipeControlResult> {
+        let window = self.window().context("The window is closed")?;
+        let connection = window.connection.as_ref().context("The window has no agent")?;
+        Ok(connection.recipes.control(request).await)
+    }
+
     async fn run_post_edit_verification(&self, request: PostEditVerification) -> Result<Vec<ContextItem>> {
         Ok(match self.window() {
             Some(window) => window.verify_edit(request).await,

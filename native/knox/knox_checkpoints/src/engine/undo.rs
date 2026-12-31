@@ -18,6 +18,7 @@ pub struct Step {
     /// The checkpoint that the workspace is as now.
     pub checkpoint_id: String,
     pub restored: Vec<String>,
+    pub removed: Vec<String>,
 }
 
 impl UndoStack {
@@ -131,11 +132,12 @@ impl Engine {
         let checkpoint_id = after.stack[target].clone();
         let restored = self.restore(&checkpoint_id, &RestoreOptions::default()).and_then(|result| match result.failed.first() {
             Some(file) => bail!("{}: {}", file.path, file.error),
-            None => Ok(result.restored),
+            None => Ok((result.restored, result.removed)),
         });
         self.save_undo_stack(if restored.is_ok() { &after } else { &before });
         self.history_changed();
-        Ok(Step { checkpoint_id, restored: restored? })
+        let (restored, removed) = restored?;
+        Ok(Step { checkpoint_id, restored, removed })
     }
 }
 

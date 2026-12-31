@@ -108,6 +108,9 @@ pub struct Db {
     /// When [`tiers::recompute_if_stale`] last did it, in milliseconds.
     tiers_recomputed_at: Cell<i64>,
     leaf_counts: RefCell<tree::LeafCounts>,
+    /// How often [`Db::rows`] ran.
+    #[cfg(test)]
+    pub(crate) lists: Cell<usize>,
 }
 
 impl Db {
@@ -127,6 +130,8 @@ impl Db {
                 config,
                 tiers_recomputed_at: Cell::new(i64::MIN / 2),
                 leaf_counts: RefCell::default(),
+                #[cfg(test)]
+                lists: Cell::default(),
             };
             db.conn.set_prepared_statement_cache_capacity(CACHED_STATEMENTS);
             safety::apply_pragmas(&db)?;
@@ -201,6 +206,8 @@ impl Db {
     }
 
     pub fn rows<T: FromRow>(&self, sql: &str, params: impl Params) -> Result<Vec<T>> {
+        #[cfg(test)]
+        self.lists.set(self.lists.get() + 1);
         let mut statement = self.conn.prepare_cached(sql)?;
         Ok(statement.query_map(params, T::from_row)?.collect::<rusqlite::Result<_>>()?)
     }

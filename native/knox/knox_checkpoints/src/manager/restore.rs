@@ -108,19 +108,20 @@ impl CheckpointManager {
             return result;
         }
         say(Level::Info, TEXTS.t_with("checkpoint.restoredFiles", &[("count", &result.restored_files.len())]));
-        let memory = self.announce(checkpoint, result.restored_files.clone(), options.rewind_memory).await;
+        let memory = self.announce(checkpoint, result.restored_files.clone(), restored.removed, options.rewind_memory).await;
         (result.memory_rewound, result.memory_message) = (Some(memory.rewound), memory.message);
         result
     }
 
     /// Tells the app that files came back.
-    pub(super) async fn announce(&self, checkpoint: Checkpoint, files: Vec<String>, rewind_memory: bool) -> MemoryRewind {
+    pub(super) async fn announce(&self, checkpoint: Checkpoint, files: Vec<String>, removed: Vec<String>, rewind_memory: bool) -> MemoryRewind {
         let session = checkpoint.conversation_context.and_then(|context| context.session_id).filter(|id| !id.is_empty());
         let news = RestoredCheckpoint {
             checkpoint_id: checkpoint.id,
             description: checkpoint.description,
             created: checkpoint.created,
             files,
+            removed,
             session_id: session.or_else(|| self.agent_session()),
             rewind_memory,
         };
@@ -203,7 +204,7 @@ impl CheckpointManager {
     async fn restore_all(&self, checkpoint: &Checkpoint, rewind_memory: bool) -> anyhow::Result<()> {
         let host = &self.shared.host;
         if self.read_at(&checkpoint.id, |engine, id| Ok(engine.is_at(id))).await? {
-            self.announce(checkpoint.clone(), Vec::new(), rewind_memory).await;
+            self.announce(checkpoint.clone(), Vec::new(), Vec::new(), rewind_memory).await;
             host.notify(Level::Info, &TEXTS.t("checkpoint.workspaceCorrectState"));
             return Ok(());
         }
@@ -211,7 +212,7 @@ impl CheckpointManager {
         let (restored, removed, failed) = (result.restored.len(), result.removed.len(), result.failed.len());
         let removed = if removed > 0 { TEXTS.t_with("checkpoint.filesRemoved", &[("removed", &removed)]) } else { String::new() };
         if result.success {
-            self.announce(checkpoint.clone(), result.restored, rewind_memory).await;
+            self.announce(checkpoint.clone(), result.restored, result.removed, rewind_memory).await;
             host.notify(Level::Info, &format!("{}{removed}.", TEXTS.t_with("checkpoint.restoredSuccessDetail", &[("restored", &restored)])));
         } else if failed > 0 && restored > 0 {
             let text = TEXTS.t_with("checkpoint.restoredWithIssues", &[("restored", &restored)]);

@@ -16,11 +16,13 @@ futures = "0.3"
 getrandom = "0.4"
 indexmap = "2"
 knox_agent = { path = "../knox_agent" }
+knox_brain = { path = "../knox_brain" }
 knox_checkpoints = { path = "../knox_checkpoints" }
 knox_config = { path = "../knox_config" }
 knox_core = { path = "../knox_core" }
 knox_llm = { path = "../knox_llm" }
 knox_shell = { path = "../knox_shell" }
+knox_tools = { path = "../knox_tools" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 regex = "1"

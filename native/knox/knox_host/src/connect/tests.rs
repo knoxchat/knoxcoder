@@ -1,6 +1,8 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! A window with its core: the settings, the files, and whole turns from the view of the chat to a model on this machine.
 
+mod memory;
+
 use super::*;
 use crate::testing::{FakeEditor, eventually};
 use async_trait::async_trait;
@@ -80,23 +82,36 @@ fn says(text: &str) -> Reply {
 }
 
 fn runs(id: &str, command: &str) -> Reply {
-    let function = json!({ "name": "builtin_run_terminal_command", "arguments": json!({ "command": command }).to_string() });
+    calls(id, "builtin_run_terminal_command", json!({ "command": command }))
+}
+
+fn calls(id: &str, tool: &str, args: Value) -> Reply {
+    let function = json!({ "name": tool, "arguments": args.to_string() });
     answer(&[json!({ "role": "assistant", "content": "", "tool_calls": [{ "index": 0, "id": id, "type": "function", "function": function }] })])
 }
 
 impl World {
     /// The model gives one of `replies` after the other.
     async fn new(replies: Vec<Reply>) -> Self {
-        let asked = Mutex::new(0);
+        Self::with(replies, |_| true, HashMap::new()).await
+    }
+
+    /// The replies are for the requests that `is_for` picks; the others fail.
+    async fn with(replies: Vec<Reply>, is_for: fn(&Received) -> bool, settings: HashMap<&'static str, Value>) -> Self {
+        let replies = Mutex::new(replies.into_iter());
         let server = Server::start(move |request: &Received| {
             if request.method == "GET" {
                 return Reply::status(404, "{}");
             }
-            let mut asked = asked.lock().unwrap();
-            *asked += 1;
-            replies.get(*asked - 1).cloned().unwrap_or_else(|| Reply::status(400, "{}"))
+            let reply = if is_for(request) { replies.lock().unwrap().next() } else { None };
+            reply.unwrap_or_else(|| Reply::status(400, "{}"))
         })
         .await;
+        Self::on(server, settings).await
+    }
+
+    /// A new home, folder and window, with `server` as the model.
+    async fn on(server: Server, settings: HashMap<&'static str, Value>) -> Self {
         let (home, dir, storage) = (GlobalDir::new(), TempDir::new("connect"), TempDir::new("connect-storage"));
         let url = server.url("/v1");
         let config = format!(
@@ -104,11 +119,11 @@ impl World {
              roles: [chat]\nskills:\n  disableExternalSkills: true\n"
         );
         fs::write(home.path().join("config.yaml"), config).unwrap();
-        Self::open(server, home, dir, storage).await
+        Self::open(server, home, dir, storage, settings).await
     }
 
-    async fn open(server: Server, home: GlobalDir, dir: TempDir, storage: TempDir) -> Self {
-        let editor = Arc::new(FakeEditor { folders: vec![dir.path().into()], ..Default::default() });
+    async fn open(server: Server, home: GlobalDir, dir: TempDir, storage: TempDir, settings: HashMap<&'static str, Value>) -> Self {
+        let editor = Arc::new(FakeEditor { folders: vec![dir.path().into()], settings: Mutex::new(settings), ..Default::default() });
         let shared = Arc::new(Shared::new(storage.path().into(), editor.clone()));
         let (events, view): (Arc<Mutex<Vec<UiEvent>>>, Arc<OnceLock<Arc<Controller>>>) = Default::default();
         let (sink, chat) = (events.clone(), view.clone());
@@ -131,8 +146,9 @@ impl World {
         if let Some(view) = self.view.get() {
             view.close().await;
         }
-        self.window.close();
-        Self::open(self.server, self.home, self.dir, self.storage).await
+        self.window.end().await;
+        let settings = self.editor.settings.lock().unwrap().clone();
+        Self::open(self.server, self.home, self.dir, self.storage, settings).await
     }
 
     async fn chat(&self) -> Arc<Controller> {

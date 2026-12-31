@@ -2,8 +2,8 @@
 //! An editor made of values, for tests.
 
 use crate::editor::{
-    Breakpoint, ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, Marks, Pick, Provider, Selection, ShowDiff, ShowDocument,
-    StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent,
+    Breakpoint, ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, InsertedText, Marks, Pick, Provider, Selection, ShowDiff,
+    ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent,
 };
 use crate::inline_diff::{InlineDiff, LineEdit};
 use crate::{Editor, Shared, Window};
@@ -90,6 +90,9 @@ pub struct FakeEditor {
     pub window_listeners: Mutex<Vec<Arc<dyn Fn(&WindowEvent) + Send + Sync>>>,
     pub file_listeners: Mutex<Vec<Arc<dyn Fn(String) + Send + Sync>>>,
     pub follows_edits: AtomicBool,
+    pub text_listeners: Mutex<Vec<InsertedText>>,
+    /// The settings that were changed for the workspace only.
+    pub workspace_settings: Mutex<Vec<String>>,
     pub unsaved: Mutex<Vec<String>>,
     /// The marks of each document, by their kind.
     pub marks: Mutex<BTreeMap<(String, &'static str), Marks>>,
@@ -183,6 +186,13 @@ impl Editor for FakeEditor {
         // Only tests use it, and they change few settings.
         self.change_setting(String::from(key).leak(), value.unwrap_or_default());
         Ok(())
+    }
+    async fn set_workspace_setting(&self, key: &str, value: Option<Value>) -> Result<()> {
+        self.workspace_settings.lock().unwrap().push(key.into());
+        self.set_setting(key, value).await
+    }
+    fn on_did_insert_text(&self, callback: InsertedText) {
+        self.text_listeners.lock().unwrap().push(callback);
     }
     async fn has_extension(&self, id: &str) -> Result<bool> {
         Ok(self.extensions.contains(&id))

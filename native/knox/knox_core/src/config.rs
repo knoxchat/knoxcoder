@@ -199,6 +199,7 @@ impl Core {
     async fn config_changed(&self, loaded: &Loaded) {
         self.messenger.send(UiEvent::ConfigUpdate(Box::new(self.profile_for_ui().await)));
         let Some(config) = &loaded.config else { return };
+        self.memory.use_models(&config.settings.models);
         if let Some(Some(chat)) = config.settings.selected_model_by_role.get(&ModelRole::Chat) {
             match self.model_of(config, Some(&chat.title)).await {
                 Ok(llm) => self.memory.use_model(llm),

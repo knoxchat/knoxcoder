@@ -99,14 +99,19 @@ async fn a_page_without_a_saved_tab_opens_the_overview() {
     assert_eq!(view.memory(|memory| memory.tab), Some(MemoryTab::Overview));
 }
 
-/// M-01: news of the memory loads the visible tab only, and never under the user's hands.
+/// M-01: news of the memory loads the visible tab only, once for a burst, and never under the user's hands.
 #[tokio::test(start_paused = true)]
 async fn news_refresh_the_visible_tab() {
     let (window, view) = page().await;
     let refreshed = async |name| {
         window.forget_sent();
         window.send(&UiEvent::MemoryChanged);
-        settle().await;
+        wait(300).await;
+        window.send(&UiEvent::MemoryChanged);
+        window.send(&UiEvent::MemoryEvent { kind: "memory:recalled".into(), timestamp: String::new(), data: Default::default() });
+        wait(300).await;
+        assert_eq!(window.sent(name).len(), 0);
+        wait(300).await;
         window.sent(name).len()
     };
     assert_eq!(refreshed("brain/searchMemories").await, 1);

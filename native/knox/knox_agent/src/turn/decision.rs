@@ -57,6 +57,15 @@ impl AutoReplay {
         }
     }
 
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Ask => "ask",
+            Self::Exact => "exact",
+            Self::Adapt => "adapt",
+        }
+    }
+
     fn may_adapt(self) -> bool {
         matches!(self, Self::Ask | Self::Adapt)
     }

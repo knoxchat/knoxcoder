@@ -267,7 +267,7 @@ pub struct NewRecipe {
 }
 
 /// The bytes of a file or a blob as text. What is not UTF-8 is marked with U+FFFD.
-pub(crate) fn text_of(bytes: Vec<u8>) -> String {
+pub fn text_of(bytes: Vec<u8>) -> String {
     let text = String::from_utf8(bytes).unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned());
     // `TextDecoder` drops a byte order mark.
     match text.strip_prefix('\u{feff}') {

@@ -1,24 +1,27 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What the checkpoints need from the editor (`knox_checkpoints::host::Host`), on top of [`Editor`].
-//!
-//! The parts of Memory Brain and of the recipes stay at the defaults of the trait until the brain is connected:
-//! `pin_memory`, `unpin_memory`, `turn_intent`, `attach_turn`, `recipe_counts`, `shareable_recipes` and `import_recipes`
-//! belong here, and the rewind of the memory, the feedback for recipes (MC-34) and the soul event of a restore in
-//! [`EditorHost::checkpoint_restored`].
+//! The Memory Brain and the recipes hear of the checkpoints through [`Learning`]; a window without an agent has none.
 
 use crate::Editor;
 use crate::editor::{FileDialog, Input, Pick, PickItem, ShowDocument};
+use crate::recipes::WindowRecipes;
 use anyhow::Result;
 use async_trait::async_trait;
 use futures::FutureExt;
+use knox_brain::soul::journal::{self, Checkpoint};
+use knox_brain::soul::turn::Turns;
+use knox_brain::soul::{Event, EventKind};
+use knox_brain::store::turn_voids::{VoidReason, void_latest};
 use knox_checkpoints::TEXTS;
-use knox_checkpoints::host::{Choice, Host, Level, MemoryRewind, Progress, Question, RestoredCheckpoint};
+use knox_checkpoints::engine::transfer::OnRecipes;
+use knox_checkpoints::host::{Choice, Host, Level, MemoryPin, MemoryRewind, Progress, Question, RestoredCheckpoint};
 use knox_config::policy::command::dangerous_command;
+use knox_core::memory::WindowMemory;
 use knox_types::ToastType;
 use knox_types::protocol::events::{CheckpointRestored, UiEvent};
 use knox_util::log::Logger;
 use knox_util::messenger::Messenger;
-use knox_util::uri;
+use knox_util::{paths, uri};
 use serde_json::{Value, json};
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -36,11 +39,70 @@ struct Known {
     machine: String,
 }
 
+/// What learns from the checkpoints.
+#[derive(Clone)]
+pub(crate) struct Learning {
+    pub memory: Arc<WindowMemory>,
+    pub recipes: Arc<WindowRecipes>,
+    /// What the user asked for in the turns that run.
+    pub intents: Arc<Turns>,
+}
+
+impl Learning {
+    /// The files are back, so what fails here is told and logged, and breaks nothing off (`notifyCheckpointRestored`).
+    async fn rewind(&self, restored: &RestoredCheckpoint) -> (MemoryRewind, Option<i64>) {
+        let memory = &self.memory.memory;
+        let session_id = restored.session_id.clone().or_else(|| memory.active_session()).unwrap_or_default();
+        match memory.rewind(&session_id, &restored.checkpoint_id, Some(&restored.created.to_string())).await {
+            Ok(rewind) => (MemoryRewind { rewound: rewind.is_rewound, message: Some(rewind.message) }, rewind.memory_checkpoint_id),
+            Err(error) => {
+                LOG.warn(format!("The memory was not rewound: {error:#}"));
+                (MemoryRewind { rewound: false, message: Some("Memory rewind failed; files were still restored.".into()) }, None)
+            }
+        }
+    }
+
+    async fn restored(&self, restored: &RestoredCheckpoint, rewind: &MemoryRewind, memory_checkpoint_id: Option<i64>) {
+        let Some(session_id) = restored.session_id.clone().filter(|id| !id.is_empty()) else { return };
+        if self.memory.memory.is_enabled() {
+            // NEW-18: the files that the last answer changed are put back, so that answer does not count for the memories that it cited.
+            let (brain, session_id) = (self.memory.brain().clone(), session_id.clone());
+            let voided = tokio::task::spawn_blocking(paths::carried(move || void_latest(&*brain.db()?, &session_id, VoidReason::CheckpointRestore)));
+            or_log("The last answer still counts for its memories", voided.await.map_err(Into::into).and_then(|voided| voided));
+        }
+        let mut summary = format!("Restored checkpoint {}", restored.checkpoint_id);
+        if !restored.description.is_empty() {
+            summary.push_str(&format!(": {}", restored.description));
+        }
+        if let Some(message) = rewind.message.as_deref().filter(|message| rewind.rewound && !message.is_empty()) {
+            summary.push_str(&format!(". {message}"));
+        }
+        let event = Event {
+            session_id,
+            kind: EventKind::Restore,
+            files: restored.files.clone(),
+            workspace_checkpoint_id: Some(restored.checkpoint_id.clone()),
+            memory_checkpoint_id,
+            ok: true,
+            summary,
+            ..Event::default()
+        };
+        self.memory.record(event).await;
+    }
+}
+
+fn or_log<T>(what: &str, result: Result<T>) {
+    if let Err(error) = result {
+        LOG.warn(format!("{what}: {error:#}"));
+    }
+}
+
 pub(super) struct EditorHost {
     editor: Arc<dyn Editor>,
     messenger: Arc<Messenger>,
     /// Knox's folder below `globalStorage`.
     storage: PathBuf,
+    learning: Option<Learning>,
     known: Mutex<Known>,
 }
 
@@ -73,8 +135,13 @@ fn start(work: impl Future<Output = Result<()>> + Send + 'static) {
 }
 
 impl EditorHost {
-    pub fn new(editor: Arc<dyn Editor>, messenger: Arc<Messenger>, storage: PathBuf) -> Self {
-        Self { editor, messenger, storage, known: Mutex::default() }
+    pub fn new(editor: Arc<dyn Editor>, messenger: Arc<Messenger>, storage: PathBuf, learning: Option<Learning>) -> Self {
+        Self { editor, messenger, storage, learning, known: Mutex::default() }
+    }
+
+    /// The memory, while the user wants one.
+    fn memory(&self) -> Option<&WindowMemory> {
+        self.learning.as_ref().map(|learning| &*learning.memory).filter(|memory| memory.memory.is_enabled())
     }
 
     fn known(&self) -> std::sync::MutexGuard<'_, Known> {
@@ -188,8 +255,57 @@ impl Host for EditorHost {
         wait(self.editor.global_state(LEGACY_STATE))?
     }
 
+    async fn recipe_counts(&self) -> Option<(usize, usize)> {
+        self.learning.as_ref()?.recipes.counts().await
+    }
+
+    async fn shareable_recipes(&self) -> Vec<Value> {
+        let Some(learning) = &self.learning else { return Vec::new() };
+        or_none(learning.recipes.shareable().await).unwrap_or_default()
+    }
+
+    fn import_recipes(&self) -> Option<OnRecipes> {
+        self.learning.as_ref()?.recipes.importer()
+    }
+
+    fn pin_memory(&self, pin: &MemoryPin) -> Result<()> {
+        if let Some(memory) = self.memory() {
+            let checkpoint = Checkpoint {
+                workspace_checkpoint_id: pin.checkpoint_id.clone(),
+                label: Some(pin.label.clone()).filter(|label| !label.is_empty()),
+                session_id: pin.session_id.clone().or_else(|| memory.memory.active_session()),
+                files: pin.files.clone(),
+                recipe_ids: None,
+            };
+            memory.journal.pin_checkpoint(memory.brain(), &checkpoint, true);
+        }
+        Ok(())
+    }
+
+    fn unpin_memory(&self, checkpoint_id: &str) -> Result<()> {
+        self.memory().map_or(Ok(()), |memory| journal::forget_checkpoint(memory.brain(), checkpoint_id).map(drop))
+    }
+
+    fn turn_intent(&self, session_id: &str) -> Option<String> {
+        self.learning.as_ref()?.intents.intent_of(session_id)
+    }
+
+    fn attach_turn(&self, session_id: &str, checkpoint_id: &str) {
+        if let Some(learning) = &self.learning {
+            learning.intents.attach(session_id, checkpoint_id);
+        }
+    }
+
     async fn checkpoint_restored(&self, restored: &RestoredCheckpoint) -> MemoryRewind {
-        let memory = MemoryRewind::default();
+        let (mut memory, mut memory_checkpoint_id, mut undone) = (MemoryRewind::default(), None, Vec::new());
+        if let Some(learning) = &self.learning {
+            // 2.x forgot the deleted files, so taking back a recipe that made files did not count.
+            let changed: Vec<String> = restored.files.iter().chain(&restored.removed).cloned().collect();
+            undone = learning.recipes.undone(&changed).await;
+            if restored.rewind_memory {
+                (memory, memory_checkpoint_id) = learning.rewind(restored).await;
+            }
+        }
         self.messenger.send(UiEvent::CheckpointRestored(CheckpointRestored {
             checkpoint_id: restored.checkpoint_id.clone(),
             description: Some(restored.description.clone()),
@@ -198,6 +314,11 @@ impl Host for EditorHost {
             memory_rewound: Some(memory.rewound),
             memory_message: memory.message.clone(),
         }));
+        if let Some(learning) = &self.learning {
+            // MC-34.
+            learning.recipes.revert(undone).await;
+            learning.restored(restored, &memory, memory_checkpoint_id).await;
+        }
         memory
     }
 }

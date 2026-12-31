@@ -128,7 +128,7 @@ impl Core {
     }
 
     /// The editor as the agent sees it: its worktree, if it works in one.
-    pub(crate) fn agent_ide(&self) -> Arc<dyn Ide> {
+    pub fn agent_ide(&self) -> Arc<dyn Ide> {
         match &*lock(&self.worktree) {
             Some(worktree) => worktree.ide(Arc::clone(&self.ide)),
             None => Arc::clone(&self.ide),
@@ -218,7 +218,7 @@ impl Core {
     }
 
     /// Finds the model that an agent or a tool asks for by its title.
-    fn resolve_model(self: &Arc<Self>) -> ResolveModel {
+    pub(crate) fn resolve_model(self: &Arc<Self>) -> ResolveModel {
         let core = Arc::downgrade(self);
         Arc::new(move |title| {
             let core = core.clone();

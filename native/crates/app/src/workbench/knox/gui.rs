@@ -29,6 +29,7 @@ use crate::workbench::opener::{OpenOptions, Target};
 
 /// How long a closing window waits for the state of its views.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
+const END_TIMEOUT: Duration = Duration::from_secs(3);
 
 impl Page {
     pub(super) fn route(self) -> Route {
@@ -261,8 +262,10 @@ impl Workbench {
                 if tokio::time::timeout(CLOSE_TIMEOUT, close).await.is_err() {
                     knox_util::log::Logger("Knox").warn("The views did not store their state in time");
                 }
-                // Its turns, tools and processes end.
-                window.close();
+                // Its turns, tools and processes end, and what the last turns taught is stored.
+                if tokio::time::timeout(END_TIMEOUT, window.end()).await.is_err() {
+                    knox_util::log::Logger("Knox").warn("The agent did not end in time");
+                }
             })
         });
         async move {

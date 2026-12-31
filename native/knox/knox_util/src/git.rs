@@ -252,6 +252,19 @@ async fn status(root: &Path) -> Result<(String, Vec<Entry>)> {
     Ok(parse_status(&git_text(root, &["status", "--porcelain=v1", "--branch", "--untracked-files=all", "-z"]).await?))
 }
 
+/// Those of `paths`, relative to `dir`, that are or hold files with changes that are not committed.
+pub async fn dirty(dir: &Path, paths: &[&str]) -> Result<Vec<String>> {
+    // Git names files from the root of the repository, also when `dir` is a folder in it.
+    let prefix = git_text(dir, &["rev-parse", "--show-prefix"]).await?;
+    let prefix = prefix.trim_end_matches(['\r', '\n']);
+    let mut args = vec!["--literal-pathspecs", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames", "-z", "--"];
+    args.extend(paths);
+    let (_, changed) = parse_status(&git_text(dir, &args).await?);
+    let changed: Vec<&str> = changed.iter().filter_map(|entry| entry.path.strip_prefix(prefix)).collect();
+    let is_dirty = |path: &str| changed.iter().any(|changed| changed.strip_prefix(path).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')));
+    Ok(paths.iter().filter(|path| is_dirty(path)).map(|path| path.to_string()).collect())
+}
+
 /// `git status --porcelain -b` of every repository, sorted by path; `None` without one.
 pub async fn status_porcelain(roots: &[PathBuf]) -> Result<Option<String>> {
     let mut texts = Vec::new();
@@ -429,6 +442,29 @@ mod tests {
         assert_eq!(staged.len(), 4, "a header in the text of a file starts no file: {staged:#?}");
         assert!(staged.iter().all(|diff| diff.starts_with("diff --git a/")));
         assert_eq!(file_diffs(&roots, true).await.len(), 6);
+    }
+
+    #[tokio::test]
+    async fn files_with_changes_are_named_from_the_folder() {
+        let dir = TempDir::new("git-dirty");
+        run(dir.path(), &["init", "-q"]).await;
+        for name in ["app/a.ts", "app/b [1].ts", "app/lib/c.ts", "a.ts"] {
+            write(&dir, name, "1\n");
+        }
+        run(dir.path(), &["add", "--all"]).await;
+        run(dir.path(), &["commit", "-q", "-m", "first"]).await;
+        let app = dir.path().join("app");
+        let paths = ["a.ts", "b [1].ts", "lib", "new.ts", "moved.ts"];
+        assert!(dirty(&app, &paths).await.unwrap().is_empty());
+        // Only the file of the same name outside of the folder.
+        write(&dir, "a.ts", "2\n");
+        assert!(dirty(&app, &paths).await.unwrap().is_empty());
+        for name in ["app/b [1].ts", "app/lib/c.ts", "app/new.ts"] {
+            write(&dir, name, "2\n");
+        }
+        run(dir.path(), &["mv", "app/a.ts", "app/moved.ts"]).await;
+        assert_eq!(dirty(&app, &paths).await.unwrap(), paths);
+        assert!(dirty(TempDir::new("git-dirty-none").path(), &paths).await.is_err());
     }
 
     #[tokio::test]

@@ -2,6 +2,7 @@
 //! A core over a folder on disk, whose models are a server on 127.0.0.1.
 
 use crate::features::{Features, Host};
+use crate::memory::{MemoryParts, Switches, WindowMemory};
 use crate::{Core, Parts, answer_for_missing_parts};
 use anyhow::{Result, bail};
 use async_trait::async_trait;
@@ -21,6 +22,7 @@ use knox_util::testing::{GlobalDir, TempDir};
 use knox_util::uri;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::runtime::Handle;
@@ -113,6 +115,8 @@ pub struct Setup {
     pub settings: IdeSettings,
     pub host: TestHost,
     pub features: Features,
+    /// The Memory Brain with these switches; else there is only what `features` has.
+    pub memory: Option<Switches>,
 }
 
 /// Questions about permissions are answered by their session and call, for the whole process, and all tests have the session `s1`.
@@ -123,6 +127,7 @@ pub struct World {
     pub events: Arc<Mutex<Vec<UiEvent>>>,
     pub checkpoints: Arc<TestCheckpoints>,
     pub failures: Failures,
+    pub memory: Option<Arc<WindowMemory>>,
     pub server: Server,
     pub dir: TempDir,
     pub home: GlobalDir,
@@ -173,18 +178,35 @@ impl World {
         let ide = Arc::new(Layered(TestIde { files: Arc::new(files), checkpoints: checkpoints.clone(), failures: failures.clone() }));
         let events: Arc<Mutex<Vec<UiEvent>>> = Arc::default();
         let sink = events.clone();
+        let models = Models::default();
+        let memory = setup.memory.map(|switches| {
+            WindowMemory::new(MemoryParts {
+                runtime: Handle::current(),
+                ripgrep: PathBuf::new(),
+                catalogs: models.catalogs.clone(),
+                blob_size: Box::new(|_| 0),
+                switches,
+            })
+        });
+        let features = match &memory {
+            Some(memory) => memory.join(setup.features),
+            None => setup.features,
+        };
         let core = Core::new(Parts {
             ide,
             messenger: Arc::new(Messenger::new(Arc::new(move |event| sink.lock().unwrap().push(event)))),
-            models: Models::default(),
+            models,
             jev: Jev::new(SessionKeys::default()),
             grammars: Arc::new(Grammars::new("/tmp/knox-fixture-none")),
             host: Arc::new(setup.host),
             runtime: Handle::current(),
-            features: setup.features,
+            features,
         });
+        if let Some(memory) = &memory {
+            memory.serve(&core);
+        }
         answer_for_missing_parts(&core);
-        Self { core, events, checkpoints, failures, server, dir, home, _alone }
+        Self { core, events, checkpoints, failures, memory, server, dir, home, _alone }
     }
 
     /// Asks for something as the UI does.

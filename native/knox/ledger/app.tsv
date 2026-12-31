@@ -34,7 +34,7 @@ extensions/knox/src/host/checkpoints/commandIds.test.ts	191	9	knox_host::checkpo
 extensions/knox/src/host/checkpoints/commandIds.ts	261		knox_host::commands::checkpoints	ported	without the commands of the tree
 extensions/knox/src/host/checkpoints/commands.ts	519		knox_host::commands::{checkpoints, checkpoint_files}	ported	
 extensions/knox/src/host/checkpoints/fileHistoryCommands.ts	144		knox_host::commands::checkpoint_files	ported	
-extensions/knox/src/host/checkpoints/notifyRestore.ts	129		knox_host::checkpoints::host	partial	the pages hear of a restore; the rewind of the memory, voidLatestTurn (NEW-18), the soul event and the feedback for recipes (MC-34) follow with the brain
+extensions/knox/src/host/checkpoints/notifyRestore.ts	129		knox_host::checkpoints::host	ported	the pages, the memory (NEW-18), the journal and the recipes (MC-34) hear of a restore
 extensions/knox/src/host/checkpoints/openFileDiff.ts	157		knox_host::checkpoints::documents, app workbench::knox::editor	ported	the left side of a renamed file has its old name; tabs of 2.x have their text again
 extensions/knox/src/host/checkpoints/registerCommands.ts	918		knox_host::commands::{checkpoints, checkpoint_config, checkpoint_files}	ported	stash and merge refresh the graph; a comparison without a file opens the graph, for knoxchat.openRestorePage was never registered
 extensions/knox/src/host/checkpoints/shareCommands.ts	202		knox_host::commands::checkpoint_files	ported	
@@ -54,7 +54,7 @@ extensions/knox/src/host/diff/vertical/editorForUri.ts	39			dropped	a change bel
 extensions/knox/src/host/diff/vertical/handler.ts	569		knox_host::inline_diff, app workbench::knox::inline_diff	ported	old lines stay in the text instead of being deleted and inserted again, so a reject in the middle of a stream brings back the text as it was; edits of the user during a stream no longer break the lines after them
 extensions/knox/src/host/diff/vertical/lineRanges.test.ts	81	4	knox_host::inline_diff	ported	covered by the tests of whole changes
 extensions/knox/src/host/diff/vertical/lineRanges.ts	120		knox_host::inline_diff	ported	
-extensions/knox/src/host/diff/vertical/manager.ts	524		knox_host::commands::edit, knox_host::inline_diff	partial	a failed edit sends the status that nothing started. Left: what accepting or rejecting tells the recipes
+extensions/knox/src/host/diff/vertical/manager.ts	524		knox_host::commands::edit, knox_host::inline_diff	ported	a failed edit sends the status that nothing started. The recipes hear of what was accepted or rejected in knox_host::recipes::feedback
 extensions/knox/src/host/extension.ts	100		app workbench::knox (start_knox, start_knox_services), app workbench::knox::output	partial	the channel Knox has what knox_util::log writes, of every window of the process; ending the background jobs with the window follows with the agent; no activation that can fail, no web host
 extensions/knox/src/host/history/HistoryView.ts	11		app workbench::knox (PAGE_COMMANDS)	ported	
 extensions/knox/src/host/i18n/guiLanguage.ts	56		app: workbench/knox.rs (language), workbench/knox/views.rs	ported	kept in the storage of the profile under the key of 2.x; every window follows
@@ -74,7 +74,7 @@ extensions/knox/src/host/i18n/locales/zh/diff.json	14		knox_host/locales/zh/diff
 extensions/knox/src/host/i18n/locales/zh/extension.json	9		knox_host/locales/zh/extension.json	ported	
 extensions/knox/src/host/i18n/locales/zh/history.json	20		knox_checkpoints/locales/zh/checkpoints.json	ported	
 extensions/knox/src/host/i18n/locales/zh/ui.json	57		knox_host/locales/zh/ui.json	ported	with inlineTip.*
-extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	partial	knox.agents.create and list, the log of hooks and of Jev follow with the agent; the trusted key of a share is a pick list
+extensions/knox/src/host/knoxProductCommands.ts	655		knox_host::commands::product	partial	knox.agents.create and list follow with the agent; the trusted key of a share is a pick list
 extensions/knox/src/host/lang-server/codeActions.ts	103		knox_host::language	ported	the setting is read at each request instead of registering again
 extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.test.ts	94	4	knox_host::language	ported	the case of the suggestions is dropped with them
 extensions/knox/src/host/lang-server/codeLens/codeLensSpecs.ts	194		knox_host::language	ported	without the suggestions, which nothing adds

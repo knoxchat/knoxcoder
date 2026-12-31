@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What is around the tools of an agent: its background jobs, its worktree, the review of its edits, and the hooks (`core/core/agent.ts`).
 
-use crate::features::BackgroundTask;
+use crate::background::Task;
 use crate::{Core, lock};
 use anyhow::{Result, bail};
 use knox_config::agent_profile::{WorkspaceKind, overlay_auto};
@@ -15,7 +15,7 @@ use knox_types::protocol::core::{
     Abort, AgentHooks, AgentJobs, AgentReview, AgentWorktree, HooksStatus, Ping, ReviewResponse, WorktreeResponse, WorktreeState,
 };
 use knox_types::protocol::events::UiEvent;
-use knox_types::protocol::jobs::{BackgroundJob, JobAction, JobEvent, JobKind, JobStatus, JobUpdate, JobsResponse};
+use knox_types::protocol::jobs::{BackgroundJob, JobAction, JobEvent, JobStatus, JobUpdate, JobsResponse};
 use knox_types::{AgentProfile, ModelRole};
 use knox_util::i18n::t;
 use knox_util::log::Logger;
@@ -119,7 +119,7 @@ impl Core {
     }
 
     /// Starts an agent that works on a task in the background (`startBackgroundFromCore`).
-    async fn start_in_background(&self, request: AgentJobs) -> Result<()> {
+    async fn start_in_background(self: &Arc<Self>, request: AgentJobs) -> Result<()> {
         let dirs = self.workspace_dirs().await;
         let Some(folder) = dirs.first().map(|dir| uri::to_path(dir)) else { bail!("Open a folder to start a background agent.") };
         let config = self.current_config().await;
@@ -128,26 +128,19 @@ impl Core {
             None => None,
         };
         let (Some(config), Some(llm)) = (config, llm) else { bail!("No chat model is available.") };
-        let Some(agents) = &self.background else { bail!("Background agents are not available.") };
         let settings = self.ide.ide_settings().await.unwrap_or_default();
         let workspace = WorkspaceKind::of_workspace(&*self.ide).await;
-        let systems = overlay_auto(config.settings.experimental.as_ref(), workspace.into(), None) == AgentProfile::Systems;
-        let task = BackgroundTask {
+        let task = Task {
             folder,
-            task: request.task.unwrap_or_default(),
+            text: request.task.unwrap_or_default(),
             llm,
-            tools: config.settings.tools.clone(),
             permission_mode: request.permission_mode.unwrap_or_default(),
-            systems,
+            systems: overlay_auto(config.settings.experimental.as_ref(), workspace.into(), None) == AgentProfile::Systems,
             defer_tools: settings.defer_tools != Some(false),
             composite: settings.enable_composite_tools == Some(true),
+            config,
         };
-        agents.start(task).await?;
-        let jobs = self.jobs.list();
-        let started = jobs.iter().find(|job| job.kind == JobKind::Bg).or(jobs.first()).cloned();
-        let job = started.unwrap_or_else(|| BackgroundJob { id: "bg".into(), kind: JobKind::Bg, ..Default::default() });
-        self.messenger.send(UiEvent::JobUpdate(Box::new(JobUpdate { event: JobEvent::Updated, job, jobs })));
-        Ok(())
+        self.background.start(self, task).await
     }
 
     /// Tells the memory about a step of the user that no tool made.

@@ -42,9 +42,9 @@ pub fn record(db: &Db, replay: &Replay) -> Result<Option<Recipe>> {
     replay.counted().map(|outcome| db.atomic(|| settle(db, store::record_replay(db, &replay.recipe_id, outcome)?, outcome))).transpose()
 }
 
-/// The user took back what a replay did. `None` when that was too long ago or the recipe is gone.
-pub fn revert(db: &Db, id: &str, at_ms: i64) -> Result<Option<Recipe>> {
-    db.atomic(|| match store::get(db, id)?.filter(|recipe| since_replay(recipe, at_ms).is_some()) {
+/// The user took back what a replay did, as [`undone`] found it. `None` when the recipe is gone.
+pub fn revert(db: &Db, id: &str) -> Result<Option<Recipe>> {
+    db.atomic(|| match store::get(db, id)? {
         Some(recipe) => settle(db, store::record_revert(db, &recipe.id)?, ReplayOutcome::Reverted).map(Some),
         None => Ok(None),
     })
@@ -80,12 +80,11 @@ fn verified(db: &Db) -> Result<Vec<Recipe>> {
     store::list_all(db, &Query { statuses: Some(&[Status::Verified]), ..Query::default() })
 }
 
-/// The workspace was restored to a checkpoint: a recipe that had just written one of these files counts as reverted.
-/// Returns those recipes, for the audit log.
-pub fn restored(db: &Db, files: &[String], at_ms: i64) -> Result<Vec<Recipe>> {
+/// The recipes that had just written one of the files, which came back from a checkpoint: each of them is for [`revert`]. When the memory goes
+/// back to the checkpoint too, it forgets the replay, so this has to be asked before.
+pub fn undone(db: &Db, files: &[String], at_ms: i64) -> Result<Vec<Recipe>> {
     let recipes = verified(db)?;
-    let reverted = just_wrote(&recipes, files, at_ms, 0).into_iter().map(|recipe| revert(db, &recipe.id, at_ms));
-    Ok(reverted.collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
+    Ok(just_wrote(&recipes, files, at_ms, 0).into_iter().cloned().collect())
 }
 
 /// The recipes whose files the user saved shortly after a replay. That is a correction for the self-review (P7.1), not yet a
@@ -147,7 +146,7 @@ mod tests {
         let counts = || -> (f64, f64) { db.row("SELECT helpful_count, unhelpful_count FROM brain_semantic WHERE id = ?", [id]).unwrap().unwrap() };
         ended(&db, &recipe, Outcome::Applied);
         assert_eq!(counts(), (1.0, 0.0));
-        revert(&db, &recipe.id, clock::now_ms()).unwrap();
+        revert(&db, &recipe.id).unwrap();
         assert_eq!(counts(), (1.0, 1.0));
     }
 
@@ -156,11 +155,12 @@ mod tests {
         let brain = TestBrain::new();
         let db = brain.db();
         let recipe = add(&db, None);
-        assert_eq!(revert(&db, &recipe.id, clock::now_ms()).unwrap(), None);
+        let undone = |at_ms| undone(&db, &["src/a.ts".to_owned()], at_ms).unwrap();
+        assert_eq!(undone(clock::now_ms()), []);
         ended(&db, &recipe, Outcome::Applied);
-        assert_eq!(revert(&db, &recipe.id, clock::now_ms() + 60 * 60 * 1000).unwrap(), None);
-        assert_eq!(store::must_get(&db, &recipe.id).unwrap().status, Status::Verified);
-        let after = revert(&db, &recipe.id, clock::now_ms()).unwrap().unwrap();
+        assert_eq!(undone(clock::now_ms() + 60 * 60 * 1000), []);
+        let after = revert(&db, &undone(clock::now_ms())[0].id).unwrap().unwrap();
+        assert_eq!(revert(&db, "gone").unwrap(), None);
         assert_eq!((after.status, after.stats), (Status::Quarantined, Stats { replays: 1, ok: 0, reverted: 1, failed_verify: 0 }));
         assert_eq!(recent_reverts(&after, clock::now_ms()), 1);
         assert_eq!(recent_reverts(&after, clock::now_ms() + 60 * 60 * 1000), 0);
@@ -182,7 +182,7 @@ mod tests {
         assert_eq!(worth(), (1.0, 0.0, 1, 0.0));
         attribution::count_recipe_use(&db, &recipe.id, 1.0, 0.0).unwrap();
         assert_eq!(worth(), (2.0, 0.0, 1, 1.0));
-        revert(&db, &recipe.id, clock::now_ms()).unwrap();
+        revert(&db, &recipe.id).unwrap();
         assert_eq!(worth(), (1.0, 1.0, 0, 1.0));
     }
 
@@ -219,8 +219,9 @@ mod tests {
         let files = ["src/a.ts".to_owned()];
         let now = clock::now_ms();
         assert_eq!((edited(&db, &files, now).unwrap().len(), edited(&db, &files, now + 5000).unwrap().len()), (0, 1));
-        assert_eq!(restored(&db, &files, now).unwrap()[0].status, Status::Quarantined);
-        assert_eq!(restored(&db, &files, now).unwrap(), []);
+        let hit = undone(&db, &files, now).unwrap();
+        assert_eq!(revert(&db, &hit[0].id).unwrap().unwrap().status, Status::Quarantined);
+        assert_eq!(undone(&db, &files, now).unwrap(), []);
         assert_eq!(store::list_all(&db, &Query { statuses: Some(&KEPT), ..Query::default() }).unwrap()[0].stats.reverted, 1);
     }
 }

@@ -100,7 +100,8 @@ impl Window {
         let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone()));
         let messenger = Arc::new(Messenger::new(ui));
         let (config, connection) = config(&ide, &messenger);
-        let checkpoints = Checkpoints::new(editor.clone(), messenger.clone(), shared.storage.clone());
+        let learning = connection.as_ref().map(Connection::learning);
+        let checkpoints = Checkpoints::new(editor.clone(), messenger.clone(), shared.storage.clone(), learning);
         let window = Arc::new(Self {
             shared,
             editor,

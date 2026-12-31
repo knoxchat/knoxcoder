@@ -86,7 +86,7 @@ impl Core {
     }
 
     /// What the prompt says besides the chat. What cannot be read is left out.
-    async fn scope(&self, user_task: String, with_turn_context: bool) -> TurnScope {
+    pub(crate) async fn scope(&self, user_task: String, with_turn_context: bool) -> TurnScope {
         let codebase_card = codebase_card::load(&*self.ide).await.unwrap_or_default();
         let rust_policy = rust_policy::applies(&Signs { profile: None, workspace: None, verify_command: "", codebase_card: &codebase_card });
         let turn_context = if with_turn_context { turn_context::load(&*self.ide).await } else { String::new() };

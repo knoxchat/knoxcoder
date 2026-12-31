@@ -30,7 +30,7 @@ use knox_types::{AssistantMessage, CancellationToken, CompletionOptions, Context
 use knox_util::log::Logger;
 use knox_util::{clock, crypto, js};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -46,11 +46,18 @@ const STARTED_SESSIONS: usize = 64;
 /// A turn that was stopped gives its tools two seconds to clean up.
 const TIME_TO_END: Duration = Duration::from_secs(3);
 
+/// The turn of an iteration of `/autonomous`, for its checkpoints and events.
+pub(crate) fn autonomous_turn(session_id: &str, iteration: u32) -> String {
+    format!("autonomous-{session_id}-{iteration}")
+}
+
 /// The turns that run, one for each session.
 pub(crate) struct Running {
     turns: Mutex<HashMap<String, Current>>,
     /// Sessions that had a turn since the start, for the `SessionStart` hook.
     started: Mutex<IndexSet<String>>,
+    /// Sessions whose last turn was stopped by the user.
+    stopped: Mutex<HashSet<String>>,
     memory: Arc<dyn Memory>,
 }
 
@@ -64,10 +71,10 @@ struct Current {
 }
 
 /// Takes the turn off the list when it is over, unless another one took its place.
-struct Entry {
+pub(crate) struct Entry {
     turns: Arc<Running>,
     session_id: String,
-    cancel: CancellationToken,
+    pub cancel: CancellationToken,
     ended: CancellationToken,
 }
 
@@ -83,20 +90,21 @@ impl Drop for Entry {
 
 impl Running {
     pub fn new(memory: Arc<dyn Memory>) -> Self {
-        Self { turns: Mutex::default(), started: Mutex::default(), memory }
+        Self { turns: Mutex::default(), started: Mutex::default(), stopped: Mutex::default(), memory }
     }
 
     /// Starts a turn, in the place of one that still runs in this session.
-    fn begin(self: &Arc<Self>, session_id: &str, permissions: &Permissions) -> Entry {
+    pub fn begin(self: &Arc<Self>, session_id: &str, permissions: &Permissions) -> Entry {
         let turn = Current { permissions: permissions.clone(), ..Default::default() };
         let (cancel, ended) = (turn.cancel.clone(), turn.ended.clone());
+        lock(&self.stopped).remove(session_id);
         if let Some(stale) = lock(&self.turns).insert(session_id.into(), turn) {
             stale.cancel.cancel();
         }
         Entry { turns: Arc::clone(self), session_id: session_id.into(), cancel, ended }
     }
 
-    fn set_scope(&self, entry: &Entry, scope: &Arc<TurnScope>) {
+    pub fn set_scope(&self, entry: &Entry, scope: &Arc<TurnScope>) {
         if let Some(turn) = lock(&self.turns).get_mut(&entry.session_id).filter(|turn| turn.cancel == entry.cancel) {
             turn.scope = Arc::clone(scope);
         }
@@ -108,6 +116,11 @@ impl Running {
 
     pub fn is_running(&self, session_id: &str) -> bool {
         lock(&self.turns).contains_key(session_id)
+    }
+
+    /// Whether the user stopped the last turn of the session. It is told once.
+    pub fn was_stopped(&self, session_id: &str) -> bool {
+        lock(&self.stopped).remove(session_id)
     }
 
     pub fn stop_all(&self) {
@@ -229,6 +242,7 @@ impl Core {
         let turn = self.turns.get(session_id);
         if let Some(turn) = &turn {
             turn.cancel.cancel();
+            lock(&self.turns.stopped).insert(session_id.into());
         }
         self.cancel_tools(Some(session_id), None);
         turn.is_some()

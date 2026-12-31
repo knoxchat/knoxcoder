@@ -309,7 +309,8 @@ impl Worktree {
         .await?
     }
 
-    async fn remove_folder(&self) -> Result<()> {
+    /// Removes the folder and keeps the branch.
+    pub async fn remove_folder(&self) -> Result<()> {
         let workspace = self.workspace();
         // The state may come from a file.
         if below(&real(&workspace), &real(self.path())).is_some() {

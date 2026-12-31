@@ -21,11 +21,12 @@ knox_tools = { path = "../knox_tools" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 regex = "1"
+serde.workspace = true
 serde_json.workspace = true
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
 
 [dev-dependencies]
 knox_llm = { path = "../knox_llm", features = ["testing"] }
 knox_tools = { path = "../knox_tools", features = ["testing"] }
-serde.workspace = true
 tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "test-util"] }

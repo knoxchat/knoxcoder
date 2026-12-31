@@ -5,12 +5,13 @@
 use async_trait::async_trait;
 use knox_agent::context::ProjectMemory;
 use knox_brain::config::MemoryConfig;
+use knox_brain::soul::outcome::Outcome;
 use knox_shell::job_board::JobSource;
 use knox_tools::context::{MemoryActions, ToolContext, ToolEvents, WebSearch};
 use knox_tools::tools::fetch_url::PageClient;
 use knox_types::protocol::events::CompactionApplied;
 use knox_types::protocol::turn::{FinishTurn, RecipeCaptureOutcome, RecipeDecision, StartTurn};
-use knox_types::{Llm, PermissionMode, Tool};
+use knox_types::{Llm, ModelDescription};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -28,7 +29,8 @@ pub trait Host: Send + Sync {
     }
 }
 
-/// The Memory Brain around a turn. What tools, providers and the UI ask of it is in [`Features`] and its own requests.
+/// The Memory Brain around a turn. What tools, providers and the UI ask of it is in [`Features`] and its own requests. `workspace_dir` is the
+/// URI of the first folder of the workspace, here and in [`Recipes`].
 #[async_trait]
 pub trait Memory: Send + Sync {
     /// Once, when the core starts (`startBrainAutoConsolidation`).
@@ -36,6 +38,9 @@ pub trait Memory: Send + Sync {
 
     /// After each load of the config: the model of the chat, for what the brain does with one (`BrainManager.setLlm`).
     fn use_model(&self, _llm: Arc<dyn Llm>) {}
+
+    /// After each load of the config: the models that memory may be planned for.
+    fn use_models(&self, _models: &[ModelDescription]) {}
 
     /// The settings that the agent loop reads when it shortens a chat.
     fn config(&self) -> Arc<MemoryConfig> {
@@ -58,14 +63,13 @@ pub trait Memory: Send + Sync {
         MEMORY_BUILD_TIMEOUT_MS
     }
 
-    /// The answer is complete. The turn waits for this.
-    async fn answered(&self, _turn: &FinishTurn) {}
-
-    /// The turn is over and its recipe is captured; `tools` tells what its tools did. Nobody waits for this. `true`: the memories changed
-    /// (`runMemoryPostTurn`).
-    async fn turn_ended(&self, _turn: &FinishTurn, _tools: &str, _workspace_dir: &str) -> bool {
-        false
+    /// What the builds and tests of the turn say about it (FIX-40). It is asked once, right after the turn, before the next one can begin.
+    fn outcome(&self, _session_id: &str) -> Outcome {
+        Outcome::default()
     }
+
+    /// The turn is over and its recipe is captured: records the answer and learns from it. Nobody waits for this (`runMemoryPostTurn`).
+    async fn turn_ended(&self, _ended: &EndedTurn) {}
 
     /// Memories for the task of a subagent; see [`ChildAgents::memories`](knox_tools::child::ChildAgents::memories).
     async fn for_child(&self, _prompt: &str, _cx: &ToolContext) -> Option<String> {
@@ -77,6 +81,21 @@ pub trait Memory: Send + Sync {
 
     /// The user deleted a session (`BrainManager.deleteSession`).
     async fn forget_session(&self, _session_id: &str) {}
+
+    /// The window closes: saves what is open, and ends what waits for a model or for its time. [`Self::turn_ended`] can still come.
+    fn quit(&self) {}
+}
+
+/// A turn that is over.
+#[derive(Clone, Debug, Default)]
+pub struct EndedTurn {
+    pub turn: FinishTurn,
+    /// What its tools did.
+    pub tools: String,
+    pub workspace_dir: String,
+    pub outcome: Outcome,
+    /// The user stopped it.
+    pub is_cancelled: bool,
 }
 
 /// What recipes add to the start of a turn.
@@ -101,26 +120,6 @@ pub trait Recipes: Send + Sync {
     }
 }
 
-/// A task for an agent that works in the background, in a worktree of its own (`startBackgroundAgentJob`).
-pub struct BackgroundTask {
-    /// The folder of the workspace.
-    pub folder: PathBuf,
-    pub task: String,
-    pub llm: Arc<dyn Llm>,
-    pub tools: Vec<Tool>,
-    pub permission_mode: PermissionMode,
-    pub systems: bool,
-    pub defer_tools: bool,
-    pub composite: bool,
-}
-
-/// Starts agents in the background. Their jobs are a [`JobSource`] in [`Features::jobs`].
-#[async_trait]
-pub trait BackgroundAgents: Send + Sync {
-    /// Returns when the agent runs. An error is for the user.
-    async fn start(&self, task: BackgroundTask) -> anyhow::Result<()>;
-}
-
 struct Off;
 
 impl Memory for Off {}
@@ -130,8 +129,7 @@ impl Recipes for Off {}
 pub struct Features {
     pub memory: Arc<dyn Memory>,
     pub recipes: Arc<dyn Recipes>,
-    pub background: Option<Arc<dyn BackgroundAgents>>,
-    /// Jobs beside the background commands and the subagents: agents in the background, and the seats of the Department.
+    /// Jobs beside those of the core: the seats of the Department.
     pub jobs: Vec<Box<dyn JobSource>>,
     /// The Memory Brain for `builtin_memory`.
     pub memory_actions: Option<Arc<dyn MemoryActions>>,
@@ -150,7 +148,6 @@ impl Default for Features {
         Self {
             memory: Arc::new(Off),
             recipes: Arc::new(Off),
-            background: None,
             jobs: Vec::new(),
             memory_actions: None,
             events: None,

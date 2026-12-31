@@ -57,6 +57,7 @@ enum Timer {
     HistorySearch,
     PendingFiles,
     FocusEdit,
+    MemoryChanged,
     MemorySearch,
     MemorySessionSearch,
     MemoryGraphSearch,

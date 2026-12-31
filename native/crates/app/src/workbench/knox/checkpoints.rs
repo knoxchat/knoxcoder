@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use futures::channel::mpsc;
 use gpui::{Context, Div, Rgba, div, prelude::*, px, rgb};
-use knox_host::editor::{Marks, Sign, StatusItem, WindowEvent};
+use knox_host::editor::{InsertedText, MIN_INSERTED_TEXT, Marks, Sign, StatusItem, WindowEvent};
 use knox_types::Range;
 use serde_json::{Value, json};
 
@@ -32,6 +32,7 @@ type Listener = Arc<dyn Fn(&WindowEvent) + Send + Sync>;
 #[derive(Default)]
 pub(super) struct WindowEvents {
     listeners: Mutex<Vec<Listener>>,
+    text: Mutex<Vec<InsertedText>>,
     /// Somebody follows the edits.
     pub edits: AtomicBool,
 }
@@ -39,6 +40,10 @@ pub(super) struct WindowEvents {
 impl WindowEvents {
     pub fn listen(&self, listener: Listener) {
         self.listeners.lock().unwrap().push(listener);
+    }
+
+    pub fn listen_to_text(&self, listener: InsertedText) {
+        self.text.lock().unwrap().push(listener);
     }
 
     /// A listener only passes the event on, so this may run on any thread.
@@ -247,10 +252,20 @@ impl Workbench {
 
     /// `onDidChangeTextDocument`, only while somebody follows it.
     pub(super) fn tell_of_edit(&self, event: &ContentChanged) {
-        if self.knox.events.edits.load(Ordering::Relaxed)
-            && let Some(model) = self.editors.all_editors().find(|editor| Rc::ptr_eq(&editor.model, &event.model))
-        {
-            self.knox.events.tell(&WindowEvent::Edited(uri_text(model)));
+        let events = &self.knox.events;
+        let inserted: usize = event.changes.iter().map(|change| change.text.len()).sum();
+        let listeners = if inserted >= MIN_INSERTED_TEXT { events.text.lock().unwrap().clone() } else { Vec::new() };
+        let is_followed = events.edits.load(Ordering::Relaxed);
+        if !is_followed && listeners.is_empty() {
+            return;
+        }
+        let Some(document) = self.editors.all_editors().find(|editor| Rc::ptr_eq(&editor.model, &event.model)).map(uri_text) else { return };
+        if !listeners.is_empty() {
+            let text: String = event.changes.iter().map(|change| change.text.as_str()).collect();
+            listeners.iter().for_each(|listener| listener(&document, &text));
+        }
+        if is_followed {
+            events.tell(&WindowEvent::Edited(document));
         }
     }
 

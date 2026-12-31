@@ -212,14 +212,19 @@ fn many_recipes_are_listed_with_their_steps() {
     let brain = TestBrain::new();
     let db = brain.db();
     let project = Query { reach: Reach::Project(PROJECT), ..Query::default() };
-    assert_eq!(store::list_all(&db, &project).unwrap(), Vec::<Recipe>::new());
+    let list = || {
+        let before = db.lists.get();
+        (store::list_all(&db, &project).unwrap(), db.lists.get() - before)
+    };
+    assert_eq!(list(), (Vec::new(), 1));
     for n in 0..150 {
         let command = crate::recipes::Step { command: Some("npm test".into()), ..Default::default() };
         let recipe = new_recipe(&format!("request number{n}x"), &format!("src/a{n}.ts"), &format!("h{n}"));
         store::create(&db, &NewRecipe { steps: vec![recipe.steps[0].clone(), command], ..recipe }).unwrap();
     }
-    let listed = store::list_all(&db, &project).unwrap();
-    assert_eq!(listed.len(), 150);
+    // One query for the recipes and one for the steps of all.
+    let (listed, queries) = list();
+    assert_eq!((listed.len(), queries), (150, 2));
     for recipe in listed {
         assert!(recipe.steps.len() == 2 && recipe.steps[0].path.is_some() && recipe.steps[1].command.as_deref() == Some("npm test"));
     }

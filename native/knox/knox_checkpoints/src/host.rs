@@ -54,7 +54,10 @@ pub struct RestoredCheckpoint {
     pub checkpoint_id: String,
     pub description: String,
     pub created: Time,
+    /// Those that were written.
     pub files: Vec<String>,
+    /// Those that the checkpoint does not have, so they were deleted.
+    pub removed: Vec<String>,
     /// The conversation of the checkpoint, or the one that runs now.
     pub session_id: Option<String>,
     /// The memory shall go back to the checkpoint too.

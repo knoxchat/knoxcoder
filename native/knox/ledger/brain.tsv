@@ -319,19 +319,19 @@ extensions/knox/src/core/context/memory/recipes/compose.test.ts	99	3	knox_brain:
 extensions/knox/src/core/context/memory/recipes/compose.ts	66		knox_brain::recipes::compose	ported	
 extensions/knox/src/core/context/memory/recipes/family.test.ts	153	5	knox_brain::recipes::family	ported	
 extensions/knox/src/core/context/memory/recipes/family.ts	247		knox_brain::recipes::family	ported	
-extensions/knox/src/core/context/memory/recipes/feedback.ts	133		knox_brain::recipes::feedback	ported	a replay and its fact are counted in one transaction. FeedbackHooks dropped: no live caller
+extensions/knox/src/core/context/memory/recipes/feedback.ts	133		knox_brain::recipes::feedback	ported	a replay and its fact are counted in one transaction. undone finds the recipes before the memory goes back, revert counts them after it. FeedbackHooks dropped: no live caller
 extensions/knox/src/core/context/memory/recipes/fuzz.test.ts	108	7	knox_brain::recipes::tests::properties	ported	same seeds. New: paths, merges, and that a failed replay leaves the files as they were
 extensions/knox/src/core/context/memory/recipes/inspector.test.ts	57	4	knox_brain::recipes::inspector, knox_brain::recipes::matcher	ported	
 extensions/knox/src/core/context/memory/recipes/inspector.ts	82		knox_brain::recipes::inspector	ported	
 extensions/knox/src/core/context/memory/recipes/intentFingerprint.test.ts	72	11	knox_brain::recipes::intent, knox_brain::recipes::tests::properties	ported	
 extensions/knox/src/core/context/memory/recipes/intentFingerprint.ts	154		knox_brain::recipes::intent	ported	"constructor" is a plain word; 2.x took the function of that name for a synonym
-extensions/knox/src/core/context/memory/recipes/largeRepo.test.ts	149	6	knox_brain::recipes::tests::soak, knox_brain::recipes::preconditions	partial	missing: the count of the queries for a list. Its steps are read and compared for 150 recipes
+extensions/knox/src/core/context/memory/recipes/largeRepo.test.ts	149	6	knox_brain::recipes::tests::soak, knox_brain::recipes::preconditions	ported	
 extensions/knox/src/core/context/memory/recipes/memoryLink.test.ts	123	6	knox_brain::recipes::memory_link	ported	
 extensions/knox/src/core/context/memory/recipes/memoryLink.ts	159		knox_brain::recipes::memory_link	ported	storing the fact is the trait Memories. A recipe whose conversation is gone or that was saved by hand gets its fact; in 2.x the foreign key refused it
 extensions/knox/src/core/context/memory/recipes/merge3.test.ts	35	6	knox_brain::recipes::merge3	ported	
 extensions/knox/src/core/context/memory/recipes/merge3.ts	139		knox_brain::recipes::merge3	ported	compared with 2.x over 150 merges
-extensions/knox/src/core/context/memory/recipes/metrics.test.ts	100	6	knox_brain::recipes::metrics	ported	
-extensions/knox/src/core/context/memory/recipes/metrics.ts	144		knox_brain::recipes::metrics	ported	the app writes the events into the audit log
+extensions/knox/src/core/context/memory/recipes/metrics.test.ts	100	6	knox_brain::recipes::tests::fixtures, knox_host::recipes::tests::numbers	ported	
+extensions/knox/src/core/context/memory/recipes/metrics.ts	144		knox_brain::recipes::metrics, knox_checkpoints::engine::dashboard	ported	the events are of knox_brain; the numbers are summed once, for the dashboard of the checkpoints and the report of the self improvement
 extensions/knox/src/core/context/memory/recipes/preconditions.test.ts	135	9	knox_brain::recipes::preconditions	ported	
 extensions/knox/src/core/context/memory/recipes/preconditions.ts	255		knox_brain::recipes::preconditions	ported	a check that cannot be read refuses the replay
 extensions/knox/src/core/context/memory/recipes/promotion.test.ts	152	13	knox_brain::recipes::promotion	ported	
@@ -367,8 +367,8 @@ extensions/knox/src/core/context/memory/selfImprove/healthReport.test.ts	125	7	k
 extensions/knox/src/core/context/memory/selfImprove/healthReport.ts	320		knox_brain::self_improve::health	ported	
 extensions/knox/src/core/context/memory/selfImprove/issueDraft.test.ts	61	4	knox_brain::self_improve::issue, knox_brain::self_improve::tests	ported	
 extensions/knox/src/core/context/memory/selfImprove/issueDraft.ts	117		knox_brain::self_improve::issue	ported	only a scrubbed Draft can be made, so nothing else can be sent
-extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.test.ts	94	3	knox_brain::self_improve::brain_file	ported	
-extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.ts	93		knox_brain::self_improve::brain_file	ported	
+extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.test.ts	94	3	knox_brain::self_improve::brain_file, knox_host::recipes::tests::numbers	ported	
+extensions/knox/src/core/context/memory/selfImprove/recipeHealthLoad.ts	93		knox_brain::self_improve::brain_file	ported	knox_checkpoints sums the audit log
 extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.test.ts	166	4	knox_brain::self_improve::analysis, knox_brain::self_improve::tests	ported	
 extensions/knox/src/core/context/memory/selfImprove/selfAnalysis.ts	264		knox_brain::self_improve::analysis	ported	a number that the baseline lacks is n/a, not undefined. The section about the Department comes in as text. scripts/mc-self-improve.mts, its only caller, has no Rust runner yet
 extensions/knox/src/core/context/memory/selfImprove/thresholdTuning.test.ts	136	7	knox_brain::self_improve::tuning, knox_brain::self_improve::tests	ported	

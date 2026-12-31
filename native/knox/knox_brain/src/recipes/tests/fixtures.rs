@@ -98,9 +98,9 @@ fn bundles_are_read_as_in_2x() {
     }
 }
 
-/// The audit log of 2.x is counted as 2.x did, and the events are the same.
+/// How they are counted is a test of `knox_host`, which has the log.
 #[test]
-fn metrics_are_counted_as_in_2x() {
+fn the_events_of_the_audit_log_are_those_of_2x() {
     let all: Value = fixture("recipes/shared.json");
     let rows = |name: &str| all[name].as_array().unwrap().iter();
     let check = |event: &metrics::Event, expected: &Value| {
@@ -125,15 +125,6 @@ fn metrics_are_counted_as_in_2x() {
         check(&metrics::matched(row["replayable"] == true, best), &row["event"]);
     }
     rows("reverts").for_each(|row| check(&metrics::revert("r"), &row["event"]));
-    let none = Map::new();
-    for row in rows("summaries") {
-        let logged = row["events"].as_array().unwrap().iter().map(|event| metrics::Logged {
-            action: event["action"].as_str().unwrap(),
-            counts: event["counts"].as_object().unwrap_or(&none),
-            details: event["details"].as_object().unwrap_or(&none),
-        });
-        same(metrics::summarize(logged), &row["summary"], "summary");
-    }
 }
 
 #[derive(Deserialize)]

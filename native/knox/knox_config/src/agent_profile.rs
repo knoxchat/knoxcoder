@@ -46,6 +46,20 @@ pub enum WorkspaceKind {
 }
 
 impl WorkspaceKind {
+    /// The name in stored data.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Kernel => "kernel",
+            Self::Qemu => "qemu",
+            Self::Cargo => "cargo",
+            Self::Editor => "editor",
+            Self::Node => "node",
+            Self::Python => "python",
+            Self::Go => "go",
+            Self::Cmake => "cmake",
+        }
+    }
+
     /// From the names in the root folder. A kernel or QEMU tree with a `Cargo.toml` stays one, so rust-for-linux is not taken for a
     /// crate, and a `Makefile` alone says nothing, because many apps have one.
     pub fn detect(entries: &[impl AsRef<str>]) -> Option<Self> {

@@ -6,6 +6,7 @@
 
 use super::{NewRecipe, Oracle, OracleKind, Precondition, Recipe, Scope, Slot, SlotKind, Stats, Status, Step, StepKind, inspector, intent};
 use crate::store::outcomes::ReplayOutcome;
+use crate::store::safety::BUSY;
 use crate::store::{Db, Filter, FromRow, LOG, fts, like, list as ids};
 use crate::text::words::content_words;
 use crate::time;
@@ -15,12 +16,13 @@ use knox_util::redact::redact_secrets;
 use knox_util::{clock, crypto, js};
 use regex::Regex;
 use rusqlite::types::{Value as Sql, ValueRef};
-use rusqlite::{Params, Row, params};
+use rusqlite::{Connection, OpenFlags, Params, Row, params};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::path::Path;
 use std::sync::LazyLock;
 
 /// MEM-34: what the recipe channel answers at most. It is a page of candidates, not the inventory.
@@ -312,6 +314,9 @@ fn words(json: &str) -> IndexMap<String, String> {
 
 /// Adds the steps, in one query for all recipes.
 fn with_steps(db: &Db, mut recipes: Vec<Recipe>) -> Result<Vec<Recipe>> {
+    if recipes.is_empty() {
+        return Ok(recipes);
+    }
     type StepRow = (String, StepKind, String, String, String, String, String);
     let mut steps: HashMap<String, Vec<Step>> = HashMap::new();
     let filled = |text: String| Some(text).filter(|text| !text.is_empty());
@@ -605,12 +610,28 @@ pub fn record_revert(db: &Db, id: &str) -> Result<Recipe> {
 /// MC-12: the blobs that recipes need, as content or to see drift. They must survive the clean-up of the checkpoints, for
 /// which the app registers this under [`BLOB_PINS`]. An error has to reach the checkpoints: they then delete nothing.
 pub fn pinned_blobs(db: &Db) -> Result<Vec<String>> {
-    db.values(
-        "SELECT s.blob_hash FROM brain_recipe_steps s JOIN brain_recipes r ON r.id = s.recipe_id WHERE r.status != 'retired' AND s.blob_hash != ''
-         UNION
-         SELECT s.base_blob_hash FROM brain_recipe_steps s JOIN brain_recipes r ON r.id = s.recipe_id WHERE r.status != 'retired' AND s.base_blob_hash != ''",
-        [],
-    )
+    db.values(PINNED, [])
+}
+
+const PINNED: &str = "SELECT s.blob_hash FROM brain_recipe_steps s JOIN brain_recipes r ON r.id = s.recipe_id WHERE r.status != 'retired' AND s.blob_hash != ''
+     UNION
+     SELECT s.base_blob_hash FROM brain_recipe_steps s JOIN brain_recipes r ON r.id = s.recipe_id WHERE r.status != 'retired' AND s.base_blob_hash != ''";
+
+/// [`pinned_blobs`] of a brain that is not open. Nothing is made, migrated or written, because memory may be switched off while its recipes
+/// still need their blobs.
+pub fn pinned_blobs_at(path: &Path) -> Result<Vec<String>> {
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    db.busy_timeout(BUSY)?;
+    // An older version may not have had recipes yet.
+    if !db.table_exists(None, "brain_recipe_steps")? {
+        return Ok(Vec::new());
+    }
+    let mut pinned = db.prepare(PINNED)?;
+    let hashes = pinned.query_map([], |row| row.get(0))?.collect::<Result<_, _>>()?;
+    Ok(hashes)
 }
 
 /// The recipe, if the user can still change it.
@@ -882,6 +903,24 @@ mod tests {
         assert_eq!(pinned_blobs(&db).unwrap(), ["aaa"]);
         transition(&db, &first, Status::Retired).unwrap();
         assert!(pinned_blobs(&db).unwrap().is_empty());
+    }
+
+    /// Memory is off, so its file is only looked at.
+    #[test]
+    fn a_brain_that_is_not_open_pins_its_blobs() {
+        let brain = TestBrain::new();
+        add(&brain.db(), &button());
+        brain.brain.close();
+        // One of a version that had no recipes.
+        let old = TestBrain::of_fixture("db/2026-09-27.sqlite");
+        for (brain, pinned) in [(brain, vec!["aaa".to_owned()]), (old, Vec::new())] {
+            let path = brain.brain.path();
+            let before = std::fs::read(path).unwrap();
+            assert_eq!(pinned_blobs_at(path).unwrap(), pinned);
+            assert!(std::fs::read(path).unwrap() == before);
+        }
+        let nowhere = TestBrain::new().dir.path().join("none.sqlite");
+        assert_eq!((pinned_blobs_at(&nowhere).unwrap(), nowhere.exists()), (Vec::new(), false));
     }
 
     #[test]

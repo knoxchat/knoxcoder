@@ -6,6 +6,7 @@
 //! - [`turns`] runs a turn of the chat. [`request`] makes the request for the model, and [`lifecycle`] is what happens before and after.
 //! - [`tools`] runs one call of a tool, and [`agent`] has the jobs, the worktree, the review and the hooks around the tools.
 //! - [`llm`] makes the models and answers without the agent.
+//! - [`memory`] is the Memory Brain of a window.
 //! - [`config`] completes a loaded config, and answers what the UI asks about it. [`files`] hears of changes on disk.
 //! - [`answer_for_missing_parts`] answers for the parts that are not there.
 //!
@@ -21,6 +22,7 @@ macro_rules! re {
 }
 
 pub mod agent;
+mod background;
 pub mod config;
 mod context;
 pub mod features;
@@ -28,6 +30,7 @@ pub mod files;
 mod history;
 pub mod lifecycle;
 pub mod llm;
+pub mod memory;
 mod off;
 pub mod request;
 mod stats;
@@ -43,8 +46,9 @@ pub use off::answer_for_missing_parts;
 
 use anyhow::{Context as _, Result};
 use async_trait::async_trait;
+use background::Background;
 use config::Completion;
-use features::{BackgroundAgents, Features, Host, Memory, Recipes};
+use features::{Features, Host, Memory, Recipes};
 use knox_agent::ast::Grammars;
 use knox_agent::compaction::HistoryCompactor;
 use knox_agent::context::ContextServices;
@@ -70,7 +74,8 @@ use knox_util::messenger::Messenger;
 use knox_util::paths;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use tokio::runtime::Handle;
-use tokio::task::AbortHandle;
+use tokio::task::{AbortHandle, JoinHandle};
+use tokio_util::task::TaskTracker;
 
 const LOG: Logger = Logger("Core");
 
@@ -103,7 +108,7 @@ pub struct Core {
     host: Arc<dyn Host>,
     memory: Arc<dyn Memory>,
     recipes: Arc<dyn Recipes>,
-    background: Option<Arc<dyn BackgroundAgents>>,
+    background: Background,
     runtime: Handle,
     turns: Arc<turns::Running>,
     calls: tools::Calls,
@@ -118,6 +123,8 @@ pub struct Core {
     submenu_refresh: Mutex<Option<AbortHandle>>,
     subscriptions: Mutex<Vec<Subscription>>,
     closed: CancellationToken,
+    /// Work that goes on when the window is closed.
+    endings: TaskTracker,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -140,7 +147,7 @@ impl Core {
     /// Answers its requests from now on. There is no config before [`ConfigHandler::reload_profiles`], which is for the caller to call.
     pub fn new(parts: Parts) -> Arc<Self> {
         let Parts { ide, messenger, mut models, jev, grammars, host, runtime, features } = parts;
-        let Features { memory, recipes, background, mut jobs, memory_actions, events, project_memory, web_search, page_client: pages, ripgrep } = features;
+        let Features { memory, recipes, mut jobs, memory_actions, events, project_memory, web_search, page_client: pages, ripgrep } = features;
         let pages = pages.or_else(|| Some(Arc::new(page_client)));
         models.compactor = Some(Arc::new(HistoryCompactor));
         let shell_jobs = ShellJobs::new();
@@ -165,7 +172,8 @@ impl Core {
             Arc::new(ContextServices { web_search, memory: project_memory, shell_jobs: Some(shell_jobs.clone()), ..ContextServices::new(grammars, web) });
 
         let completion = Completion { ide: Arc::clone(&ide), models: models.clone(), jev: jev.clone(), jobs: shell_jobs.clone() };
-        let own: [Box<dyn JobSource>; 2] = [Box::new(shell_jobs.clone()), Box::new(tools.subagents.jobs.clone())];
+        let background = Background::new();
+        let own: [Box<dyn JobSource>; 3] = [Box::new(shell_jobs.clone()), Box::new(tools.subagents.jobs.clone()), Box::new(background.clone())];
         jobs.splice(0..0, own);
         let core = Arc::new(Self {
             config: Arc::new(ConfigHandler::new(Arc::clone(&ide), Arc::new(completion))),
@@ -181,6 +189,7 @@ impl Core {
             submenu_refresh: Mutex::default(),
             subscriptions: Mutex::default(),
             closed: CancellationToken::new(),
+            endings: TaskTracker::new(),
             ide,
             messenger,
             jev,
@@ -217,6 +226,8 @@ impl Core {
         self.memory.start();
         agent::watch_jobs(self);
         config::watch(self);
+        let background = self.background.clone();
+        drop(self.spawn_to_end(async move { background.settle().await }));
         let ide = Arc::clone(&self.ide);
         self.spawn(async move {
             paths::migrate_v1_dev_data();
@@ -247,6 +258,11 @@ impl Core {
         drop(self.runtime.spawn(self.closed.clone().run_until_cancelled_owned(work)));
     }
 
+    /// Work that the end of the window does not break off. It has to end soon after it.
+    pub fn spawn_to_end<T: Send + 'static>(&self, work: impl Future<Output = T> + Send + 'static) -> JoinHandle<T> {
+        self.endings.spawn_on(work, &self.runtime)
+    }
+
     /// The URIs of the workspace folders; none when the editor cannot say.
     async fn workspace_dirs(&self) -> Vec<String> {
         self.ide.workspace_dirs().await.unwrap_or_else(|error| {
@@ -255,9 +271,9 @@ impl Core {
         })
     }
 
-    /// The path of the first workspace folder; empty without one.
+    /// The URI of the first workspace folder, by which memory and recipes know the project; empty without one.
     async fn workspace_dir(&self) -> String {
-        self.workspace_dirs().await.first().map(|dir| knox_util::uri::to_path(dir).display().to_string()).unwrap_or_default()
+        self.workspace_dirs().await.into_iter().next().unwrap_or_default()
     }
 
     /// The window closes: stops the turns with their questions, the tools and every process that they started. What is on disk stays: sessions,
@@ -267,7 +283,17 @@ impl Core {
         self.turns.stop_all();
         self.calls.cancel(None, None);
         self.jobs.shut_down();
+        self.memory.quit();
         lock(&self.subscriptions).clear();
+    }
+
+    /// [`Self::close`], and waits until the work that outlives the window is done: what was learned from the last turns is written, and the
+    /// agents in the background have saved how far they came. The program waits for it before it exits.
+    pub async fn end(&self) {
+        self.close();
+        self.endings.close();
+        self.endings.wait().await;
+        self.memory.quit();
     }
 }
 

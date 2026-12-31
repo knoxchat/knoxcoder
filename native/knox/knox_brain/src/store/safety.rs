@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// 5 s: another window may be writing.
-const BUSY: Duration = Duration::from_secs(5);
+pub(crate) const BUSY: Duration = Duration::from_secs(5);
 const KEEP_BACKUPS: usize = 3;
 const SIDE_FILES: [&str; 2] = ["-wal", "-shm"];
 

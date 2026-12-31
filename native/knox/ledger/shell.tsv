@@ -1,6 +1,6 @@
 file	lines	tests	rust	status	note
 extensions/knox/src/core/tools/agentJobs.test.ts	144	9	knox_shell::job_board::tests	ported	toSubagentBackgroundJob and "streams child progress" go with subagent/jobs.ts to knox_tools; the subagent of "kills every running job" is a stand-in source here
-extensions/knox/src/core/tools/agentJobs.ts	210		knox_shell::job_board	ported	JobBoard over JobSource values, which knox_tools (subagents), knox_org (seats) and the background runs implement; toBgAgentJob goes with cli/background.ts
+extensions/knox/src/core/tools/agentJobs.ts	210		knox_shell::job_board	ported	JobBoard over JobSource values, which knox_tools (subagents), knox_org (seats) and the background runs implement
 extensions/knox/src/core/tools/build/classifyTerminalError.test.ts	60	6	knox_shell::build::terminal_error::tests, tests/build_logs.rs	ported	
 extensions/knox/src/core/tools/build/classifyTerminalError.ts	247		knox_shell::build::terminal_error	ported	
 extensions/knox/src/core/tools/build/crossCompile.test.ts	51	4	knox_shell::build::cross_compile::tests	ported	

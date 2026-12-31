@@ -4,6 +4,7 @@
 
 use crate::recipes::Status;
 use indexmap::{IndexMap, IndexSet};
+use knox_types::protocol::host::RecipeMetrics;
 use knox_util::js;
 use knox_util::redact::redact_secrets;
 use regex::Regex;
@@ -68,6 +69,18 @@ pub struct Audit {
     pub near_misses: u32,
     /// `None` without a replay in the log.
     pub wrong_apply_rate: Option<f64>,
+}
+
+/// From the numbers of the dashboard (`knox_checkpoints::engine::dashboard::recipes`).
+impl From<RecipeMetrics> for Audit {
+    fn from(found: RecipeMetrics) -> Self {
+        Self {
+            skips: found.skips.unwrap_or(0),
+            skip_reasons: found.skip_reasons.unwrap_or_default(),
+            near_misses: found.near_misses.unwrap_or(0),
+            wrong_apply_rate: (found.attempts > 0).then_some(found.wrong_apply_rate),
+        }
+    }
 }
 
 /// The counts of one recipe.

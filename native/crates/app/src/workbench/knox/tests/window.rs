@@ -267,6 +267,52 @@ fn knox_hears_of_folders_saved_and_edited_documents(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_text_that_an_edit_puts_in_is_heard_and_a_key_is_not(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("inserted", cx);
+    let heard = Arc::new(Mutex::new(Vec::new()));
+    let hear = heard.clone();
+    fixture.editor.on_did_insert_text(Arc::new(move |document, text| hear.lock().unwrap().push((document.to_owned(), text.to_owned()))));
+    let uri = fixture.file("a.txt", "one\ntwo\n");
+    fixture.show(cx, &uri);
+    for texts in [vec!["a"], vec!["let x", " = 1;"], vec![""]] {
+        let (uri, edits) = (uri.clone(), texts.into_iter().zip(0..).map(|(text, line)| (range((line, 0), (line, 1)), text.to_owned())).collect());
+        assert!(fixture.ask(cx, |editor| async move { editor.edit_document(&uri, edits).await }));
+    }
+    let heard = heard.lock().unwrap();
+    assert_eq!(heard.len(), 1, "{heard:?}");
+    assert_eq!(heard[0].0, uri);
+    // The changes of one edit come from the last to the first, as in VS Code.
+    assert_eq!(heard[0].1, " = 1;let x");
+}
+
+#[gpui::test]
+fn a_setting_of_the_workspace_is_not_one_of_the_user(cx: &mut TestAppContext) {
+    let (fixture, cx) = open_folder("workspace-setting", Some("work"), cx);
+    const KEY: &str = "knoxchat.memoryBrain.workspaceEnabled";
+    fixture.ask(cx, |editor| async move { editor.set_workspace_setting(KEY, Some(json!(false))).await });
+    let read = |path: &str| serde_json::from_str::<Value>(&std::fs::read_to_string(fixture.dir.join(path)).unwrap_or_else(|_| "{}".into())).unwrap();
+    assert_eq!((read("work/.vscode/settings.json"), read("User/settings.json")), (json!({ KEY: false }), json!({})));
+    assert_eq!(fixture.editor.setting(KEY), json!(false));
+    fixture.ask(cx, |editor| async move { editor.set_workspace_setting(KEY, None).await });
+    assert_eq!((read("work/.vscode/settings.json"), fixture.editor.setting(KEY)), (json!({}), json!(true)));
+}
+
+#[gpui::test]
+fn a_window_waits_for_what_the_agent_still_stores(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("end", cx);
+    let core = fixture.workbench.read_with(cx, |workbench, _| workbench.knox.window.as_ref().unwrap().core().cloned()).expect("the window has an agent");
+    let stored = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let store = stored.clone();
+    drop(core.spawn_to_end(async move {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        store.store(true, std::sync::atomic::Ordering::SeqCst);
+    }));
+    let ended = fixture.workbench.update(cx, |workbench, _| workbench.end_knox_views());
+    knox_host::runtime().block_on(ended);
+    assert!(stored.load(std::sync::atomic::Ordering::SeqCst));
+}
+
+#[gpui::test]
 fn settings_and_the_state_of_pages_are_kept(cx: &mut TestAppContext) {
     let (fixture, cx) = open("state", cx);
     for value in [json!({ "tab": 1 }), json!([2])] {

@@ -4774,6 +4774,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -4822,11 +4823,13 @@ dependencies = [
  "getrandom 0.4.4",
  "indexmap",
  "knox_agent",
+ "knox_brain",
  "knox_checkpoints",
  "knox_config",
  "knox_core",
  "knox_llm",
  "knox_shell",
+ "knox_tools",
  "knox_types",
  "knox_util",
  "knox_view",
@@ -8673,6 +8676,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

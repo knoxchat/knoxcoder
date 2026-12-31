@@ -1,10 +1,12 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 
-use crate::features::{Features, Memory, RecipeStart, Recipes};
+use crate::features::{EndedTurn, Features, Memory, RecipeStart, Recipes};
+use crate::memory::Switches;
 use crate::testing::{Setup, World, calls, in_turn, runs, says, turn, until, user};
 use anyhow::Result;
 use async_trait::async_trait;
 use futures::StreamExt;
+use knox_brain::soul::outcome::Outcome;
 use knox_llm::messages::content::render;
 use knox_types::protocol::core::*;
 use knox_types::protocol::events::{ChatTurnEvent, UiEvent};
@@ -32,25 +34,22 @@ fn git(dir: &Path, args: &[&str]) {
 
 #[tokio::test]
 async fn every_request_of_the_ui_has_an_answer() {
-    let world = world(&[]).await;
-    // The editor changes its own mode, and nothing asks for suggestions for a terminal.
+    let world = World::new(Setup { memory: Some(Switches::default()), ..Default::default() }, &["fake"], in_turn([says("hi")])).await;
+    // The editor changes its own mode and answers for recipes and settings, and nothing asks for suggestions for a terminal.
     let others = ["setAgentMode", "terminal/getSuggestions", "terminal/applySuggestion"];
-    let missing: Vec<_> = CORE.iter().chain(TURN).filter(|name| !world.core.messenger.handles(name) && !others.contains(name)).collect();
+    let others = |name: &str| others.contains(&name) || name.starts_with("knox/recipe") || name.starts_with("knox/memoryBrainSettings");
+    let missing: Vec<_> = CORE.iter().chain(TURN).filter(|name| !world.core.messenger.handles(name) && !others(name)).collect();
     assert_eq!(missing, Vec::<&&str>::new());
 }
 
 #[tokio::test]
-async fn parts_that_are_switched_off_say_so() {
+async fn a_department_that_is_switched_off_says_so() {
     let world = world(&[]).await;
-    let built = world.ask(BrainBuildContext::default()).await;
-    assert_eq!((built.context, built.items.map(|items| items.len())), (None, Some(0)));
-    assert!(world.core.messenger.request(BrainWipe::default()).await.unwrap_err().to_string().contains("turned off"));
-    assert_eq!(world.ask(RecipeSetStatus::default()).await.reason.as_deref(), Some("Recipes are turned off in settings."));
     let board = world.ask(OrgBoard {}).await;
     assert_eq!((board.enabled, board.columns.len()), (false, 9));
 }
 
-/// Notes what it is told, and changes the memories after a turn.
+/// Notes what it is told.
 #[derive(Clone, Default)]
 struct Notes(Arc<Mutex<Vec<String>>>);
 
@@ -75,13 +74,13 @@ impl Memory for Notes {
         900
     }
 
-    async fn answered(&self, _: &FinishTurn) {
-        self.add("answered".into());
+    fn outcome(&self, _: &str) -> Outcome {
+        self.add("outcome?".into());
+        Outcome { succeeded: Some(true), is_corrected: false }
     }
 
-    async fn turn_ended(&self, _: &FinishTurn, tools: &str, _: &str) -> bool {
-        self.add(format!("ended {tools}"));
-        true
+    async fn turn_ended(&self, ended: &EndedTurn) {
+        self.add(format!("ended {:?} {}", ended.outcome.succeeded, ended.tools));
     }
 
     async fn forget_session(&self, session_id: &str) {
@@ -116,8 +115,8 @@ async fn memory_and_recipes_hear_of_a_turn_in_order() {
     let captured = world.ask(FinishTurn { session_id: "s1".into(), assistant_message: "Done.".into(), turn_tools: vec![tool], ..Default::default() }).await;
     assert!(captured.is_some());
     let heard = until(|| Some(notes.all()).filter(|notes| notes.len() == 5)).await;
-    assert_eq!(heard[..4], ["started Fix the parser", "recipe?", "answered", "capture"]);
-    assert!(heard[4].starts_with("ended ") && heard[4].contains("src/parse.rs"), "{}", heard[4]);
+    assert_eq!(heard[..4], ["started Fix the parser", "recipe?", "capture", "outcome?"]);
+    assert!(heard[4].starts_with("ended Some(true) ") && heard[4].contains("src/parse.rs"), "{}", heard[4]);
 }
 
 #[tokio::test]
@@ -250,8 +249,6 @@ async fn jobs_are_shown_and_stopped() {
     let list = AgentJobs { action: JobAction::List, ..Default::default() };
     let jobs = world.ask(list.clone()).await.jobs;
     assert_eq!((jobs.len(), jobs[0].kind, jobs[0].status), (1, JobKind::Shell, JobStatus::Running));
-    let start = world.ask(AgentJobs { action: JobAction::Start, task: Some("x".into()), ..Default::default() }).await;
-    assert_eq!(start.error.as_deref(), Some("Background agents are not available."));
     world.ask(ToolsCancel::default()).await;
     until(|| {
         let events = world.events.lock().unwrap();

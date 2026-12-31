@@ -2,6 +2,7 @@
 //! What happens before the first request of a turn and after its last answer (`host/extension/{nativeTurn,turnLabels}.ts`).
 
 use crate::Core;
+use crate::features::EndedTurn;
 use knox_brain::soul::text::{Settled, settled_tools};
 use knox_brain::soul::turn::label;
 use knox_shell::build::verify::should_verify_tool;
@@ -40,22 +41,18 @@ impl Core {
     }
 
     async fn finish_turn(self: Arc<Self>, turn: FinishTurn) -> Option<RecipeCaptureOutcome> {
-        self.memory.answered(&turn).await;
         self.label_checkpoints(&turn);
         let workspace_dir = self.workspace_dir().await;
         let captured = self.recipes.turn_ended(&turn, &workspace_dir).await;
         if captured.is_some() {
             self.messenger.send(UiEvent::MemoryChanged);
         }
+        let (outcome, is_cancelled) = (self.memory.outcome(&turn.session_id), self.turns.was_stopped(&turn.session_id));
         let tools = summary(&turn.turn_tools);
         if !turn.user_message.is_empty() || !turn.assistant_message.is_empty() || !tools.is_empty() {
-            let (memory, messenger) = (Arc::clone(&self.memory), Arc::clone(&self.messenger));
+            let memory = Arc::clone(&self.memory);
             // Not `spawn`: what a turn taught is worth keeping, also when the window closes now.
-            drop(self.runtime.spawn(async move {
-                if memory.turn_ended(&turn, &tools, &workspace_dir).await {
-                    messenger.send(UiEvent::MemoryChanged);
-                }
-            }));
+            drop(self.spawn_to_end(async move { memory.turn_ended(&EndedTurn { turn, tools, workspace_dir, outcome, is_cancelled }).await }));
         }
         captured
     }

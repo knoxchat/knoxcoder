@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 
 use super::shared_turn::TurnMessage;
 use super::stream::Submit;
-use super::{Controller, LOG};
+use super::{Controller, LOG, Timer};
 use crate::edit::{add_code, can_become};
 use crate::input::mutate::insert_text;
 use crate::session_history::{attached, output_item};
@@ -25,6 +25,8 @@ use crate::state::{ChatMode, Route, SettingsTab, State, ToolCall};
 const FOCUS_EDIT_DELAY: Duration = Duration::from_secs(2);
 /// How often the output of a tool that runs is drawn.
 const PARTIAL_OUTPUT_INTERVAL: Duration = Duration::from_millis(50);
+/// A turn changes the memory many times in a row.
+const MEMORY_PAUSE: Duration = Duration::from_millis(500);
 
 #[derive(Default)]
 pub(super) struct Work {
@@ -240,7 +242,6 @@ impl Controller {
                         Err(error) => LOG.warn(format!("An event of the autonomous loop cannot be read: {error}")),
                     }
                 }
-                self.memory_changed(route);
             }
             UiEvent::MemoryChanged => self.memory_changed(route),
             // The chat follows a mode that the host turns on. One that it turns off stays.
@@ -318,9 +319,10 @@ impl Controller {
         }
     }
 
+    /// Loads the page again after a burst of changes. A [`UiEvent::MemoryEvent`] does not: a search is one too, and the page searches.
     fn memory_changed(self: &Arc<Self>, route: Route) {
         if route == Route::Memory {
-            self.run(|this| async move { this.refresh_memory().await });
+            self.after(Timer::MemoryChanged, MEMORY_PAUSE, |this| async move { this.refresh_memory().await });
         }
     }
 

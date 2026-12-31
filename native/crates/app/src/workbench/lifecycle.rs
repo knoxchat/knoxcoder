@@ -225,8 +225,11 @@ pub(super) async fn quit_all_windows(cx: &mut AsyncWindowContext) -> bool {
         }
     }
     // Only after every veto has cleared, drain all hosts in parallel before removing their windows.
-    let drains = windows.into_iter().filter_map(|handle| handle.update(cx, |workbench, _, cx| workbench.drain_extension_locks(cx)).ok()).collect::<Vec<_>>();
+    let drains = windows.iter().filter_map(|handle| handle.update(cx, |workbench, _, cx| workbench.drain_extension_locks(cx)).ok()).collect::<Vec<_>>();
     futures::future::join_all(drains).await;
+    // Knox stores what the last turns taught.
+    let ends = windows.iter().filter_map(|handle| handle.update(cx, |workbench, _, _| workbench.end_knox_views()).ok()).collect::<Vec<_>>();
+    futures::future::join_all(ends).await;
     // An app update, not `cx.update`: a window update checks this window out, and `handle.update` of it fails.
     AsyncApp::update(cx, |cx| {
         save_windows_state(cx);

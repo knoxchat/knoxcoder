@@ -18,7 +18,9 @@ use crate::{Editor, Window};
 use anyhow::Result;
 use blame::Blame;
 use host::EditorHost;
+pub(crate) use host::Learning;
 use inline_diff::InlineDiff;
+use knox_brain::recipes::store::{BLOB_PINS, pinned_blobs, pinned_blobs_at};
 use knox_checkpoints::engine::filter;
 use knox_checkpoints::events::{Event, Subscription};
 use knox_checkpoints::folder::Folder;
@@ -65,9 +67,15 @@ fn file_path(uri: &str) -> Option<PathBuf> {
 
 impl Checkpoints {
     /// `storage` is Knox's folder below `globalStorage`. Nothing is read before [`Window::open_checkpoints`].
-    pub(crate) fn new(editor: Arc<dyn Editor>, messenger: Arc<Messenger>, storage: PathBuf) -> Self {
-        let host = Arc::new(EditorHost::new(editor.clone(), messenger.clone(), storage));
+    pub(crate) fn new(editor: Arc<dyn Editor>, messenger: Arc<Messenger>, storage: PathBuf, learning: Option<Learning>) -> Self {
+        let brain = learning.as_ref().map(|learning| learning.memory.brain().clone());
+        let host = Arc::new(EditorHost::new(editor.clone(), messenger.clone(), storage, learning));
         let manager = CheckpointManager::new(host.clone());
+        if let Some(brain) = brain {
+            // Before a store is opened, which deletes what nobody needs. Recipes keep their blobs also while memory is switched off.
+            let pinned = move || if brain.is_open() { pinned_blobs(&*brain.db()?) } else { pinned_blobs_at(brain.path()) };
+            manager.shared.pins.register_blobs(BLOB_PINS, Arc::new(pinned));
+        }
         let events = manager.shared.events.subscribe(move |event| match event {
             Event::HistoryChanged | Event::ActiveFolder(_) => messenger.send(UiEvent::CheckpointsChanged),
             Event::ChatSession(session) => messenger.send(UiEvent::ActiveSessionChanged { session_id: session.clone() }),

@@ -1,8 +1,8 @@
 file	lines	tests	rust	status	note
-extensions/knox/src/core/cli/background.test.ts	166	7		todo	
-extensions/knox/src/core/cli/background.ts	335			todo	
-extensions/knox/src/core/cli/backgroundRun.test.ts	79	1		todo	
-extensions/knox/src/core/cli/backgroundRun.ts	167			todo	
+extensions/knox/src/core/cli/background.test.ts	166	7	knox_core::background::tests	ported	
+extensions/knox/src/core/cli/background.ts	335		knox_core::background	ported	hooks and the agent policy count for these agents too; work is committed also after a failure; a merge that the user has open is not aborted; records of a dead process are settled
+extensions/knox/src/core/cli/backgroundRun.test.ts	79	1	knox_core::background::tests	ported	
+extensions/knox/src/core/cli/backgroundRun.ts	167		knox_core::background::work	ported	
 extensions/knox/src/core/cli/credentials.test.ts	82	5		todo	
 extensions/knox/src/core/cli/credentials.ts	72			todo	
 extensions/knox/src/core/eval/autonomousTools.test.ts	111	1	knox_agent::autonomous::tests	ported	the edit is that of the real tool, the command is scripted as in 2.x

@@ -259,7 +259,7 @@ impl Hooks {
             let audit = |outcome: &str, detail: Option<String>| {
                 let duration_ms = u64::try_from(clock::now_ms() - at).unwrap_or_default();
                 let command = hook.command.clone();
-                log::add(HookEntry { at, event: event.name().into(), tool_name, command, outcome: outcome.into(), duration_ms, detail });
+                log::add(self.cwd.as_deref(), HookEntry { at, event: event.name().into(), tool_name, command, outcome: outcome.into(), duration_ms, detail });
             };
             match hook.matches(input.tool_name.as_deref().or(input.key.as_deref())) {
                 Ok(true) => {}
