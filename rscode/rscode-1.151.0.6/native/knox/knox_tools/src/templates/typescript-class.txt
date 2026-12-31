@@ -1,0 +1,14 @@
+/**
+ * %Name%
+ * Created on %date%
+ */
+
+export class %Name% {
+  constructor() {
+    // Initialize your class
+  }
+
+  // Add your methods here
+}
+
+export default %Name%;

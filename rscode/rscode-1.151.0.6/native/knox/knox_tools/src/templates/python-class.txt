@@ -1,0 +1,16 @@
+"""
+%Name% module
+Created on %date%
+"""
+
+class %Name%:
+    """%Name% class."""
+    
+    def __init__(self):
+        """Initialize %Name%."""
+        pass
+    
+    def __str__(self):
+        """String representation."""
+        return f"%Name%()"
+

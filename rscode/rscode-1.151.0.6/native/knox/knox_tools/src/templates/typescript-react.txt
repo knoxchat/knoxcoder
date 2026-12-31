@@ -1,0 +1,15 @@
+import React from 'react';
+
+interface %Name%Props {
+  // Add your props here
+}
+
+export const %Name%: React.FC<%Name%Props> = (props) => {
+  return (
+    <div className="%name%">
+      <h1>%Name%</h1>
+    </div>
+  );
+};
+
+export default %Name%;

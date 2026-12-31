@@ -60,6 +60,11 @@ pub trait Llm: Send + Sync {
 
     fn count_tokens(&self, text: &str) -> usize;
     fn supports_images(&self) -> bool;
+    /// The provider itself can search the web. This is what the config says; a model with a live catalog knows more.
+    fn supports_web_search(&self) -> bool {
+        let listed = self.description().supported_parameters.iter().flatten().any(|name| matches!(name.as_str(), "web_search" | "web_search_options"));
+        listed || self.capabilities().and_then(|capabilities| capabilities.web_search) == Some(true)
+    }
     fn supports_completions(&self) -> bool;
     fn supports_prefill(&self) -> bool;
 }

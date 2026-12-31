@@ -1,0 +1,16 @@
+package %package%;
+
+/**
+ * %Name%
+ * Created on %date%
+ */
+public class %Name% {
+    
+    public %Name%() {
+        // Constructor
+    }
+    
+    public static void main(String[] args) {
+        // Main method
+    }
+}

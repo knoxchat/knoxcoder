@@ -1,0 +1,5 @@
+# Configuration file
+# Created on %date%
+
+name: ""
+version: "1.0.0"

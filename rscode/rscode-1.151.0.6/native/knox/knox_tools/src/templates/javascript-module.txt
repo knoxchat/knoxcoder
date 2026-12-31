@@ -1,0 +1,10 @@
+/**
+ * %base%
+ * Created on %date%
+ */
+
+export function %name%() {
+  // Implement your function
+}
+
+export default %name%;

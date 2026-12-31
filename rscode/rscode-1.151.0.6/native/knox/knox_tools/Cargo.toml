@@ -7,16 +7,36 @@ license = "GPL-3.0-only"
 [lints]
 workspace = true
 
+[features]
+# `testing`: an editor in memory and a tool context, for the tests of other crates.
+testing = []
+
 [dependencies]
 anyhow.workspace = true
 async-trait = "0.1"
+# Dates in a listing, in the user's time zone.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# The spread of the waits between tries.
+fastrand = "2"
 futures = "0.3"
+# Web pages as Markdown.
+htmd = "0.8"
 indexmap = { version = "2", features = ["serde"] }
 knox_config = { path = "../knox_config" }
 knox_shell = { path = "../knox_shell" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
 regex = "1"
+# Web pages from checked addresses only, without following redirects.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "http2", "system-proxy"] }
 serde.workspace = true
 serde_json.workspace = true
-tokio = { version = "1", features = ["rt", "time", "macros", "sync", "process", "io-util"] }
+# The rules of nested `.knoxignore` files for ripgrep, which only reads them from a file.
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "time", "macros", "sync", "process", "io-util", "net"] }
+# Typographic quotes and dashes in the text that an edit looks for.
+unicode-normalization = "0.1"
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }

@@ -1,0 +1,509 @@
+{
+ "now": 1790000000000,
+ "files": {
+  "README.md": [
+   "# x",
+   900,
+   1789999990000
+  ],
+  "Makefile": [
+   "",
+   1023,
+   1789999700000
+  ],
+  ".hidden": [
+   "",
+   1,
+   1789996400000
+  ],
+  ".gitignore": [
+   "*.log\n/secret/\n",
+   14,
+   1789913600000
+  ],
+  "src/main.rs": [
+   "",
+   2048,
+   1789989200000
+  ],
+  "src/lib.rs": [
+   "",
+   1500000,
+   1789827200000
+  ],
+  "src/Zed.ts": [
+   "",
+   10,
+   1789481600000
+  ],
+  "src/alpha.ts": [
+   "",
+   1536,
+   1789996460000
+  ],
+  "src/ui/view.tsx": [
+   "",
+   4096,
+   1789917200000
+  ],
+  "src/ui/deep/er/x.json": [
+   "",
+   0,
+   1789999999900
+  ],
+  "src/ui/.keep": [
+   "",
+   0,
+   1789999999900
+  ],
+  "src/gen/out.pb.go": [
+   "",
+   77,
+   1789913600000
+  ],
+  "src/gen/.gitignore": [
+   "*.tmp\n",
+   6,
+   1789913600000
+  ],
+  "src/gen/a.tmp": [
+   "",
+   5,
+   1789913600000
+  ],
+  "debug.log": [
+   "",
+   5,
+   1789913600000
+  ],
+  "secret/key.txt": [
+   "",
+   5,
+   1789913600000
+  ],
+  "node_modules/a/index.js": [
+   "",
+   5,
+   1789913600000
+  ],
+  "target/debug/x": [
+   "",
+   5,
+   1789913600000
+  ],
+  "lib/a.o": [
+   "",
+   5,
+   1789913600000
+  ],
+  "lib/b.c": [
+   "",
+   3221225472,
+   1789481600000
+  ],
+  "docs/man/foo.txt": [
+   "",
+   9,
+   1789913600000
+  ],
+  "build/x": [
+   "",
+   1,
+   1789999999999
+  ]
+ },
+ "diffs": [
+  "diff --git a/src/main.rs b/src/main.rs\nindex 1..2\n",
+  "diff --git a/src/alpha.ts b/src/alpha.ts\nnew file mode 100644\n",
+  "diff --git a/src/Zed.ts b/src/Zed.ts\ndeleted file mode 100644\n"
+ ],
+ "calls": [
+  [
+   {
+    "directory_path": "."
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 11\n📂 Total Directories: 8\n🔢 Max Depth: 4\n\n📈 Files by Category:\n   TypeScript   ██████ 3 (27.3%)\n   Other        ████ 2 (18.2%)\n   Rust         ████ 2 (18.2%)\n   C/C++        ██ 1 (9.1%)\n   Go           ██ 1 (9.1%)\n   Markdown     ██ 1 (9.1%)\n   JSON         ██ 1 (9.1%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .rs: 2\n   .c: 1\n   .txt: 1\n   .no extension: 1\n   .go: 1\n   .md: 1\n   .tsx: 1\n\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n│       └── foo.txt\n├── lib/\n│   └── b.c\n├── src/\n│   ├── gen/\n│   │   └── out.pb.go\n│   ├── ui/\n│   │   ├── deep/\n│   │   │   └── er/\n│   │   │       └── x.json\n│   │   └── view.tsx\n│   ├── alpha.ts\n│   ├── lib.rs\n│   ├── main.rs\n│   └── Zed.ts\n├── Makefile\n└── README.md\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": "src"
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of src",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: src\n📊 Total Files: 7\n📂 Total Directories: 4\n🔢 Max Depth: 3\n\n📈 Files by Category:\n   TypeScript   █████████ 3 (42.9%)\n   Rust         ██████ 2 (28.6%)\n   Go           ███ 1 (14.3%)\n   JSON         ███ 1 (14.3%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .rs: 2\n   .go: 1\n   .tsx: 1\n   .json: 1\n\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of src",
+     "src/\n├── gen/\n│   └── out.pb.go\n├── ui/\n│   ├── deep/\n│   │   └── er/\n│   │       └── x.json\n│   └── view.tsx\n├── alpha.ts\n├── lib.rs\n├── main.rs\n└── Zed.ts\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": "src",
+    "depth": 0
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of src",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: src\n📊 Total Files: 4\n📂 Total Directories: 2\n🔢 Max Depth: 0\n\n📈 Files by Category:\n   TypeScript   ██████████ 2 (50.0%)\n   Rust         ██████████ 2 (50.0%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .rs: 2\n\n🔍 Filters Applied:\n   Max depth: 0\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of src",
+     "src/\n├── gen/\n├── ui/\n├── alpha.ts\n├── lib.rs\n├── main.rs\n└── Zed.ts\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "depth": 1,
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n├── lib/\n│   └── b.c\n├── src/\n│   ├── gen/\n│   ├── ui/\n│   ├── alpha.ts\n│   ├── lib.rs\n│   ├── main.rs\n│   └── Zed.ts\n├── Makefile\n└── README.md\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "includeStats": true
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 11\n📂 Total Directories: 8\n💾 Total Size: 3.0 GB\n📏 Average File Size: 279.4 MB\n🔢 Max Depth: 4\n\n📈 Files by Category:\n   TypeScript   ██████ 3 (27.3%)\n   Other        ████ 2 (18.2%)\n   Rust         ████ 2 (18.2%)\n   C/C++        ██ 1 (9.1%)\n   Go           ██ 1 (9.1%)\n   Markdown     ██ 1 (9.1%)\n   JSON         ██ 1 (9.1%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .rs: 2\n   .c: 1\n   .txt: 1\n   .no extension: 1\n   .go: 1\n   .md: 1\n   .tsx: 1\n\n📦 Largest Files:\n   3.0 GB     lib/b.c\n   1.4 MB     src/lib.rs\n   4.0 KB     src/ui/view.tsx\n   2.0 KB     src/main.rs\n   1.5 KB     src/alpha.ts\n\n🕐 Recently Modified:\n   just now        src/ui/deep/er/x.json\n   just now        README.md\n   5 min ago       Makefile\n   59 min ago      src/alpha.ts\n   3 hours ago     src/main.rs\n\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n│       └── foo.txt  (9 B, 1 days ago)\n├── lib/\n│   └── b.c  (3.0 GB, 6 days ago)\n├── src/\n│   ├── gen/\n│   │   └── out.pb.go  (77 B, 1 days ago)\n│   ├── ui/\n│   │   ├── deep/\n│   │   │   └── er/\n│   │   │       └── x.json  (0 B, just now)\n│   │   └── view.tsx  (4.0 KB, 23 hours ago)\n│   ├── alpha.ts  (1.5 KB, 59 min ago)\n│   ├── lib.rs  (1.4 MB, 2 days ago)\n│   ├── main.rs  (2.0 KB, 3 hours ago)\n│   └── Zed.ts  (10 B, 6 days ago)\n├── Makefile  (1023 B, 5 min ago)\n└── README.md  (900 B, just now)\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "includeStats": true,
+    "outputFormat": "flat",
+    "sortBy": "size",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "lib/b.c  (3.0 GB, 6 days ago)\nsrc/lib.rs  (1.4 MB, 2 days ago)\nsrc/ui/view.tsx  (4.0 KB, 23 hours ago)\nsrc/main.rs  (2.0 KB, 3 hours ago)\nsrc/alpha.ts  (1.5 KB, 59 min ago)\nMakefile  (1023 B, 5 min ago)\nREADME.md  (900 B, just now)\nsrc/gen/out.pb.go  (77 B, 1 days ago)\nsrc/Zed.ts  (10 B, 6 days ago)\ndocs/man/foo.txt  (9 B, 1 days ago)\ndocs/\ndocs/man/\nlib/\nsrc/\nsrc/gen/\nsrc/ui/\nsrc/ui/deep/\nsrc/ui/deep/er/\nsrc/ui/deep/er/x.json  (0 B, just now)"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "includeStats": true,
+    "outputFormat": "flat",
+    "sortBy": "modified",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "src/ui/deep/er/x.json  (0 B, just now)\nREADME.md  (900 B, just now)\nMakefile  (1023 B, 5 min ago)\nsrc/alpha.ts  (1.5 KB, 59 min ago)\nsrc/main.rs  (2.0 KB, 3 hours ago)\nsrc/ui/view.tsx  (4.0 KB, 23 hours ago)\ndocs/man/foo.txt  (9 B, 1 days ago)\nsrc/gen/out.pb.go  (77 B, 1 days ago)\nsrc/lib.rs  (1.4 MB, 2 days ago)\nlib/b.c  (3.0 GB, 6 days ago)\nsrc/Zed.ts  (10 B, 6 days ago)\ndocs/\ndocs/man/\nlib/\nsrc/\nsrc/gen/\nsrc/ui/\nsrc/ui/deep/\nsrc/ui/deep/er/"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "outputFormat": "flat",
+    "sortBy": "type",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "src/ui/deep/\ndocs/\nsrc/ui/deep/er/\nsrc/gen/\nlib/\nMakefile\ndocs/man/\nsrc/\nsrc/ui/\nlib/b.c\nsrc/gen/out.pb.go\nsrc/ui/deep/er/x.json\nREADME.md\nsrc/lib.rs\nsrc/main.rs\nsrc/alpha.ts\nsrc/Zed.ts\nsrc/ui/view.tsx\ndocs/man/foo.txt"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "outputFormat": "flat",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "src/ui/deep/\ndocs/\nsrc/ui/deep/er/\nsrc/gen/\nlib/\ndocs/man/\nsrc/\nsrc/ui/\nsrc/alpha.ts\nlib/b.c\ndocs/man/foo.txt\nsrc/lib.rs\nsrc/main.rs\nMakefile\nsrc/gen/out.pb.go\nREADME.md\nsrc/ui/view.tsx\nsrc/ui/deep/er/x.json\nsrc/Zed.ts"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "includeStats": true,
+    "includeGitStatus": true,
+    "outputFormat": "detailed"
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 11\n📂 Total Directories: 8\n💾 Total Size: 3.0 GB\n📏 Average File Size: 279.4 MB\n🔢 Max Depth: 4\n\n📈 Files by Category:\n   TypeScript   ██████ 3 (27.3%)\n   Other        ████ 2 (18.2%)\n   Rust         ████ 2 (18.2%)\n   C/C++        ██ 1 (9.1%)\n   Go           ██ 1 (9.1%)\n   Markdown     ██ 1 (9.1%)\n   JSON         ██ 1 (9.1%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .rs: 2\n   .c: 1\n   .txt: 1\n   .no extension: 1\n   .go: 1\n   .md: 1\n   .tsx: 1\n\n📦 Largest Files:\n   3.0 GB     lib/b.c\n   1.4 MB     src/lib.rs\n   4.0 KB     src/ui/view.tsx\n   2.0 KB     src/main.rs\n   1.5 KB     src/alpha.ts\n\n🕐 Recently Modified:\n   just now        src/ui/deep/er/x.json\n   just now        README.md\n   5 min ago       Makefile\n   59 min ago      src/alpha.ts\n   3 hours ago     src/main.rs\n\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "Name                  │ Type │ Size   │ Modified     │ Git\n──────────────────────┼──────┼────────┼──────────────┼────\nsrc/alpha.ts          │ ts   │ 1.5 KB │ 59 min ago   │ A  \nlib/b.c               │ c    │ 3.0 GB │ 6 days ago   │ -  \ndocs/man/foo.txt      │ txt  │ 9 B    │ 1 days ago   │ -  \nsrc/lib.rs            │ rs   │ 1.4 MB │ 2 days ago   │ -  \nsrc/main.rs           │ rs   │ 2.0 KB │ 3 hours ago  │ M  \nMakefile              │ -    │ 1023 B │ 5 min ago    │ -  \nsrc/gen/out.pb.go     │ go   │ 77 B   │ 1 days ago   │ -  \nREADME.md             │ md   │ 900 B  │ just now     │ -  \nsrc/ui/view.tsx       │ tsx  │ 4.0 KB │ 23 hours ago │ -  \nsrc/ui/deep/er/x.json │ json │ 0 B    │ just now     │ -  \nsrc/Zed.ts            │ ts   │ 10 B   │ 6 days ago   │ D  \n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "includeGitStatus": true,
+    "includeStats": true,
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n│       └── foo.txt  (9 B, 1 days ago)\n├── lib/\n│   └── b.c  (3.0 GB, 6 days ago)\n├── src/\n│   ├── gen/\n│   │   └── out.pb.go  (77 B, 1 days ago)\n│   ├── ui/\n│   │   ├── deep/\n│   │   │   └── er/\n│   │   │       └── x.json  (0 B, just now)\n│   │   └── view.tsx  (4.0 KB, 23 hours ago)\n│   ├── alpha.ts  (1.5 KB, 59 min ago, [A])\n│   ├── lib.rs  (1.4 MB, 2 days ago)\n│   ├── main.rs  (2.0 KB, 3 hours ago, [M])\n│   └── Zed.ts  (10 B, 6 days ago, [D])\n├── Makefile  (1023 B, 5 min ago)\n└── README.md  (900 B, just now)\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "outputFormat": "detailed",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "Name                  │ Type │ Size │ Modified │ Git\n──────────────────────┼──────┼──────┼──────────┼────\nsrc/alpha.ts          │ ts   │ -    │ -        │ -  \nlib/b.c               │ c    │ -    │ -        │ -  \ndocs/man/foo.txt      │ txt  │ -    │ -        │ -  \nsrc/lib.rs            │ rs   │ -    │ -        │ -  \nsrc/main.rs           │ rs   │ -    │ -        │ -  \nMakefile              │ -    │ -    │ -        │ -  \nsrc/gen/out.pb.go     │ go   │ -    │ -        │ -  \nREADME.md             │ md   │ -    │ -        │ -  \nsrc/ui/view.tsx       │ tsx  │ -    │ -        │ -  \nsrc/ui/deep/er/x.json │ json │ -    │ -        │ -  \nsrc/Zed.ts            │ ts   │ -    │ -        │ -  \n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "fileTypes": [
+     "ts",
+     "tsx"
+    ]
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 3\n📂 Total Directories: 8\n🔢 Max Depth: 3\n\n📈 Files by Category:\n   TypeScript   ████████████████████ 3 (100.0%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .tsx: 1\n\n🔍 Filters Applied:\n   File types: ts, tsx\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n├── lib/\n└── src/\n    ├── gen/\n    ├── ui/\n    │   ├── deep/\n    │   │   └── er/\n    │   └── view.tsx\n    ├── alpha.ts\n    └── Zed.ts\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "pattern": "*.r?"
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 2\n📂 Total Directories: 8\n🔢 Max Depth: 3\n\n📈 Files by Category:\n   Rust         ████████████████████ 2 (100.0%)\n\n📋 Top File Extensions:\n   .rs: 2\n\n🔍 Filters Applied:\n   Pattern: *.r?\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n├── lib/\n└── src/\n    ├── gen/\n    ├── ui/\n    │   └── deep/\n    │       └── er/\n    ├── lib.rs\n    └── main.rs\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "pattern": "SRC/*",
+    "outputFormat": "flat"
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 7\n📂 Total Directories: 8\n🔢 Max Depth: 4\n\n📈 Files by Category:\n   TypeScript   █████████ 3 (42.9%)\n   Rust         ██████ 2 (28.6%)\n   Go           ███ 1 (14.3%)\n   JSON         ███ 1 (14.3%)\n\n📋 Top File Extensions:\n   .ts: 2\n   .rs: 2\n   .go: 1\n   .tsx: 1\n   .json: 1\n\n🔍 Filters Applied:\n   Pattern: SRC/*\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "src/ui/deep/\ndocs/\nsrc/ui/deep/er/\nsrc/gen/\nlib/\ndocs/man/\nsrc/\nsrc/ui/\nsrc/alpha.ts\nsrc/lib.rs\nsrc/main.rs\nsrc/gen/out.pb.go\nsrc/ui/view.tsx\nsrc/ui/deep/er/x.json\nsrc/Zed.ts"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "excludePatterns": [
+     "src/ui",
+     "*.md"
+    ],
+    "outputFormat": "flat",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "node_modules/a/\nbuild/\ntarget/debug/\ndocs/\nsrc/gen/\nlib/\ndocs/man/\nnode_modules/\nsrc/\ntarget/\nlib/a.o\nsrc/alpha.ts\nlib/b.c\ndocs/man/foo.txt\nnode_modules/a/index.js\nsrc/lib.rs\nsrc/main.rs\nMakefile\nsrc/gen/out.pb.go\nbuild/x\ntarget/debug/x\nsrc/Zed.ts"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "excludePatterns": [],
+    "outputFormat": "flat",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "node_modules/a/\nbuild/\ntarget/debug/\nsrc/ui/deep/\ndocs/\nsrc/ui/deep/er/\nsrc/gen/\nlib/\ndocs/man/\nnode_modules/\nsrc/\ntarget/\nsrc/ui/\nlib/a.o\nsrc/alpha.ts\nlib/b.c\ndocs/man/foo.txt\nnode_modules/a/index.js\nsrc/lib.rs\nsrc/main.rs\nMakefile\nsrc/gen/out.pb.go\nREADME.md\nsrc/ui/view.tsx\nbuild/x\ntarget/debug/x\nsrc/ui/deep/er/x.json\nsrc/Zed.ts"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "includeHidden": true,
+    "depth": 2
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 14\n📂 Total Directories: 7\n🔢 Max Depth: 2\n\n📈 Files by Category:\n   Other        █████████ 6 (42.9%)\n   TypeScript   █████ 3 (21.4%)\n   Rust         ███ 2 (14.3%)\n   C/C++        ██ 1 (7.1%)\n   Go           ██ 1 (7.1%)\n   Markdown     ██ 1 (7.1%)\n\n📋 Top File Extensions:\n   .no extension: 5\n   .ts: 2\n   .rs: 2\n   .c: 1\n   .txt: 1\n   .go: 1\n   .md: 1\n   .tsx: 1\n\n🔍 Filters Applied:\n   Max depth: 2\n   Including hidden files\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n│       └── foo.txt\n├── lib/\n│   └── b.c\n├── src/\n│   ├── gen/\n│   │   ├── .gitignore\n│   │   └── out.pb.go\n│   ├── ui/\n│   │   ├── deep/\n│   │   ├── .keep\n│   │   └── view.tsx\n│   ├── alpha.ts\n│   ├── lib.rs\n│   ├── main.rs\n│   └── Zed.ts\n├── .gitignore\n├── .hidden\n├── Makefile\n└── README.md\n"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "maxFiles": 5
+   },
+   [
+    [
+     "Directory Summary",
+     "Analysis of .",
+     "\nDirectory Analysis Summary\n══════════════════════════════════════\n\n📁 Path: .\n📊 Total Files: 3\n📂 Total Directories: 4\n🔢 Max Depth: 2\n\n📈 Files by Category:\n   Other        ██████████████ 2 (66.7%)\n   Markdown     ███████ 1 (33.3%)\n\n📋 Top File Extensions:\n   .txt: 1\n   .no extension: 1\n   .md: 1\n\n\n══════════════════════════════════════\n"
+    ],
+    [
+     "Directory Structure",
+     "Structure of .",
+     "./\n├── docs/\n│   └── man/\n│       └── foo.txt\n├── lib/\n├── src/\n├── Makefile\n└── README.md\n"
+    ],
+    [
+     "Notice",
+     "Output truncated",
+     "⚠️ Output was truncated to 5 files. Use more specific filters, pass a higher maxFiles argument, or raise \"Directory listing max files\" in Settings."
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": ".",
+    "maxFiles": 8,
+    "outputFormat": "flat",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of .",
+     "docs/\nlib/\ndocs/man/\nsrc/\nlib/b.c\ndocs/man/foo.txt\nMakefile\nREADME.md"
+    ],
+    [
+     "Notice",
+     "Output truncated",
+     "⚠️ Output was truncated to 8 files. Use more specific filters, pass a higher maxFiles argument, or raise \"Directory listing max files\" in Settings."
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": "nope"
+   },
+   [
+    [
+     "nope",
+     "nope",
+     "Directory path \"nope\" does not exist. Use a workspace-relative path."
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": "Makefile"
+   },
+   [
+    [
+     "Makefile",
+     "Makefile",
+     "Cannot access directory \"Makefile\": ENOTDIR: not a directory, scandir 'file:///ws/Makefile'"
+    ]
+   ]
+  ],
+  [
+   {
+    "directory_path": "src/ui",
+    "sortBy": "size",
+    "includeStats": true,
+    "outputFormat": "tree",
+    "showSummary": false
+   },
+   [
+    [
+     "Directory Structure",
+     "Structure of src/ui",
+     "src/ui/\n├── deep/\n│   └── er/\n│       └── x.json  (0 B, just now)\n└── view.tsx  (4.0 KB, 23 hours ago)\n"
+    ]
+   ]
+  ]
+ ]
+}

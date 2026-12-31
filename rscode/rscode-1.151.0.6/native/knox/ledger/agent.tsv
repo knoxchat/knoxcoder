@@ -87,14 +87,14 @@ extensions/knox/src/core/context/providers/defaultProviders.test.ts	86	5		todo
 extensions/knox/src/core/context/providers/defaultProviders.ts	209			todo	
 extensions/knox/src/core/context/providers/index.ts	38			todo	
 extensions/knox/src/core/context/relevanceScorer.ts	204			todo	
-extensions/knox/src/core/context/rustDefaults.test.ts	92	8		todo	
-extensions/knox/src/core/context/rustDefaults.ts	186			todo	
+extensions/knox/src/core/context/rustDefaults.test.ts	92	8	knox_tools::rust_defaults	ported	
+extensions/knox/src/core/context/rustDefaults.ts	186		knox_tools::rust_defaults	ported	
 extensions/knox/src/core/context/rustGitignore.test.ts	146	15		todo	
 extensions/knox/src/core/context/rustGitignore.ts	199			todo	
 extensions/knox/src/core/context/rustNewProject.test.ts	129	8		todo	
 extensions/knox/src/core/context/rustNewProject.ts	178			todo	
-extensions/knox/src/core/context/rustPolicy.test.ts	38	3		todo	
-extensions/knox/src/core/context/rustPolicy.ts	76			todo	
+extensions/knox/src/core/context/rustPolicy.test.ts	38	3	knox_tools::guards	partial	the guard before a write; what the prompts and the loop use is left
+extensions/knox/src/core/context/rustPolicy.ts	76		knox_tools::guards	partial	the guard before a write; what the prompts and the loop use is left
 extensions/knox/src/core/context/searchWorkspaceMentions.test.ts	71	4		todo	
 extensions/knox/src/core/context/searchWorkspaceMentions.ts	115			todo	
 extensions/knox/src/core/context/serialContext.test.ts	46	2		todo	

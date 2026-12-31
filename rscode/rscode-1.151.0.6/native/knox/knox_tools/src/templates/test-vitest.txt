@@ -1,0 +1,9 @@
+import { describe, it, expect } from 'vitest';
+import { %name% } from './%base%';
+
+describe('%Name%', () => {
+  it('should work correctly', () => {
+    // Add your test
+    expect(true).toBe(true);
+  });
+});

@@ -1,0 +1,12 @@
+/**
+ * %Name% interface
+ * Created on %date%
+ */
+
+export interface %Name% {
+  // Define your interface properties
+  id: string;
+  name: string;
+}
+
+export default %Name%;

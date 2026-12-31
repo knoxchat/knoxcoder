@@ -1,0 +1,13 @@
+package %name%
+
+// %Name% represents...
+type %Name% struct {
+	// Add your fields here
+}
+
+// New%Name% creates a new %Name%
+func New%Name%() *%Name% {
+	return &%Name%{
+		// Initialize fields
+	}
+}

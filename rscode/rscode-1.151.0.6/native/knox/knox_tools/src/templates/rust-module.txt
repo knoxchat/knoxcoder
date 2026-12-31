@@ -1,0 +1,20 @@
+//! %base% module.
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct %Name%;
+
+impl %Name% {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_is_default() {
+        assert_eq!(%Name%::new(), %Name%::default());
+    }
+}

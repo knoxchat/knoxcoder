@@ -1,0 +1,193 @@
+// Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+use super::*;
+use futures::StreamExt;
+use knox_config::policy::network::NetworkMode;
+use std::collections::VecDeque;
+use std::sync::Mutex;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+const PUBLIC: IpAddr = IpAddr::V4(Ipv4Addr::new(93, 184, 216, 34));
+
+/// Answers in this order, and the URLs that were asked for.
+struct Prepared {
+    addresses: Vec<IpAddr>,
+    answers: Mutex<VecDeque<Answer>>,
+    asked: Mutex<Vec<String>>,
+}
+
+#[async_trait]
+impl Pages for Prepared {
+    async fn resolve(&self, _: &str) -> Result<Vec<IpAddr>> {
+        Ok(self.addresses.clone())
+    }
+    async fn get(&self, url: &Url, addresses: &[IpAddr]) -> Result<Answer> {
+        assert_eq!(addresses, self.addresses);
+        self.asked.lock().unwrap().push(url.to_string());
+        let next = self.answers.lock().unwrap().pop_front();
+        match next {
+            Some(answer) => Ok(answer),
+            None => std::future::pending().await,
+        }
+    }
+}
+
+fn answer(status: u16, content_type: &str, body: impl Into<Vec<u8>>) -> Answer {
+    let body = stream::once(std::future::ready(Ok(body.into()))).boxed();
+    Answer { status: StatusCode::from_u16(status).unwrap(), location: None, content_type: content_type.into(), body }
+}
+
+fn redirect(status: u16, location: &str) -> Answer {
+    Answer { location: Some(location.into()), ..answer(status, "", "") }
+}
+
+fn pages(answers: impl IntoIterator<Item = Answer>) -> Prepared {
+    Prepared { addresses: vec![PUBLIC], answers: Mutex::new(answers.into_iter().collect()), asked: Mutex::default() }
+}
+
+fn guard(allow_private: bool) -> Guard {
+    Guard { policy: NetworkPolicy { mode: NetworkMode::Allow, allowlist: Vec::new() }, allow_private }
+}
+
+async fn get(url: &str, pages: &Prepared) -> Result<ContextItem, String> {
+    fetch(url, &guard(false), pages, Duration::from_millis(200)).await.map_err(|error| error.to_string())
+}
+
+#[test]
+fn only_public_addresses_are_allowed() {
+    for address in [
+        "127.0.0.1",
+        "10.1.2.3",
+        "172.16.0.1",
+        "192.168.1.1",
+        "169.254.169.254",
+        "100.64.0.1",
+        "0.0.0.0",
+        "192.0.0.1",
+        "198.18.0.1",
+        "224.0.0.1",
+        "255.255.255.255",
+        "::",
+        "::1",
+        "fe80::1",
+        "fec0::1",
+        "fd00::1",
+        "ff02::1",
+        "64:ff9b::a00:1",
+        "2001::1",
+        "::ffff:127.0.0.1",
+        "::ffff:7f00:1",
+        "::10.0.0.1",
+        "2002:7f00:1::",
+    ] {
+        assert!(is_blocked(address.parse().unwrap()), "{address}");
+    }
+    for address in ["8.8.8.8", "93.184.216.34", "172.32.0.1", "192.1.0.1", "2606:4700::1111", "2001:4860:4860::8888", "::ffff:8.8.8.8"] {
+        assert!(!is_blocked(address.parse().unwrap()), "{address}");
+    }
+}
+
+#[tokio::test]
+async fn urls_are_checked_before_any_request() {
+    for (url, expected) in [
+        ("nonsense", "Invalid URL: nonsense"),
+        ("file:///etc/passwd", "Only http and https URLs can be fetched (got file:)"),
+        ("https://u:p@example.com", "URLs with embedded credentials are not allowed"),
+        ("http://localhost:3000", "Blocked host: localhost"),
+        ("http://LOCALHOST./", "Blocked host: localhost"),
+        ("http://printer.local", "Blocked host: printer.local"),
+        ("http://169.254.169.254/latest", "Blocked address: 169.254.169.254"),
+        ("http://127.0.0.1:8080", "Blocked address: 127.0.0.1"),
+        // Other ways to write 127.0.0.1.
+        ("http://2130706433/", "Blocked address: 127.0.0.1"),
+        ("http://[::ffff:127.0.0.1]/", "Blocked address: ::ffff:127.0.0.1"),
+        ("http://[::1]/", "Blocked address: ::1"),
+    ] {
+        let pages = pages([]);
+        assert_eq!(get(url, &pages).await.unwrap_err(), expected, "{url}");
+        assert!(pages.asked.lock().unwrap().is_empty());
+    }
+    let private = Prepared { addresses: vec![PUBLIC, "10.0.0.5".parse().unwrap()], ..pages([]) };
+    assert_eq!(get("http://evil.example", &private).await.unwrap_err(), "Blocked host (resolves to a private address): evil.example");
+    let (url, addresses) = guard(true).check("http://localhost:3000", &pages([])).await.unwrap();
+    assert_eq!((url.as_str(), addresses.len()), ("http://localhost:3000/", 0));
+}
+
+#[tokio::test]
+async fn the_network_policy_counts_for_redirects_too() {
+    let guard = Guard { policy: NetworkPolicy { mode: NetworkMode::Allowlist, allowlist: vec!["example.com".into()] }, allow_private: false };
+    let pages = pages([redirect(302, "https://other.example/")]);
+    let error = fetch("https://example.com/", &guard, &pages, TIME_LIMIT).await.unwrap_err().to_string();
+    assert_eq!(error, guard.policy.denied_message("other.example"));
+}
+
+#[tokio::test]
+async fn pages_become_markdown_and_text_stays() {
+    let html = "<title>Hello Doc</title><h1>Hello Doc</h1><p>This is <b>bold</b>.</p>";
+    let item = get("https://example.com/doc", &pages([answer(200, "text/html; charset=utf-8", html)])).await.unwrap();
+    assert_eq!((item.name.as_str(), item.description.as_str()), ("Hello Doc", "https://example.com/doc"));
+    assert_eq!(item.content, "# Hello Doc\n\nThis is **bold**.");
+    assert_eq!(item.uri.unwrap(), ContextItemUri { kind: ContextItemUriType::Url, value: "https://example.com/doc".into() });
+    let item = get("https://example.com/a.json", &pages([answer(200, "application/json", "{\"a\":1}")])).await.unwrap();
+    assert_eq!((item.name.as_str(), item.content.as_str()), ("example.com", "{\"a\":1}"));
+}
+
+#[tokio::test]
+async fn redirects_are_followed_and_checked() {
+    let found = pages([redirect(302, "/next"), answer(200, "text/plain", "done")]);
+    let item = get("https://example.com/a", &found).await.unwrap();
+    assert_eq!((item.content.as_str(), item.description.as_str()), ("done", "https://example.com/next"));
+    assert_eq!(*found.asked.lock().unwrap(), ["https://example.com/a", "https://example.com/next"]);
+
+    let bad = pages([redirect(301, "http://169.254.169.254/")]);
+    assert_eq!(get("https://example.com/a", &bad).await.unwrap_err(), "Blocked address: 169.254.169.254");
+    assert_eq!(bad.asked.lock().unwrap().len(), 1);
+
+    let endless = pages((0..9).map(|_| redirect(302, "/loop")));
+    assert_eq!(get("https://example.com/", &endless).await.unwrap_err(), "Too many redirects (max 5)");
+    assert_eq!(endless.asked.lock().unwrap().len(), 6);
+    assert_eq!(get("https://example.com/", &pages([answer(304, "", "")])).await.unwrap_err(), "Redirect (304) without a Location header");
+}
+
+#[tokio::test]
+async fn large_pages_are_cut() {
+    const NOTICE: &str = "\n\n[Output truncated: page exceeded the size limit.]";
+    let item = get("https://example.com/big", &pages([answer(200, "text/plain", "x".repeat(70_000))])).await.unwrap();
+    assert_eq!(item.content, "x".repeat(MAX_CHARS) + NOTICE);
+    let chunks = stream::repeat_with(|| Ok(vec![b' '; 100_000])).boxed();
+    let endless = Answer { body: chunks, ..answer(200, "text/html", "") };
+    assert_eq!(get("https://example.com/endless", &pages([endless])).await.unwrap().content, NOTICE);
+}
+
+#[tokio::test]
+async fn other_answers_are_errors() {
+    for (answer, expected) in [
+        (answer(200, "image/png", "x"), "Unsupported content type: image/png"),
+        (answer(404, "text/html", "no"), "HTTP 404 Not Found"),
+        (answer(599, "text/html", "no"), "HTTP 599"),
+    ] {
+        assert_eq!(get("https://example.com/x", &pages([answer])).await.unwrap_err(), expected);
+    }
+    assert_eq!(get("https://example.com/slow", &pages([])).await.unwrap_err(), "Timed out fetching https://example.com/slow");
+}
+
+/// The host has no address anywhere else, so an answer shows that the request went to the given one.
+#[tokio::test]
+async fn a_request_goes_to_the_checked_address() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut request = vec![0; 4096];
+        let length = stream.read(&mut request).await.unwrap();
+        stream.write_all(b"HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Type: Text/Plain\r\nContent-Length: 2\r\n\r\nhi").await.unwrap();
+        String::from_utf8_lossy(&request[..length]).into_owned()
+    });
+    let web = Web { client: Some(Arc::new(|_| Ok(ClientBuilder::new().no_proxy()))) };
+    let url = Url::parse(&format!("http://knox-fixture.invalid:{port}/page")).unwrap();
+    let answer = web.get(&url, &[Ipv4Addr::LOCALHOST.into()]).await.unwrap();
+    assert_eq!((answer.status.as_u16(), answer.location.as_deref(), answer.content_type.as_str()), (302, Some("/next"), "text/plain"));
+    assert_eq!(answer.body.try_concat().await.unwrap(), b"hi");
+    let request = server.await.unwrap().to_lowercase();
+    assert!(request.starts_with("get /page http/1.1\r\n") && request.contains("user-agent: knoxcoder/1.0 (+fetch_url)"), "{request}");
+}

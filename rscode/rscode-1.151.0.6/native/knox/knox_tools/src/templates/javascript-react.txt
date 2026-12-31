@@ -1,0 +1,11 @@
+import React from 'react';
+
+export const %Name% = (props) => {
+  return (
+    <div className="%name%">
+      <h1>%Name%</h1>
+    </div>
+  );
+};
+
+export default %Name%;
