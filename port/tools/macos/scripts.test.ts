@@ -36,7 +36,7 @@ beforeEach(() => {
 		bun: 'case $1 in --version) echo 1.4.5 ;; -p) echo 3.0.0 ;; port/tools/build/build-exthost) mkdir -p out-exthost; echo > out-exthost/bootstrap-exthost.js ;; esac',
 		git: 'case $1 in clone) for folder; do :; done; mkdir -p "$folder"; echo {} > "$folder/package.json" ;; rev-parse) echo abc1234 ;; --version) echo git version 2.50 ;; esac',
 		npx: 'case "$*" in *install) mkdir -p node_modules/@vscode/ripgrep-universal/bin/darwin-arm64; cp "$(command -v uname)" node_modules/@vscode/ripgrep-universal/bin/darwin-arm64/rg ;; esac',
-		hdiutil: '', codesign: '', ditto: '', lldb: '', plutil: 'case $2 in CFBundleIdentifier) echo com.knox.knoxcoder ;; *) echo knoxcoder ;; esac',
+		hdiutil: '', codesign: '', ditto: '', lldb: '', plutil: 'case $2 in CFBundleIdentifier) echo com.knoxcoder.knoxcoder ;; *) echo knoxcoder ;; esac',
 	})) {
 		program(join(programs, name), text);
 	}

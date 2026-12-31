@@ -33,7 +33,7 @@ fn zip(source: &Path, zip: &Path) {
 #[test]
 fn a_zip_with_another_hash_is_refused_before_it_is_extracted() {
     let dir = scratch("hash");
-    let app = bundle(&dir.join("new"), "com.knox.knoxcoder");
+    let app = bundle(&dir.join("new"), "com.knoxcoder.knoxcoder");
     zip(&app, &dir.join("update.zip"));
     let error = verify_download(&dir.join("update.zip"), &"0".repeat(64), &dir, &app).unwrap_err();
     assert!(error.to_string().contains("is not the feed's"), "{error:#}");
@@ -60,8 +60,8 @@ fn a_zip_without_exactly_one_app_is_refused() {
 #[test]
 fn an_ad_hoc_signed_app_verifies_no_update() {
     let dir = scratch("adhoc");
-    let installed = bundle(&dir.join("installed"), "com.knox.knoxcoder");
-    let candidate = bundle(&dir.join("candidate"), "com.knox.knoxcoder");
+    let installed = bundle(&dir.join("installed"), "com.knoxcoder.knoxcoder");
+    let candidate = bundle(&dir.join("candidate"), "com.knoxcoder.knoxcoder");
     let error = verify_signature(&candidate, &installed).unwrap_err();
     assert!(error.to_string().contains("not signed with a Developer ID"), "{error:#}");
 }
@@ -69,7 +69,7 @@ fn an_ad_hoc_signed_app_verifies_no_update() {
 #[cfg(target_os = "macos")]
 #[test]
 fn the_relaunched_executable_is_the_updated_bundles() {
-    let app = bundle(&scratch("executable"), "com.knox.knoxcoder");
+    let app = bundle(&scratch("executable"), "com.knoxcoder.knoxcoder");
     assert_eq!(bundle_executable(&app).unwrap(), app.join("Contents/MacOS/knoxcoder"));
 }
 

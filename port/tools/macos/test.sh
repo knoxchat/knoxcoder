@@ -83,7 +83,7 @@ start_app() {
   local app=${APP:-$ROOT/native/target/KnoxCoder.app}
   local plist=$app/Contents/Info.plist
   [[ -f $plist ]] || { echo "error: there is no $app. Run ./build_dmg.sh --skip-sign first."; return 1; }
-  [[ $(plutil -extract CFBundleIdentifier raw "$plist") == com.knox.knoxcoder ]] || { echo "error: another bundle id"; return 1; }
+  [[ $(plutil -extract CFBundleIdentifier raw "$plist") == com.knoxcoder.knoxcoder ]] || { echo "error: another bundle id"; return 1; }
   [[ $(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$plist") == knoxcoder ]] || { echo "error: another URL scheme"; return 1; }
   codesign --verify --deep --strict "$app" || return 1
   APP=$app/Contents/MacOS/knoxcoder port/tools/linux/smoke

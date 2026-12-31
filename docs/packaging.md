@@ -13,7 +13,7 @@ KnoxCoder 2.x is the Electron app in `knoxcoder/`. A package of this app has 2.x
 | Debian | `KnoxCoder-<version>-linux-<arch>.deb`, package `knoxcoder` | `/usr/share/knoxcoder`, command `/usr/bin/knoxcoder` |
 | RPM | `KnoxCoder-<version>-linux-<arch>.rpm`, package `knoxcoder` | The same |
 | Arch Linux | `KnoxCoder-<version>-linux-<arch>.pacman`, package `knoxcoder` | The same (2.x had no such package) |
-| macOS | `KnoxCoder-<version>-darwin-<arch>.zip` for updates and `.dmg`, bundle id `com.knox.knoxcoder` | `/Applications/KnoxCoder.app` |
+| macOS | `KnoxCoder-<version>-darwin-<arch>.zip` for updates and `.dmg`, bundle id `com.knoxcoder.knoxcoder` | `/Applications/KnoxCoder.app` |
 | Windows user setup | `KnoxCoder-<version>-win32-<arch>-user-setup.exe` | `%LOCALAPPDATA%\Programs\KnoxCoder` |
 | Windows system setup | `KnoxCoder-<version>-win32-<arch>-system-setup.exe` | `%ProgramFiles%\KnoxCoder` |
 | Windows archive | `KnoxCoder-<version>-win32-<arch>.zip` | Where the user unpacks it |

@@ -32,7 +32,7 @@ const port = 47321;
 const updateUrl = `http://127.0.0.1:${port}`;
 // The feeds of the arch package-app builds for by default, this host's (update.rs reads the one it was built for).
 const platform = `darwin-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
-const shipit = join(process.env.HOME!, 'Library/Caches/com.knox.knoxcoder.ShipIt');
+const shipit = join(process.env.HOME!, 'Library/Caches/com.knoxcoder.knoxcoder.ShipIt');
 const only = process.env.ONLY?.split(' ');
 const results: string[] = [];
 const failures: string[] = [];

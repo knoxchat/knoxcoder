@@ -21,7 +21,7 @@ mod windows;
 pub use windows::{WATCHED_PATH, watch_policy_changes};
 
 /// product.json `darwinBundleIdentifier`.
-pub const BUNDLE_IDENTIFIER: &str = "com.knox.knoxcoder";
+pub const BUNDLE_IDENTIFIER: &str = "com.knoxcoder.knoxcoder";
 
 /// `createWatcher(productName, policyDefinitions)`'s first update: the value of every policy the registry
 /// defines, read as the type `PolicyConfiguration.toPolicyDefinitionType` gives its setting.
