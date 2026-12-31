@@ -10,6 +10,8 @@
   "refactoring.emptyLlmResult": "Model returned empty refactoring result",
   "refactoring.sourceMissing": "Source file does not exist: {{path}}",
   "refactoring.llmUnavailable": "LLM completion unavailable for refactoring",
+  "refactoring.changedMeanwhile": "A file was changed in the meantime. Nothing was written, please try again",
+  "refactoring.targetExists": "There is a file already: {{path}}",
 
   "test.noActiveFile": "No active file open to generate tests for",
   "test.generatingTests": "Generating tests for {{file}}",

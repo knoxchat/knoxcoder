@@ -107,32 +107,7 @@ fn the_chat_opens_at_the_start_and_keeps_the_secondary_side_bar(cx: &mut gpui::T
 
 /// The commands that wait for the parts of Knox that answer them. The list only gets shorter.
 const NOT_PORTED: [&str; 5] = ["knox.agents.", "knox.checkpoints.", "knoxchat.showHooksLog", "knoxchat.showJevLog", "knoxchat.viewLogs"];
-const NOT_PORTED_OF_AGENT_MODE: [&str; 24] = [
-    "knox.acceptShadowChanges",
-    "knox.addIntelligentBreakpoint",
-    "knox.analyzeDebugSession",
-    "knox.applyShadowChanges",
-    "knox.captureScreenshot",
-    "knox.checkDiagnostics",
-    "knox.clearOperationHistory",
-    "knox.enhancedRedo",
-    "knox.enhancedUndo",
-    "knox.extractInterface",
-    "knox.extractMethod",
-    "knox.fixDiagnostics",
-    "knox.moveFile",
-    "knox.redoLastOperation",
-    "knox.rejectShadowChanges",
-    "knox.renameSymbol",
-    "knox.showDiffView",
-    "knox.showOperationHistory",
-    "knox.suggestFixForError",
-    "knox.toggleAgentMode",
-    "knox.undoLastOperation",
-    "knox.batch.acceptSelected",
-    "knox.batch.rejectSelected",
-    "knox.batch.show",
-];
+const NOT_PORTED_OF_BATCH_DIFF: [&str; 3] = ["knox.batch.acceptSelected", "knox.batch.rejectSelected", "knox.batch.show"];
 
 #[gpui::test]
 fn every_contributed_command_has_a_handler(cx: &mut gpui::TestAppContext) {
@@ -141,9 +116,9 @@ fn every_contributed_command_has_a_handler(cx: &mut gpui::TestAppContext) {
     let commands = manifest["contributes"]["commands"].as_array().unwrap().iter().map(|command| command["command"].as_str().unwrap());
     let is_handled = |id: &str, cx: &mut gpui::VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.commands.get(id).is_some());
     let missing: Vec<&str> = commands.filter(|id| !is_handled(id, cx)).collect();
-    let is_known = |id: &&&str| !NOT_PORTED.iter().any(|prefix| id.starts_with(prefix)) && !NOT_PORTED_OF_AGENT_MODE.contains(id);
+    let is_known = |id: &&&str| !NOT_PORTED.iter().any(|prefix| id.starts_with(prefix)) && !NOT_PORTED_OF_BATCH_DIFF.contains(id);
     assert_eq!(missing.iter().filter(is_known).collect::<Vec<_>>(), Vec::<&&str>::new());
-    assert!(NOT_PORTED_OF_AGENT_MODE.iter().all(|id| missing.contains(id)), "take what is ported off the list");
+    assert!(NOT_PORTED_OF_BATCH_DIFF.iter().all(|id| missing.contains(id)), "take what is ported off the list");
 }
 
 #[gpui::test]

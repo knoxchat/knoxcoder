@@ -167,41 +167,41 @@ extensions/knox/src/core/util/systemsSignatures.test.ts	41	3	knox_agent::repo_ma
 extensions/knox/src/core/util/systemsSignatures.ts	185		knox_agent::repo_map::signatures	ported	
 extensions/knox/src/core/util/treeSitter.test.ts	46	2	knox_agent::ast	ported	Skipped with a message when the grammars are not built.
 extensions/knox/src/core/util/treeSitter.ts	400		knox_agent::ast	ported	Without getQueryForFile, getFullLanguageName and IGNORE_PATH_PATTERNS, which nothing uses. Without QL: its grammar has ABI 10, which neither 2.x nor Rust can load. symbols_of_files gives an unreadable file no symbols instead of failing.
-extensions/knox/src/host/agent/AgentModeManager.ts	614			todo	
+extensions/knox/src/host/agent/AgentModeManager.ts	614		knox_host::agent::mode	ported	the switch, its context key and session, and the commands for undo. Dropped: reapplyEdit (it only said that it is unavailable), applySuggestion (as CodeIntelligenceService.ts), showDiff, updateShadowFile, previewEdit and the events for streaming and tool calls, which nothing called, watchers of open documents that did nothing, and the ids that package.json never had (knoxchat.toggleAgentMode, the old id of redo). knox.executeToolCall is in the rows of activation/. The switch cannot fail, so the texts for that are gone. The app gives the window its CheckpointManager (Window::set_checkpoints); until then there is nothing to undo
 extensions/knox/src/host/agent/CodeIntelligenceService.ts	1052			dropped	nothing used it: its table of language clients is never filled, so its providers answer nothing; its suggestions go to an event without a listener and to knox.applySuggestion, which package.json does not have; findRelatedFiles and analyzeProjectStructure have no callers
 extensions/knox/src/host/agent/CommandHistoryService.ts	381		knox_checkpoints::manager::tool_undo	ported	the list and its question; the commands that call them are in app.tsv
-extensions/knox/src/host/agent/DebugIntegrationService.ts	344			todo	
-extensions/knox/src/host/agent/DiagnosticChecker.ts	164			todo	
-extensions/knox/src/host/agent/DiagnosticFixManager.ts	285			todo	
+extensions/knox/src/host/agent/DebugIntegrationService.ts	344		knox_host::agent::debugging	ported	the paused state is read when it is asked for, each request to the adapter waits 10 s at most, and what was read before one failed counts; 2.x kept a state that could be of an earlier stop. A suggested breakpoint that is there already, or below the end of the file, is left out. The events had no listener
+extensions/knox/src/host/agent/DiagnosticChecker.ts	164		knox_host::agent::diagnostics	ported	no cache of three seconds: the editor has the problems in memory. Dropped formatDiagnosticsForDisplay and needsFixing, which nothing called
+extensions/knox/src/host/agent/DiagnosticFixManager.ts	285		knox_host::agent::diagnostics	ported	text that the user changed while the model answered stays, and nothing is written; 2.x wrote over it. The end of the file and its line ends stay as they were. An answer that is no file is not written back as the old text. The events had no listener
 extensions/knox/src/host/agent/ErrorPatternDetector.ts	264			dropped	its events and its cache had no reader; terminal/getSuggestions uses knox_shell::build::terminal_error
-extensions/knox/src/host/agent/RefactoringService.ts	565			todo	
-extensions/knox/src/host/agent/ScreenshotService.ts	100			todo	
-extensions/knox/src/host/agent/ShadowWorkspaceManager.ts	553			todo	
-extensions/knox/src/host/agent/TerminalMonitor.ts	229			todo	
-extensions/knox/src/host/agent/VerificationService.ts	298			todo	
-extensions/knox/src/host/agent/agentModeStatus.test.ts	24	3		todo	
-extensions/knox/src/host/agent/agentModeStatus.ts	17			todo	
-extensions/knox/src/host/agent/debugIntegration.test.ts	197	10		todo	
-extensions/knox/src/host/agent/debugIntegration.ts	478			todo	
-extensions/knox/src/host/agent/diagnostics.test.ts	309	12		todo	
-extensions/knox/src/host/agent/diagnostics.ts	515			todo	
-extensions/knox/src/host/agent/diagnostics.vitest.ts	69	5		todo	
+extensions/knox/src/host/agent/RefactoringService.ts	565		knox_host::agent::refactoring	ported	changes: open files are saved first, so that undo has all of their text; text that changed meanwhile is not overwritten; an interface does not overwrite a file that is there; the place of a renamed symbol is its name, not the start of its declaration; files that git ignores are not searched; the undo also has the files of a change that failed half way; lines that are selected in another file do not count. As in 2.x the imports of the moved file itself stay. A rename needs Editor::apply_workspace_edit of the window. The events had no listener
+extensions/knox/src/host/agent/ScreenshotService.ts	100		knox_host::agent::screenshot	ported	the picture is in a folder for this user only and goes with it; one capture at a time, five minutes at most
+extensions/knox/src/host/agent/ShadowWorkspaceManager.ts	553		knox_host::agent::shadow	ported	the folder is one for this user only, which is there while a preview waits. A file outside the open folders is refused: 2.x staged it below _external. A newer change of a file ends the older preview, which waited for ever in 2.x. The buttons of the comparison work: they pass a Uri, on which 2.x failed. Dropped what only ran without a waiting apply (apply handler, raw write), and knox.showDiff and knox.closeDiffView, which package.json does not have. The comparison closes with Editor::close_comparison of the window
+extensions/knox/src/host/agent/TerminalMonitor.ts	229		knox_host::agent::red_build	ported	only what the red builds need, from Editor::on_did_run_command of the window; the end of a long output counts, of which 2.x kept the start. Dropped the history, the last failed command, the events for errors and the record of the agent's jobs, which nothing read
+extensions/knox/src/host/agent/VerificationService.ts	298		knox_host::agent::verification	ported	the settings that nothing changed are constants
+extensions/knox/src/host/agent/agentModeStatus.test.ts	24	3	knox_host::agent::tests	ported	the states are on and off, so the cases are those of the switch
+extensions/knox/src/host/agent/agentModeStatus.ts	17		knox_host::agent::mode	ported	processing and error were on, too, and nothing showed them
+extensions/knox/src/host/agent/debugIntegration.test.ts	197	10	knox_host::agent::{debugging, tests}	ported	the ids are checked with the manifest
+extensions/knox/src/host/agent/debugIntegration.ts	478		knox_host::agent::debugging	ported	one parser finds the object in an answer, for refactoring.ts too
+extensions/knox/src/host/agent/diagnostics.test.ts	309	12	knox_host::agent::{diagnostics, tests}	ported	without the cases of the cache, of formatDiagnosticsForDisplay, of issuesNeedFixing and of severity numbers, which are types; paths of Windows are knox_util::uri's
+extensions/knox/src/host/agent/diagnostics.ts	515		knox_host::agent::diagnostics	ported	a fence such as ```c++ is taken off, too. issuesNeedFixing(ERROR) for the replay of recipes (VsCodeMessenger.ts) is any(severity == Error) on Ide::problems
+extensions/knox/src/host/agent/diagnostics.vitest.ts	69	5	knox_host::agent::tests	ported	as diagnostics.test.ts
 extensions/knox/src/host/agent/fileSnapshots.test.ts	105	5	knox_checkpoints::manager::tool_undo	ported	
 extensions/knox/src/host/agent/fileSnapshots.ts	227		knox_checkpoints::manager::tool_undo	ported	
-extensions/knox/src/host/agent/index.ts	522			todo	
+extensions/knox/src/host/agent/index.ts	522		knox_host::agent, knox_host::commands	ported	the commands are in the table of knox_host::commands. Dropped the ids that package.json never had: knoxchat.activateAgentMode, knoxchat.isAgentModeActive, knox.isAgentModeActive, knoxchat.tools/call
 extensions/knox/src/host/agent/mutatingToolUndo.test.ts	79	4	knox_checkpoints::manager::tool_undo	ported	
 extensions/knox/src/host/agent/mutatingToolUndo.ts	108		knox_checkpoints::manager::tool_undo	ported	
 extensions/knox/src/host/agent/operationHistory.test.ts	219	7	knox_checkpoints::manager::tool_undo	ported	
 extensions/knox/src/host/agent/operationHistory.ts	277		knox_checkpoints::manager::tool_undo	ported	
-extensions/knox/src/host/agent/orgRedBuild.ts	44			todo	
-extensions/knox/src/host/agent/orgRedBuild.vitest.ts	36	2		todo	
-extensions/knox/src/host/agent/postEditVerification.ts	144			todo	
-extensions/knox/src/host/agent/refactoring.test.ts	144	6		todo	
-extensions/knox/src/host/agent/refactoring.ts	340			todo	
-extensions/knox/src/host/agent/screenshot.test.ts	117	6		todo	
-extensions/knox/src/host/agent/screenshot.ts	130			todo	
-extensions/knox/src/host/agent/shadowWorkspace.test.ts	334	12		todo	
-extensions/knox/src/host/agent/shadowWorkspace.ts	324			todo	
+extensions/knox/src/host/agent/orgRedBuild.ts	44		knox_host::agent::red_build	ported	
+extensions/knox/src/host/agent/orgRedBuild.vitest.ts	36	2	knox_host::agent::red_build	ported	without the cases of the source: the window tells only the user's terminals
+extensions/knox/src/host/agent/postEditVerification.ts	144		knox_host::agent::verification	ported	lines in the text for the model count from 1; 2.x gave them from 0. The path always comes from the tools (knox_tools::run)
+extensions/knox/src/host/agent/refactoring.test.ts	144	6	knox_host::agent::{refactoring, document, tests}	ported	./old in a file of src/ becomes ../lib/new, where 2.x wrote lib/new
+extensions/knox/src/host/agent/refactoring.ts	340		knox_host::agent::refactoring	ported	only an import that names the moved file changes, and a relative one stays relative: 2.x replaced its name wherever a specifier ended with it, such as in ./threshold for old.ts
+extensions/knox/src/host/agent/screenshot.test.ts	117	6	knox_host::agent::screenshot	ported	
+extensions/knox/src/host/agent/screenshot.ts	130		knox_host::agent::screenshot	ported	Windows has no tool, as in 2.x: the message says to paste
+extensions/knox/src/host/agent/shadowWorkspace.test.ts	334	12	knox_host::agent::{shadow, tests}	ported	the routes without a waiting apply are gone; a file outside is refused
+extensions/knox/src/host/agent/shadowWorkspace.ts	324		knox_host::agent::shadow	ported	
 extensions/knox/src/host/extension/ConfigYamlDocumentLinkProvider.ts	34		knox_host::language	ported	
 extensions/knox/src/host/extension/VsCodeExtension.ts	751			todo	
 extensions/knox/src/host/extension/VsCodeMessenger.ts	1436			todo	

@@ -3,12 +3,13 @@
 //! `getTopLevelCallStackSources` of `host/util/ideUtils.ts`).
 
 use crate::Editor;
-use crate::editor::DebugSession;
+use crate::editor::{DebugSession, show};
 use crate::ide::read_lines;
 use anyhow::{Context, Result};
 use knox_types::{DebugControlRequest, DebugControlResult, DebugStackFrame, Position, Range, ToastType};
 use serde_json::{Value, json};
 use std::path::Path;
+use std::sync::Arc;
 
 const NO_SESSION: &str = "No active debug session. Use op=launch with a launch.json name, or op=attach target=:1234 (QEMU -s -S).";
 /// Lines around the frame's line when the adapter gives no end.
@@ -150,13 +151,18 @@ fn format_backtrace(frames: &[DebugStackFrame]) -> String {
     frames.iter().enumerate().map(line).collect::<Vec<_>>().join("\n")
 }
 
+/// As [`locals`], for a mention of the debugger: the user is told when there is no session.
+pub async fn mentioned_locals(editor: &Arc<dyn Editor>, thread: i64) -> Result<String> {
+    if editor.debug_session().await?.is_none() {
+        let message = "No active debug session found, therefore no debug context will be provided for the llm.";
+        show(editor, ToastType::Warning, message.into()).await?;
+    }
+    locals(&**editor, thread).await
+}
+
 /// The variables of the top frame's first scope, empty when the thread runs or the adapter gives none.
 pub async fn locals(editor: &dyn Editor, thread: i64) -> Result<String> {
-    let Some(session) = editor.debug_session().await? else {
-        let message = "No active debug session found, therefore no debug context will be provided for the llm.";
-        editor.notify(ToastType::Warning, message, &[]).await?;
-        return Ok(String::new());
-    };
+    let Some(session) = editor.debug_session().await? else { return Ok(String::new()) };
     let variables = async {
         let trace = editor.debug_request(&session.id, "stackTrace", json!({ "threadId": thread, "startFrame": 0 })).await.ok()?;
         let frame = trace["stackFrames"].get(0)?;
@@ -280,8 +286,8 @@ mod tests {
 
     #[tokio::test]
     async fn locals_without_a_session_warn() {
-        let editor = FakeEditor::default();
-        assert_eq!(locals(&editor, 1).await.unwrap(), "");
+        let editor = Arc::new(FakeEditor::default());
+        assert_eq!(mentioned_locals(&(editor.clone() as Arc<dyn Editor>), 1).await.unwrap(), "");
         assert_eq!(editor.toasts.lock().unwrap().len(), 1);
     }
 }

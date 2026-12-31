@@ -2,7 +2,16 @@
 //! Knox inside the editor, without drawing anything (`extensions/knox/src/host`). The workbench implements [`Editor`],
 //! which is small on purpose; what 2.x built on the extension API is here, on top of it.
 
+/// A constant pattern in JavaScript's syntax and meaning ([`knox_util::js::regex`]), compiled once.
+macro_rules! re {
+    ($pattern:expr) => {{
+        static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| knox_util::js::regex($pattern));
+        &*PATTERN
+    }};
+}
+
 pub mod accounts;
+mod agent;
 pub mod commands;
 pub mod completion;
 mod debug;

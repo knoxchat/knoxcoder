@@ -1,7 +1,10 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! An editor made of values, for tests.
 
-use crate::editor::{ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, Input, Pick, Provider, Selection, ShowDocument, StartDiff, StartedDiff, Tab};
+use crate::editor::{
+    Breakpoint, ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, Pick, Provider, Selection, ShowDocument, StartDiff,
+    StartedDiff, Tab,
+};
 use crate::inline_diff::{InlineDiff, LineEdit};
 use crate::{Editor, Shared, Window};
 use anyhow::{Result, anyhow};
@@ -45,6 +48,11 @@ pub struct FakeEditor {
     pub marked: Mutex<Option<(String, Range<u32>)>>,
     pub terminal: Option<String>,
     pub problems: Vec<Problem>,
+    /// Finds the problems of a document in its text, besides `problems`.
+    pub checker: Option<fn(&str) -> Vec<Problem>>,
+    /// They hear of the problems of every document that is written.
+    pub problem_listeners: Mutex<Vec<Arc<dyn Fn(Vec<String>) + Send + Sync>>>,
+    pub command_listeners: Mutex<Vec<Arc<dyn Fn(FinishedCommand) + Send + Sync>>>,
     /// The answers of the language commands, and what each was asked.
     pub language: HashMap<&'static str, Value>,
     pub asked: Mutex<Vec<(String, String, Option<Position>)>>,
@@ -52,12 +60,21 @@ pub struct FakeEditor {
     pub session: Mutex<Option<DebugSession>>,
     pub adapter: HashMap<&'static str, Value>,
     pub started: Mutex<Vec<Value>>,
+    /// The adapter never answers.
+    pub adapter_hangs: bool,
     pub breakpoints: Mutex<Vec<String>>,
+    pub stops: Mutex<Vec<Breakpoint>>,
     pub secrets: Mutex<HashMap<String, String>>,
     pub no_keychain: bool,
     pub global: Mutex<HashMap<String, Value>>,
     pub opened: Mutex<Vec<String>>,
     pub commands: Mutex<Vec<(String, Vec<Value>)>>,
+    /// The answers of commands; the others answer null.
+    pub results: HashMap<&'static str, Value>,
+    /// Nobody answers or closes a message.
+    pub ignores_messages: bool,
+    pub closed_comparisons: Mutex<Vec<String>>,
+    pub workspace_edits: Mutex<Vec<Value>>,
     /// The changes in documents, by their id minus one; one that was settled has no URI.
     pub diffs: Mutex<Vec<(StartDiff, InlineDiff)>>,
     /// By their handle minus one; `None` once removed.
@@ -141,7 +158,12 @@ impl Editor for FakeEditor {
             .map(|text| Excerpt { language: "rust".into(), lines: text.split('\n').skip(lines.start as usize).take(lines.len()).map(str::to_owned).collect() }))
     }
     async fn write_document(&self, uri: &str, contents: &str) -> Result<bool> {
-        Ok(self.documents.lock().unwrap().get_mut(uri).map(|text| *text = contents.into()).is_some())
+        let is_open = self.documents.lock().unwrap().get_mut(uri).map(|text| *text = contents.into()).is_some();
+        if is_open {
+            let listeners = self.problem_listeners.lock().unwrap().clone();
+            listeners.iter().for_each(|listener| listener(vec![uri.into()]));
+        }
+        Ok(is_open)
     }
     async fn save_document(&self, _uri: &str) -> Result<()> {
         Ok(())
@@ -215,7 +237,7 @@ impl Editor for FakeEditor {
 
     async fn run_command(&self, id: &str, args: Vec<Value>) -> Result<Value> {
         self.commands.lock().unwrap().push((id.into(), args));
-        Ok(Value::Null)
+        Ok(self.results.get(id).cloned().unwrap_or_default())
     }
     async fn open_external(&self, url: &str) -> Result<()> {
         self.opened.lock().unwrap().push(url.into());
@@ -223,6 +245,9 @@ impl Editor for FakeEditor {
     }
     async fn notify(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>> {
         self.toasts.lock().unwrap().push((kind, message.into(), actions.to_vec()));
+        if self.ignores_messages {
+            std::future::pending::<()>().await;
+        }
         Ok(self.pressed.clone())
     }
     async fn pick(&self, pick: Pick) -> Result<Option<usize>> {
@@ -285,7 +310,32 @@ impl Editor for FakeEditor {
     }
 
     async fn problems(&self, uri: Option<&str>) -> Result<Vec<Problem>> {
-        Ok(self.problems.iter().filter(|problem| uri.is_none_or(|uri| uri == problem.filepath)).cloned().collect())
+        let mut problems: Vec<Problem> = self.problems.iter().filter(|problem| uri.is_none_or(|uri| uri == problem.filepath)).cloned().collect();
+        if let (Some(checker), Some(text)) = (self.checker, uri.and_then(|uri| self.documents.lock().unwrap().get(uri).cloned())) {
+            problems.extend(checker(&text));
+        }
+        Ok(problems)
+    }
+    fn on_did_change_problems(&self, callback: Arc<dyn Fn(Vec<String>) + Send + Sync>) {
+        self.problem_listeners.lock().unwrap().push(callback);
+    }
+    fn on_did_run_command(&self, callback: Arc<dyn Fn(FinishedCommand) + Send + Sync>) {
+        self.command_listeners.lock().unwrap().push(callback);
+    }
+    async fn close_comparison(&self, modified: &str) -> Result<()> {
+        self.closed_comparisons.lock().unwrap().push(modified.into());
+        Ok(())
+    }
+    async fn apply_workspace_edit(&self, edit: Value) -> Result<bool> {
+        self.workspace_edits.lock().unwrap().push(edit);
+        Ok(true)
+    }
+    async fn breakpoints(&self) -> Result<Vec<Breakpoint>> {
+        Ok(self.stops.lock().unwrap().clone())
+    }
+    async fn add_breakpoints(&self, breakpoints: Vec<Breakpoint>) -> Result<()> {
+        self.stops.lock().unwrap().extend(breakpoints);
+        Ok(())
     }
     async fn language_command(&self, command: &str, uri: &str, position: Option<Position>) -> Result<Value> {
         self.asked.lock().unwrap().push((command.into(), uri.into(), position));
@@ -302,6 +352,9 @@ impl Editor for FakeEditor {
         Ok(self.session.lock().unwrap().clone())
     }
     async fn debug_request(&self, _session_id: &str, command: &str, _arguments: Value) -> Result<Value> {
+        if self.adapter_hangs {
+            std::future::pending::<()>().await;
+        }
         self.adapter.get(command).cloned().ok_or_else(|| anyhow!("{command} is not supported"))
     }
     async fn start_debugging(&self, configuration: Value) -> Result<bool> {
@@ -347,7 +400,8 @@ impl Editor for FakeEditor {
 #[derive(Default)]
 pub struct FakeModel {
     description: ModelDescription,
-    answer: Option<String>,
+    /// The last one stays.
+    answers: Mutex<VecDeque<String>>,
     hangs: bool,
     fails: bool,
     pub chunks: Vec<ChatMessage>,
@@ -357,7 +411,11 @@ pub struct FakeModel {
 
 impl FakeModel {
     pub fn answering(text: &str) -> Self {
-        Self { answer: Some(text.into()), ..Default::default() }
+        Self::answering_each(&[text])
+    }
+    /// One answer after the other.
+    pub fn answering_each(texts: &[&str]) -> Self {
+        Self { answers: Mutex::new(texts.iter().map(|text| text.to_string()).collect()), ..Default::default() }
     }
     pub fn failing() -> Self {
         Self::default()
@@ -402,7 +460,9 @@ impl Llm for FakeModel {
         if self.hangs {
             std::future::pending::<()>().await;
         }
-        self.answer.clone().ok_or_else(|| anyhow!("no answer"))
+        let mut answers = self.answers.lock().unwrap();
+        let answer = if answers.len() > 1 { answers.pop_front() } else { answers.front().cloned() };
+        answer.ok_or_else(|| anyhow!("no answer"))
     }
     async fn list_models(&self) -> Result<Vec<String>> {
         Ok(Vec::new())

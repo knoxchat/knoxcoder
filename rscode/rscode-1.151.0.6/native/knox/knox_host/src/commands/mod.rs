@@ -9,6 +9,8 @@ mod product;
 mod tests;
 
 use crate::Window;
+use crate::agent::{debugging, diagnostics, mode, refactoring, screenshot, shadow};
+use crate::editor::show;
 use anyhow::{Context, Result};
 use futures::FutureExt;
 use futures::future::BoxFuture;
@@ -75,6 +77,28 @@ commands! {
     "knox.bg.list" => product::list_jobs,
     "knox.bg.merge" => product::merge_job,
     "knox.bg.discard" => product::discard_job,
+
+    "knox.toggleAgentMode" => mode::toggle,
+    "knox.undoLastOperation" => mode::undo,
+    "knox.redoLastOperation" => mode::redo,
+    "knox.enhancedUndo" => mode::undo,
+    "knox.enhancedRedo" => mode::redo,
+    "knox.showOperationHistory" => mode::show_history,
+    "knox.clearOperationHistory" => mode::clear_history,
+    "knox.applyShadowChanges" => shadow::apply,
+    "knox.acceptShadowChanges" => shadow::accept,
+    "knox.rejectShadowChanges" => shadow::reject,
+    "knox.showDiffView" => shadow::show,
+    "knox.checkDiagnostics" => diagnostics::check,
+    "knox.fixDiagnostics" => diagnostics::fix,
+    "knox.analyzeDebugSession" => debugging::analyze,
+    "knox.suggestFixForError" => debugging::suggest_fix,
+    "knox.addIntelligentBreakpoint" => debugging::add_breakpoint,
+    "knox.captureScreenshot" => screenshot::take,
+    "knox.renameSymbol" => refactoring::rename_symbol,
+    "knox.extractMethod" => refactoring::extract_method,
+    "knox.moveFile" => refactoring::move_file,
+    "knox.extractInterface" => refactoring::extract_interface,
 }
 
 pub fn ids() -> impl Iterator<Item = &'static str> {
@@ -101,12 +125,16 @@ impl Window {
         }
     }
 
-    pub(crate) async fn show_error(&self, message: String) -> Result<()> {
-        self.editor.notify(ToastType::Error, &message, &[]).await.map(drop)
+    pub(crate) async fn show(&self, kind: ToastType, message: String) -> Result<()> {
+        show(&self.editor, kind, message).await
     }
 
-    async fn tell(&self, message: impl AsRef<str>) -> Result<Value> {
-        self.editor.notify(ToastType::Info, message.as_ref(), &[]).await.map(|_| Value::Null)
+    pub(crate) async fn show_error(&self, message: String) -> Result<()> {
+        self.show(ToastType::Error, message).await
+    }
+
+    async fn tell(&self, message: impl Into<String>) -> Result<Value> {
+        self.show(ToastType::Info, message.into()).await.map(|()| Value::Null)
     }
 }
 

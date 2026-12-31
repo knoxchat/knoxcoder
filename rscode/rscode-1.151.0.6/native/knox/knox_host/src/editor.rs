@@ -1,15 +1,17 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What Knox needs of the running editor.
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use async_trait::async_trait;
+use futures::FutureExt;
 use futures::future::BoxFuture;
 use knox_types::protocol::events::ApplyState;
-use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, Range, TerminalOptions, ToastType};
+use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Location, Position, Problem, Range, TerminalOptions, ToastType};
 use serde_json::Value;
 use std::ops;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::task::Poll;
 
 /// An editor tab that shows one resource; a diff has none.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,6 +164,54 @@ pub struct DebugSession {
     pub stopped_threads: Vec<DebugThread>,
 }
 
+/// A problem and who found it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Diagnostic {
+    pub problem: Problem,
+    /// `ts`, `rustc`…
+    pub source: Option<String>,
+    pub code: Option<String>,
+}
+
+/// Where the debugger stops.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Breakpoint {
+    /// `None` for one that is not of the source, but of a function or of data.
+    pub location: Option<Location>,
+    pub id: String,
+    pub enabled: bool,
+    pub condition: Option<String>,
+    pub hit_condition: Option<String>,
+    pub log_message: Option<String>,
+}
+
+/// A command the user ran in a terminal, once it has ended.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FinishedCommand {
+    pub command: String,
+    pub output: String,
+    /// `None` when the shell did not tell.
+    pub exit_code: Option<i32>,
+}
+
+fn cannot<T>(what: &str) -> Result<T> {
+    bail!("This window cannot {what}")
+}
+
+/// Shows a message without buttons. It does not wait until the user has closed it, as [`Editor::notify`] does, which would hold up
+/// what comes next.
+pub(crate) async fn show(editor: &Arc<dyn Editor>, kind: ToastType, message: String) -> Result<()> {
+    let editor = editor.clone();
+    let mut shown = async move { editor.notify(kind, &message, &[]).await }.boxed();
+    match futures::poll!(&mut shown) {
+        Poll::Ready(shown) => shown.map(drop),
+        Poll::Pending => {
+            crate::runtime().spawn(shown);
+            Ok(())
+        }
+    }
+}
+
 /// URIs are written as `vscode.Uri.toString()` does ([`knox_util::uri::editor_uri`]): saved data has them in that form.
 #[async_trait]
 pub trait Editor: Send + Sync {
@@ -217,6 +267,10 @@ pub trait Editor: Send + Sync {
     async fn pending_diffs(&self) -> Result<Vec<(String, u32)>>;
     /// Accepts or rejects the whole change of a document; false when it has none.
     async fn settle_diff(&self, uri: &str, accept: bool) -> Result<bool>;
+    /// Closes the editors that compare two files, of which `modified` is the right one, without asking about it.
+    async fn close_comparison(&self, _modified: &str) -> Result<()> {
+        cannot("close a comparison")
+    }
     fn on_diff_event(&self, callback: Arc<dyn Fn(DiffEvent) + Send + Sync>);
 
     /// Asks the provider from now on; its handle.
@@ -228,7 +282,7 @@ pub trait Editor: Send + Sync {
     /// A command of the window or of an extension.
     async fn run_command(&self, id: &str, args: Vec<Value>) -> Result<Value>;
     async fn open_external(&self, url: &str) -> Result<()>;
-    /// The label of the button that was pressed.
+    /// The label of the button that was pressed; the answer comes when the message is closed.
     async fn notify(&self, kind: ToastType, message: &str, actions: &[String]) -> Result<Option<String>>;
     async fn show_log(&self) -> Result<()>;
     /// The index of the item that was chosen; `None` when the list was closed.
@@ -244,15 +298,31 @@ pub trait Editor: Send + Sync {
     async fn run_in_terminal(&self, command: &str, options: TerminalOptions) -> Result<()>;
     /// The active terminal from the prompt of its last command on; `None` without a terminal.
     async fn terminal_text(&self) -> Result<Option<String>>;
+    /// Calls `callback` when a command that the user ran in a terminal has ended, as the integration of the shell tells it. Knox's own
+    /// terminals do not count.
+    fn on_did_run_command(&self, _callback: Arc<dyn Fn(FinishedCommand) + Send + Sync>) {}
 
     /// Diagnostics of one resource, or of all.
     async fn problems(&self, uri: Option<&str>) -> Result<Vec<Problem>>;
+    /// The problems of one document with who found them.
+    async fn diagnostics(&self, uri: &str) -> Result<Vec<Diagnostic>> {
+        Ok(self.problems(Some(uri)).await?.into_iter().map(|problem| Diagnostic { problem, source: None, code: None }).collect())
+    }
+    /// Calls `callback` with the documents whose problems were published anew, also when they are the same as before. Without it Knox
+    /// waits its longest time after every edit.
+    fn on_did_change_problems(&self, _callback: Arc<dyn Fn(Vec<String>) + Send + Sync>) {}
     /// An `_execute…Provider` command on a document, which is opened for it.
     async fn language_command(&self, command: &str, uri: &str, position: Option<Position>) -> Result<Value>;
     /// `_executeProvideIncomingCalls` or `_executeProvideOutgoingCalls` on an item of `_executePrepareCallHierarchy`.
     async fn call_hierarchy(&self, command: &str, item: Value) -> Result<Value>;
     /// `IWorkspaceSymbol`s of every provider.
     async fn workspace_symbols(&self, query: &str) -> Result<Vec<Value>>;
+
+    /// Applies an `IWorkspaceEditDto` as one step of the editor's undo, and saves the files it changes; false when they are not as they
+    /// were when it was made.
+    async fn apply_workspace_edit(&self, _edit: Value) -> Result<bool> {
+        cannot("change several files at once")
+    }
 
     async fn debug_session(&self) -> Result<Option<DebugSession>>;
     /// A Debug Adapter Protocol request; its body.
@@ -263,6 +333,13 @@ pub trait Editor: Send + Sync {
     /// `line` counts from 1.
     async fn add_breakpoint(&self, path: &Path, line: u32) -> Result<()>;
     async fn remove_breakpoints(&self, path: &Path, line: u32) -> Result<()>;
+    async fn breakpoints(&self) -> Result<Vec<Breakpoint>> {
+        cannot("list the breakpoints")
+    }
+    /// Adds breakpoints of the source; their ids are not used.
+    async fn add_breakpoints(&self, _breakpoints: Vec<Breakpoint>) -> Result<()> {
+        cannot("add breakpoints with conditions")
+    }
 
     /// Knox's own secrets in the system's keychain; an error when there is none.
     async fn secret(&self, key: &str) -> Result<Option<String>>;

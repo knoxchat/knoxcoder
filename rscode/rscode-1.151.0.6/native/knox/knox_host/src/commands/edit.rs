@@ -268,6 +268,27 @@ impl Window {
             state("closed", text, Some(uri));
             return Ok(());
         }
+        let contents = match self.preview(&uri, &contents, &text).await {
+            Ok(true) => {
+                // The user may have closed the file, or gone on writing in it.
+                self.ide.open_file(&uri).await?;
+                self.editor.document_text(&uri).await?
+            }
+            Ok(false) => {
+                state("closed", contents, Some(uri));
+                return Ok(());
+            }
+            Err(error) => {
+                self.show_error(format!("{error:#}")).await?;
+                state("closed", contents, Some(uri));
+                return Ok(());
+            }
+        };
+        let Some(contents) = contents else {
+            self.show_error(TEXTS.t("diff.noActiveEditor")).await?;
+            state("closed", text, Some(uri));
+            return Ok(());
+        };
 
         let (config, errors) = match self.config.config().await {
             Ok(config) => (Some(config), None),

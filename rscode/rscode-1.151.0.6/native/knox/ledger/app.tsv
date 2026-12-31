@@ -42,9 +42,9 @@ extensions/knox/src/host/commands.ts	1067		knox_host::commands::{edit, chat, pro
 extensions/knox/src/host/debug/debug.ts	80		knox_host::debug	ported	
 extensions/knox/src/host/debug/debugTrackerLogic.test.ts	148	8	knox_host::debug::tests	partial	the threads are the workbench's to track; the two cases of the submenu refresh follow with it
 extensions/knox/src/host/debug/debugTrackerLogic.ts	177		knox_host::debug	partial	the stopped threads come from the debug model of the workbench, so nothing tracks messages of the adapter; refreshing the debugger submenu of the chat follows with the messenger of the window
-extensions/knox/src/host/diff/applyToFile.test.ts	304	8	knox_host::commands::tests	partial	the cases of the shadow workspace follow with it; the ids are types
-extensions/knox/src/host/diff/applyToFile.ts	289		knox_host::commands::edit	partial	the preview in the shadow workspace follows with it. The template of an apply is only used when there is new code
-extensions/knox/src/host/diff/applyToFileHost.ts	158		knox_host::commands::edit	partial	as applyToFile.ts. Applying to an empty file and overwriting save the file
+extensions/knox/src/host/diff/applyToFile.test.ts	304	8	knox_host::commands::tests, knox_host::agent::tests	ported	the ids are types
+extensions/knox/src/host/diff/applyToFile.ts	289		knox_host::commands::edit	ported	the template of an apply is only used when there is new code. After the preview the text of the file is read again
+extensions/knox/src/host/diff/applyToFileHost.ts	158		knox_host::commands::edit, knox_host::agent::shadow	ported	applying to an empty file and overwriting save the file
 extensions/knox/src/host/diff/batchDiff/BatchDiffManager.ts	151		knox_host::window	ported	
 extensions/knox/src/host/diff/batchDiff/BatchDiffView.ts	19		knox_view, knox_host::window	dropped	its page is one of knox_view
 extensions/knox/src/host/diff/batchDiff/batchDiff.test.ts	154	4	knox_host::window	ported	

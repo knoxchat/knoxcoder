@@ -252,7 +252,7 @@ pub(super) async fn import_transcript(window: Arc<Window>, args: Vec<Value>) -> 
     let session = transcript.into_session(&folder.to_string_lossy());
     sessions::save(&session)?;
     if is_cut {
-        window.editor.notify(ToastType::Warning, "Knox: transcript was long; imported the last 2000 messages.", &[]).await?;
+        window.show(ToastType::Warning, "Knox: transcript was long; imported the last 2000 messages.".into()).await?;
     }
     focus_session(window, vec![json!(session.session_id)]).await
 }

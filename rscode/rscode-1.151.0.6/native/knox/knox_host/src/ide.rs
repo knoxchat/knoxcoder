@@ -3,7 +3,7 @@
 
 use crate::editor::{Editor, ShowDocument};
 use crate::secrets::SecretStorage;
-use crate::{TEXTS, debug};
+use crate::{TEXTS, Window, debug};
 use anyhow::{Context, Result, anyhow, bail};
 use async_trait::async_trait;
 use indexmap::IndexMap;
@@ -14,7 +14,7 @@ use serde_json::Value;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, Weak};
 use std::time::{Duration, UNIX_EPOCH};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
@@ -38,11 +38,21 @@ const LOG: Logger = Logger("ide");
 pub struct EditorIde {
     editor: Arc<dyn Editor>,
     secrets: Arc<SecretStorage>,
+    /// What it has beside the editor: the checks after edits, and the checkpoints.
+    window: OnceLock<Weak<Window>>,
 }
 
 impl EditorIde {
     pub fn new(editor: Arc<dyn Editor>, secrets: Arc<SecretStorage>) -> Self {
-        Self { editor, secrets }
+        Self { editor, secrets, window: OnceLock::new() }
+    }
+
+    pub(crate) fn set_window(&self, window: &Arc<Window>) {
+        let _ = self.window.set(Arc::downgrade(window));
+    }
+
+    fn window(&self) -> Option<Arc<Window>> {
+        self.window.get()?.upgrade()
     }
 
     async fn folders(&self) -> Result<Vec<PathBuf>> {
@@ -102,7 +112,7 @@ fn active_folder_first(mut folders: Vec<PathBuf>, active: Option<&Path>) -> Vec<
 }
 
 /// `UriComponents`, or a URI as text.
-fn uri_text(value: &Value) -> Option<String> {
+pub(crate) fn uri_text(value: &Value) -> Option<String> {
     if let Some(text) = value.as_str() {
         return Some(text.to_string());
     }
@@ -143,7 +153,7 @@ fn document_symbol(value: &Value) -> Option<LspSymbol> {
     })
 }
 
-fn workspace_symbol(value: &Value) -> Option<LspSymbol> {
+pub(crate) fn workspace_symbol(value: &Value) -> Option<LspSymbol> {
     let location = &value["location"];
     Some(LspSymbol {
         name: text(&value["name"])?,
@@ -595,8 +605,19 @@ impl Ide for EditorIde {
         Ok(self.calls("_executeProvideOutgoingCalls", &location).await)
     }
 
+    async fn run_post_edit_verification(&self, request: PostEditVerification) -> Result<Vec<ContextItem>> {
+        Ok(match self.window() {
+            Some(window) => window.verify_edit(request).await,
+            None => Vec::new(),
+        })
+    }
+
+    fn checkpoints(&self) -> Option<Arc<dyn WorkspaceCheckpoints>> {
+        Some(self.window()?.checkpoints()?.clone())
+    }
+
     async fn debug_locals(&self, thread_index: usize) -> Result<String> {
-        debug::locals(&*self.editor, thread_index as i64).await
+        debug::mentioned_locals(&self.editor, thread_index as i64).await
     }
 
     async fn call_stack_sources(&self, thread_index: usize, stack_depth: usize) -> Result<Vec<String>> {

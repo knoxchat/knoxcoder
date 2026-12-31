@@ -10,6 +10,8 @@
   "refactoring.emptyLlmResult": "模型返回了空的重构结果",
   "refactoring.sourceMissing": "源文件不存在：{{path}}",
   "refactoring.llmUnavailable": "重构所需的 LLM 补全不可用",
+  "refactoring.changedMeanwhile": "文件在此期间已被更改。未写入任何内容，请重试",
+  "refactoring.targetExists": "文件已存在：{{path}}",
 
   "test.noActiveFile": "没有打开的活动文件来生成测试",
   "test.generatingTests": "正在为 {{file}} 生成测试",

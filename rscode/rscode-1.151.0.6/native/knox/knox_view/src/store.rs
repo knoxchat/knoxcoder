@@ -2,36 +2,41 @@
 //! A view's state (`knoxGuiStore.ts`). The controller changes it on Knox's runtime and the window draws it on the main
 //! thread, so a lock lasts only as long as one closure and never spans an `.await`.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::watch;
 
 pub struct Store<S> {
-    state: Mutex<S>,
+    state: Mutex<Arc<S>>,
     /// Counts the changes; the window redraws when it moves.
     version: watch::Sender<u64>,
 }
 
-impl<S> Store<S> {
+impl<S: Clone> Store<S> {
     pub fn new(state: S) -> Self {
-        Self { state: Mutex::new(state), version: watch::Sender::new(0) }
+        Self { state: Mutex::new(Arc::new(state)), version: watch::Sender::new(0) }
     }
 
     pub fn read<T>(&self, read: impl FnOnce(&S) -> T) -> T {
         read(&self.state.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
+    /// The state as it is now, to draw it: nothing changes in the middle of a frame. A change while someone holds it copies the state.
+    pub fn snapshot(&self) -> Arc<S> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
     /// Changes the state in one step and tells the window. Several changes that belong together go in one call, so that
     /// the window never draws half of them.
     pub fn update<T>(&self, update: impl FnOnce(&mut S) -> T) -> T {
-        let result = update(&mut self.state.lock().unwrap_or_else(PoisonError::into_inner));
+        let result = update(Arc::make_mut(&mut self.state.lock().unwrap_or_else(PoisonError::into_inner)));
         self.version.send_modify(|version| *version += 1);
         result
     }
 
     /// Like [`Self::update`], but the window hears of it only when `update` returns `true`.
     pub fn update_if(&self, update: impl FnOnce(&mut S) -> bool) {
-        if update(&mut self.state.lock().unwrap_or_else(PoisonError::into_inner)) {
+        if update(Arc::make_mut(&mut self.state.lock().unwrap_or_else(PoisonError::into_inner))) {
             self.version.send_modify(|version| *version += 1);
         }
     }
@@ -58,6 +63,8 @@ mod tests {
         assert!(!changes.has_changed().unwrap());
         store.update_if(|_| true);
         assert!(changes.has_changed().unwrap());
-        assert_eq!(store.read(|state| *state), 5);
+        let drawn = store.snapshot();
+        store.update(|state| *state += 1);
+        assert_eq!((*drawn, store.read(|state| *state)), (5, 6));
     }
 }

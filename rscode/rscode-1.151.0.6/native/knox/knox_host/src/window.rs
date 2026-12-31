@@ -3,6 +3,7 @@
 //! chat and the pages ask the editor.
 
 use crate::accounts::{Accounts, GlobalState};
+use crate::agent::{self, Agent};
 use crate::commands::edit;
 use crate::completion::InlineCompletions;
 use crate::secrets::SecretStorage;
@@ -71,6 +72,7 @@ pub struct Window {
     pub completions: Arc<InlineCompletions>,
     /// The edit of a lens that waits for the user to accept it.
     pub(crate) next_edit: Mutex<Option<NextEditState>>,
+    pub(crate) agent: Agent,
 }
 
 impl Window {
@@ -79,11 +81,14 @@ impl Window {
         let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone()));
         let config = Arc::new(ConfigHandler::new(ide.clone(), complete));
         let messenger = Arc::new(Messenger::new(ui));
-        let window = Arc::new(Self { shared, editor, ide, messenger, config, completions: Arc::default(), next_edit: Mutex::default() });
+        let (completions, next_edit, agent) = Default::default();
+        let window = Arc::new(Self { shared, editor, ide, messenger, config, completions, next_edit, agent });
+        window.ide.set_window(&window);
         window.shared.accounts.serve(&window);
         window.serve_models();
         window.serve_diffs();
         edit::serve(&window);
+        agent::serve(&window);
         crate::providers::serve(&window, window.completions.clone());
         window
     }
