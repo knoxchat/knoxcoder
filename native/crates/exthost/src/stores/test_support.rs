@@ -249,14 +249,10 @@ pub fn counted_theme_registry(id: &str, version: &str) -> (String, String, Arc<s
     let key = SigningKey::from_bytes(&seed);
     let public = key.verifying_key();
     let pin = public.as_bytes().iter().map(|b| format!("{b:02x}")).collect();
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../extensions/rscode-theme");
-    let mut files: Vec<_> = ["package.json", "README.md", "LICENSE", "CHANGELOG.md", "icon.png"]
-        .into_iter()
-        .map(|name| (format!("extension/{name}"), std::fs::read(root.join(name)).unwrap()))
-        .collect();
-    let mut manifest: Value = serde_json::from_slice(&files[0].1).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../port/fixtures/extensions/store-theme");
+    let mut manifest: Value = serde_json::from_slice(&std::fs::read(root.join("package.json")).unwrap()).unwrap();
     manifest["version"] = json!(version);
-    files[0].1 = serde_json::to_vec(&manifest).unwrap();
+    let mut files = vec![("extension/package.json".to_owned(), serde_json::to_vec(&manifest).unwrap())];
     for entry in std::fs::read_dir(root.join("themes")).unwrap().flatten() {
         let path = entry.path();
         if path.extension().is_some_and(|ext| ext == "json") {
@@ -268,7 +264,7 @@ pub fn counted_theme_registry(id: &str, version: &str) -> (String, String, Arc<s
     let hash = |data: &[u8]| Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect::<String>();
     let payload = json!({
         "schemaVersion": 1, "registryId": id, "revision": 1, "expiresAt": "2099-01-01T00:00:00Z",
-        "extensions": [{"id":"rscode.theme", "displayName":"RSCode Themes", "categories":["Themes"], "description":"Graphite",
+        "extensions": [{"id":"example.theme", "displayName":"Example Themes", "categories":["Themes"], "description":"Graphite",
             "versions":[{"version":version,"packageType":"vsix","engines":{"rscode":">=1.151.0.1"},
                 "targetPlatform":"universal","preRelease":false,"url":format!("{base}/theme.vsix"),
                 "signature":signature(&vsix),"sha256":hash(&vsix),"readme":"Graphite","changelog":"First release"}]}]

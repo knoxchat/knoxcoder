@@ -101,15 +101,9 @@ function checkCrateTable() {
 	}
 }
 
-// Only walk the orchestration directories. Other sessions can have worktrees under .agents.
-const docs = ['docs', '.agents/profiles', '.agents/workflows', '.agents/skills/rscode-team'].flatMap(dir => {
-	const path = join(root, dir);
-	if (!existsSync(path)) {
-		return [];
-	}
-	return (readdirSync(path, { recursive: true }) as string[]).filter(name => name.endsWith('.md')).map(name => `${dir}/${name}`);
-});
-for (const doc of ['ARCHITECTURE.md', 'AGENTS.md', '.agents/README.md', 'CONTRIBUTING.md', 'GLOSSARY.md', 'port/tools/README.md', 'port/results/README.md', ...docs]) {
+const docsDir = join(root, 'docs');
+const docs = existsSync(docsDir) ? (readdirSync(docsDir, { recursive: true }) as string[]).filter(name => name.endsWith('.md')).map(name => `docs/${name}`) : [];
+for (const doc of ['ARCHITECTURE.md', 'AGENTS.md', 'CONTRIBUTING.md', 'GLOSSARY.md', 'port/tools/README.md', 'port/results/README.md', ...docs]) {
 	if (existsSync(join(root, doc))) {
 		checkDoc(doc);
 	}

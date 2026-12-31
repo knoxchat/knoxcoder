@@ -18,7 +18,7 @@ use crate::workbench::goto_symbol::tests::open;
 #[gpui::test]
 fn colorize_text_mate_tokens_times_a_file_and_fails_without_a_tokenizer(cx: &mut TestAppContext) {
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-    let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-colorize-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -139,7 +139,7 @@ fn an_extension_that_overrides_type_types_through_default_type(cx: &mut TestAppC
 #[gpui::test]
 fn focus_side_bar_shows_the_hidden_side_bar(cx: &mut TestAppContext) {
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-    let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let (sender, _messages) = std::sync::mpsc::channel();
     let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root.clone(), None, Languages::new(&extensions), crate::default_settings(), HostSync::new(sender), cx));

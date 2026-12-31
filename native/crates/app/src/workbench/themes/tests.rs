@@ -261,6 +261,34 @@ fn the_host_color_scheme_picks_the_preferred_theme_setting(cx: &mut TestAppConte
     assert_eq!(written.get("workbench.colorTheme"), None);
 }
 
+/// workbenchThemeService.ts of 2.x: settings that name a theme of VS Code's get KnoxCoder's own of that kind, also when
+/// they change while the window is open.
+#[gpui::test]
+fn a_theme_of_vs_code_in_the_settings_becomes_dark_or_light(cx: &mut TestAppContext) {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let extensions = vec![scan_extension(&repo.join("extensions/builtin/knoxcoder-theme"), true).unwrap()];
+    let dir = std::env::temp_dir().join(format!("knoxcoder-theme-names-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("User")).unwrap();
+    let load = |theme: &str| {
+        std::fs::write(dir.join("User/settings.json"), json!({ "workbench.colorTheme": theme }).to_string()).unwrap();
+        Settings::load(Registry::with_extensions(&[]), dir.join("User"), None)
+    };
+    let settings = Arc::new(Mutex::new(load("Dark")));
+    let theme = load_theme(&extensions, "Dark").unwrap();
+    let (workbench, cx) = cx.add_window_view(|_, cx| {
+        let mut workbench = Workbench::new(theme, Path::new(env!("VSCODE_SRC")).to_path_buf(), None, Languages::new(&[]), settings.clone(), HostSync::new(std::sync::mpsc::channel().0), cx);
+        workbench.color_themes = color_themes(&extensions).unwrap();
+        workbench
+    });
+    for (name, shown) in [("Quiet Light", "Light"), ("Monokai", "Dark"), ("Light Modern", "Light"), ("A Theme That Is Gone", "Light")] {
+        *settings.lock().unwrap() = load(name);
+        workbench.update(cx, |workbench, cx| workbench.restore_color_theme(cx));
+        assert_eq!(workbench.read_with(cx, |workbench, _| workbench.theme.settings_id.clone()), shown, "{name}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Where the last frame drew: the bounds of every debug selector, then of every hitbox and icon sprite.
 /// The test platform's text system draws no glyphs: text shows through the hitboxes of its rows and buttons.
 fn drawn_layout(cx: &mut gpui::VisualTestContext) -> (Vec<String>, Vec<String>) {
@@ -1226,8 +1254,8 @@ fn a_workspace_shell_entry_masking_the_users_colour_does_not_take_the_desktop_bl
     use super::{HostColorScheme, glass_from_workspace};
     use config::workspace::Workspace;
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-masked-shell-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("User")).unwrap();
@@ -1626,9 +1654,9 @@ fn removing_a_workspace_auto_detection_toggle_restores_the_users_blur_request(cx
     use super::KwinDesktop;
     use config::workspace::Workspace;
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
+    let extensions = vec![scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
     let theme = load_theme(&extensions, "Liquid Glass").unwrap();
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-toggle-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("User")).unwrap();
@@ -1668,8 +1696,8 @@ fn a_previewed_theme_does_not_take_the_desktop_blur_until_it_is_picked(cx: &mut 
     use super::{KwinDesktop, SettingTarget};
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Dark 2026").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-preview-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -1714,9 +1742,9 @@ fn blur_steps_are_only_for_a_window_whose_own_glass_asks_for_the_blur(cx: &mut T
     use config::workspace::Workspace;
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
+    let extensions = vec![scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
     let theme = load_theme(&extensions, "Liquid Glass").unwrap();
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-blur-steps-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("User")).unwrap();
@@ -1781,9 +1809,9 @@ fn an_extensions_translucent_default_does_not_take_the_desktop_blur(cx: &mut Tes
     use super::KwinDesktop;
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
+    let extensions = vec![scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
     let theme = load_theme(&extensions, "Liquid Glass").unwrap();
-    let mut manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let mut manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     manifest["contributes"]["configurationDefaults"] = json!({ "workbench.colorTheme": "Liquid Glass" });
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-default-glass-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -1824,8 +1852,8 @@ fn a_customization_during_a_theme_preview_does_not_take_the_desktop_blur(cx: &mu
     use super::{KwinDesktop, SettingTarget};
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Dark 2026").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-preview-customize-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -1899,7 +1927,7 @@ fn an_application_layer_theme_selection_is_a_user_pick() {
     use super::{HostColorScheme, user_picked_theme};
     use config::service::UserFiles;
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-application-pick-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("User/profiles/work")).unwrap();
@@ -1920,8 +1948,8 @@ fn accepting_a_glass_theme_reconciles_the_blur_after_writing_its_setting(cx: &mu
     use super::{KwinDesktop, SettingTarget};
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Dark 2026").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-accept-glass-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -1959,8 +1987,8 @@ fn an_opaque_accepted_shell_during_a_theme_preview_withdraws_the_request(cx: &mu
     use super::{KwinDesktop, SettingTarget};
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Liquid Glass").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-preview-opaque-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -2011,9 +2039,9 @@ fn a_preview_checks_the_retained_accepted_theme_not_a_reload(cx: &mut TestAppCon
     let _ = std::fs::remove_dir_all(&dir);
     let glass_dir = dir.join("liquid-glass");
     std::fs::create_dir_all(glass_dir.join("themes")).unwrap();
-    std::fs::copy(repo.join("extensions/builtin/liquid-glass/package.json"), glass_dir.join("package.json")).unwrap();
+    std::fs::copy(repo.join("port/fixtures/extensions/liquid-glass/package.json"), glass_dir.join("package.json")).unwrap();
     let glass_theme = glass_dir.join("themes/liquid-glass.json");
-    std::fs::copy(repo.join("extensions/builtin/liquid-glass/themes/liquid-glass.json"), &glass_theme).unwrap();
+    std::fs::copy(repo.join("port/fixtures/extensions/liquid-glass/themes/liquid-glass.json"), &glass_theme).unwrap();
     let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&glass_dir, true).unwrap()];
     let manifest: Value = serde_json::from_str(&std::fs::read_to_string(glass_dir.join("package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Liquid Glass").unwrap();
@@ -2055,8 +2083,8 @@ fn accepting_a_theme_that_fails_to_load_keeps_the_preview_snapshot(cx: &mut Test
     use super::{KwinDesktop, SettingTarget};
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Dark 2026").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-preview-failed-accept-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -2150,8 +2178,8 @@ fn setting_blur_to_zero_during_a_theme_preview_withdraws_the_request(cx: &mut Te
     use super::{KwinDesktop, SettingTarget};
     let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("extensions/builtin/liquid-glass"), true).unwrap()];
-    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("extensions/builtin/liquid-glass/package.json")).unwrap()).unwrap();
+    let extensions = vec![scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap(), scan_extension(&repo.join("port/fixtures/extensions/liquid-glass"), true).unwrap()];
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(repo.join("port/fixtures/extensions/liquid-glass/package.json")).unwrap()).unwrap();
     let theme = load_theme(&extensions, "Liquid Glass").unwrap();
     let dir = std::env::temp_dir().join(format!("code-gpui-themes-preview-withdraw-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

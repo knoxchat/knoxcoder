@@ -29,18 +29,18 @@ Run commands from the checkout root. Open a script for its arguments and environ
 | Task | Tools |
 | --- | --- |
 | Track the port | [Check the ledger](ledger/ledger-check.ts), [compare GitHub issues](ledger/ledger-issues.ts), [generate units](ledger/gen-ledger.ts), [update coverage](ledger/readme-coverage.ts), [compare upstream tags](ledger/uplift-diff.ts) |
-| Check a change | [Documentation links and symbols](ci/docs-check.ts), [licenses](ci/check-licenses), [CI job selection](ci/ci-changes) |
+| Check a change | [Documentation links and symbols](ci/docs-check.ts), [licenses](ci/check-licenses) |
 | Reuse shared code | [Upstream paths and charts](lib/), [package contents](package/app-files.ts), [shipped dependencies](package/shipped-files.ts), [TypeScript server](tsrs/) |
 
 ## Package and release
 
 | Task | Tools |
 | --- | --- |
-| macOS | [Set up a Mac](macos/setup.sh), [test](macos/test.sh), [debug](macos/debug.sh), [build, sign and pack](../../build_dmg.sh), [app bundle](macos/package-app), [disk image layout](macos/dmg.py), [signing](macos/macos-sign), [rotate signing secrets](macos/macos-signing-secrets) |
+| macOS | [Set up a Mac](macos/setup.sh), [test](macos/test.sh), [debug](macos/debug.sh), [build, sign and pack](../../build_dmg.sh), [app bundle](macos/package-app), [disk image layout](macos/dmg.py) |
 | Linux | [Package](linux/package-linux), [AppImage](linux/appimage), [AppImage launcher](linux/AppRun), [Debian](linux/deb), [RPM](linux/rpm), [Flatpak and Snap](linux/store-packages) |
-| Windows | [Package](windows/package-windows), [user setup](windows/user-setup), [sign](windows/sign.ps1), [release](windows/release.ts), [Store build](windows/store.ps1), [Store submission](windows/store_submit.py) |
-| Publish and verify | [Collect and check a release](release/prepare-release.ts), [local update feed](release/update-feed), [end-to-end update check](release/update-check) |
+| Windows | [Package](windows/package-windows), [user setup](windows/user-setup), [sign](windows/sign.ps1), [release](windows/release.ts) |
+| Publish and verify | [Make the draft of a release](release/draft-release.ts), [collect and check its files](release/prepare-release.ts), [local update feed](release/update-feed), [end-to-end update check](release/update-check) |
 
 Keep tests and private helpers beside the tool they serve. Put shared workspaces and input steps in [fixtures](../fixtures/) and check reports in [results](../results/). Add new commands to the relevant task above.
 
-Run `bun test port/tools extensions/builtin` for the Bun suite. Run `python3 port/tools/package/test_install.py` and `python3 port/tools/windows/store_test.py` for the installer and Store tests.
+Run `bun test port/tools extensions/builtin` for the Bun suite.

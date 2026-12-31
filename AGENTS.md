@@ -8,7 +8,7 @@ KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes
 | `native/knox` | Knox: agent, Memory Brain, checkpoints, tools, Department, chat. Read `native/knox/PORTING.md` before a change; its ledgers say what is ported |
 | `extensions/builtin` | data and VS Code extensions that ship with the editor; `knox` holds only commands, settings and keybindings |
 | `docs/knox` | the documents of Knox for users and security reviewers. Each sentence is true of the Rust code: change them with it |
-| `port`, `docs` | tools, ledger, notes and documents of the editor's port. `port/rscode` keeps RSCode's own project files, which are not about this repository |
+| `port`, `docs` | tools, ledger, notes and documents of the editor's port. `port/rscode` keeps RSCode's license and notice, which every package has to carry |
 | `knoxcoder` | KnoxCoder 2.x, the Electron edition in TypeScript: what the port is compared with, and the source of 2.3.x fixes. It has its own `AGENTS.md`. A part is deleted once its Rust version passes the ported tests |
 
 `CHANGELOG.md` in the root is the changelog of both. 3.0.0 is released when no behavior of Knox in 2.x is missing.
@@ -22,7 +22,7 @@ KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes
 
 ## The editor
 
-The rules below are RSCode's. Where they name RSCode's owner, machines (the Studio), review team, issue tracker or website, they do not apply to this repository.
+The rules below are RSCode's. Where they name RSCode's owner, its machines (the Studio) or its issues (`rscode#N`), they do not apply to this repository.
 
 Upstream VS Code is a checkout in `upstream/` (`VSCODE_SRC`), never edited: the upstream changes the port needs are `port/patches/*.patch` and `port/product.json`.
 
@@ -54,7 +54,6 @@ Rules:
 - Use `port/tools/infra/studio '<cmd>'` for builds and tests when you have SSH access to the Studio. Without access or if the Studio is unreachable, build locally and run non-GUI tests directly (see [Testing](docs/testing.md)). Run GUI tools on the Studio with `port/tools/infra/studio --lane '<cmd>'`.
 - Run tests with `port/tools/checks/cargo-test [-p <crate>] <filter>`, and every other cargo command as `cargo gc <cmd>` (bounds `native/target`): only failures and summaries, and a filter that matches nothing fails.
 - Markdown: one paragraph per source line, no hard wrapping.
-- Whenever you update `README.md`, check that all information on rscode.app (`site/`) is current, including coverage, benchmarks, versions, supported platforms and download links. Update any stale information in the same change. The README's Benchmark section holds no numbers, only a link to the notes of the latest release (`https://github.com/rokartur/rscode/releases/latest`).
 - UI labels use title-style capitalization, as upstream's.
 - Remove temporary files and scripts made while working.
 - Releases: read [What a release needs](docs/packaging.md#what-a-release-needs) before you tag, publish or write release notes.
@@ -64,26 +63,6 @@ Rules:
 - Before writing a piece that is new to the project from scratch, read how 2 or 3 open-source projects do it, and name them with the choice in `port/notes.md`.
 - Documents cite code as a path plus a symbol, never a line number. After a rename, a move or a deleted symbol: `bun port/tools/ci/docs-check.ts`.
 
-## Orchestration
+## Skills
 
-The lead in the owner's thread is always the [director](.agents/profiles/director.md). Handle direct commands, investigations and a change to one unit that is not security-sensitive yourself unless the owner requests the team. For a batch of issues, a change across several units, independent reviews by multiple models, a security-sensitive change, named roles or resuming team work, follow [`$rscode-team`](.agents/skills/rscode-team/SKILL.md) and delegate the roles the task needs. See the [team guide](.agents/README.md) for examples.
-
-Only the director assigns work, requests corrections and accepts results. Each worker follows its brief and profile, reports directly to the director and never delegates. “Bez agentów” keeps all work in the current thread.
-
-## Agent skills
-
-### Issue tracker
-
-GitHub Issues in `rokartur/rscode` via `gh`. See `docs/agents/issue-tracker.md`.
-
-### Pull requests
-
-Open every pull request through `.agents/skills/pr/SKILL.md`, the repo's own `pr` skill. It replaces the global one here, because it adds the `rscode` remote and the labels the review bot leaves to a person. It asks `rokartur-review` for review only when the user asks.
-
-### Triage labels
-
-Read `docs/agents/triage-labels.md` before you triage an issue, set a label on an issue or a pull request, or need the directories and the first test command of an area. It has the label strings and who sets them, the area-to-codebase map and the definition of ready for `ready-for-agent`.
-
-### Domain docs
-
-Single-context: `GLOSSARY.md` at the root, extended by `/domain-modeling` when a term is resolved; decisions in `port/notes.md`. See `docs/agents/domain.md`.
+`.agents/skills` holds `gpui-test` and `gpui-bench` (tests and benchmarks of GPUI code), `port-crew` (work in several worktrees) and `vscode-uplift` (the move to a newer VS Code). The words to use are in `GLOSSARY.md`, the decisions in `port/notes.md`.

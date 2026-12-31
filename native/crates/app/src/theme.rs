@@ -225,19 +225,36 @@ pub fn default_themes(extensions: &[ScannedExtension]) -> Vec<(String, Theme)> {
         .collect()
 }
 
+/// VS Code's built-in extensions with its color themes, which KnoxCoder does not ship: the tests compare colors with the
+/// reference's.
+#[cfg(test)]
+pub(crate) fn reference_extensions() -> Vec<ScannedExtension> {
+    let folder = Path::new(env!("VSCODE_SRC")).join("extensions");
+    let mut extensions = exthost::scan::scan_builtin_extensions(&folder).unwrap();
+    let themes = exthost::scan::REMOVED_BUILTINS.iter().filter(|name| name.starts_with("theme-"));
+    extensions.extend(themes.map(|name| exthost::scan::scan_extension(&folder.join(name), true).unwrap()));
+    extensions
+}
+
 /// Finds the theme whose settings id (`id`, else `label`, as in `ColorThemeData.fromExtensionTheme`) is `settings_id`.
 pub fn load_theme(extensions: &[ScannedExtension], settings_id: &str) -> anyhow::Result<Theme> {
     let themes = color_themes(extensions)?;
-    let find = |id: &str| themes.iter().find(|entry| entry.settings_id == id);
-    let entry = find(settings_id).or_else(|| find(renamed_theme(settings_id)?)).with_context(|| format!("no extension contributes the color theme {settings_id}"))?;
-    entry.load()
+    find_theme(&themes, settings_id).with_context(|| format!("no extension contributes the color theme {settings_id}"))?.load()
 }
 
-/// `migrateThemeSettingsId`: the theme that stands in for one that settings of earlier versions name and that is gone.
+/// `findThemeBySettingsId`: the theme of that name, or the one that stands in for it. An installed theme keeps its name.
+pub fn find_theme<'a>(themes: &'a [ColorThemeEntry], settings_id: &str) -> Option<&'a ColorThemeEntry> {
+    let find = |id: &str| themes.iter().find(|entry| entry.settings_id == id);
+    find(settings_id).or_else(|| find(renamed_theme(settings_id)?))
+}
+
+/// `migrateThemeSettingsId`: the theme that stands in for one of VS Code's or of an earlier version, which are not here.
 fn renamed_theme(settings_id: &str) -> Option<&'static str> {
     match settings_id {
-        "Default Dark Modern" | "Default Dark+" | "One Dark Pro" => Some("Dark"),
-        "Default Light Modern" | "Default Light+" => Some("Light"),
+        "Default Dark Modern" | "Dark Modern" | "Default Dark+" | "Dark+" | "Visual Studio Dark" | "Default High Contrast" | "Solarized Dark" | "Abyss" | "Monokai" | "Monokai Dimmed" | "Kimbie Dark"
+        | "Red" | "Tomorrow Night Blue" | "Dark 2026" | "One Dark Pro" | "Experimental Dark" | "VS Code Dark" => Some("Dark"),
+        "Default Light Modern" | "Light Modern" | "Default Light+" | "Light+" | "Visual Studio Light" | "Default High Contrast Light" | "Solarized Light" | "Quiet Light" | "Light 2026"
+        | "Experimental Light" | "VS Code Light" => Some("Light"),
         _ => None,
     }
 }
@@ -2375,8 +2392,7 @@ mod tests {
     // Each color the port resolves must equal the reference's; ids the port leaves unresolved are not painted by it.
     #[test]
     fn resolved_colors_match_the_reference_workbench_variables() {
-        let root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&root.join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let themes = [
             ("dark", "Dark Modern"), ("light", "Light Modern"), ("hc", "Default High Contrast"), ("hclight", "Default High Contrast Light"),
             ("abyss", "Abyss"), ("kimbie", "Kimbie Dark"), ("monokai", "Monokai"), ("dimmed", "Monokai Dimmed"), ("quiet", "Quiet Light"),
@@ -2403,7 +2419,7 @@ mod tests {
 
     #[test]
     fn every_builtin_theme_loads_with_token_colors() {
-        let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let mut loaded = 0;
         for extension in &extensions {
             for contribution in extension.description["contributes"]["themes"].as_array().into_iter().flatten() {

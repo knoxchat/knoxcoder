@@ -1136,7 +1136,7 @@ mod tests {
     /// state guessed from the less indented lines above, without the lines between; the background tokenizes them again.
     #[test]
     fn lines_in_view_past_the_tokenized_ones_are_tokenized_from_a_guessed_state() {
-        let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let lines: Vec<String> = (0..5000).flat_map(|index| [format!("class C{index} {{"), "  run() {".into(), "    return `a${b}`;".into(), "  }".into(), "}".into()]).collect();
         let scopes = |tokens: &Tokenization, line: usize| tokens.lines.borrow().tokens[line].iter().map(|token| token.scopes.names().join(" ")).collect::<Vec<_>>();
@@ -1172,7 +1172,7 @@ mod tests {
     /// bracket colors on the next read, though no background tokenization is left to run.
     #[test]
     fn brackets_follow_lines_tokenized_after_the_pairs_were_read() {
-        let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let lines: Vec<String> = (0..BRACKET_TOKENIZE_LINES + 10).map(|_| "f(1);".to_owned()).collect();
@@ -1188,7 +1188,7 @@ mod tests {
     /// their token colors; with `independentColorPoolPerBracketType` each kind of bracket counts its own levels.
     #[test]
     fn bracket_colors_follow_the_colorization_options() {
-        let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let lines = vec!["f([(1)]);".to_owned()];
@@ -1222,7 +1222,7 @@ mod tests {
 
     #[test]
     fn bracket_redraw_refreshes_edited_text_outside_the_viewport() {
-        let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let mut lines = vec!["f(1);".to_owned(); 80];
@@ -1248,7 +1248,7 @@ mod tests {
 
     #[test]
     fn bracket_redraw_keeps_lookahead_at_the_viewport_edge() {
-        let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let mut lines = vec!["f(1);".to_owned(); 80];
@@ -1287,7 +1287,7 @@ mod tests {
     #[ignore]
     fn typing_latency_on_a_large_file() {
         let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let source = std::fs::read_to_string(app_root.join("src/vs/editor/common/model/textModel.ts")).unwrap();
@@ -1447,7 +1447,7 @@ mod tests {
     #[ignore]
     fn typing_latency_on_a_large_file_with_tree_sitter() {
         let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let source = std::fs::read_to_string(app_root.join("src/vs/editor/common/model/textModel.ts")).unwrap();
@@ -1542,7 +1542,7 @@ mod tests {
     #[test]
     fn colorize_fixtures_match_the_reference() {
         let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let defaults = extensions.iter().find(|extension| extension.location.ends_with("theme-defaults")).unwrap();
         let themes: Vec<_> = THEMES
@@ -1591,8 +1591,7 @@ mod tests {
     /// An edit recolors the text: the tokens drawn after it equal a fresh tokenization of the new text.
     #[test]
     fn edits_drop_stale_tokens_and_brackets() {
-        let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-        let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+        let extensions = crate::theme::reference_extensions();
         let languages = Languages::new(&extensions);
         let theme = load_theme(&extensions, "Dark Modern").unwrap();
         let path = std::env::temp_dir().join(format!("code-gpui-tokens-{}.ts", std::process::id()));

@@ -67,7 +67,6 @@ jobs:
           bun-version: 1.4.5
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm zstd squashfs-tools zsync desktop-file-utils appstream
       - run: bun test port/tools/package port/tools/linux port/tools/windows port/tools/release port/tools/ci
-      - run: python3 port/tools/windows/store_test.py
       - run: port/tools/ci/check-licenses
 
   linux:

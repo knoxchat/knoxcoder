@@ -22,7 +22,7 @@ const clean = (...args: string[]) => run(process.env.TEST_BASH ?? 'bash', [join(
 const has = (path: string) => existsSync(join(tree, path));
 
 const builds = ['native/target/debug/app', 'knoxcoder/cli/target/debug/cli'];
-const packages = ['knoxcoder/node_modules/a/index.js', 'upstream/node_modules/b/index.js', 'site/with space/node_modules/c/node_modules/d.js'];
+const packages = ['knoxcoder/node_modules/a/index.js', 'upstream/node_modules/b/index.js', 'folder/with space/node_modules/c/node_modules/d.js'];
 const finished = ['native/target/KnoxCoder-3.0.0-darwin-arm64.dmg', 'native/target/latest-macos-arm64.json'];
 const kept = ['src/target/target.rs', 'fixtures/node_modules/foo/package.json', 'upstream/test/node_modules/foo/package.json', '.claude/worktrees/a/native/target/debug/app', 'elsewhere/a.js'];
 
@@ -32,7 +32,7 @@ beforeEach(() => {
 		file(path);
 	}
 	cpSync(join(import.meta.dir, '../../clean.sh'), join(tree, 'clean.sh'));
-	symlinkSync('../elsewhere', join(tree, 'site/node_modules'));
+	symlinkSync('../elsewhere', join(tree, 'folder/node_modules'));
 	for (const [folder, fixture] of [['upstream', 'test'], ['.', 'fixtures']]) {
 		run('git', ['init', '-q', folder]);
 		run('git', ['-C', folder, 'add', '-f', fixture]);
@@ -45,7 +45,7 @@ test('builds and installed packages go, fixtures and finished packages stay', ()
 	expect(output).toContain('keep          upstream/test/node_modules (tracked by git)');
 	expect(output).toContain('Removed 5 folders');
 	expect([...builds, ...packages].filter(has)).toEqual([]);
-	expect([...kept, ...finished, 'site/node_modules'].filter(path => !has(path))).toEqual([]);
+	expect([...kept, ...finished, 'folder/node_modules'].filter(path => !has(path))).toEqual([]);
 	expect(clean('--packages').code).toBe(0);
 	expect(has('native/target')).toBe(false);
 });

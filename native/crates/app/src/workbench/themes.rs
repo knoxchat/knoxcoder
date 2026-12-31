@@ -614,12 +614,14 @@ impl Workbench {
     pub fn set_color_theme(&mut self, settings_id: &str, target: SettingTarget, cx: &mut Context<Self>) {
         let preview = target == SettingTarget::Preview;
         let was_preview = self.theme_preview;
+        let found = crate::theme::find_theme(&self.color_themes, settings_id).cloned();
+        let settings_id = found.as_ref().map_or(settings_id, |entry| &entry.settings_id);
         let changed = self.theme.settings_id != settings_id;
         // A preview paints another theme over the accepted one: keep the accepted theme for the KWin checks
         // (`picked_theme_glass`) while the preview is shown, and drop it once the preview ends.
         let accepted = (preview && !was_preview).then(|| self.theme.clone());
         if changed {
-            let Some(entry) = self.color_themes.iter().find(|entry| entry.settings_id == settings_id) else { return };
+            let Some(entry) = &found else { return };
             let theme = match entry.load() {
                 Ok(theme) => theme,
                 Err(error) => {

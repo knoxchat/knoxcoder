@@ -1,0 +1,23 @@
+{
+	"name": "theme",
+	"publisher": "example",
+	"displayName": "Example Themes",
+	"description": "A theme for the tests of signed static stores.",
+	"version": "1.0.0",
+	"license": "MIT",
+	"engines": {
+		"rscode": ">=1.151.0.1",
+		"vscode": "*"
+	},
+	"categories": ["Themes"],
+	"contributes": {
+		"themes": [
+			{
+				"id": "Example Graphite",
+				"label": "Example Graphite",
+				"uiTheme": "vs-dark",
+				"path": "./themes/graphite.json"
+			}
+		]
+	}
+}

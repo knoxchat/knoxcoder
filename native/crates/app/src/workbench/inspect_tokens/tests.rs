@@ -89,8 +89,7 @@ fn textmate_at(document: &TextDocument, position: Position) -> Option<ScopedToke
 /// `_getTokensAtPosition` tokenizes anew, so a line past `editor.maxTokenizationLineLength` has its tokens here.
 #[test]
 fn a_line_past_the_tokenization_limit_is_tokenized_for_the_inspector() {
-    let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-    let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let languages = Languages::new(&extensions);
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let path = std::env::temp_dir().join(format!("code-gpui-inspect-long-{}.ts", std::process::id()));
@@ -104,8 +103,7 @@ fn a_line_past_the_tokenization_limit_is_tokenized_for_the_inspector() {
 
 #[test]
 fn a_typescript_comment_shows_its_scopes_innermost_first_and_the_theme_comment_rule() {
-    let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-    let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let languages = Languages::new(&extensions);
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let path = std::env::temp_dir().join(format!("code-gpui-inspect-tokens-{}.ts", std::process::id()));
@@ -125,8 +123,7 @@ fn a_typescript_comment_shows_its_scopes_innermost_first_and_the_theme_comment_r
 
 #[test]
 fn a_semantic_token_adds_its_table_and_strikes_the_textmate_rule_it_overrides() {
-    let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
-    let extensions = exthost::scan::scan_builtin_extensions(&app_root.join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let languages = Languages::new(&extensions);
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let path = std::env::temp_dir().join(format!("code-gpui-inspect-semantic-{}.ts", std::process::id()));
@@ -177,7 +174,7 @@ fn tree_sitter_rows(inspection: &TokenInspection, node_text: &str) -> Vec<(Strin
 /// the tree-sitter table with the node, its ancestors and the capture over the position.
 #[test]
 fn a_vscode_tree_sitter_token_shows_its_text_colors_scopes_and_node() {
-    let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let languages = Languages::new(&extensions);
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let document = tree_sitter_document(&languages, r#"{ "editor.experimental.preferTreeSitter.typescript": true }"#, "/file.ts", "typescript", "let a = 'text';\n");
@@ -199,7 +196,7 @@ fn a_vscode_tree_sitter_token_shows_its_text_colors_scopes_and_node() {
 /// token, and the tree-sitter table ends with the capture names, not a theme rule.
 #[test]
 fn a_tree_sitter_document_keeps_the_textmate_header() {
-    let extensions = exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap();
+    let extensions = crate::theme::reference_extensions();
     let languages = Languages::new(&extensions);
     let theme = load_theme(&extensions, "Dark Modern").unwrap();
     let document = tree_sitter_document(&languages, r#"{ "editor.experimental.preferTreeSitter.typescript": true }"#, "/comment.ts", "typescript", "// x\n");

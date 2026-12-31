@@ -12,7 +12,6 @@
 /result
 
 *.vsix
-/registry/out/
 
 # Builds of the Electron edition (knoxcoder/) land next to it.
 /VSCode-*/

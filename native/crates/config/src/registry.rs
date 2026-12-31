@@ -137,6 +137,8 @@ fn knoxcoder_defaults() -> Value {
         "workbench.colorTheme": "Dark",
         "workbench.preferredDarkColorTheme": "Dark",
         "workbench.preferredLightColorTheme": "Light",
+        "workbench.preferredHighContrastColorTheme": "Dark",
+        "workbench.preferredHighContrastLightColorTheme": "Light",
         "workbench.startupEditor": "none",
         "workbench.editor.experimental.emptyEditorHintActions": false,
         "workbench.welcomePage.experimentalOnboarding": false,

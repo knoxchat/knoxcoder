@@ -21,8 +21,25 @@ impl ScannedExtension {
     }
 }
 
-/// Built-in extension folders the port does not ship: sign-in, AI, and Microsoft tunnels (port/notes.md).
-pub const REMOVED_BUILTINS: [&str; 5] = ["copilot", "github-authentication", "microsoft-authentication", "prompt-basics", "tunnel-forwarding"];
+/// Built-in extension folders the port does not ship: sign-in, AI, and Microsoft tunnels (port/notes.md), and the color
+/// themes: KnoxCoder has its own Dark and Light (extensions/builtin/knoxcoder-theme) and no other.
+pub const REMOVED_BUILTINS: [&str; 15] = [
+    "copilot",
+    "github-authentication",
+    "microsoft-authentication",
+    "prompt-basics",
+    "tunnel-forwarding",
+    "theme-abyss",
+    "theme-defaults",
+    "theme-kimbie-dark",
+    "theme-monokai",
+    "theme-monokai-dimmed",
+    "theme-quietlight",
+    "theme-red",
+    "theme-solarized-dark",
+    "theme-solarized-light",
+    "theme-tomorrow-night-blue",
+];
 /// Upstream's product leaves these out too (build/lib/extensions.ts excludedExtensions); api-tests load theirs as development extensions.
 const TEST_BUILTINS: [&str; 4] = ["vscode-api-tests", "vscode-colorize-tests", "vscode-colorize-perf-tests", "vscode-test-resolver"];
 

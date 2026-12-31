@@ -65,20 +65,7 @@ fn no_setting_of_the_removed_assistant_is_there() {
 }
 
 #[test]
-fn the_language_packs_say_the_own_name() {
-    let builtin = native().join("../extensions/builtin");
-    let packs = ["nb", "vi", "id"];
-    for language in packs {
-        let folder = builtin.join(format!("language-pack-{language}"));
-        for file in ["translations/main.i18n.json", "package.json"] {
-            let mut texts: Value = serde_json::from_slice(&std::fs::read(folder.join(file)).unwrap()).unwrap();
-            // The copyright of the file.
-            texts.as_object_mut().unwrap().remove("");
-            assert_eq!(wrong_texts(&texts), [""; 0], "{language}/{file}");
-            // The mark by which `init` leaves the pack's texts alone.
-            assert!(file == "package.json" || texts["product"] == "KnoxCoder");
-        }
-    }
+fn the_own_texts_say_the_own_name() {
     assert_eq!(wrong_texts(&super::OWN_TEXTS), [""; 0]);
 }
 
@@ -113,6 +100,8 @@ fn the_code_says_the_own_name() {
         // `REFERENCE` and `with_own_name` replace the names.
         "app/src/command_palette.rs" => matches!(text, "Code - OSS Dev" | "VS Code"),
         "app/src/nls.rs" => matches!(text, "Visual Studio Code" | "VS Code"),
+        // Settings ids of themes that `renamed_theme` replaces.
+        "app/src/theme.rs" => matches!(text, "VS Code Dark" | "VS Code Light"),
         // The client's name in the protocol of an extension store.
         "exthost/src/stores/zed.rs" | "exthost/src/stores/vscode.rs" => text.starts_with("VSCode {"),
         _ => false,

@@ -13,7 +13,7 @@ use serde_json::Value;
 use wasmtime::component::{Component, Linker};
 use wasmtime::{Store, StoreLimits, StoreLimitsBuilder, UpdateDeadline};
 
-wasmtime::component::bindgen!({ path: "../../../registry/sdk/wit" });
+wasmtime::component::bindgen!({ path: "../../../extensions/sdk/wit" });
 
 /// A declaration is the only way to register a command. An invalid
 /// executable declaration never selects a different runtime.

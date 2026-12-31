@@ -16,7 +16,8 @@ All notable changes to KnoxCoder are documented in this file.
 - **Pictures of web pages are not loaded** in the chat. The link stays.
 - **Report Issue** opens the issue page in the browser with its text filled in, instead of a window of its own.
 - **Knox for other extensions.** Extensions can use Knox's models and tools through `vscode.lm`, under the names of VS Code and those of 2.x. You are asked before an extension uses a model, and *Manage Language Model Access...* changes the answer.
-- **Icons** that are newer than KnoxCoder's own set are those of VS Code.
+- **Color themes** are Dark and Light, and those of the extensions that you install. 2.x also listed VS Code's others, such as Monokai, but went back to Dark or Light at the next start.
+- **Icons** that are newer than KnoxCoder's own set are those of VS Code. The brain in the title bar is as large as the icons beside it.
 - **Lists of models.** Those of Knox Chat and OpenRouter are fetched only when you use a model of theirs, or another one that is named as theirs are (`vendor/name`), sign in there, or open the page that adds a model. In 2.x every start asked for them.
 - **Network policy.** `knoxchat.networkMode` also covers the hosts that a request is redirected to.
 - **Logs of commands** in `~/.knoxcoder/jobs` are deleted after 7 days, or after a day when there are more than 100. In 2.x they stayed forever.

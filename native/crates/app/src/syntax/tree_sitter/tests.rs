@@ -14,7 +14,7 @@ use crate::theme::load_theme;
 const PREFER_TREE_SITTER: &str = r#"{ "editor.experimental.preferTreeSitter.css": true, "editor.experimental.preferTreeSitter.ini": true, "editor.experimental.preferTreeSitter.regex": true, "editor.experimental.preferTreeSitter.typescript": true }"#;
 
 fn extensions() -> Vec<exthost::scan::ScannedExtension> {
-    exthost::scan::scan_builtin_extensions(&Path::new(env!("VSCODE_SRC")).join("extensions")).unwrap()
+    crate::theme::reference_extensions()
 }
 
 fn typescript(languages: &Languages, settings: &Settings, text: &str) -> TextDocument {

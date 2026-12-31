@@ -58,25 +58,3 @@ test('the glossary and both port indexes report broken links relative to each do
 	expect(out).toContain('port/tools/README.md:1: `ci/gone.ts` does not exist');
 	expect(out).toContain('port/results/README.md:1: `editor/gone.md` does not exist');
 });
-
-test('the team skill, director, workflows and guide resolve their links without scanning agent worktrees', () => {
-	const documents = {
-		'.agents/README.md': '[director](profiles/director.md)',
-		'.agents/skills/rscode-team/SKILL.md': '[director](../../profiles/director.md)',
-		'.agents/profiles/director.md': '[plan](../workflows/plan.md)',
-		'.agents/workflows/plan.md': '[architect](../profiles/architect.md)',
-		'.agents/worktrees/other/AGENTS.md': '[private](missing.md)',
-	};
-	const { code, out } = check('', undefined, undefined, {
-		...documents,
-		'.agents/README.md': '[missing](profiles/gone.md)',
-		'.agents/skills/rscode-team/SKILL.md': '[missing](../../profiles/gone.md)',
-		'.agents/profiles/director.md': '[missing](../workflows/gone.md)',
-	});
-	expect(code).toBe(1);
-	expect(out).toContain('.agents/README.md:1: `profiles/gone.md` does not exist');
-	expect(out).toContain('.agents/skills/rscode-team/SKILL.md:1: `../../profiles/gone.md` does not exist');
-	expect(out).toContain('.agents/profiles/director.md:1: `../workflows/gone.md` does not exist');
-	expect(out).toContain('.agents/workflows/plan.md:1: `../profiles/architect.md` does not exist');
-	expect(check('', undefined, undefined, { ...documents, '.agents/profiles/architect.md': 'ok' }).code).toBe(0);
-});

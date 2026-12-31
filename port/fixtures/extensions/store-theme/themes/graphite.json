@@ -1,0 +1,5 @@
+{
+	"type": "dark",
+	"colors": { "editor.background": "#1b1d1f", "editor.foreground": "#d4d4d4" },
+	"tokenColors": []
+}

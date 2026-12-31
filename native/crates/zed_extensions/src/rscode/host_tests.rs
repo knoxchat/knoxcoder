@@ -1,4 +1,4 @@
-//! Exercise the real bundle and installer. See registry/runtime.md for prerequisites.
+//! Exercise the real bundle and installer. See extensions/examples/README.md for prerequisites.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;

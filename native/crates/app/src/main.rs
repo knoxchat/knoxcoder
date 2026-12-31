@@ -1459,6 +1459,26 @@ pub(crate) fn scan_system_extensions(app_root: &Path) -> anyhow::Result<Vec<Scan
 }
 
 #[test]
+fn the_only_color_themes_are_knoxcoders_own() {
+    let extensions = scan_system_extensions(Path::new(env!("VSCODE_SRC"))).unwrap();
+    let mut themes: Vec<_> = theme::color_themes(&extensions).unwrap().into_iter().map(|entry| (entry.settings_id, entry.extension_id)).collect();
+    themes.sort();
+    assert_eq!(themes, ["Dark", "Light"].map(|id| (id.to_owned(), "knoxcoder.knoxcoder-theme".to_owned())));
+    let icons = extensions.iter().flat_map(|extension| extension.description["contributes"]["iconThemes"].as_array().cloned().unwrap_or_default());
+    let mut icons: Vec<_> = icons.map(|theme| theme["id"].as_str().unwrap().to_owned()).collect();
+    icons.sort();
+    assert_eq!(icons, ["vs-minimal", "vs-seti", "vscode-modern-color-icons", "vscode-modern-icons"]);
+
+    // The names 2.x replaces (workbenchThemeService.test.ts, `migrateThemeSettingsId`), VS Code's defaults for high contrast too.
+    let load = |id: &str| theme::load_theme(&extensions, id).ok().map(|theme| theme.settings_id);
+    let dark = ["Dark", "Default Dark Modern", "Default Dark+", "Dark 2026", "One Dark Pro", "Experimental Dark", "VS Code Dark", "Monokai", "Abyss", "Default High Contrast"];
+    assert_eq!(dark.map(load), dark.map(|_| Some("Dark".to_owned())));
+    let light = ["Light", "Default Light Modern", "Default Light+", "Light 2026", "Experimental Light", "VS Code Light", "Quiet Light", "Solarized Light", "Default High Contrast Light"];
+    assert_eq!(light.map(load), light.map(|_| Some("Light".to_owned())));
+    assert_eq!(load("Some Custom Theme"), None);
+}
+
+#[test]
 fn a_checkout_run_scans_the_port_extensions() {
     let ids: Vec<String> = scan_system_extensions(Path::new(env!("VSCODE_SRC"))).unwrap().into_iter().map(|extension| extension.id).collect();
     for port_extension in ["rscode.apache", "rscode.blood", "rscode.dotenv-intellisense", "rokartur.intl-peek"] {

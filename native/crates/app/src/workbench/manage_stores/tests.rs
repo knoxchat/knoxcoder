@@ -628,7 +628,7 @@ fn signed_theme_requires_separate_store_and_publisher_consent(cx: &mut gpui::Tes
     cx.run_until_parked();
     assert!(stores_setting(&workbench, cx).as_array().unwrap().iter().any(|entry| entry["id"] == "themes" && entry["publicKey"] == pin));
     search(&workbench, cx, "@store:themes Graphite");
-    assert_eq!(rows(&workbench, cx)[0].0, "rscode.theme");
+    assert_eq!(rows(&workbench, cx)[0].0, "example.theme");
     workbench.update_in(cx, |workbench, window, cx| {
         let row = &workbench.extensions_viewlet.panes[0].extensions[0];
         let install = workbench.extension_buttons(row, false).remove(0);
@@ -642,7 +642,7 @@ fn signed_theme_requires_separate_store_and_publisher_consent(cx: &mut gpui::Tes
         workbench.close_custom_dialog(0, cx);
     });
     cx.run_until_parked();
-    assert_eq!(installs(&fixture.messages), [("rscode.theme".into(), "themes".into())]);
+    assert_eq!(installs(&fixture.messages), [("example.theme".into(), "themes".into())]);
 }
 
 #[gpui::test]
@@ -662,7 +662,7 @@ fn static_registry_updates_wait_for_startup_but_a_manual_check_does_not(cx: &mut
         let source = workbench.stores.get("themes").unwrap().publisher_authority().unwrap();
         let installed = vec![
             exthost::scan::ScannedExtension { id: "redhat.toml".into(), location: fixture.dir.join("toml"), description: json!({"name":"toml","publisher":"redhat","version":"99.0.0","store":"open-vsx"}).into() },
-            exthost::scan::ScannedExtension { id: "rscode.theme".into(), location: fixture.dir.join("theme"), description: json!({"name":"theme","publisher":"rscode","version":"1.0.0","store":"themes","registrySource":source}).into() },
+            exthost::scan::ScannedExtension { id: "example.theme".into(), location: fixture.dir.join("theme"), description: json!({"name":"theme","publisher":"example","version":"1.0.0","store":"themes","registrySource":source}).into() },
         ];
         workbench.set_installed_extensions(installed, user, Vec::new(), cx);
     });
@@ -674,7 +674,7 @@ fn static_registry_updates_wait_for_startup_but_a_manual_check_does_not(cx: &mut
     workbench.update(cx, |workbench, cx| workbench.check_for_updates(cx));
     cx.run_until_parked();
     assert_eq!(requests.load(Ordering::Relaxed), 1);
-    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.extensions_viewlet.gallery["rscode.theme"].store.clone()), "themes");
+    assert_eq!(workbench.read_with(cx, |workbench, _| workbench.extensions_viewlet.gallery["example.theme"].store.clone()), "themes");
     cx.executor().advance_clock(Duration::from_secs(30));
     cx.run_until_parked();
     assert_eq!(requests.load(Ordering::Relaxed), 2);
@@ -693,7 +693,7 @@ fn workspace_recommendations_do_not_fetch_the_index_during_startup(cx: &mut gpui
     ]);
     let (fixture, workbench, cx) = workbench_on_stores("theme-recommendations", stores, cx);
     std::fs::create_dir_all(fixture.dir.join(".vscode")).unwrap();
-    std::fs::write(fixture.dir.join(".vscode/extensions.json"), r#"{"recommendations":["rscode.theme"]}"#).unwrap();
+    std::fs::write(fixture.dir.join(".vscode/extensions.json"), r#"{"recommendations":["example.theme"]}"#).unwrap();
     workbench.update(cx, |workbench, cx| {
         workbench.settings.lock().unwrap().workspace = Some(config::workspace::Workspace::folder(fixture.dir.clone()));
         workbench.schedule_workspace_recommendations_prompt(cx);
@@ -714,7 +714,7 @@ fn a_local_theme_keeps_store_priority_and_updates_from_its_details(cx: &mut gpui
     use std::sync::atomic::Ordering;
 
     let (url, pin, requests) = exthost::stores::test_support::counted_theme_registry("themes", "2.0.0");
-    let other = serve_gallery(vec![("rscode.theme".into(), gallery_entry("rscode.theme", &[], &[]))]);
+    let other = serve_gallery(vec![("example.theme".into(), gallery_entry("example.theme", &[], &[]))]);
     let stores = json!([
         {"id":"open-vsx","enabled":false},
         {"id":"zed-community","enabled":false},
@@ -723,7 +723,7 @@ fn a_local_theme_keeps_store_priority_and_updates_from_its_details(cx: &mut gpui
     ]);
     let (fixture, workbench, cx) = workbench_on_stores("theme-priority", stores, cx);
     let user = UserExtensions::new(fixture.dir.join("extensions"), &crate::VERSION);
-    let theme = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../extensions/rscode-theme");
+    let theme = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../port/fixtures/extensions/store-theme");
     assert_eq!(user.install_folder(&theme).unwrap().description["version"], "1.0.0");
     workbench.update(cx, |workbench, cx| {
         workbench.settings.lock().unwrap().update_value("extensions.autoUpdate", Some(&json!(false)), config::service::Target::User, None, &[]).unwrap();
@@ -735,7 +735,7 @@ fn a_local_theme_keeps_store_priority_and_updates_from_its_details(cx: &mut gpui
     cx.executor().advance_clock(super::super::extensions_view::REGISTRY_DELAY);
     cx.run_until_parked();
     workbench.update_in(cx, |workbench, window, cx| {
-        let extension = workbench.find_extension("rscode.theme").unwrap();
+        let extension = workbench.find_extension("example.theme").unwrap();
         let gallery = extension.gallery.as_ref().unwrap();
         assert_eq!(gallery.store, "themes");
         workbench.trust_publishers(&[(gallery.publisher_trust_key(), gallery.publisher_display_name.clone())]);
@@ -773,7 +773,7 @@ fn an_eager_extension_does_not_probe_a_static_store_for_missing_dependencies_at_
             req: exthost::session::OBSERVED_REQ,
             proxy: "MainThreadExtensionService",
             method: "$onExtensionActivationError".into(),
-            args: vec![json!({"value":"example.eager"}), json!({"message":"missing"}), json!({"dependency":"rscode.theme"})],
+            args: vec![json!({"value":"example.eager"}), json!({"message":"missing"}), json!({"dependency":"example.theme"})],
         };
         drop(workbench.handle_observed_request(&error, cx));
     });
@@ -782,5 +782,5 @@ fn an_eager_extension_does_not_probe_a_static_store_for_missing_dependencies_at_
     cx.executor().advance_clock(super::super::extensions_view::REGISTRY_DELAY);
     cx.run_until_parked();
     assert_eq!(requests.load(Ordering::Relaxed), 1);
-    assert!(workbench.read_with(cx, |workbench, _| workbench.notifications.model.items.iter().any(|item| item.message.raw.contains("RSCode Themes"))));
+    assert!(workbench.read_with(cx, |workbench, _| workbench.notifications.model.items.iter().any(|item| item.message.raw.contains("Example Themes"))));
 }

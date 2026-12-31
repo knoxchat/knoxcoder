@@ -1,7 +1,7 @@
 {
 	"name": "knoxcoder-theme",
 	"displayName": "KnoxCoder Themes",
-	"description": "KnoxCoder's default dark and light color themes.",
+	"description": "KnoxCoder's dark and light color themes, and the Minimal file icons.",
 	"version": "1.0.0",
 	"publisher": "knoxcoder",
 	"license": "MIT",
@@ -24,6 +24,13 @@
 				"label": "Light",
 				"uiTheme": "vs",
 				"path": "./themes/light.json"
+			}
+		],
+		"iconThemes": [
+			{
+				"id": "vs-minimal",
+				"label": "Minimal (KnoxCoder)",
+				"path": "./fileicons/vs_minimal-icon-theme.json"
 			}
 		]
 	}

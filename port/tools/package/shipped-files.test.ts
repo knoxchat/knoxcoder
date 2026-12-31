@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { distributionBuiltins, fetchedBuiltinNames, ownBuiltins, shipsFetchedFile } from './shipped-files.ts';
+import { vscodeSrc } from '../lib/vscode-src.ts';
+import { distributionBuiltins, fetchedBuiltinNames, ownBuiltins, shippedBuiltins, shipsFetchedFile } from './shipped-files.ts';
 
 test("a package ships upstream's built-in extensions and the port's", () => {
 	const tmp = mkdtempSync(join(tmpdir(), 'builtins-'));
@@ -56,27 +57,7 @@ test('distribution ships only reviewed local builtins offline and rejects collis
 	}
 });
 
-test('every build ships RSCode Themes', () => {
-	const root = join(import.meta.dir, '../../..');
-	const { extensionDistribution } = JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8'));
-	expect(distributionBuiltins(join(root, 'extensions'), extensionDistribution, [], [])).toEqual([join(root, 'extensions/rscode-theme')]);
-});
-
-test('the packaged product selects the offline theme even when the checkout has no distribution rules', () => {
-	const root = mkdtempSync(join(tmpdir(), 'product-distribution-'));
-	try {
-		const product = join(root, 'product.json');
-		const theme = { mode: 'builtin', folder: 'rscode-theme' };
-		const extensionDistribution = { example: { 'rscode.theme': theme } };
-		writeFileSync(product, JSON.stringify({ extensionDistribution }));
-		expect(ownBuiltins(product, root).filter(path => path.endsWith('rscode-theme'))).toHaveLength(1);
-		for (const key of ['builtInExtensions', 'portBuiltInExtensions']) {
-			writeFileSync(product, JSON.stringify({ extensionDistribution, [key]: [{ name: 'rscode.theme' }] }));
-			expect(() => ownBuiltins(product, root)).toThrow(/Duplicate or reserved built-in/);
-		}
-		writeFileSync(product, JSON.stringify({ extensionDistribution: {} }));
-		expect(ownBuiltins(product, root).filter(path => path.endsWith('rscode-theme'))).toHaveLength(0);
-	} finally {
-		rmSync(root, { recursive: true, force: true });
-	}
+test.skipIf(!existsSync(join(vscodeSrc, 'extensions')))('the only color themes a package ships are Dark and Light', () => {
+	const themes = [...shippedBuiltins(join(vscodeSrc, 'extensions')), ...ownBuiltins()].flatMap(folder => JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).contributes?.themes ?? []);
+	expect(themes.map(theme => theme.id)).toEqual(['Dark', 'Light']);
 });
