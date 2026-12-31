@@ -30,6 +30,16 @@ const isRemote = !signingKeychain && process.env.SSH_CONNECTION !== undefined;
 if (isRemote && Object.keys(secrets).length) {
 	throw new Error('Over ssh the password for the notary would be written to a script. Store it once with `xcrun notarytool store-credentials` and set APPLE_NOTARY_KEYCHAIN_PROFILE.');
 }
+// What would otherwise stop it after the signing and the notary, which take minutes.
+if (process.env.APP_ZIP && !existsSync(process.env.APP_ZIP)) {
+	throw new Error(`APP_ZIP: there is no ${process.env.APP_ZIP}`);
+}
+if (process.env.DMG === '1' && !Bun.which('uvx')) {
+	throw new Error('DMG=1 needs uvx, which comes with uv: https://docs.astral.sh/uv/');
+}
+if (identity !== '-' && !signingKeychain && !isRemote && !(await Bun.$`security find-identity -v -p codesigning`.text()).includes(identity)) {
+	throw new Error('The identity of .env.signing or IDENTITY is not in the keychain. `security find-identity -v -p codesigning` lists those that are.');
+}
 // VS Code's target platform names (darwin-arm64, darwin-x64), as stores/mod.rs CURRENT_TARGET_PLATFORM and the update feeds.
 const platform = process.platform;
 const hostArch = process.arch === 'arm64' ? 'arm64' : 'x64';
