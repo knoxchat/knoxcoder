@@ -164,6 +164,11 @@ pub struct RecipesState {
 }
 
 impl RecipesState {
+    /// Another chat opens. What the page asks about stays.
+    pub fn leave_chat(&mut self) {
+        self.current.take_if(|current| current.source == RecipeSource::Turn);
+    }
+
     pub fn get(&self, id: &str) -> Option<&Recipe> {
         self.list.iter().find(|recipe| recipe.item.id == id)
     }

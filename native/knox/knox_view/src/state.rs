@@ -176,6 +176,7 @@ impl State {
     pub fn new_session(&mut self, session_id: String) {
         (self.route, self.overlay) = (Route::Chat, None);
         self.chat.reset(session_id);
+        self.recipes.leave_chat();
         self.composer.reset();
         self.edit = EditState::default();
         self.tools.session_allowlist.clear();

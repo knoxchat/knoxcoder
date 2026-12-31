@@ -593,6 +593,9 @@ async fn a_recipe_answers_the_turn() {
     ask(RecipeChoice::Skip).await;
     assert_eq!((window.sent("knox/recipeReplay").len(), window.sent("knox/runChatTurn")[0]["injectedContext"].as_str()), (0, Some("a worked example")));
     assert_eq!(window.sent("brain/recordSoulEvent")[0]["summary"], "not this: skipped recipe \"Add lint script\"");
+    assert!(view.store.read(|state| state.recipes.current.is_some()));
+    view.new_session(false, false).await;
+    assert!(view.store.read(|state| state.recipes.current.is_none()), "a new chat says nothing about it");
 }
 
 /// The recipe that a turn leaves is shown.

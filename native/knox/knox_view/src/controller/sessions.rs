@@ -195,6 +195,7 @@ impl Controller {
             (chat.session_id, chat.title, chat.is_loading) = (session_id, title, false);
             chat.history.set(history.into_iter().enumerate().map(|(index, item)| from_session(item, index)).collect());
             chat.is_large = is_large(&chat.history);
+            state.recipes.leave_chat();
             state.tools.session_allowlist.clear();
             (state.overlay, state.route) = (None, Route::Chat);
             state.enforce_lock();
