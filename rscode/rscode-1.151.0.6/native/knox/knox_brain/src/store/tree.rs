@@ -4,8 +4,8 @@
 //! A row is a `leaf`, which names a memory, or a `node` with the summary of its children. Two kinds of trees live here: the
 //! summary of a session or of a distilled fact with its sources, and the branched tree of each session that retrieval walks,
 //! whose root has the text `tree-root:<session>`. A summary never replaces the content of a memory. The sketches of the nodes
-//! are written with every leaf; only the summary text may lag. This module has what every writer needs; growing and searching
-//! the branched tree belongs to retrieval.
+//! are written with every leaf; only the summary text may lag. This module has what every writer needs; the tree of a session
+//! grows in `summary_tree.rs`, and searching it belongs to retrieval.
 
 use super::row::Blob;
 use super::{Db, list};

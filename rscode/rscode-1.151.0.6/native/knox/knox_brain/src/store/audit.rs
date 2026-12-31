@@ -21,6 +21,17 @@ pub fn record(db: &Db, action: &str, target_type: &str, target_id: impl Display,
     }
 }
 
+/// Adds the entry of a memory event such as `session:summarized` (`emit`). It is about the `id` in `data`, else about its
+/// `session_id`.
+pub fn event(db: &Db, name: &str, data: &Value) {
+    let about = match data.get("id").or_else(|| data.get("session_id")) {
+        Some(Value::String(id)) => id.clone(),
+        Some(Value::Null) | None => String::new(),
+        Some(id) => id.to_string(),
+    };
+    record(db, name, name.split(':').next().unwrap_or(name), about, data);
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct AuditQuery {
     pub action: Option<String>,

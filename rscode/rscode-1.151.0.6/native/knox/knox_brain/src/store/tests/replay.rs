@@ -166,7 +166,7 @@ fn run(db: &Db, name: &str, op: &Op) -> Result<Value> {
             tiers::recompute(db, &none)?;
             done
         }
-        "forget" => to(erase(db, op.kind(), &[op.id()], &Erase::new(FORGET, "forget"))?),
+        "forget" => to(with_summaries_kept(db, || erase(db, op.kind(), &[op.id()], &Erase::new(FORGET, "forget")))?),
         "get" => to(semantic::get(db, op.id())?),
         "session?" => to(sessions::get(db, op.text("id"))?),
         "sessions?" => to(sessions::list(db, 50, None)?),
@@ -208,6 +208,23 @@ fn run(db: &Db, name: &str, op: &Op) -> Result<Value> {
         "stats" => to(maintenance::stats(db)?),
         other => panic!("{other}"),
     }
+}
+
+/// 2.x kept the summaries of a conversation when one of its turns was forgotten; here they go with the turn (`forgetting.rs`).
+fn with_summaries_kept<T>(db: &Db, forget: impl FnOnce() -> Result<T>) -> Result<T> {
+    db.batch(
+        "CREATE TEMP TABLE kept_facts AS SELECT id, summary_of FROM brain_semantic WHERE category = 'summary';
+         CREATE TEMP TABLE kept_sessions AS SELECT id, summary FROM brain_sessions;
+         UPDATE brain_semantic SET summary_of = NULL WHERE category = 'summary';",
+    )?;
+    let done = forget()?;
+    db.batch(
+        "UPDATE brain_semantic SET summary_of = k.summary_of FROM kept_facts k WHERE k.id = brain_semantic.id;
+         UPDATE brain_sessions SET summary = k.summary FROM kept_sessions k WHERE k.id = brain_sessions.id AND brain_sessions.summary IS NOT k.summary;
+         DROP TABLE temp.kept_facts;
+         DROP TABLE temp.kept_sessions;",
+    )?;
+    Ok(done)
 }
 
 fn attributed(row: AttributionRow) -> Value {

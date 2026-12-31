@@ -322,3 +322,42 @@ fn a_note_is_as_trusted_as_the_least_of_its_sources() {
     forget(&db, MemoryKind::Semantic, page);
     assert!(is_forgotten(&db, cited) && !is_forgotten(&db, shown));
 }
+
+/// 2.x kept them, and so told on what the turn had said.
+#[test]
+fn the_summaries_of_a_conversation_go_with_a_turn_they_tell_about() {
+    let test = TestBrain::new();
+    let db = test.db();
+    for id in ["s", "other"] {
+        session(&db, id);
+        sessions::update(&db, id, &sessions::SessionUpdate { summary: Some("They spoke about zephyrgate."), ..Default::default() }).unwrap();
+    }
+    let turns = ["zephyrgate is red", "and green again"].map(|content| turn(&db, "s", "user", content));
+    let summary = |title: &str, session: &str, sources: &[i64]| {
+        let new = StoreInput {
+            category: SemanticCategory::Summary,
+            session_id: Some(session.into()),
+            summary_of: sources.iter().map(|id| MemoryRef::episodic(*id)).collect(),
+            ..new_fact(title, &format!("{title}: zephyrgate was red."))
+        };
+        semantic::insert(&db, &new).unwrap()
+    };
+    let both = summary("Session Summary: s", "s", &turns);
+    let later = summary("Session Summary: the end", "s", &turns[1..]);
+    // From before a summary said what it was made of.
+    let old = summary("Session Summary: old", "s", &[]);
+    let elsewhere = summary("Session Summary: other", "other", &[]);
+    let by_hand = summary("My notes", "s", &[]);
+    organization::pin(&db, &[both]).unwrap();
+
+    forget(&db, MemoryKind::Episodic, turns[0]);
+    let is_live = |id: i64| row(&db, id).tombstoned_at.is_none();
+    assert_eq!([both, later, old, elsewhere, by_hand].map(is_live), [false, true, false, true, true]);
+    let of = |id: &str| sessions::get(&db, id).unwrap().unwrap().summary;
+    assert_eq!((of("s"), of("other").is_some()), (None, true));
+    assert_eq!(row(&db, both).content, "");
+
+    // Who deletes a conversation does not ask to forget what was learned in it.
+    assert!(sessions::delete(&db, "s").unwrap());
+    assert!(is_live(later));
+}

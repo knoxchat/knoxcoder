@@ -36,6 +36,11 @@ pub fn key(name: &str) -> String {
     normalize(name).replace(['.', '-', '_', '/'], "")
 }
 
+/// All names of the groups.
+pub fn known_names() -> impl Iterator<Item = &'static str> {
+    GROUPS.into_iter().flatten().copied()
+}
+
 /// The names that mean the same as `name`, with `name` itself.
 pub fn alias_group(name: &str) -> Option<&'static [&'static str]> {
     let (normalized, key_of_name) = (normalize(name), key(name));

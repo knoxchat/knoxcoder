@@ -26,6 +26,12 @@ impl From<SlotInput> for Slot {
     }
 }
 
+impl From<Slot> for SlotInput {
+    fn from(slot: Slot) -> Self {
+        Self { subject: slot.subject, attribute: slot.attribute, single: Some(slot.single) }
+    }
+}
+
 fn normalized(text: &str) -> String {
     static OTHER: LazyLock<Regex> = LazyLock::new(|| js::regex(r"[^\p{L}\p{N}]+"));
     OTHER.replace_all(&text.to_lowercase(), " ").trim().to_owned()

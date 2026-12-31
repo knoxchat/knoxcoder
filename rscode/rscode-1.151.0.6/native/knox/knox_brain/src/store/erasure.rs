@@ -113,6 +113,10 @@ pub fn erase(db: &Db, kind: MemoryKind, ids: &[i64], how: &Erase<'_>) -> Result<
         if !matches!(how.via, "ttl" | "session_delete") {
             let orphans = derivation::void_sources(db, kind, &ids)?;
             erase(db, MemoryKind::Semantic, &orphans, &derived)?;
+            if kind == MemoryKind::Episodic {
+                let summaries = drop_session_summaries(db, &ids, &leaves)?;
+                erase(db, MemoryKind::Semantic, &summaries, &derived)?;
+            }
         }
         if how.audit_each {
             let steps = json!({ "content": ids.len(), "postings": ids.len(), "graph": edges + entities, "tree": nodes });
@@ -149,6 +153,24 @@ fn insights_from(db: &Db, kind: MemoryKind, leaves: &[Leaf]) -> Result<Vec<i64>>
     let erased: HashSet<MemoryRef> = leaves.iter().map(|leaf| MemoryRef { kind, id: leaf.id }).collect();
     let quotes = |sources: Option<&str>| tree::parse_sources(sources).iter().any(|source| erased.contains(source));
     Ok(rows.into_iter().filter(|(id, sources)| !erased.contains(&MemoryRef::semantic(*id)) && quotes(sources.as_deref())).map(|(id, _)| id).collect())
+}
+
+/// Takes the summaries off the conversations of these turns, which may say what the turns said, and returns the facts that
+/// repeat them. Old versions did not record which turns a summary was made of; one that is younger than a turn counts.
+fn drop_session_summaries(db: &Db, turns: &[i64], leaves: &[Leaf]) -> Result<Vec<i64>> {
+    let sessions: BTreeSet<&str> = leaves.iter().filter_map(|leaf| leaf.session.as_deref()).collect();
+    let sessions = serde_json::to_string(&sessions)?;
+    db.run("UPDATE brain_sessions SET summary = NULL WHERE summary IS NOT NULL AND id IN (SELECT value FROM json_each(?))", [&sessions])?;
+    let rows: Vec<(i64, Option<String>, bool)> = db.rows(
+        "SELECT id, summary_of, summary_of IS NULL AND title LIKE 'Session Summary: %' AND EXISTS (
+                  SELECT 1 FROM brain_episodic e
+                   WHERE e.id IN (SELECT value FROM json_each(?)) AND e.session_id = s.source_session_id AND e.created_at <= s.created_at)
+           FROM brain_semantic s WHERE category = 'summary' AND tombstoned_at IS NULL",
+        [list(turns)],
+    )?;
+    let erased: HashSet<MemoryRef> = turns.iter().map(|id| MemoryRef::episodic(*id)).collect();
+    let tells = |sources: Option<&str>| tree::parse_sources(sources).iter().any(|source| erased.contains(source));
+    Ok(rows.into_iter().filter(|(_, sources, old)| *old || tells(sources.as_deref())).map(|(id, ..)| id).collect())
 }
 
 /// Drops the links of the memories, and the entities that their text named and no live memory does, with their edges.

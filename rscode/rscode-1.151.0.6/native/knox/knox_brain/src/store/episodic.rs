@@ -123,6 +123,14 @@ pub fn of_session(db: &Db, session_id: &str, limit: i64) -> Result<Vec<EpisodicM
     db.rows(&sql, (session_id, limit))
 }
 
+/// The last turns of a session, oldest first.
+pub fn newest_of_session(db: &Db, session_id: &str, limit: i64) -> Result<Vec<EpisodicMemory>> {
+    let sql = format!("SELECT * FROM brain_episodic WHERE session_id = ? AND {} ORDER BY created_at DESC, id DESC LIMIT ?", filters::live(""));
+    let mut turns: Vec<EpisodicMemory> = db.rows(&sql, (session_id, limit))?;
+    turns.reverse();
+    Ok(turns)
+}
+
 /// What the user said last in a session, newest first (REL-01).
 pub fn last_user_messages(db: &Db, session_id: &str, limit: i64) -> Result<Vec<String>> {
     let sql = format!(

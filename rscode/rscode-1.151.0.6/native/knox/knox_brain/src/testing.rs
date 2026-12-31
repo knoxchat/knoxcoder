@@ -4,11 +4,12 @@
 use crate::brain::{Brain, DbGuard};
 use crate::store::episodic::{self, NewTurn};
 use crate::store::{Db, semantic, sessions};
-use crate::types::{SemanticCategory, StoreInput};
+use crate::types::{EpisodicType, SemanticCategory, StoreInput};
 use knox_util::testing::TempDir;
 use rusqlite::types::ValueRef;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// A file under `tests/fixtures`, which the TypeScript wrote (`tests/fixtures/README.md`).
@@ -19,6 +20,19 @@ pub fn fixture_path(name: &str) -> PathBuf {
 pub fn fixture<T: DeserializeOwned>(name: &str) -> T {
     let path = fixture_path(name);
     serde_json::from_slice(&std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))).unwrap()
+}
+
+fn unpacked(name: &str) -> Vec<u8> {
+    let path = fixture_path(name);
+    let mut bytes = Vec::new();
+    let file = std::fs::File::open(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    flate2::read::GzDecoder::new(file).read_to_end(&mut bytes).unwrap();
+    bytes
+}
+
+/// A fixture with `.gz` behind its name.
+pub fn packed_fixture<T: DeserializeOwned>(name: &str) -> T {
+    serde_json::from_slice(&unpacked(name)).unwrap()
 }
 
 /// Within `tolerance`, relative to numbers over 1.
@@ -150,6 +164,16 @@ pub fn fact(db: &Db, title: &str, content: &str) -> i64 {
 
 pub fn turn(db: &Db, session: &str, role: &str, content: &str) -> i64 {
     episodic::add(db, &NewTurn { session_id: session, role, content, ..NewTurn::default() }).unwrap()
+}
+
+/// A message as a conversation writes it.
+pub fn weighted_turn(db: &Db, session: &str, role: &str, content: &str, importance: f64) -> i64 {
+    let kind = match role {
+        "user" => EpisodicType::UserMessage,
+        "assistant" => EpisodicType::AssistantMessage,
+        _ => EpisodicType::ToolResult,
+    };
+    episodic::add(db, &NewTurn { session_id: session, kind, role, content, importance: Some(importance), ..NewTurn::default() }).unwrap()
 }
 
 /// The entries of the audit log for an action, the oldest first.

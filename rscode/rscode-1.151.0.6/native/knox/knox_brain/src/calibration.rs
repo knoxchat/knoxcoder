@@ -19,7 +19,7 @@ const WEIGHT_CAP: f64 = 20.0;
 const GLOBAL_MIN_SAMPLES: usize = 40;
 /// FIX-35: a memory that was shown and not cited is weak evidence against it, because models leave citations out. At full
 /// weight the map learned how often a model cites, and the cut fell to its minimum.
-const UNCITED_WEIGHT: f64 = 0.1;
+pub(crate) const UNCITED_WEIGHT: f64 = 0.1;
 /// Helpful injections a map needs.
 pub const MIN_POSITIVES: usize = 10;
 /// A map that refuses everything would end the data it is refitted from, so this many always pass.
@@ -78,6 +78,11 @@ pub fn label(row: &AttributionRow) -> Option<bool> {
 
 pub fn ablation_turn_id(turn_id: &str) -> String {
     format!("{ABLATION_PREFIX}{turn_id}")
+}
+
+/// The turn that an ablation probed.
+pub(crate) fn ablated_turn(turn_id: &str) -> Option<&str> {
+    turn_id.strip_prefix(ABLATION_PREFIX).filter(|turn| !turn.is_empty())
 }
 
 /// The samples of a log. The verdict of an ablation replaces the row of the turn it probed.
