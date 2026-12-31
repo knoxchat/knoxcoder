@@ -233,6 +233,43 @@ pub fn iso_string(ms: i64) -> String {
     format!("{year}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}Z")
 }
 
+/// `Date.parse` for the ISO forms; a time without a zone is taken as UTC. `None` where it gives `NaN`.
+pub fn parse_date(text: &str) -> Option<i64> {
+    let number = |text: &str| text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse::<i64>().ok())?;
+    let (date, rest) = text.split_at_checked(10)?;
+    let mut parts = date.split('-').map(number);
+    let (year, month, day) = (parts.next()??, parts.next()??, parts.next()??);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || parts.next().is_some() {
+        return None;
+    }
+    // Howard Hinnant's days_from_civil.
+    let shifted = if month <= 2 { year - 1 } else { year };
+    let (era, yoe) = (shifted.div_euclid(400), shifted.rem_euclid(400));
+    let doy = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + day - 1;
+    let midnight = (era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468) * 86_400_000;
+    if rest.is_empty() {
+        return Some(midnight);
+    }
+    let rest = rest.strip_prefix(['T', ' '])?;
+    let (clock, zone) = rest.split_at(rest.find(['Z', '+', '-']).unwrap_or(rest.len()));
+    let mut parts = clock.split(':');
+    let (hour, minute) = (number(parts.next()?)?, number(parts.next()?)?);
+    let (second, fraction) = parts.next().map_or(("0", ""), |second| second.split_once('.').unwrap_or((second, "")));
+    let (second, milli) = (number(second)?, number(format!("{fraction:0<3}").get(..3)?)?);
+    if hour > 24 || minute > 59 || second > 59 || parts.next().is_some() {
+        return None;
+    }
+    let offset = match zone.split_at_checked(1) {
+        None | Some(("Z", "")) => 0,
+        Some((sign, offset)) => {
+            let (hours, minutes) = offset.split_once(':')?;
+            let minutes = number(hours)? * 60 + number(minutes)?;
+            if sign == "-" { -minutes } else { minutes }
+        }
+    };
+    Some(midnight + (((hour * 60 + minute - offset) * 60) + second) * 1000 + milli)
+}
+
 /// Order of `array.sort()` on strings: by UTF-16 units.
 pub fn compare(a: &str, b: &str) -> Ordering {
     if a.is_ascii() && b.is_ascii() { a.cmp(b) } else { a.encode_utf16().cmp(b.encode_utf16()) }
@@ -278,6 +315,15 @@ pub fn decode_uri_component(text: &str) -> Option<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn dates() {
+        for ms in [0, 951_782_400_123, 1_767_225_599_999, -86_400_000] {
+            assert_eq!(parse_date(&iso_string(ms)), Some(ms));
+        }
+        assert_eq!(parse_date("2026-01-02"), parse_date("2026-01-02T01:30:00+01:30"));
+        assert_eq!(["", "yesterday", "2026-13-01", "2026-01-01T25:00Z"].map(parse_date), [None; 4]);
+    }
 
     #[test]
     fn numbers_print_as_in_javascript() {

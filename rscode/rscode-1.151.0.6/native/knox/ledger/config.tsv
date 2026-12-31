@@ -1,139 +1,139 @@
 file	lines	tests	rust	status	note
-extensions/knox/src/core/agent/autonomousApproval.test.ts	34	2		todo	
-extensions/knox/src/core/agent/autonomousApproval.ts	72			todo	
-extensions/knox/src/core/agent/permissionGate.test.ts	112	6		todo	
-extensions/knox/src/core/agent/permissionGate.ts	94			todo	
-extensions/knox/src/core/agent/permissions.test.ts	194	9		todo	
-extensions/knox/src/core/agent/permissions.ts	192			todo	
-extensions/knox/src/core/agent/planMode.test.ts	60	3		todo	
-extensions/knox/src/core/agent/planMode.ts	66			todo	
-extensions/knox/src/core/agent/sessionPermission.test.ts	48	3		todo	
-extensions/knox/src/core/agent/sessionPermission.ts	87			todo	
-extensions/knox/src/core/config/ConfigHandler.local.test.ts	63	1		todo	
-extensions/knox/src/core/config/ConfigHandler.ts	317			todo	
-extensions/knox/src/core/config/ProfileLifecycleManager.ts	132			todo	
-extensions/knox/src/core/config/agentProfile.test.ts	323	17		todo	
-extensions/knox/src/core/config/agentProfile.ts	513			todo	
-extensions/knox/src/core/config/agentYaml.test.ts	62	3		todo	
-extensions/knox/src/core/config/agentYaml.ts	113			todo	
-extensions/knox/src/core/config/agentsMd.ts	127			todo	
-extensions/knox/src/core/config/browserConfig.ts	76			todo	
-extensions/knox/src/core/config/default.ts	28			todo	
-extensions/knox/src/core/config/extensionName.ts	0			todo	
-extensions/knox/src/core/config/getSystemPromptDotFile.ts	28			todo	
-extensions/knox/src/core/config/instructionReport.test.ts	118	8		todo	
-extensions/knox/src/core/config/instructionReport.ts	165			todo	
-extensions/knox/src/core/config/jevYaml.test.ts	41	2		todo	
-extensions/knox/src/core/config/jevYaml.ts	56			todo	
-extensions/knox/src/core/config/loadLocalAssistants.ts	73			todo	
-extensions/knox/src/core/config/profile/IProfileLoader.ts	13			todo	
-extensions/knox/src/core/config/profile/LocalProfileLoader.ts	72			todo	
-extensions/knox/src/core/config/profile/doLoadConfig.ts	89			todo	
-extensions/knox/src/core/config/rules.test.ts	303	18		todo	
-extensions/knox/src/core/config/rules.ts	747			todo	
-extensions/knox/src/core/config/selectedModels.ts	77			todo	
-extensions/knox/src/core/config/settingGroups.test.ts	41	3		todo	
-extensions/knox/src/core/config/settingGroups.ts	123			todo	
-extensions/knox/src/core/config/settingIds.test.ts	70	4		todo	
-extensions/knox/src/core/config/settingIds.ts	164			todo	
-extensions/knox/src/core/config/sharedConfig.ts	179			todo	
-extensions/knox/src/core/config/teamBundle.test.ts	152	5		todo	
-extensions/knox/src/core/config/teamBundle.ts	357			todo	
-extensions/knox/src/core/config/types.ts	1163			todo	
-extensions/knox/src/core/config/util.test.ts	95	8		todo	
-extensions/knox/src/core/config/util.ts	247			todo	
-extensions/knox/src/core/config/verifyDiscovery.test.ts	81	7		todo	
-extensions/knox/src/core/config/verifyDiscovery.ts	190			todo	
-extensions/knox/src/core/config/yaml/loadYaml.ts	435			todo	
-extensions/knox/src/core/config/yaml/localPlatformClient.test.ts	52	3		todo	
-extensions/knox/src/core/config/yaml/models.ts	186			todo	
-extensions/knox/src/core/data/devdataSqlite.ts	91			todo	
-extensions/knox/src/core/data/log.ts	196			todo	
-extensions/knox/src/core/hooks/auditLog.ts	52			todo	
-extensions/knox/src/core/hooks/hooks.test.ts	229	13		todo	
-extensions/knox/src/core/hooks/hooks.ts	394			todo	
-extensions/knox/src/core/hooks/workspaceHooks.ts	103			todo	
-extensions/knox/src/core/promptFiles/v1/handlebarUtils.ts	117			todo	
-extensions/knox/src/core/promptFiles/v1/index.ts	1			todo	
-extensions/knox/src/core/promptFiles/v1/renderTemplatedString.ts	30			todo	
-extensions/knox/src/core/promptFiles/v2/createNewPromptFile.ts	77			todo	
-extensions/knox/src/core/promptFiles/v2/getPromptFiles.ts	87			todo	
-extensions/knox/src/core/promptFiles/v2/parsePromptFileV1V2.ts	24			todo	
-extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.test.ts	44	3		todo	
-extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.ts	39			todo	
-extensions/knox/src/core/skills/bundled.test.ts	52	3		todo	
-extensions/knox/src/core/skills/descriptionBuilder.ts	58			todo	
-extensions/knox/src/core/skills/discovery.test.ts	12	1		todo	
-extensions/knox/src/core/skills/discovery.ts	191			todo	
-extensions/knox/src/core/skills/frontmatter.ts	216			todo	
-extensions/knox/src/core/skills/index.ts	58			todo	
-extensions/knox/src/core/skills/integration-test.ts	255			todo	
-extensions/knox/src/core/skills/scope.ts	16			todo	
-extensions/knox/src/core/skills/skillManager.ts	456			todo	
-extensions/knox/src/core/skills/skillMatcher.test.ts	130	8		todo	
-extensions/knox/src/core/skills/skillMatcher.ts	234			todo	
-extensions/knox/src/core/skills/skills.test.ts	213	14		todo	
-extensions/knox/src/core/skills/skillsReloadFingerprint.test.ts	29	2		todo	
-extensions/knox/src/core/skills/types.ts	66			todo	
-extensions/knox/src/core/tools/commandGuard.bypass.test.ts	231	6		todo	
-extensions/knox/src/core/tools/commandGuard.test.ts	210	14		todo	
-extensions/knox/src/core/tools/commandGuard.ts	750			todo	
-extensions/knox/src/core/tools/globMatch.test.ts	41	6		todo	
-extensions/knox/src/core/tools/globMatch.ts	56			todo	
-extensions/knox/src/core/tools/networkPolicy.test.ts	59	4		todo	
-extensions/knox/src/core/tools/networkPolicy.ts	103			todo	
-extensions/knox/src/core/tools/toolPolicy.test.ts	355	18		todo	
-extensions/knox/src/core/tools/toolPolicy.ts	935			todo	
-extensions/knox/src/core/util/ca.ts	29			todo	
-extensions/knox/src/core/util/chatDescriber.ts	54			todo	
-extensions/knox/src/core/util/checkpointIgnore.test.ts	31	4		todo	
-extensions/knox/src/core/util/checkpointIgnore.ts	113			todo	
-extensions/knox/src/core/util/clipboardCache.ts	71			todo	
-extensions/knox/src/core/util/constants.ts	3			todo	
-extensions/knox/src/core/util/guiThemeContrast.test.ts	135	3		todo	
-extensions/knox/src/core/util/history.ts	246			todo	
-extensions/knox/src/core/util/ideUtils.test.ts	69	6		todo	
-extensions/knox/src/core/util/ideUtils.ts	198			todo	
-extensions/knox/src/core/util/ignore.ts	69			todo	
-extensions/knox/src/core/util/index.ts	213			todo	
-extensions/knox/src/core/util/merge.ts	62			todo	
-extensions/knox/src/core/util/messageContent.test.ts	32	3		todo	
-extensions/knox/src/core/util/messageContent.ts	110			todo	
-extensions/knox/src/core/util/migration.fixtures.test.ts	158	8		todo	
-extensions/knox/src/core/util/ranges.ts	103			todo	
-extensions/knox/src/core/util/refreshIndex.ts	9			todo	
-extensions/knox/src/core/util/renameRetry.test.ts	36	2		todo	
-extensions/knox/src/core/util/renameRetry.ts	42			todo	
-extensions/knox/src/core/util/sessionDisplayCap.test.ts	111	3		todo	
-extensions/knox/src/core/util/sessionDisplayCap.ts	285			todo	
-extensions/knox/src/core/util/sessionSearch.test.ts	50	5		todo	
-extensions/knox/src/core/util/sessionSearch.ts	81			todo	
-extensions/knox/src/core/util/sessionShareLink.test.ts	41	3		todo	
-extensions/knox/src/core/util/sessionShareLink.ts	50			todo	
-extensions/knox/src/core/util/sessionSizeCap.ts	61			todo	
-extensions/knox/src/core/util/testWorkers/fileLockWorker.ts	38			todo	
-extensions/knox/src/core/util/toolFilePath.test.ts	98	10		todo	
-extensions/knox/src/core/util/toolFilePath.ts	232			todo	
-extensions/knox/src/core/util/transcriptImport.test.ts	55	4		todo	
-extensions/knox/src/core/util/transcriptImport.ts	92			todo	
-extensions/knox/src/core/util/url.ts	11			todo	
-extensions/knox/src/core/util/walkDir.test.ts	147	7		todo	
-extensions/knox/src/core/util/walkDir.ts	136			todo	
-extensions/knox/src/core/util/walkIgnore.test.ts	56	3		todo	
-extensions/knox/src/core/util/walkIgnore.ts	151			todo	
-extensions/knox/src/core/util/withExponentialBackoff.test.ts	52	3		todo	
-extensions/knox/src/core/util/withExponentialBackoff.ts	54			todo	
-extensions/knox/src/pkg/config-yaml/index.ts	9			todo	
-extensions/knox/src/pkg/config-yaml/interfaces/SecretResult.ts	131			todo	
-extensions/knox/src/pkg/config-yaml/interfaces/index.ts	19			todo	
-extensions/knox/src/pkg/config-yaml/interfaces/slugs.ts	68			todo	
-extensions/knox/src/pkg/config-yaml/load/unroll.ts	362			todo	
-extensions/knox/src/pkg/config-yaml/registryClient.test.ts	74	4		todo	
-extensions/knox/src/pkg/config-yaml/registryClient.ts	89			todo	
-extensions/knox/src/pkg/config-yaml/schemas/data/base.ts	9			todo	
-extensions/knox/src/pkg/config-yaml/schemas/data/events.ts	74			todo	
-extensions/knox/src/pkg/config-yaml/schemas/data/index.ts	66			todo	
-extensions/knox/src/pkg/config-yaml/schemas/data/versions.ts	132			todo	
-extensions/knox/src/pkg/config-yaml/schemas/index.ts	121			todo	
-extensions/knox/src/pkg/config-yaml/schemas/models.ts	87			todo	
-extensions/knox/src/pkg/config-yaml/validation.ts	53			todo	
+extensions/knox/src/core/agent/autonomousApproval.test.ts	34	2	knox_config::permissions::tests	ported	
+extensions/knox/src/core/agent/autonomousApproval.ts	72		knox_config::permissions::approval	ported	the wait is registered before the question is shown; a second wait with the same id denies the first
+extensions/knox/src/core/agent/permissionGate.test.ts	112	6	knox_config::permissions::tests	ported	
+extensions/knox/src/core/agent/permissionGate.ts	94		knox_config::permissions::PermissionGate::resolve	ported	
+extensions/knox/src/core/agent/permissions.test.ts	194	9	knox_config::permissions::tests	ported	
+extensions/knox/src/core/agent/permissions.ts	192		knox_config::permissions	ported	isHardPolicyDeny and isToolAutoApproved are PermissionGate::decide
+extensions/knox/src/core/agent/planMode.test.ts	60	3	knox_config::permissions::tests	ported	
+extensions/knox/src/core/agent/planMode.ts	66		knox_config::permissions::plan_mode	ported	
+extensions/knox/src/core/agent/sessionPermission.test.ts	48	3	knox_config::permissions::tests	ported	
+extensions/knox/src/core/agent/sessionPermission.ts	87		knox_config::permissions::{default_mode, attach_session_permission}	ported	
+extensions/knox/src/core/config/ConfigHandler.local.test.ts	63	1	knox_config::config::tests	ported	
+extensions/knox/src/core/config/ConfigHandler.ts	317		knox_config::config::ConfigHandler	ported	Listeners are tokio watch channels. Custom context providers of other extensions are gone with the extension API.
+extensions/knox/src/core/config/ProfileLifecycleManager.ts	132		knox_config::config::handler	ported	merged into ConfigHandler
+extensions/knox/src/core/config/agentProfile.test.ts	323	17	knox_config::agent_profile::tests	ported	
+extensions/knox/src/core/config/agentProfile.ts	513		knox_config::agent_profile	ported	
+extensions/knox/src/core/config/agentYaml.test.ts	62	3	knox_config::config::tests (load.jsonl)	ported	
+extensions/knox/src/core/config/agentYaml.ts	113		knox_config::config::load::experimental	ported	
+extensions/knox/src/core/config/agentsMd.ts	127		knox_config::rules::agents_md	ported	
+extensions/knox/src/core/config/browserConfig.ts	76		knox_config::config::KnoxConfig::for_ui	ported	categories of context providers belong to knox_brain
+extensions/knox/src/core/config/default.ts	28		knox_config::config::file::default_config	ported	
+extensions/knox/src/core/config/extensionName.ts	0			dropped	empty file
+extensions/knox/src/core/config/getSystemPromptDotFile.ts	28			dropped	only reached for a .knoxrules that rules leave out on purpose, and then put its front matter into the prompt
+extensions/knox/src/core/config/instructionReport.test.ts	118	8	knox_config::rules::tests	ported	
+extensions/knox/src/core/config/instructionReport.ts	165		knox_config::rules::report	ported	
+extensions/knox/src/core/config/jevYaml.test.ts	41	2	knox_config::config::tests (load.jsonl)	ported	
+extensions/knox/src/core/config/jevYaml.ts	56		knox_config::config::load::experimental	ported	a secret in jev.apiKey is filled in; 2.x sent the template
+extensions/knox/src/core/config/loadLocalAssistants.ts	73		knox_config::config::handler	ported	files such as about.yaml are found; 2.x matched ignored folder names inside file names
+extensions/knox/src/core/config/profile/IProfileLoader.ts	13			dropped	there is one kind of profile
+extensions/knox/src/core/config/profile/LocalProfileLoader.ts	72		knox_config::config::handler	ported	
+extensions/knox/src/core/config/profile/doLoadConfig.ts	89		knox_config::config::load	ported	built-in commands and tools come from config::Complete
+extensions/knox/src/core/config/rules.test.ts	303	18	knox_config::rules::tests	ported	
+extensions/knox/src/core/config/rules.ts	747		knox_config::rules	ported	braces in applyTo work; 2.x never matched them
+extensions/knox/src/core/config/selectedModels.ts	77		knox_config::config::load::select_model	ported	
+extensions/knox/src/core/config/settingGroups.test.ts	41	3	knox_config::settings::tests	ported	
+extensions/knox/src/core/config/settingGroups.ts	123		knox_config::settings	ported	
+extensions/knox/src/core/config/settingIds.test.ts	70	4	knox_config::settings::tests	ported	
+extensions/knox/src/core/config/settingIds.ts	164		knox_config::settings	ported	
+extensions/knox/src/core/config/sharedConfig.ts	179		knox_config::config::shared	ported	values that do not fit are not saved; 2.x saved them and lost all settings at the next start
+extensions/knox/src/core/config/teamBundle.test.ts	152	5	knox_config::team_bundle::tests	ported	
+extensions/knox/src/core/config/teamBundle.ts	357		knox_config::team_bundle	ported	recipes are passed in as skill files, which knox_brain makes
+extensions/knox/src/core/config/types.ts	1163			dropped	a text for config.ts, which 2.x does not have any more
+extensions/knox/src/core/config/util.test.ts	95	8	knox_config::config::tests	ported	addModelSelectRole always said chat and is dropped
+extensions/knox/src/core/config/util.ts	247		knox_config::config::file, config::model	ported	getModelByRole and addModelSelectRole are dropped: one model does everything
+extensions/knox/src/core/config/verifyDiscovery.test.ts	81	7	knox_config::rules::tests	ported	
+extensions/knox/src/core/config/verifyDiscovery.ts	190		knox_config::rules::verify	ported	
+extensions/knox/src/core/config/yaml/loadYaml.ts	435		knox_config::config::load, config::unroll	ported	tools, context providers, capabilities and the Jev fallback belong to config::Complete
+extensions/knox/src/core/config/yaml/localPlatformClient.test.ts	52	3	knox_config::config::unroll::tests	ported	
+extensions/knox/src/core/config/yaml/models.ts	186		knox_config::config::model	ported	AUTODETECT and making the models belong to knox_llm through config::Complete
+extensions/knox/src/core/data/devdataSqlite.ts	91		knox_config::dev_data::tokens	ported	only reads: nothing in 2.x called logTokensGenerated any more, and a database is no longer made or altered to read it
+extensions/knox/src/core/data/log.ts	196		knox_config::dev_data::log	ported	TS bug fixed: a file:// destination with level noCode got prompts, completions, paths and diffs
+extensions/knox/src/core/hooks/auditLog.ts	52		knox_config::hooks::log	ported	
+extensions/knox/src/core/hooks/hooks.test.ts	229	13	knox_config::hooks::tests	ported	
+extensions/knox/src/core/hooks/hooks.ts	394		knox_config::hooks	ported	an invalid matcher is in the audit log as an error; 2.x ignored it silently
+extensions/knox/src/core/hooks/workspaceHooks.ts	103		knox_config::hooks::Hooks::load	ported	a hooks file that cannot be read is logged; whether the workspace is trusted is an argument
+extensions/knox/src/core/promptFiles/v1/handlebarUtils.ts	117			dropped	only llmFromDescription used it, and only tests call that
+extensions/knox/src/core/promptFiles/v1/index.ts	1		knox_config::prompts	ported	
+extensions/knox/src/core/promptFiles/v1/renderTemplatedString.ts	30			dropped	only llmFromDescription used it, and only tests call that
+extensions/knox/src/core/promptFiles/v2/createNewPromptFile.ts	77		knox_config::prompts::create	ported	
+extensions/knox/src/core/promptFiles/v2/getPromptFiles.ts	87		knox_config::prompts::find	ported	
+extensions/knox/src/core/promptFiles/v2/parsePromptFileV1V2.ts	24		knox_config::prompts	ported	text after a second --- stays in the prompt; 2.x cut it off
+extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.test.ts	44	3	knox_config::prompts::tests	ported	a command has no run() any more
+extensions/knox/src/core/promptFiles/v2/slashCommandFromPromptFile.ts	39		knox_config::prompts	ported	
+extensions/knox/src/core/skills/bundled.test.ts	52	3	knox_config::skills::tests	ported	
+extensions/knox/src/core/skills/descriptionBuilder.ts	58		knox_config::skills	ported	
+extensions/knox/src/core/skills/discovery.test.ts	12	1	knox_config::skills::tests	ported	
+extensions/knox/src/core/skills/discovery.ts	191		knox_config::skills::remote	ported	files that leave the folder of the skill are refused
+extensions/knox/src/core/skills/frontmatter.ts	216		knox_config::skills::front_matter	ported	
+extensions/knox/src/core/skills/index.ts	58		knox_config::skills	ported	
+extensions/knox/src/core/skills/integration-test.ts	255			dropped	a script for people, not a test
+extensions/knox/src/core/skills/scope.ts	16		knox_config::skills	ported	active paths are an argument
+extensions/knox/src/core/skills/skillManager.ts	456		knox_config::skills	ported	project skills load; 2.x used workspace URIs as paths and never found them
+extensions/knox/src/core/skills/skillMatcher.test.ts	130	8	knox_config::skills::tests	ported	
+extensions/knox/src/core/skills/skillMatcher.ts	234		knox_config::skills::matching	ported	
+extensions/knox/src/core/skills/skills.test.ts	213	14	knox_config::skills::tests	ported	
+extensions/knox/src/core/skills/skillsReloadFingerprint.test.ts	29	2	knox_config::skills::tests	ported	Sources can be compared
+extensions/knox/src/core/skills/types.ts	66		knox_config::skills	ported	
+extensions/knox/src/core/tools/commandGuard.bypass.test.ts	231	6	knox_config::policy::tests	ported	
+extensions/knox/src/core/tools/commandGuard.test.ts	210	14	knox_config::policy::tests	ported	
+extensions/knox/src/core/tools/commandGuard.ts	750		knox_config::policy::command	ported	refuses a command whose variables expand past 1 MiB or that nests more than 64 command lines, where TypeScript took exponential time; compared with TypeScript on 120,000 random cases
+extensions/knox/src/core/tools/globMatch.test.ts	41	6	knox_config::policy::tests	ported	
+extensions/knox/src/core/tools/globMatch.ts	56		knox_config::policy::glob	ported	matches in linear time without a regular expression
+extensions/knox/src/core/tools/networkPolicy.test.ts	59	4	knox_config::policy::tests	ported	
+extensions/knox/src/core/tools/networkPolicy.ts	103		knox_config::policy::network	ported	the policy is a value made from the settings, not global state
+extensions/knox/src/core/tools/toolPolicy.test.ts	355	18	knox_config::policy::tests	ported	
+extensions/knox/src/core/tools/toolPolicy.ts	935		knox_config::policy, knox_config::policy::paths	ported	/../x is /x; a shell write target is normalized before the check for system paths, so > /tmp/../etc/hosts is denied
+extensions/knox/src/core/util/ca.ts	29			dropped	knox_llm::http trusts the certificates of the system
+extensions/knox/src/core/util/chatDescriber.ts	54		knox_config::text::chat_title	ported	
+extensions/knox/src/core/util/checkpointIgnore.test.ts	31	4	knox_checkpoints::ignore::presets	ported	
+extensions/knox/src/core/util/checkpointIgnore.ts	113		knox_checkpoints::ignore::presets	ported	
+extensions/knox/src/core/util/clipboardCache.ts	71		knox_config::clipboard	ported	TS bug fixed: a text copied a second time was forgotten; now it moves to the front
+extensions/knox/src/core/util/constants.ts	3		knox_config::sessions::new_title	ported	
+extensions/knox/src/core/util/guiThemeContrast.test.ts	135	3		dropped	checks style sheets of the React GUI, which knox_ui replaces
+extensions/knox/src/core/util/history.ts	246		knox_config::sessions	ported	TS bug fixed: deleting a session while sessions.json was damaged emptied the list. The plan of a session (planStore) is loaded and removed by the caller
+extensions/knox/src/core/util/ideUtils.test.ts	69	6	knox_config::project_path::tests	ported	
+extensions/knox/src/core/util/ideUtils.ts	198		knox_config::project_path	ported	inferResolvedUriFromRelativePath is to_write. TS bugs fixed: b.rs meant the open file ab.rs, an absolute path of the workspace was put below its folder, app/main.py of a package app lost its app, a path with the name of the second folder went to the first
+extensions/knox/src/core/util/ignore.ts	69		knox_config::walk	ported	
+extensions/knox/src/core/util/index.ts	213		knox_config::text	ported	copyOf, deduplicateArray and dedentAndGetCommonWhitespace had no use; dedent was for template strings of TypeScript
+extensions/knox/src/core/util/merge.ts	62			dropped	options of a model are merged in knox_llm::model; the only other use is host/util/getTheme.ts (app.tsv), which gives the React GUI a theme
+extensions/knox/src/core/util/messageContent.test.ts	32	3	knox_llm::messages::content	ported	
+extensions/knox/src/core/util/messageContent.ts	110		knox_llm::messages::content	ported	
+extensions/knox/src/core/util/migration.fixtures.test.ts	158	8	knox_config::sessions::tests, knox_config::config::tests, knox_util::schema	ported	the two Memory Brain tests belong to knox_brain
+extensions/knox/src/core/util/ranges.ts	103			dropped	only intersection was used, by host/util/lsp.ts, which is knox_host::ide
+extensions/knox/src/core/util/refreshIndex.ts	9			dropped	a type for the old index; knox_brain escapes LIKE itself
+extensions/knox/src/core/util/renameRetry.test.ts	36	2	knox_util::atomic::tests	ported	
+extensions/knox/src/core/util/renameRetry.ts	42		knox_util::atomic::rename	ported	
+extensions/knox/src/core/util/sessionDisplayCap.test.ts	111	3	knox_config::sessions::tests	ported	
+extensions/knox/src/core/util/sessionDisplayCap.ts	285		knox_config::sessions::for_ui	ported	sizes count UTF-8, as Rust keeps texts, not two bytes a character: the UI warns from 8 MB of ASCII text, not 4
+extensions/knox/src/core/util/sessionSearch.test.ts	50	5	knox_config::sessions::tests	ported	
+extensions/knox/src/core/util/sessionSearch.ts	81		knox_config::sessions::search	ported	
+extensions/knox/src/core/util/sessionShareLink.test.ts	41	3	knox_util::links	ported	
+extensions/knox/src/core/util/sessionShareLink.ts	50		knox_util::links	ported	see host/activation/knoxUriHandler.ts
+extensions/knox/src/core/util/sessionSizeCap.ts	61		knox_config::sessions	ported	
+extensions/knox/src/core/util/testWorkers/fileLockWorker.ts	38		knox_util::lock::tests::worker	ported	
+extensions/knox/src/core/util/toolFilePath.test.ts	98	10	knox_util::tool_path	ported	
+extensions/knox/src/core/util/toolFilePath.ts	232		knox_util::tool_path	ported	
+extensions/knox/src/core/util/transcriptImport.test.ts	55	4	knox_config::sessions::tests	ported	
+extensions/knox/src/core/util/transcriptImport.ts	92		knox_config::sessions::transcript	ported	TS bug fixed: secrets in the title were kept
+extensions/knox/src/core/util/url.ts	11			dropped	url::Url::parse
+extensions/knox/src/core/util/walkDir.test.ts	147	7	knox_config::walk::tests	ported	
+extensions/knox/src/core/util/walkDir.ts	136		knox_config::walk	ported	
+extensions/knox/src/core/util/walkIgnore.test.ts	56	3	knox_config::walk::tests	ported	
+extensions/knox/src/core/util/walkIgnore.ts	151		knox_config::walk::IgnoreLayers	ported	
+extensions/knox/src/core/util/withExponentialBackoff.test.ts	52	3	knox_llm::model::tests	ported	
+extensions/knox/src/core/util/withExponentialBackoff.ts	54		knox_llm::model::openai	ported	the retries of the SDK; this one around the own fetch never ran
+extensions/knox/src/pkg/config-yaml/index.ts	9			dropped	only exports
+extensions/knox/src/pkg/config-yaml/interfaces/SecretResult.ts	131			dropped	secrets come from the environment only
+extensions/knox/src/pkg/config-yaml/interfaces/index.ts	19			dropped	secrets come from the environment only
+extensions/knox/src/pkg/config-yaml/interfaces/slugs.ts	68		knox_config::config::unroll	ported	
+extensions/knox/src/pkg/config-yaml/load/unroll.ts	362		knox_config::config::unroll	ported	an error shows the names of secrets, not their values
+extensions/knox/src/pkg/config-yaml/registryClient.test.ts	74	4	knox_config::config::unroll::tests	ported	
+extensions/knox/src/pkg/config-yaml/registryClient.ts	89		knox_config::config::unroll	ported	
+extensions/knox/src/pkg/config-yaml/schemas/data/base.ts	9		knox_config::dev_data	ported	
+extensions/knox/src/pkg/config-yaml/schemas/data/events.ts	74		knox_config::dev_data	ported	editInteraction and editOutcome were in no list of events and are left out
+extensions/knox/src/pkg/config-yaml/schemas/data/index.ts	66		knox_config::dev_data::EVENTS, knox_config::config::file::DataDestination	ported	
+extensions/knox/src/pkg/config-yaml/schemas/data/versions.ts	132		knox_config::dev_data	ported	
+extensions/knox/src/pkg/config-yaml/schemas/index.ts	121		knox_config::config::file	ported	messages compared with zod on 60000 values
+extensions/knox/src/pkg/config-yaml/schemas/models.ts	87		knox_config::config::file	ported	
+extensions/knox/src/pkg/config-yaml/validation.ts	53		knox_config::config::model::context_warning	ported	

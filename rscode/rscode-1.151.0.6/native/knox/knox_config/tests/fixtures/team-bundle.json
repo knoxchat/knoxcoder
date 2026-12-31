@@ -1,0 +1,29 @@
+{
+  "format": "knox-team-bundle",
+  "version": 1,
+  "name": "Team Ü   \"x\"",
+  "createdAt": "2026-01-02T03:04:05.678Z",
+  "files": [
+    {
+      "path": "skills/b/SKILL.md",
+      "content": "# B\n\ttab \u0001  é 😀 </script>\n"
+    },
+    {
+      "path": "AGENTS.md",
+      "content": "Be brief.\r\n"
+    },
+    {
+      "path": "skills/😀.md",
+      "content": ""
+    },
+    {
+      "path": "skills/～.md",
+      "content": "x"
+    }
+  ],
+  "signature": {
+    "alg": "ed25519",
+    "publicKey": "MCowBQYDK2VwAyEA6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+    "value": "8Mdw4UZW4wV1cxPQ/c80vzjpGw4/+NAy839FWtughgCQp7AZx0sGuRjkB9fYlUz8Y8j842+vKphCtYI4f8hmCg=="
+  }
+}
