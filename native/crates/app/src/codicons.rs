@@ -72,11 +72,13 @@ pub fn knox_svg(app_root: &Path, name: &str) -> Option<Arc<[u8]>> {
     if let Some(svg) = drawn.get(name) {
         return svg.clone();
     }
-    let outline = library(app_root).characters.get(name).and_then(|character| crate::file_icons::glyph_outline(&FACE, *character));
-    let svg = outline.map(|(outline, em)| {
-        // Every glyph fills the square of the font, from the baseline to the ascender.
-        let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 {em} {em}" fill="currentColor"><path transform="matrix(1 0 0 -1 0 {em})" d="{outline}"/></svg>"#);
-        Arc::from(svg.into_bytes())
+    let svg = library(app_root).characters.get(name).and_then(|character| {
+        let (outline, em) = crate::file_icons::glyph_outline(&FACE, *character)?;
+        // A glyph stands on the baseline and reaches to the ascender, which is the square of the font. codicon.css
+        // centers the few that are narrower.
+        let left = (f32::from(FACE.units_per_em()) - f32::from(FACE.glyph_hor_advance(FACE.glyph_index(*character)?)?)) / 2.;
+        let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 {em} {em}" fill="currentColor"><path transform="matrix(1 0 0 -1 {left} {em})" d="{outline}"/></svg>"#);
+        Some(Arc::from(svg.into_bytes()))
     });
     drawn.insert(name.into(), svg.clone());
     svg
@@ -158,7 +160,10 @@ mod tests {
             "report-question", "terminal-secure-compact", "thinking-compact", "tools-compact", "trophy",
         ]);
         let width = |name: &str| face.glyph_index(library.characters[name]).and_then(|glyph| face.glyph_hor_advance(glyph));
-        assert!(library.characters.keys().filter(|name| !missing.contains(&name.as_str())).all(|name| width(name) == Some(face.units_per_em())));
+        assert!(library.characters.keys().filter(|name| !missing.contains(&name.as_str())).all(|name| matches!(width(name), Some(288 | 300))));
+        assert_eq!((face.units_per_em(), width("add"), width("output")), (300, Some(300), Some(288)));
+        let left = |name: &str| String::from_utf8_lossy(&super::knox_svg(&app_root, name).unwrap()).split_once("matrix(1 0 0 -1 ").unwrap().1.split_once(' ').unwrap().0.to_owned();
+        assert_eq!((left("add"), left("output")), ("0".into(), "6".into()));
 
         let add = super::knox_svg(&app_root, "plus").unwrap();
         assert!(String::from_utf8_lossy(&add).contains("<path") && std::sync::Arc::ptr_eq(&add, &super::knox_svg(&app_root, "add").unwrap()));
