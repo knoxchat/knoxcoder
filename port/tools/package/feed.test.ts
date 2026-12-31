@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { copyKnoxResources, copyLicenses, crateNotices, displayVersion, writeFeedEntries } from './app-files.ts';
@@ -86,22 +86,27 @@ test('the notices name every crate that is linked, and each license once', () =>
 	const registry = 'registry+https://example.com';
 	const crate = (name: string, source: string | null = registry) => ({ id: name, name, version: '1.0.0', license: 'MIT', repository: `https://example.com/${name}`, source, manifest_path: join(dir, name, 'Cargo.toml') });
 	const dep = (pkg: string, kind: string | null = null) => ({ pkg, dep_kinds: [{ kind }] });
-	for (const name of ['one', 'two', 'bare', 'builder']) {
+	for (const name of ['one', 'two', 'bare', 'linked', 'named', 'builder']) {
 		await Bun.write(join(dir, name, 'Cargo.toml'), '');
 	}
 	await Bun.write(join(dir, 'one/LICENSE-MIT'), 'the shared text');
 	await Bun.write(join(dir, 'two/COPYING'), 'the shared text');
+	// As git makes a link, and as it writes one where it may not.
+	await Bun.write(join(dir, 'LICENSE-APACHE'), 'the text of the repository');
+	symlinkSync('../LICENSE-APACHE', join(dir, 'linked/LICENSE-APACHE'));
+	await Bun.write(join(dir, 'named/LICENSE-APACHE'), '../LICENSE-APACHE');
 	const notices = crateNotices('app', {
-		packages: [crate('app', null), crate('ours', null), crate('one'), crate('two'), crate('bare'), crate('builder')],
+		packages: [crate('app', null), crate('ours', null), crate('one'), crate('two'), crate('bare'), crate('linked'), crate('named'), crate('builder')],
 		resolve: { nodes: [
 			{ id: 'app', deps: [dep('ours'), dep('one'), dep('builder', 'build')] },
-			{ id: 'ours', deps: [dep('two'), dep('bare')] },
+			{ id: 'ours', deps: [dep('two'), dep('bare'), dep('linked'), dep('named')] },
 			{ id: 'one', deps: [dep('two')] },
-			...['two', 'bare', 'builder'].map(id => ({ id, deps: [] })),
+			...['two', 'bare', 'linked', 'named', 'builder'].map(id => ({ id, deps: [] })),
 		] },
 	});
 	expect(notices.split('the shared text')).toHaveLength(2);
 	expect(notices).toContain('one 1.0.0 (MIT) https://example.com/one\ntwo 1.0.0 (MIT) https://example.com/two');
 	expect(notices).toContain('bare 1.0.0 (MIT)');
+	expect(notices).toContain('linked 1.0.0 (MIT) https://example.com/linked\nnamed 1.0.0 (MIT) https://example.com/named\n\n\nthe text of the repository');
 	expect(notices).not.toMatch(/builder|ours|app /);
 }));

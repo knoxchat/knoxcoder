@@ -2,10 +2,10 @@
 // package.json, the extension host bundle, the upstream media the workbench reads,
 // the shipped built-in extensions (port/tools/package/shipped-files.ts, with port/patches/extensions-*.patch applied) with the
 // packages they and the host resolve, Knox's resources, the licenses; and the update feed entries (docs/packaging.md "Update feed").
-import { cpSync, existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { identity } from './identity.ts';
 import { grammarFiles, grammarLicenses, grammarPackages, knoxGrammars } from './knox-grammars.ts';
 import { fetchedBuiltins, inertPackages, ownBuiltins, packageDirs, shippedBuiltins, shipsFetchedFile, treeSitterLanguages } from './shipped-files.ts';
@@ -239,6 +239,14 @@ interface CargoMetadata {
 	resolve: { nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[] };
 }
 
+// The text of a file in a git checkout that may be a link: Windows does not follow a link whose target has `/`, and where git may not
+// make links it writes a file with the target in it.
+function readThroughLink(file: string): string {
+	const text = lstatSync(file).isSymbolicLink() ? readlinkSync(file) : readFileSync(file, 'utf8');
+	const target = resolve(dirname(file), text.trim());
+	return lstatSync(file).isSymbolicLink() || (/^(\.\.\/)+[\w./-]+$/.test(text.trim()) && existsSync(target)) ? readThroughLink(target) : text;
+}
+
 // The license files at the root of each registry crate `crate` links (its normal dependencies, transitively).
 export function crateNotices(crate: string, metadata: CargoMetadata) {
 	const packages = new Map(metadata.packages.map(pkg => [pkg.id, pkg]));
@@ -259,7 +267,7 @@ export function crateNotices(crate: string, metadata: CargoMetadata) {
 	for (const pkg of crates.sort((a, b) => a.name.localeCompare(b.name))) {
 		const dir = dirname(pkg.manifest_path);
 		const licenses = readdirSync(dir).filter(file => /^(LICEN[CS]E|COPYING|NOTICE)/i.test(file)).sort();
-		const text = licenses.map(file => readFileSync(join(dir, file), 'utf8').trim()).join('\n\n') || pkg.license;
+		const text = licenses.map(file => readThroughLink(join(dir, file)).trim()).join('\n\n') || pkg.license;
 		cratesOfText.set(text, [...(cratesOfText.get(text) ?? []), `${pkg.name} ${pkg.version} (${pkg.license}) ${pkg.repository ?? ''}`]);
 	}
 	let notices = '';
