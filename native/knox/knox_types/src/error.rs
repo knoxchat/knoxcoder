@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::fmt;
+use std::{fmt, io};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -198,18 +198,28 @@ fn has_word(text: &str, word: &str) -> bool {
     })
 }
 
+/// What the error number at the end of `message` stands for. Rust writes it after the text of the system ("(os error 2)"), which Windows has
+/// in the language of the user.
+fn system_error(message: &str) -> Option<io::ErrorKind> {
+    let (_, number) = message.rsplit_once("(os error ")?;
+    let (number, _) = number.split_once(')')?;
+    Some(io::Error::from_raw_os_error(number.parse().ok()?).kind())
+}
+
 /// `classifyError`: the code of an untyped error from its message. Deterministic input errors come before the transient
 /// ones, or messages such as "use a workspace-relative path" are retried although they can never succeed.
 pub fn classify_error(message: &str) -> (ToolCallErrorCode, bool) {
     let msg = message.to_lowercase();
     let any = |needles: &[&str]| needles.iter().any(|needle| msg.contains(needle));
+    let system = system_error(&msg);
+    let is_system = |kinds: &[io::ErrorKind]| system.is_some_and(|kind| kinds.contains(&kind));
     if any(&["cancelled", "canceled", "aborted"]) {
         return (ToolCallErrorCode::Cancelled, false);
     }
     if has_word(&msg, "not found") && has_word(&msg, "tool") {
         return (ToolCallErrorCode::ToolNotFound, false);
     }
-    if any(&["failed to resolve file path", "could not find file", "does not exist", "enoent", "no such file"]) {
+    if any(&["failed to resolve file path", "could not find file", "does not exist", "enoent", "no such file"]) || is_system(&[io::ErrorKind::NotFound]) {
         return (ToolCallErrorCode::FileNotFound, false);
     }
     if any(&[
@@ -225,18 +235,19 @@ pub fn classify_error(message: &str) -> (ToolCallErrorCode, bool) {
     ]) {
         return (ToolCallErrorCode::InvalidArguments, false);
     }
-    if any(&["eacces", "permission denied"]) {
+    if any(&["eacces", "permission denied"]) || is_system(&[io::ErrorKind::PermissionDenied]) {
         return (ToolCallErrorCode::PermissionDenied, false);
     }
-    if any(&["eexist", "already exists"]) {
+    if any(&["eexist", "already exists"]) || is_system(&[io::ErrorKind::AlreadyExists]) {
         return (ToolCallErrorCode::FileAlreadyExists, false);
     }
-    // "no space left on device" and "cannot allocate memory" are Rust's text for ENOSPC and ENOMEM.
-    if any(&["enospc", "disk full", "enomem", "no space left on device", "cannot allocate memory"]) {
+    let is_full = any(&["enospc", "disk full", "enomem", "no space left on device", "cannot allocate memory"]);
+    if is_full || is_system(&[io::ErrorKind::StorageFull, io::ErrorKind::OutOfMemory]) {
         return (ToolCallErrorCode::FileSystemError, false);
     }
-    // "connection refused" and "connection reset" are Rust's text for ECONNREFUSED and ECONNRESET.
-    if any(&["econnrefused", "econnreset", "etimedout", "fetch failed", "connection refused", "connection reset"]) || has_word(&msg, "network") {
+    let is_connection = is_system(&[io::ErrorKind::ConnectionRefused, io::ErrorKind::ConnectionReset, io::ErrorKind::TimedOut]);
+    if any(&["econnrefused", "econnreset", "etimedout", "fetch failed", "connection refused", "connection reset"]) || is_connection || has_word(&msg, "network")
+    {
         return (ToolCallErrorCode::NetworkError, true);
     }
     if any(&["timeout", "timed out"]) {

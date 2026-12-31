@@ -82,6 +82,29 @@ fn errors_are_classified_in_order() {
     }
 }
 
+/// The text of the system is in the language of the user on Windows, and the number is not the same everywhere.
+#[test]
+fn a_system_error_is_known_by_its_number() {
+    use ToolCallErrorCode::*;
+    let [denied, exists, full, refused] = if cfg!(windows) {
+        [5, 183, 112, 10061]
+    } else if cfg!(target_os = "macos") {
+        [13, 17, 28, 61]
+    } else {
+        [13, 17, 28, 111]
+    };
+    for (number, code, retryable) in [
+        (2, FileNotFound, false),
+        (denied, PermissionDenied, false),
+        (exists, FileAlreadyExists, false),
+        (full, FileSystemError, false),
+        (refused, NetworkError, true),
+    ] {
+        assert_eq!(classify_error(&format!("a.txt: 系统说了什么。 (os error {number})")), (code, retryable), "{number}");
+    }
+    assert_eq!(classify_error("it ended (os error x)"), (InternalError, false));
+}
+
 #[test]
 fn failures_have_a_category() {
     use ToolCallErrorCode::*;

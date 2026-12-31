@@ -4,7 +4,7 @@
 use reqwest::header::HeaderMap;
 use serde_json::Value;
 use std::error::Error;
-use std::fmt;
+use std::{fmt, io};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LlmErrorKind {
@@ -66,12 +66,27 @@ pub fn is_cancelled(error: &anyhow::Error) -> bool {
 }
 
 /// The innermost reason of an error, which is the one that says something ("Connection refused (os error 111)").
-pub(crate) fn root_cause(error: &dyn Error) -> String {
+pub(crate) fn root_cause(error: &(dyn Error + 'static)) -> String {
     let mut current = error;
     while let Some(source) = current.source() {
         current = source;
     }
-    current.to_string()
+    current.downcast_ref().and_then(plain_reason).unwrap_or_else(|| current.to_string())
+}
+
+/// What the system says of a broken connection, in the words of Unix. Windows has others, in the language of the user, and the retries and
+/// the hints of the chat look for these.
+fn plain_reason(error: &io::Error) -> Option<String> {
+    let text = match error.kind() {
+        io::ErrorKind::ConnectionRefused => "Connection refused",
+        io::ErrorKind::ConnectionReset => "Connection reset by peer",
+        io::ErrorKind::ConnectionAborted => "Connection reset: aborted by this computer",
+        io::ErrorKind::BrokenPipe => "Broken pipe",
+        io::ErrorKind::TimedOut => "Connection timed out",
+        io::ErrorKind::HostUnreachable | io::ErrorKind::NetworkUnreachable | io::ErrorKind::NetworkDown => "The network is unreachable",
+        _ => return None,
+    };
+    Some(format!("{text} (os error {})", error.raw_os_error()?))
 }
 
 /// JavaScript's `Boolean(value)`.
@@ -82,5 +97,23 @@ pub(crate) fn truthy(value: &Value) -> bool {
         Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
         Value::String(text) => !text.is_empty(),
         Value::Array(_) | Value::Object(_) => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_broken_connection_has_the_same_words_on_every_system() {
+        #[cfg(windows)]
+        const REFUSED: i32 = 10061;
+        #[cfg(target_os = "macos")]
+        const REFUSED: i32 = 61;
+        #[cfg(not(any(windows, target_os = "macos")))]
+        const REFUSED: i32 = 111;
+        let error = anyhow::Error::new(io::Error::from_raw_os_error(REFUSED)).context("request to http://127.0.0.1:1 failed");
+        assert_eq!(root_cause(error.as_ref()), format!("Connection refused (os error {REFUSED})"));
+        assert_eq!(root_cause(&io::Error::other("it is odd")), "it is odd");
     }
 }
