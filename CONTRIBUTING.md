@@ -1,10 +1,10 @@
-# Contributing to RSCode
+# Contributing to KnoxCoder
 
-RSCode is a 1:1 port of VS Code 1.151.0 to Rust and [GPUI](https://www.gpui.rs): the same look, keyboard, mouse, settings, extension API and tests. The port lives in `native/` (Rust) and `port/` (tools, ledger, notes, patches). Upstream VS Code is a plain checkout in `upstream/` and is never edited: the few changes the extension host needs are `port/patches/*.patch`, applied to a build copy, and the port's product settings are `port/product.json`.
+KnoxCoder 3 is a port of VS Code 1.151.0 to Rust and [GPUI](https://www.gpui.rs), based on [RSCode](https://github.com/rokartur/rscode), with the coding agent Knox built in. The editor is 1:1: the same keyboard, mouse, settings, extension API and tests. Knox lives in `native/knox`, and [its own guide](native/knox/PORTING.md) comes before a change there. KnoxCoder 2.x, the Electron edition, is in `knoxcoder/` with its own [guide](knoxcoder/AGENTS.md). The editor lives in `native/` (Rust) and `port/` (tools, ledger, notes, patches). Upstream VS Code is a plain checkout in `upstream/` and is never edited: the few changes the extension host needs are `port/patches/*.patch`, applied to a build copy, and the port's product settings are `port/product.json`.
 
 ## Setup
 
-To install RSCode without building it, use a [release package](README.md#download). For a source build, run the steps below from an RSCode checkout; `cargo install` alone does not install the extension host or built-in extensions.
+For a source build, run the steps below from a checkout of this repository; `cargo install` alone does not install the extension host or built-in extensions.
 
 You need Rust (stable) with [cargo-gc](https://cargo-gc.leostera.dev) 0.2.0 (`cargo install cargo-gc --version 0.2.0 --locked`), [Bun](https://bun.sh) 1.4.5, Node.js 24 (for VS Code's own install and compile) and [Zig](https://ziglang.org) 0.17.1 to build libghostty-vt. Run `zig version` in the shell that runs Cargo, or check the executable named by `ZIG` if set. Every cargo command runs as `cargo gc <cmd>`: it removes the build artifacts no recent build used, so `native/target` stays bounded.
 
@@ -20,7 +20,7 @@ git clone --branch 1.151.0 --depth 1 https://github.com/microsoft/vscode upstrea
 (cd upstream && npx -y pnpm@12.26.0 install && npx -y pnpm@12.26.0 run compile)
 bun port/tools/build/build-exthost
 (cd native && cargo gc build --release -p app)
-native/target/release/rscode
+native/target/release/knoxcoder
 ```
 
 `port/tools/macos/package-app` (macOS) and `port/tools/linux/package-linux` make the release app; their headers list the options. Run `port/tools/build/build-exthost` again after a change to `port/patches/` or `port/product.json`.

@@ -8,6 +8,34 @@ All notable changes to KnoxCoder are documented in this file.
 ### Changed
 
 - **KnoxCoder 3 is built in Rust.** The editor no longer runs on Electron: it is based on [RSCode](https://github.com/rokartur/rscode), a Rust port of VS Code 1.151, and draws with GPUI. Knox is part of the editor instead of an extension. VS Code extensions still run, in a JavaScript extension host. The Electron edition moved to `knoxcoder/` and stays there until every part of it is in Rust.
+- **Your data stays.** Settings, keybindings, sign-ins, chats, memories, recipes, checkpoints and the Department's records are read and written in the formats of 2.x.
+- **Every tool call goes through the permissions.** Subagents and the Department's seats ask, or are refused, by the same rules as the chat. Accept edits still asks before a command runs. A policy sees a tool's own name and the command line that is really run.
+- **Rules reach the model.** The instruction files of a project (`AGENTS.md`, rules) are in the prompt from the first message, and prompt caching works across the turns of a chat.
+- **An unattended run ends by itself** after 100 rounds, or after three in a row without progress.
+- **Pictures of web pages are not loaded** in the chat. The link stays.
+- **Report Issue** opens the issue page in the browser with its text filled in, instead of a window of its own.
+- **Turning Knox off** in the Extensions view takes effect when the window reloads, and leaves no button, entry or view of it.
+
+### Fixed
+
+- **Apply and edits.** A function that only looks like another one no longer replaces it. Text that you changed while a model was answering is kept. What a model thinks is no longer written into the file. Diffs with a line break at the end, or with a removed line that starts with `--`, apply.
+- **Checkpoints.** Files with an unchanged size or time are still compared, and a folder that cannot be read no longer counts as deleted. Restores in one folder run one after the other. The numbers of the monitor are real.
+- **Memory Brain.** A forgotten fact also leaves the snapshots, so a rollback does not bring it back. "[mem:semantic:3] is wrong" corrects that memory. A fact without a conversation is found again. An import keeps what was forgotten, archived or limited in time.
+- **Recipes.** A replay stops when a file has changed since its plan, instead of writing over it.
+- **Models.** Anthropic models get every system message, not only the first. The o series keeps its token limit. The time limit in `requestOptions` works. A model without a key gives a clear error.
+- **Chat.** A stopped turn leaves every tool call with a result, so the next message works. A message keeps its pictures when a part of it is shortened. Deleting a chat no longer empties the list when the list was damaged.
+- **Terminals.** `^d` ends the input of a command instead of being typed into it, and the end of a long output is kept, not its start.
+
+### Security
+
+- **Folders that you have not trusted.** As in 2.x, Knox does not run in them. It starts when you trust the folder, without a reload.
+- **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
+- **Web access.** The address that was checked is the one that is called, also after a redirect.
+- **GitHub Enterprise.** The menu of `@issue` sends the token to your own server only.
+
+### Removed
+
+- **`knoxcoder-tunnel`.** Remote tunnels are not part of KnoxCoder 3.
 
 ## [2.3.6] - 2026-12-29
 
