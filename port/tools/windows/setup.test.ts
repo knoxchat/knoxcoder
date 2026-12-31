@@ -29,8 +29,8 @@ test.skipIf(!existsSync(upstream))('the file associations are those of KnoxCoder
 	}
 });
 
-const pictures = join(knoxcoderSrc, 'resources/win32');
-test.skipIf(!existsSync(pictures))('the pictures and languages of the wizard exist', () => {
+const pictures = join(import.meta.dir, '../../assets/windows');
+test('the pictures and languages of the wizard exist', () => {
 	for (const [, file] of script.matchAll(/\{#Art\}\\([\w-]+\.bmp)/g)) {
 		expect([file, existsSync(join(pictures, file))]).toEqual([file, true]);
 	}

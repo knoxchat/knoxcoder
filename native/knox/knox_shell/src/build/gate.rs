@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn the_rust_skill_has_the_script() {
-        let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../knoxcoder/extensions/knox/src/core/skills/bundled");
+        let skills = Path::new(env!("CARGO_MANIFEST_DIR")).join("../knox_config/skills");
         let script = bundled_gate_script(&skills).unwrap();
         assert!(script.starts_with("#!/usr/bin/env bash"));
         for part in [

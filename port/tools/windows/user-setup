@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
-// Compile the user setup (default) or system setup without changing the portable package. The names, ids and pictures are
+// Compile the user setup (default) or system setup without changing the portable package. The names and ids are
 // KnoxCoder 2.x's (port/tools/package/identity.ts), so the setup upgrades an installed 2.x of the same kind.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { displayVersion, writeFeedEntries } from '../package/app-files.ts';
-import { homepage, knoxcoderSrc } from '../package/identity.ts';
+import { homepage } from '../package/identity.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
 import { associations, setupName } from './setup.ts';
 
@@ -58,7 +58,7 @@ try {
 		ProductFile: manifest,
 		AssociationsFile: associationsFile,
 		LicensePath: join(import.meta.dir, '../../../LICENSE.txt'),
-		Art: join(knoxcoderSrc, 'resources/win32'),
+		Art: join(import.meta.dir, '../../assets/windows'),
 		RepoDir: process.cwd(),
 		Upstream: vscodeSrc,
 	};
