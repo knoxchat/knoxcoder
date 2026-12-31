@@ -2,8 +2,9 @@
 // Makes a Debian package of a port/tools/linux/package-linux folder, as VS Code 1.150.0's build/gulpfile.vscode.linux.ts
 // `prepareDebPackage` and `buildDebPackage` do: the folder in /usr/share/<applicationName>, upstream's desktop entry,
 // URL handler, workspace MIME type and shell completions, the folder's icon in /usr/share/pixmaps, the appdata
-// (port/tools/linux/code.appdata.xml) and the maintainer scripts: upstream's prerm, and postinst and postrm from
-// port/tools/linux/debian, which are upstream's as they run for code-oss (no apt repository, no Copilot command).
+// (port/tools/linux/code.appdata.xml) and the maintainer scripts: upstream's prerm, and preinst, postinst and postrm from
+// port/tools/linux/debian; the last two are upstream's as they run for code-oss (no apt repository, no Copilot command).
+// It is the package KnoxCoder 2.x is, `knoxcoder`, with a higher version: dpkg upgrades an installed 2.x to it.
 // The folder's own resources/app/product.json names the package. Depends is what dpkg-shlibdeps finds for the
 // folder's ELF files, plus what the app runs without linking it (`unlinked`). The version is the display version,
 // `-insider` written `~insider` so an Insiders build sorts before the stable build, then upstream's revision.
@@ -12,8 +13,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { displayVersion } from '../package/app-files.ts';
+import { firstVersion, homepage, maintainer, summary } from '../package/identity.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
-import { elfFiles, fill, writeSystemFiles } from './system-files.ts';
+import { description, elfFiles, fill, folderLinks, writeSystemFiles } from './system-files.ts';
 
 function fail(message: string): never {
 	console.error(`deb: ${message}`);
@@ -51,12 +53,16 @@ try {
 
 	writeSystemFiles(pkg, folder, product, 'usr/share/zsh/vendor-completions');
 	mkdirSync(join(pkg, 'DEBIAN'), { mode: 0o755 });
+	// dpkg-maintscript-helper(1): called alike in all three scripts, it acts only when a version before 3.0.0 is replaced.
+	const dirToSymlink = (await folderLinks(folder, name))
+		.map(({ path, target }) => `dpkg-maintscript-helper dir_to_symlink '${path}' '${target}' '${firstVersion}~~' ${name} -- "$@"`).join('\n');
 	for (const [from, to] of [
 		[join(vscodeSrc, 'resources/linux/debian/prerm.template'), 'DEBIAN/prerm'],
+		[join(import.meta.dir, 'debian/preinst'), 'DEBIAN/preinst'],
 		[join(import.meta.dir, 'debian/postinst'), 'DEBIAN/postinst'],
 		[join(import.meta.dir, 'debian/postrm'), 'DEBIAN/postrm'],
 	]) {
-		writeFileSync(join(pkg, to), fill(product, readFileSync(from, 'utf8')));
+		writeFileSync(join(pkg, to), fill(product, readFileSync(from, 'utf8')).replace('@@DIR_TO_SYMLINK@@', () => dirToSymlink));
 		chmodSync(join(pkg, to), 0o755);
 	}
 	// After every file is in: mkdirSync's mode is masked by the umask, and dpkg-deb refuses a DEBIAN folder below 0755.
@@ -84,12 +90,11 @@ try {
 		`Recommends: ${recommends.join(', ')}`,
 		'Priority: optional',
 		`Architecture: ${debArch}`,
-		'Maintainer: RSCode <rokartur@users.noreply.github.com>',
-		'Homepage: https://github.com/rokartur/rscode',
+		`Maintainer: ${maintainer}`,
+		`Homepage: ${homepage}`,
 		`Installed-Size: ${installedSize}`,
-		'Description: Visual Studio Code, rebuilt in Rust',
-		` ${product.nameLong} is a Rust and GPUI port of Visual Studio Code: the same editor,`,
-		' workbench and extensions, as a native app without Electron.',
+		`Description: ${summary}`,
+		...description(product).match(/\S.{0,75}(?=\s|$)/g)!.map(line => ` ${line}`),
 	].join('\n') + '\n');
 
 	rmSync(out, { force: true });

@@ -20,8 +20,8 @@ function run({ app, bundled = false, ldd = '', lddError = '', display = true, ar
 	dirs.push(dir);
 	if (bundled) mkdirSync(join(dir, 'webkit'));
 	const appRun = join(dir, 'AppRun');
-	writeFileSync(appRun, readFileSync(join(import.meta.dir, 'AppRun'), 'utf8').replaceAll('@@NAME@@', 'rscode'));
-	script(join(dir, 'rscode'), app);
+	writeFileSync(appRun, readFileSync(join(import.meta.dir, 'AppRun'), 'utf8').replaceAll('@@NAME@@', 'knoxcoder'));
+	script(join(dir, 'knoxcoder'), app);
 	writeFileSync(join(dir, 'ldd.stdout'), ldd);
 	writeFileSync(join(dir, 'ldd.stderr'), lddError);
 	script(join(dir, 'ldd'), 'cat "$APPDIR/ldd.stdout"; cat "$APPDIR/ldd.stderr" >&2');
@@ -32,7 +32,7 @@ function run({ app, bundled = false, ldd = '', lddError = '', display = true, ar
 	return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString(), dialog: existsSync(dialogFile) ? readFileSync(dialogFile, 'utf8') : undefined };
 }
 
-const loaderFailure = `echo 'rscode: error while loading shared libraries: libwebkit2gtk-4.1.so.0: cannot open shared object file' >&2; exit 127`;
+const loaderFailure = `echo 'knoxcoder: error while loading shared libraries: libwebkit2gtk-4.1.so.0: cannot open shared object file' >&2; exit 127`;
 const missingWebKit = '\tlibgtk-3.so.0 => /usr/lib/libgtk-3.so.0 (0x1)\n\tlibwebkit2gtk-4.1.so.0 => not found\n';
 
 test('a missing library is named in a dialog and on stderr, and the loader exit code is kept', () => {
@@ -63,7 +63,7 @@ test('exit code 127 with every library found shows no dialog', () => {
 	expect(dialog).toBeUndefined();
 });
 
-const incompatibleGlibc = "/tmp/app/rscode: /lib/libc.so.6: version `GLIBC_2.39' not found (required by /tmp/app/rscode)\n";
+const incompatibleGlibc = "/tmp/app/knoxcoder: /lib/libc.so.6: version `GLIBC_2.39' not found (required by /tmp/app/knoxcoder)\n";
 
 test.each(['stdout', 'stderr'])('a loader version mismatch on %s explains why the app cannot start', stream => {
 	const { code, stderr, dialog } = run({
@@ -73,7 +73,7 @@ test.each(['stdout', 'stderr'])('a loader version mismatch on %s explains why th
 	expect(code).toBe(1);
 	expect(stderr).toContain('incompatible library versions');
 	expect(dialog).toContain('GLIBC_2.39');
-	expect(dialog).toContain('a compatible RSCode build');
+	expect(dialog).toContain('a compatible KnoxCoder build');
 	expect(dialog).not.toContain('sudo apt install');
 });
 

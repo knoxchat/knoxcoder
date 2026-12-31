@@ -1,7 +1,7 @@
 name: Linux
 
 # Builds the Linux x64 and arm64 packages (port/tools/linux/package-linux) as README.md "Build" does on macOS, and uploads them.
-# Run by hand only; publishing a release stays a manual step (port/notes.md "Update feed").
+# Run by hand only; publishing a release stays a manual step (docs/packaging.md "Update feed").
 on:
   workflow_dispatch:
     inputs:
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System packages
         # port/tools/linux/Dockerfile's list, with libkrb5-dev and libxkbfile-dev for VS Code's native modules;
-        # squashfs-tools and zsync for the AppImage, dpkg-dev for the .deb's dependencies (dpkg-shlibdeps), rpm for the .rpm.
+        # squashfs-tools and zsync for the AppImage, zstd for the .pacman, dpkg-dev for the .deb's dependencies (dpkg-shlibdeps), rpm for the .rpm.
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config clang \
@@ -101,19 +101,19 @@ jobs:
         run: port/tools/linux/test-appimage native/target/*.AppImage
       - run: bun test port/tools/linux/pacman.test.ts port/tools/linux/store-packages.test.ts
         if: matrix.format == 'linux'
-      - run: port/tools/linux/store-packages native/target/RSCode-linux-${{ matrix.arch }}
+      - run: port/tools/linux/store-packages native/target/KnoxCoder-linux-${{ matrix.arch }}
         if: matrix.format == 'linux'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.format }}-${{ matrix.arch }}
           path: |
-            native/target/RSCode-*-linux-${{ matrix.arch }}.tar.gz
-            native/target/RSCode-*-linux-${{ matrix.arch }}.AppImage
-            native/target/RSCode-*-linux-${{ matrix.arch }}.AppImage.zsync
-            native/target/RSCode-*-linux-${{ matrix.arch }}.deb
-            native/target/RSCode-*-linux-${{ matrix.arch }}.rpm
-            native/target/RSCode-*-linux-${{ matrix.arch }}.pacman
-            native/target/RSCode-*-linux-${{ matrix.arch }}.snap
-            native/target/RSCode-*-linux-${{ matrix.arch }}.flatpak
-            native/target/linux-${{ matrix.arch }}*.json
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.tar.gz
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.AppImage
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.AppImage.zsync
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.deb
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.rpm
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.pacman
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.snap
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.flatpak
+            native/target/latest-linux-${{ matrix.arch }}*.json
           if-no-files-found: error

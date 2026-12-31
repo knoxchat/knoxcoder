@@ -4,11 +4,11 @@
 <component type="desktop">
 	<id>@@DESKTOP_NAME@@.desktop</id>
 	<metadata_license>MIT</metadata_license>
-	<project_license>Apache-2.0</project_license>
+	<project_license>@@LICENSE@@</project_license>
 	<name>@@NAME_LONG@@</name>
-	<url type="homepage">https://github.com/rokartur/rscode</url>
-	<summary>Visual Studio Code, rebuilt in Rust</summary>
+	<url type="homepage">@@HOMEPAGE@@</url>
+	<summary>@@SUMMARY@@</summary>
 	<description>
-		<p>@@NAME_LONG@@ is a Rust and GPUI port of Visual Studio Code: the same editor, workbench and extensions, as a native app without Electron.</p>
+		<p>@@DESCRIPTION@@</p>
 	</description>
 </component>

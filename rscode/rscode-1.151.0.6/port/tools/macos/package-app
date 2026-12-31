@@ -1,15 +1,16 @@
 #!/usr/bin/env bun
-// Packages RSCode.app with rscode in Contents/MacOS, Bun in Contents/Resources and the app files in Contents/Resources/app.
-// Info.plist with the reference's document types, the display version and the rscode URL protocol; then codesign with the hardened
+// Packages KnoxCoder.app with knoxcoder in Contents/MacOS, Bun in Contents/Resources and the app files in Contents/Resources/app.
+// Info.plist with the reference's document types, the display version and the knoxcoder URL protocol; then codesign with the hardened
 // runtime and `spctl -a`. Run on the Studio after a release build and port/tools/build/build-exthost:
 //   port/tools/infra/studio 'port/tools/macos/package-app'    env IDENTITY="Developer ID Application: ..." (default ad-hoc "-";
-//   a Developer ID signs in the GUI session), NOTARIZE=1 (notarize and staple), VSCODE_GPUI_EXTENSIONS (default the reference's extensions), OUT (default native/target/RSCode.app),
+//   a Developer ID signs in the GUI session), NOTARIZE=1 (notarize and staple), VSCODE_GPUI_EXTENSIONS (default the reference's extensions), OUT (default native/target/KnoxCoder.app),
 //   VERSION (default the VS Code tree's), PRERELEASE=1 (a pre-release: quality insider, version <VERSION>-insider; else quality stable), TAG (the GitHub release tag, default v<display version>, app-files.ts displayVersion),
 //   PRODUCT (a JSON object merged into product.json, for tests: '{"updateUrl": "http://127.0.0.1:8080"}'),
 //   ARCH (arm64 or x64, default the host's; for another arch first `cargo gc build --release -p app --target <triple>`)
 // DMG=1 also builds a Finder disk image for manual installs (requires uvx).
-// Next to the app it writes the update zip and the feed entries of port/notes.md "Update feed", per platform and arch:
-//   RSCode-<display version>-darwin-<arch>.zip and darwin-<arch>-prerelease.json, and darwin-<arch>.json unless PRERELEASE=1.
+// Next to the app it writes the update zip and its feed entries (docs/packaging.md "Update feed"), per arch:
+//   KnoxCoder-<display version>-darwin-<arch>.zip and latest-darwin-<arch>-prerelease.json, and latest-darwin-<arch>.json unless PRERELEASE=1.
+// The bundle id and name are KnoxCoder 2.x's. Its updater (Squirrel.Mac) only accepts an app signed by the same team.
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { buildProduct, copyAppFiles, displayVersion, rebuildNativeModule, writeFeedEntries } from '../package/app-files.ts';
@@ -18,7 +19,7 @@ import { vscodeSrc } from '../lib/vscode-src.ts';
 const root = process.cwd();
 const ref = process.env.REF ?? join(process.env.HOME!, 'Developer/vscode-ref-1.151.0');
 const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? join(ref, 'extensions');
-const out = process.env.OUT ?? join(root, 'native/target/RSCode.app');
+const out = process.env.OUT ?? join(root, 'native/target/KnoxCoder.app');
 const identity = process.env.IDENTITY ?? '-';
 // VS Code's target platform names (darwin-arm64, darwin-x64), as stores/mod.rs CURRENT_TARGET_PLATFORM and the update feeds.
 const platform = process.platform;
@@ -58,12 +59,12 @@ async function prepare() {
 	mkdirSync(join(contents, 'MacOS'), { recursive: true });
 	mkdirSync(app, { recursive: true });
 
-	cpSync(arch === hostArch ? 'native/target/release/rscode' : `native/target/${rustTarget}/release/rscode`, join(contents, 'MacOS/rscode'));
+	cpSync(arch === hostArch ? 'native/target/release/knoxcoder' : `native/target/${rustTarget}/release/knoxcoder`, join(contents, 'MacOS/knoxcoder'));
 	// bun lives in Resources, not MacOS: LaunchServices registers every Mach-O in Contents/MacOS as the
 	// bundle's executable and gives the extension host a second app registration and a bouncing Dock icon.
 	cpSync(arch === hostArch ? realpathSync(Bun.which('bun')!) : await downloadBun(), join(contents, 'Resources/bun'));
 	// gulpfile.vscode.ts: the shell command's script, with the app binary for Electron's (cli.rs takes the CLI part).
-	const shellCommand = readFileSync(join(vscodeSrc, 'resources/darwin/bin/code.sh'), 'utf8').replaceAll('@@APPNAME@@', product.applicationName).replaceAll('@@NAME@@', 'rscode');
+	const shellCommand = readFileSync(join(vscodeSrc, 'resources/darwin/bin/code.sh'), 'utf8').replaceAll('@@APPNAME@@', product.applicationName).replaceAll('@@NAME@@', 'knoxcoder');
 	mkdirSync(join(app, 'bin'));
 	writeFileSync(join(app, 'bin/code'), shellCommand, { mode: 0o755 });
 	writeFileSync(join(app, 'product.json'), JSON.stringify(product, null, '\t'));
@@ -98,12 +99,12 @@ async function prepare() {
 		CFBundleDevelopmentRegion: 'en',
 		CFBundleDisplayName: product.nameLong,
 		CFBundleName: product.nameShort,
-		CFBundleExecutable: 'rscode',
+		CFBundleExecutable: 'knoxcoder',
 		CFBundleIconFile: 'AppIcon',
 		CFBundleIdentifier: product.darwinBundleIdentifier,
 		CFBundleInfoDictionaryVersion: '6.0',
 		CFBundlePackageType: 'APPL',
-		// Display version (1.151.0.4), as the zip and tag: Homebrew and Mole compare it (issue 1269).
+		// Display version (3.0.0), as the zip and tag: Homebrew and Mole compare it (RSCode issue 1269).
 		CFBundleShortVersionString: displayVersion(product),
 		CFBundleVersion: displayVersion(product),
 		CFBundleDocumentTypes: reference.CFBundleDocumentTypes,
@@ -133,7 +134,7 @@ async function prepare() {
 }
 
 // A clean signing runner receives the bundle only. It never runs build scripts or binaries from the archive.
-const signingKeychain = process.env.RSCODE_SIGNING_KEYCHAIN;
+const signingKeychain = process.env.KNOXCODER_SIGNING_KEYCHAIN;
 const { product, machO } = signingKeychain ? {
 	product: JSON.parse(readFileSync(join(app, 'product.json'), 'utf8')),
 	machO: await machOFiles(),
@@ -144,7 +145,7 @@ if (signingKeychain) {
 		|| product.darwinBundleIdentifier !== JSON.parse(readFileSync('port/product.json', 'utf8')).darwinBundleIdentifier) {
 		throw new Error('Invalid release signing inputs');
 	}
-	await Bun.$`lipo ${join(contents, 'MacOS/rscode')} -verify_arch ${machOArch}`;
+	await Bun.$`lipo ${join(contents, 'MacOS/knoxcoder')} -verify_arch ${machOArch}`;
 }
 if (process.env.GITHUB_REF?.startsWith('refs/tags/') && process.env.GITHUB_REF !== `refs/tags/v${displayVersion(product)}`) {
 	throw new Error('Release tag does not match the bundle version');
@@ -158,7 +159,7 @@ if (!signingKeychain && process.env.STAGE_MACOS === '1') {
 // executable memory of JavaScriptCore, and loads native modules signed by others. The hardened runtime denies the
 // microphone and the camera without the device entitlements of build/azure-pipelines/darwin/app-entitlements.plist;
 // its `com.apple.security.automation.apple-events` stays out, the port drives no other app through Apple events.
-const entitlements = join(contents, '..', '..', 'rscode.entitlements');
+const entitlements = join(contents, '..', '..', 'knoxcoder.entitlements');
 writeFileSync(entitlements, `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -184,12 +185,14 @@ if (signed.exitCode !== 0) {
 	process.exit(1);
 }
 
-// The Studio keeps this profile in the login keychain. CI creates it in the temporary keychain.
+// The signing Mac keeps this profile in the login keychain, under a name that can differ from CI's, which creates it in
+// the temporary keychain.
+const notaryProfile = process.env.APPLE_NOTARY_KEYCHAIN_PROFILE ?? 'knoxcoder-notary';
 if (process.env.NOTARIZE === '1') {
 	const zip = `${out}.zip`;
 	const notarize = [
 		`ditto -c -k --keepParent ${shellQuote(out)} ${shellQuote(zip)}`,
-		`xcrun notarytool submit ${shellQuote(zip)} --keychain-profile vsrustium-notary ${signingKeychain ? keychain : ''} --wait`,
+		`xcrun notarytool submit ${shellQuote(zip)} --keychain-profile ${shellQuote(notaryProfile)} ${signingKeychain ? keychain : ''} --wait`,
 		`xcrun stapler staple ${shellQuote(out)}`,
 		`xcrun stapler validate ${shellQuote(out)}`,
 	];
@@ -204,19 +207,19 @@ const verify = await Bun.$`codesign --verify --deep --strict --verbose=2 ${out}`
 console.log(`${out}: ${binaries.length + 2} signatures as ${identity}, codesign --verify ${verify.exitCode === 0 ? 'ok' : 'failed'}`);
 console.log(verify.stderr.toString().trim());
 if (verify.exitCode === 0) {
-	const zip = join(dirname(out), `RSCode-${displayVersion(product)}-${platform}-${arch}.zip`);
+	const zip = join(dirname(out), `KnoxCoder-${displayVersion(product)}-${platform}-${arch}.zip`);
 	rmSync(zip, { force: true });
 	// Without --norsrc --noextattr ditto stores each file's xattrs as `._` files inside the app; unzippers other than
-	// Archive Utility write them out and break the seal: "RSCode is damaged" (issue 29).
+	// Archive Utility write them out and break the seal: "KnoxCoder is damaged" (RSCode issue 29).
 	await Bun.$`ditto -c -k --norsrc --noextattr --keepParent ${out} ${zip}`;
 	if ((await Bun.$`zipinfo -1 ${zip}`.text()).split('\n').some((entry) => entry.split('/').at(-1)!.startsWith('._'))) {
 		throw new Error(`${zip} holds AppleDouble ._ files`);
 	}
 	if (process.env.DMG === '1') {
 		const dmg = zip.replace(/\.zip$/, '.dmg');
-		await Bun.$`uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D app=${out} RSCode ${dmg}`;
+		await Bun.$`uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D app=${out} KnoxCoder ${dmg}`;
 	}
-	await writeFeedEntries(zip, product, platform, arch);
+	await writeFeedEntries(zip, product, `${platform}-${arch}`);
 }
 if (signingKeychain) {
 	// Hosted images can disable assessments globally. Check distribution policy and the ticket explicitly.
@@ -228,6 +231,11 @@ if (signingKeychain) {
 }
 const size = (await Bun.$`du -sh ${out}`.text()).split('\t')[0];
 console.log(`size ${size}`);
+if (identity === '-') {
+	// Gatekeeper refuses every ad-hoc signature: CI's packages are for tests on machines that allow them.
+	console.log('spctl -a: not assessed, the signature is ad-hoc');
+	process.exit(verify.exitCode);
+}
 // With Gatekeeper assessments disabled (`spctl --master-disable`) spctl accepts any bundle: the check cannot fail.
 const status = (await Bun.$`spctl --status`.nothrow().text()).trim();
 if (status !== 'assessments enabled') {
@@ -269,7 +277,7 @@ function shellQuote(value: string) {
 
 // Runs the commands in a .command script that Terminal opens in the GUI session, and waits for its exit code.
 async function inGuiSession(name: string, commands: string[]) {
-	const base = `/tmp/rscode-${name}-${process.pid}`;
+	const base = `/tmp/knoxcoder-${name}-${process.pid}`;
 	const done = `${base}.done`;
 	rmSync(done, { force: true });
 	writeFileSync(`${base}.command`, `#!/bin/bash\n( set -e\n${commands.join('\n')}\n) >${shellQuote(`${base}.log`)} 2>&1\necho $? >${shellQuote(done)}\n`, { mode: 0o755 });

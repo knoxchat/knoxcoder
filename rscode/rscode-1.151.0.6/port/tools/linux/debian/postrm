@@ -7,6 +7,9 @@
 # filled in by port/tools/linux/deb. Upstream's removal of vscode.sources and microsoft.gpg would take VS Code's own
 # repository from a machine that has both installed.
 
+# Undoes preinst's change of folders to links when the upgrade fails
+@@DIR_TO_SYMLINK@@
+
 rm -f /usr/bin/@@NAME@@
 
 # Uninstall the desktop entry

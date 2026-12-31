@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Filled in by port/tools/linux/deb. Folders of KnoxCoder 2.x that are links now: dpkg would keep the folder.
+set -e
+
+@@DIR_TO_SYMLINK@@

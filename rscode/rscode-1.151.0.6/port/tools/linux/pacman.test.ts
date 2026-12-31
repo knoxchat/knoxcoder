@@ -17,7 +17,7 @@ function build(product: Record<string, unknown> | null = stable, umask?: string)
 	const dir = mkdtempSync(join(tmpdir(), 'pacman-test-'));
 	dirs.push(dir);
 	const src = join(dir, 'vscode');
-	const folder = join(dir, 'RSCode-linux-x64');
+	const folder = join(dir, 'KnoxCoder-linux-x64');
 	fakeVscodeSrc(src);
 	fakeFolder(folder, product);
 	if (umask) {
@@ -35,10 +35,10 @@ test.skipIf(skip)('PKGINFO names the package, its version, arch and dependencies
 	const { code, pkginfo } = build();
 	expect(code).toBe(0);
 	const info = pkginfo();
-	expect(info).toContain('pkgname = rscode\n');
-	expect(info).toMatch(/^pkgver = 1\.150\.0\.1-\d+$/m);
+	expect(info).toContain('pkgname = knoxcoder\n');
+	expect(info).toMatch(/^pkgver = 3\.0\.0-\d+$/m);
 	expect(info).toContain(`arch = ${pacmanArch}\n`);
-	expect(info).toContain('license = Apache-2.0\n');
+	expect(info).toContain('license = GPL-3.0-only\n');
 	for (const dependency of ['ca-certificates', 'curl', 'glibc', 'webkit2gtk-4.1', 'xdg-utils']) {
 		expect(info).toContain(`depend = ${dependency}\n`);
 	}
@@ -46,12 +46,12 @@ test.skipIf(skip)('PKGINFO names the package, its version, arch and dependencies
 });
 
 test.skipIf(skip)('an insider build sorts before the stable build of the same version', () => {
-	const { code, pkginfo } = build({ ...stable, version: '1.150.0-insider', release: 2, quality: 'insider' });
+	const { code, pkginfo } = build({ ...stable, version: '1.151.0-insider', quality: 'insider' });
 	expect(code).toBe(0);
 	const pkgver = pkginfo().match(/^pkgver = (.+)$/m)?.[1] ?? '';
-	expect(pkgver).toMatch(/^1\.150\.0\.2insider-\d+$/);
+	expect(pkgver).toMatch(/^3\.0\.0insider-\d+$/);
 	if (Bun.which('vercmp')) {
-		const compare = Bun.spawnSync(['vercmp', pkgver, '1.150.0.2-1']).stdout.toString().trim();
+		const compare = Bun.spawnSync(['vercmp', pkgver, '3.0.0-1']).stdout.toString().trim();
 		expect(compare).toBe('-1');
 	}
 });
@@ -66,20 +66,20 @@ test.skipIf(skip)('the files sit where VS Code\'s package puts them, owned by ro
 	}
 	const paths = lines.map(line => line.replace(/^(\S+\s+){5}/, ''));
 	for (const path of [
-		'usr/share/rscode/rscode',
-		'usr/share/rscode/bin/rscode',
-		'usr/share/rscode/resources/app/product.json',
-		'usr/share/applications/com.rokartur.rscode.desktop',
-		'usr/share/applications/com.rokartur.rscode.UrlHandler.desktop',
-		'usr/share/appdata/com.rokartur.rscode.appdata.xml',
-		'usr/share/mime/packages/rscode-workspace.xml',
-		'usr/share/pixmaps/rscode.png',
-		'usr/share/bash-completion/completions/rscode',
-		'usr/share/zsh/site-functions/_rscode',
+		'usr/share/knoxcoder/knoxcoder',
+		'usr/share/knoxcoder/bin/knoxcoder',
+		'usr/share/knoxcoder/resources/app/product.json',
+		'usr/share/applications/knoxcoder.desktop',
+		'usr/share/applications/knoxcoder.UrlHandler.desktop',
+		'usr/share/appdata/knoxcoder.appdata.xml',
+		'usr/share/mime/packages/knoxcoder-workspace.xml',
+		'usr/share/pixmaps/knoxcoder.png',
+		'usr/share/bash-completion/completions/knoxcoder',
+		'usr/share/zsh/site-functions/_knoxcoder',
 	]) {
 		expect(paths).toContain(path);
 	}
-	expect(paths).toContain('usr/bin/rscode -> /usr/share/rscode/bin/rscode');
+	expect(paths).toContain('usr/bin/knoxcoder -> /usr/share/knoxcoder/bin/knoxcoder');
 });
 
 test.skipIf(skip || !Bun.which('pacman'))('pacman reads the built .pacman package metadata and file list', () => {
@@ -87,10 +87,10 @@ test.skipIf(skip || !Bun.which('pacman'))('pacman reads the built .pacman packag
 	expect(code).toBe(0);
 	const info = Bun.spawnSync(['pacman', '-Qpi', pkg]);
 	expect(info.exitCode).toBe(0);
-	expect(info.stdout.toString()).toContain('rscode');
+	expect(info.stdout.toString()).toContain('knoxcoder');
 	const files = Bun.spawnSync(['pacman', '-Qpl', pkg]);
 	expect(files.exitCode).toBe(0);
-	expect(files.stdout.toString()).toContain('rscode /usr/bin/rscode');
+	expect(files.stdout.toString()).toContain('knoxcoder /usr/bin/knoxcoder');
 });
 
 test.skipIf(skip)('a folder without resources/app/product.json fails', () => {
@@ -106,5 +106,5 @@ test.skipIf(skip)('a folder made under a umask of 077 still installs folders 075
 	for (const line of lines.filter(line => line.startsWith('d'))) {
 		expect(line.split(/\s+/)[0]).toBe('drwxr-xr-x');
 	}
-	expect(lines.some(line => line.startsWith('-rw-r--r--') && line.endsWith(' usr/share/rscode/resources/app/product.json'))).toBe(true);
+	expect(lines.some(line => line.startsWith('-rw-r--r--') && line.endsWith(' usr/share/knoxcoder/resources/app/product.json'))).toBe(true);
 });

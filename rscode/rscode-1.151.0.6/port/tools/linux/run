@@ -14,17 +14,20 @@ if [[ $1 == --read-only ]]; then
 fi
 tag=$(shasum -a 256 port/tools/linux/Dockerfile | cut -c1-12)
 # To stderr: the command's stdout can be a result (docs/performance.md, "Run it on Linux").
-if ! docker image inspect "rscode-linux:$tag" >/dev/null 2>&1; then
-  docker build -q -t "rscode-linux:$tag" port/tools/linux >&2
-  docker images rscode-linux --format '{{.Tag}}' | { grep -vx "$tag" || true; } | xargs -I{} docker rmi -f rscode-linux:{} >&2
+if ! docker image inspect "knoxcoder-linux:$tag" >/dev/null 2>&1; then
+  docker build -q -t "knoxcoder-linux:$tag" port/tools/linux >&2
+  docker images knoxcoder-linux --format '{{.Tag}}' | { grep -vx "$tag" || true; } | xargs -I{} docker rmi -f knoxcoder-linux:{} >&2
 fi
 # The mirror and its upstream/ link's target (the Studio's reference checkout) sit at their Studio paths, so absolute
 # links such as out-exthost/node_modules resolve.
 ref=
 [[ ! -L upstream ]] || ref=$(readlink upstream)
+# The licenses and pictures of KnoxCoder are in the repository around this tree (port/tools/package/identity.ts).
+knoxcoder=${KNOXCODER_SRC:-$(cd ../.. && pwd)}
 docker run --rm --init \
   -v "$PWD:$PWD:$mode" -w "$PWD" \
   ${ref:+-v "$ref:$ref:ro"} \
-  -v "rscode-linux-cargo:/cargo:$mode" -e CARGO_HOME=/cargo \
-  -v "rscode-linux-target:/target:$mode" -e CARGO_TARGET_DIR=/target \
-  "rscode-linux:$tag" bash -c "$1"
+  -v "$knoxcoder/LICENSE.txt:/knoxcoder/LICENSE.txt:ro" -v "$knoxcoder/LICENSE.vscode.txt:/knoxcoder/LICENSE.vscode.txt:ro" -e KNOXCODER_SRC=/knoxcoder \
+  -v "knoxcoder-linux-cargo:/cargo:$mode" -e CARGO_HOME=/cargo \
+  -v "knoxcoder-linux-target:/target:$mode" -e CARGO_TARGET_DIR=/target \
+  "knoxcoder-linux:$tag" bash -c "$1"

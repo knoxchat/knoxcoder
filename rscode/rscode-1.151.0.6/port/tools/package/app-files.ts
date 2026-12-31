@@ -1,11 +1,12 @@
-// The app folder of a packaged RSCode, the same on every OS (port/tools/linux/package-linux, port/tools/macos/package-app):
+// The app folder of a packaged KnoxCoder, the same on every OS (port/tools/linux/package-linux, port/tools/macos/package-app):
 // package.json, the extension host bundle, the upstream media the workbench reads,
 // the shipped built-in extensions (port/tools/package/shipped-files.ts, with port/patches/extensions-*.patch applied) with the
-// packages they and the host resolve, the licenses; and the update feed entries of port/notes.md "Update feed".
+// packages they and the host resolve, Knox's resources, the licenses; and the update feed entries (docs/packaging.md "Update feed").
 import { cpSync, existsSync, mkdirSync, mkdtempDisposableSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
+import { identity, knoxcoderSrc } from './identity.ts';
 import { fetchedBuiltins, inertPackages, ownBuiltins, packageDirs, shippedBuiltins, shipsFetchedFile, treeSitterLanguages } from './shipped-files.ts';
 import { bundleClient, copyTsrs } from '../tsrs/package.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
@@ -13,14 +14,15 @@ import { vscodeSrc } from '../lib/vscode-src.ts';
 const root = join(import.meta.dir, '../../..');
 
 // A latest build is a VS Code stable build, quality `stable`; a pre-release is an Insiders build: quality `insider` and
-// version `<VERSION>-insider`, as gulpfile.vscode.ts writes them. `commit` and `date` identify the build to the update
-// service (update.rs `Build`); `release`, the port's build of that version, comes from port/product.json. Env: VERSION,
-// PRERELEASE=1, PRODUCT (a JSON object merged in, for tests).
+// version `<VERSION>-insider`, as gulpfile.vscode.ts writes them. `version` is VS Code's, which extensions see; the
+// app's own is port/product.json's `knoxcoderVersion` (displayVersion). `commit` and `date` identify the build to the
+// update service (update.rs `Build`). Env: VERSION, PRERELEASE=1, PRODUCT (a JSON object merged in, for tests).
 export async function buildProduct() {
 	const prerelease = process.env.PRERELEASE === '1';
 	const version = (process.env.VERSION ?? JSON.parse(readFileSync(join(vscodeSrc, 'package.json'), 'utf8')).version) + (prerelease ? '-insider' : '');
 	return {
 		...JSON.parse(readFileSync(join(vscodeSrc, 'product.json'), 'utf8')),
+		...identity,
 		...JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8')),
 		version,
 		quality: prerelease ? 'insider' : 'stable',
@@ -166,21 +168,39 @@ export async function copyAppFiles(app: string, extensionsDir: string, platform:
 		cpSync(join(vscodeSrc, highlights), join(app, highlights));
 	}
 	notices += packageNotice('@vscode/tree-sitter-wasm', treeSitterWasm);
-	// The treesitter crate links tree-sitter's C runtime, wasmtime with cranelift and zstd's C library.
-	notices += await crateNotices('treesitter');
+	// Every crate the app links, Knox's dependencies and tree-sitter's C runtime, wasmtime and zstd among them.
+	notices += await crateNotices('app');
 	// The files crate embeds iconv-lite's cp950 table (files/src/cp950.json).
 	const cp950License = readFileSync(join(root, 'native/crates/files/src/cp950.LICENSE'), 'utf8');
 	notices += notice('iconv-lite 0.7.2 (cp950 table)', 'https://github.com/pillarjs/iconv-lite', cp950License);
 	// The terminal links libghostty-vt and the libraries it bundles (native/crates/ghostty_vt).
 	notices += `\n${readFileSync(join(root, 'native/crates/ghostty_vt/NOTICES.txt'), 'utf8')}`;
 	writeFileSync(join(app, 'ThirdPartyNotices.txt'), notices);
-	cpSync(join(root, 'LICENSE.txt'), join(app, 'LICENSE.txt'));
-	cpSync(join(root, 'NOTICE.txt'), join(app, 'NOTICE.txt'));
+	copyLicenses(app);
+	copyKnoxResources(app);
 
 	// A pnpm entry links its dev and peer dependencies too; the ones not copied would dangle.
 	const dangling = (await Bun.$`find ${app} -type l ${['!', '-exec', 'test', '-e', '{}', ';', '-print', '-delete']}`.text()).split('\n').filter(Boolean);
 	console.log(`removed ${dangling.length} links to packages that are not shipped`);
 	return copiedEntries;
+}
+
+// KnoxCoder's license (GPL-3.0) and Microsoft's, which it names, where 2.x has them; RSCode's license and notice
+// (Apache-2.0) keep their names in a folder of their own, because the notice refers to "LICENSE.txt".
+export function copyLicenses(app: string) {
+	for (const file of ['LICENSE.txt', 'LICENSE.vscode.txt']) {
+		cpSync(join(knoxcoderSrc, file), join(app, file));
+	}
+	for (const file of ['LICENSE.txt', 'NOTICE.txt']) {
+		cpSync(join(root, file), join(app, 'licenses/rscode', file));
+	}
+}
+
+// What Knox's crates read at runtime (tree-sitter grammars, bundled skills): native/knox/resources as <app root>/knox.
+export function copyKnoxResources(app: string, resources = join(root, 'native/knox/resources')) {
+	if (existsSync(resources)) {
+		cpSync(resources, join(app, 'knox'), { recursive: true });
+	}
 }
 
 // Upstream's release build ships typescript-language-features as dist/extension.js; the port ships its `out`, where
@@ -283,28 +303,42 @@ async function installNodeGyp() {
 	return nodeGyp;
 }
 
-// The version users see (product.rs `with_release`): `1.148.0.1`, `1.148.0.1-insider`. Extensions keep `version`.
-export function displayVersion(product: { version: string; release: number }) {
-	const [numbers, quality] = product.version.split('-', 2);
-	return `${numbers}.${product.release}${quality ? `-${quality}` : ''}`;
+// KnoxCoder's version, which users see and packages are named by (product.rs `display_version`): `3.0.0`,
+// `3.0.0-insider`. Extensions keep `version`, VS Code's.
+export function displayVersion(product: { version: string; knoxcoderVersion: string }) {
+	const quality = product.version.split('-', 2)[1];
+	return `${product.knoxcoderVersion}${quality ? `-${quality}` : ''}`;
 }
 
-// The update archive's feed entries (port/notes.md "Update feed"), written next to `archive`: the archive goes on the
-// release tagged TAG (default v<display version>), the entries on the feeds the GitHub release channels read.
-export async function writeFeedEntries(archive: string, product: { version: string; release: number; commit: string; date: string; quality: string; updateUrl: string }, platform: string, arch: string) {
+export type FeedProduct = { version: string; knoxcoderVersion: string; commit: string; date: string; quality: string; updateUrl: string };
+
+// The archive's update feed entry (docs/packaging.md "Update feed"), written next to `archive`: latest-<target>.json,
+// the name and the fields that KnoxCoder 2.x reads too. `target` is VS Code's target platform, with 2.x's `-user`,
+// `-system` or `-archive` after it on Windows. The archive goes on the release tagged TAG (default v<display version>).
+export async function writeFeedEntries(archive: string, product: FeedProduct, target: string) {
 	const dir = dirname(archive);
 	const prerelease = product.quality !== 'stable';
 	const sha256hash = new Bun.CryptoHasher('sha256').update(await Bun.file(archive).arrayBuffer()).digest('hex');
-	const tag = process.env.TAG ?? `v${displayVersion(product)}`;
-	// productVersion stays semver: builds from before `release` parse it as one and ignore the field.
-	const entry = { version: product.commit, productVersion: product.version, release: product.release, timestamp: Date.parse(product.date), url: `${product.updateUrl}/download/${tag}/${basename(archive)}`, sha256hash, prerelease };
-	const latestFeed = `${platform}-${arch}.json`;
-	const preReleaseFeed = `${platform}-${arch}-prerelease.json`;
+	const version = displayVersion(product);
+	const tag = process.env.TAG ?? `v${version}`;
+	const entry = {
+		url: `${product.updateUrl}/download/${tag}/${encodeURIComponent(basename(archive))}`,
+		name: version,
+		version: product.commit,
+		productVersion: version,
+		sha256hash,
+		// The build's own date: with a later one the app would take the build it runs for an update (update.rs `parse_feed`).
+		timestamp: Date.parse(product.date),
+		notes: `KnoxCoder ${version}`,
+		pub_date: product.date,
+	};
+	const latestFeed = `latest-${target}.json`;
+	const preReleaseFeed = `latest-${target}-prerelease.json`;
 	const feeds = prerelease ? [preReleaseFeed] : [latestFeed, preReleaseFeed];
 	// A pre-release leaves no stable entry of an earlier run behind.
 	rmSync(join(dir, latestFeed), { force: true });
 	for (const feed of feeds) {
-		writeFileSync(join(dir, feed), JSON.stringify(entry, null, '\t'));
+		writeFileSync(join(dir, feed), `${JSON.stringify(entry, null, '\t')}\n`);
 	}
 	console.log(`update: ${archive} (${sha256hash}), ${feeds.join(', ')} for ${prerelease ? 'a pre-release' : 'a release'} tagged ${tag}`);
 }

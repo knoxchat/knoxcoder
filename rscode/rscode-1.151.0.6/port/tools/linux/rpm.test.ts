@@ -21,7 +21,7 @@ function build(product: Record<string, unknown> | null = stable, umask?: string)
 	const dir = mkdtempSync(join(tmpdir(), 'rpm-test-'));
 	dirs.push(dir);
 	const src = join(dir, 'vscode');
-	const folder = join(dir, 'RSCode-linux-x64');
+	const folder = join(dir, 'KnoxCoder-linux-x64');
 	fakeVscodeSrc(src);
 	fakeFolder(folder, product);
 	if (umask) {
@@ -37,7 +37,7 @@ function build(product: Record<string, unknown> | null = stable, umask?: string)
 test.skipIf(skip)('the header names the package, its version, arch and dependencies, without Microsoft', () => {
 	const { code, query } = build();
 	expect(code).toBe(0);
-	expect(query('--qf', '%{NAME} %{VERSION} %{ARCH} %{LICENSE}')).toBe(`rscode 1.150.0.1 ${rpmArch} Apache-2.0`);
+	expect(query('--qf', '%{NAME} %{VERSION} %{ARCH} %{LICENSE}')).toBe(`knoxcoder 3.0.0 ${rpmArch} GPL-3.0-only`);
 	expect(query('--qf', '%{RELEASE}')).toMatch(/^\d+$/);
 	const requires = query('--requires').trim().split('\n');
 	expect(requires.some(dependency => dependency.startsWith('libc.so.6'))).toBe(true);
@@ -48,11 +48,11 @@ test.skipIf(skip)('the header names the package, its version, arch and dependenc
 });
 
 test.skipIf(skip)('an insider build sorts before the stable build of the same version', () => {
-	const { code, query } = build({ ...stable, version: '1.150.0-insider', release: 2, quality: 'insider' });
+	const { code, query } = build({ ...stable, version: '1.151.0-insider', quality: 'insider' });
 	expect(code).toBe(0);
 	const version = query('--qf', '%{VERSION}');
-	expect(version).toBe('1.150.0.2~insider');
-	const compare = Bun.spawnSync(['rpm', '--eval', `%{lua: print(rpm.vercmp("${version}", "1.150.0.2"))}`]).stdout.toString().trim();
+	expect(version).toBe('3.0.0~insider');
+	const compare = Bun.spawnSync(['rpm', '--eval', `%{lua: print(rpm.vercmp("${version}", "3.0.0"))}`]).stdout.toString().trim();
 	expect(compare).toBe('-1');
 });
 
@@ -61,20 +61,20 @@ test.skipIf(skip)('the files sit where VS Code\'s package puts them, owned by ro
 	expect(code).toBe(0);
 	const files = query('--qf', '[%{FILEUSERNAME}:%{FILEGROUPNAME} %{FILENAMES} %{FILELINKTOS}\n]').split('\n').filter(Boolean);
 	for (const path of [
-		'/usr/share/rscode/rscode',
-		'/usr/share/rscode/bin/rscode',
-		'/usr/share/rscode/resources/app/product.json',
-		'/usr/share/applications/com.rokartur.rscode.desktop',
-		'/usr/share/applications/com.rokartur.rscode.UrlHandler.desktop',
-		'/usr/share/appdata/com.rokartur.rscode.appdata.xml',
-		'/usr/share/mime/packages/rscode-workspace.xml',
-		'/usr/share/pixmaps/rscode.png',
-		'/usr/share/bash-completion/completions/rscode',
-		'/usr/share/zsh/site-functions/_rscode',
+		'/usr/share/knoxcoder/knoxcoder',
+		'/usr/share/knoxcoder/bin/knoxcoder',
+		'/usr/share/knoxcoder/resources/app/product.json',
+		'/usr/share/applications/knoxcoder.desktop',
+		'/usr/share/applications/knoxcoder.UrlHandler.desktop',
+		'/usr/share/appdata/knoxcoder.appdata.xml',
+		'/usr/share/mime/packages/knoxcoder-workspace.xml',
+		'/usr/share/pixmaps/knoxcoder.png',
+		'/usr/share/bash-completion/completions/knoxcoder',
+		'/usr/share/zsh/site-functions/_knoxcoder',
 	]) {
 		expect(files).toContain(`root:root ${path} `);
 	}
-	expect(files).toContain('root:root /usr/bin/rscode /usr/share/rscode/bin/rscode');
+	expect(files).toContain('root:root /usr/bin/knoxcoder /usr/share/knoxcoder/bin/knoxcoder');
 	for (const line of files) {
 		expect(line.split(' ')[0]).toBe('root:root');
 	}
@@ -102,5 +102,5 @@ test.skipIf(skip)('a folder made under a umask of 077 still installs folders 075
 	for (const line of query('--qf', '[%{FILEMODES:perms} %{FILENAMES}\n]').trim().split('\n').filter(line => line.startsWith('d'))) {
 		expect(line.split(' ')[0]).toBe('drwxr-xr-x');
 	}
-	expect(query('--qf', '[%{FILEMODES:perms} %{FILENAMES}\n]')).toContain('-rw-r--r-- /usr/share/rscode/resources/app/product.json\n');
+	expect(query('--qf', '[%{FILEMODES:perms} %{FILENAMES}\n]')).toContain('-rw-r--r-- /usr/share/knoxcoder/resources/app/product.json\n');
 });

@@ -30,7 +30,7 @@ echo "$sum  $runtime" | sha256sum -c --quiet -
 # AppImageUpdate's GithubReleasesUpdateInformation::buildUrl selects a release before matching assets.
 channel=latest
 [[ $version != *-insider ]] || channel=latest-pre
-update="gh-releases-zsync|rokartur|rscode|$channel|RSCode-*-linux-$asset.AppImage.zsync"
+update="gh-releases-zsync|knoxchat|knoxcoder|$channel|KnoxCoder-*-linux-$asset.AppImage.zsync"
 # Write into the pinned runtime's reserved section in place. Rewriting the ELF can move the squashfs offset.
 read -r offset size < <(readelf -SW "$runtime" | awk '{for (i=1; i<=NF; i++) if ($i==".upd_info") print $(i+3), $(i+4)}')
 (( ${#update} < 16#$size )) || { echo "appimage: update information too long" >&2; exit 1; }
@@ -38,11 +38,11 @@ printf '%s\0' "$update" | dd of="$runtime" bs=1 seek="$((16#$offset))" conv=notr
 
 # Replace only the image's copy of resources/linux/code.desktop, before its Desktop Action group.
 desktop=$(basename "$dir"/*.desktop)
-awk -v version="$version" -v arch="$arch" -v homepage=https://github.com/rokartur/rscode '
+awk -v version="$version" -v arch="$arch" -v homepage=https://github.com/knoxchat/knoxcoder '
   { print }
   $0 == "[Desktop Entry]" {
     print "X-AppImage-Homepage=" homepage
-    print "X-AppImage-Name=RSCode"
+    print "X-AppImage-Name=KnoxCoder"
     print "X-AppImage-Version=" version
     print "X-AppImage-Arch=" arch
     print "X-AppImage-UpdateURL=" homepage

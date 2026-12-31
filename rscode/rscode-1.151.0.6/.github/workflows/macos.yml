@@ -2,7 +2,7 @@ name: macOS Release
 
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+-insider']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-insider']
   workflow_dispatch:
     inputs:
       prerelease:
@@ -50,7 +50,7 @@ jobs:
           name: unsigned-darwin-${{ matrix.arch }}
           retention-days: 1
           compression-level: 0
-          path: native/target/RSCode.app.zip
+          path: native/target/KnoxCoder.app.zip
           if-no-files-found: error
 
   sign:
@@ -112,7 +112,7 @@ jobs:
       - name: Build and verify disk image from signed update ZIP
         run: |
           command -v uvx >/dev/null || brew install uv
-          port/tools/macos/release-dmg release/RSCode-*-darwin-${{ matrix.arch }}.zip
+          port/tools/macos/release-dmg release/KnoxCoder-*-darwin-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: darwin-${{ matrix.arch }}-dmg

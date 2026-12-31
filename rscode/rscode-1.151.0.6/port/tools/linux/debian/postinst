@@ -6,6 +6,9 @@
 # Upstream's resources/linux/debian/postinst.template as it runs for code-oss, filled in by port/tools/linux/deb: no
 # apt repository (the port has none) and no Copilot command (removed with AI).
 
+# The rest of preinst's change of folders to links
+@@DIR_TO_SYMLINK@@
+
 # Symlink bin command to /usr/bin
 rm -f /usr/bin/@@NAME@@
 ln -s /usr/share/@@NAME@@/bin/@@NAME@@ /usr/bin/@@NAME@@

@@ -1,0 +1,266 @@
+# Builds and tests the packages of KnoxCoder 3 (the Rust editor in rscode/) on Linux, macOS and Windows.
+#
+# Manual only (Actions -> "Build desktop apps (Rust)" -> Run workflow). It publishes nothing: the packages and their update
+# feed entries are artifacts of the run, unsigned on Windows and signed ad-hoc on macOS. An installed KnoxCoder 2.x on macOS
+# accepts only an update signed by the same team, so a release for it is signed on the signing Mac with
+# port/tools/macos/package-app. rscode/rscode-1.151.0.6/docs/packaging.md describes the packages, the upgrade from 2.x and
+# the feed. KnoxCoder 2.x is built by build-desktop.yml.
+#
+# The workflows below rscode/ do not run in this repository; this one uses their setup action.
+
+name: Build desktop apps (Rust)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Systems to build for
+        type: choice
+        options: [all, linux, macos, windows]
+        default: all
+      macos_x64:
+        description: Also build for Intel Macs (2.x has no such build)
+        type: boolean
+        default: false
+      windows_arm64:
+        description: Also build for Windows on Arm (windows-11-arm)
+        type: boolean
+        default: false
+      upgrade_from:
+        description: Release of 2.x that the Windows setups upgrade in the test (empty to skip)
+        type: string
+        default: v2.3.6
+      prerelease:
+        description: An Insiders build (version <knoxcoderVersion>-insider)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-rust-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: rscode/rscode-1.151.0.6
+
+env:
+  PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
+  # The packages are stripped, so the release profile's debug info is not built.
+  CARGO_PROFILE_RELEASE_DEBUG: 'false'
+
+jobs:
+  scripts:
+    name: Packaging scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm zstd squashfs-tools zsync desktop-file-utils appstream
+      - run: bun test port/tools/package port/tools/linux port/tools/windows port/tools/release port/tools/ci
+      - run: python3 port/tools/windows/store_test.py
+      - run: port/tools/ci/check-licenses
+
+  linux:
+    name: Linux ${{ matrix.arch }} (${{ matrix.format }})
+    if: inputs.platforms == 'all' || inputs.platforms == 'linux'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+        format: [linux, appimage]
+        include:
+          # The binary needs the glibc it was linked with: 24.04's 2.39 for the packages, Jammy's for the AppImage.
+          - format: linux
+            ubuntu: ubuntu-24.04
+          - format: appimage
+            ubuntu: ubuntu-22.04
+          - arch: arm64
+            suffix: -arm
+    runs-on: ${{ matrix.ubuntu }}${{ matrix.suffix }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./rscode/rscode-1.151.0.6/.github/actions/setup
+        with:
+          root: rscode/rscode-1.151.0.6
+          save-rust-cache: 'false'
+      - name: Packaging tools
+        run: >-
+          sudo apt-get install -y --no-install-recommends squashfs-tools zsync zstd patchelf glib-networking libglib2.0-bin
+          gsettings-desktop-schemas dpkg-dev rpm desktop-file-utils
+      # The fat LTO link of `app` outgrows the runner's 16 GB.
+      - name: Swap
+        run: |
+          sudo swapoff -a
+          sudo fallocate -l 16G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
+      - name: Build
+        working-directory: rscode/rscode-1.151.0.6/native
+        run: cargo build --release -p app --locked ${{ matrix.format == 'appimage' && '--features storage/bundled-sqlite' || '' }}
+      - name: Package
+        run: port/tools/linux/package-linux
+        env:
+          LINUX_FORMAT: ${{ matrix.format }}
+      - name: Start the packaged app
+        if: matrix.format == 'linux'
+        run: APP=$PWD/native/target/KnoxCoder-linux-${{ matrix.arch }}/knoxcoder port/tools/linux/smoke
+      - name: Upgrade an installed 2.x with the .deb
+        if: matrix.format == 'linux'
+        run: |
+          sudo DISPOSABLE=1 port/tools/linux/test-upgrade native/target/KnoxCoder-*-linux-${{ matrix.arch }}.deb
+          sudo dpkg --purge --force-depends knoxcoder
+      - name: Upgrade an installed 2.x with the .rpm
+        if: matrix.format == 'linux'
+        run: sudo DISPOSABLE=1 port/tools/linux/test-upgrade native/target/KnoxCoder-*-linux-${{ matrix.arch }}.rpm
+      - name: Test the AppImage offline on Jammy without system WebKitGTK
+        if: matrix.format == 'appimage'
+        run: port/tools/linux/test-appimage native/target/KnoxCoder-*-linux-${{ matrix.arch }}.AppImage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: knoxcoder-rust-linux-${{ matrix.arch }}-${{ matrix.format }}
+          compression-level: 0
+          path: |
+            rscode/rscode-1.151.0.6/native/target/KnoxCoder-*-linux-${{ matrix.arch }}.*
+            rscode/rscode-1.151.0.6/native/target/latest-linux-${{ matrix.arch }}*.json
+          if-no-files-found: error
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    if: inputs.platforms == 'all' || inputs.platforms == 'macos'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.macos_x64 && '["arm64","x64"]' || '["arm64"]') }}
+    # app's build.rs renders the Dock icons with Xcode 26's ictool.
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./rscode/rscode-1.151.0.6/.github/actions/setup
+        with:
+          root: rscode/rscode-1.151.0.6
+          macos-reference: 'true'
+          save-rust-cache: 'false'
+      - name: Build
+        working-directory: rscode/rscode-1.151.0.6/native
+        run: |
+          if [[ '${{ matrix.arch }}' == x64 ]]; then
+            rustup target add x86_64-apple-darwin
+            cargo build --release -p app --locked --target x86_64-apple-darwin
+          else
+            cargo build --release -p app --locked
+          fi
+      - name: Package, signed ad-hoc
+        run: |
+          command -v uvx >/dev/null || brew install uv
+          REF="$PWD/upstream" ARCH=${{ matrix.arch }} DMG=1 port/tools/macos/package-app
+      - name: Check the bundle's identity
+        run: |
+          plist=native/target/KnoxCoder.app/Contents/Info.plist
+          [[ $(plutil -extract CFBundleIdentifier raw "$plist") == com.knox.knoxcoder ]]
+          [[ $(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$plist") == knoxcoder ]]
+          hdiutil verify -quiet native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.dmg
+      - name: Start the packaged app
+        if: matrix.arch == 'arm64'
+        run: APP=$PWD/native/target/KnoxCoder.app/Contents/MacOS/knoxcoder port/tools/linux/smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: knoxcoder-rust-darwin-${{ matrix.arch }}-unsigned
+          compression-level: 0
+          path: |
+            rscode/rscode-1.151.0.6/native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.zip
+            rscode/rscode-1.151.0.6/native/target/KnoxCoder-*-darwin-${{ matrix.arch }}.dmg
+            rscode/rscode-1.151.0.6/native/target/latest-darwin-${{ matrix.arch }}*.json
+          if-no-files-found: error
+
+  windows:
+    name: Windows ${{ matrix.arch }}
+    if: inputs.platforms == 'all' || inputs.platforms == 'windows'
+    strategy:
+      fail-fast: false
+      matrix:
+        # build-desktop.yml needs extra steps for VS Code's native modules on Arm; whether these do is not known yet.
+        arch: ${{ fromJSON(inputs.windows_arm64 && '["x64","arm64"]' || '["x64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2022' }}
+    timeout-minutes: 240
+    env:
+      # MSBuild and Inno Setup stop at paths of 260 characters, and this tree is deep in the checkout.
+      VSCODE_SRC: C:/vs
+      CARGO_TARGET_DIR: C:/kt
+      DISPOSABLE: '1'
+    steps:
+      # CRLF breaks port/patches, the fixtures and a script hash of the webview page.
+      - run: git config --global core.autocrlf false && git config --global core.eol lf && git config --global core.longpaths true
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./rscode/rscode-1.151.0.6/.github/actions/setup
+        with:
+          root: rscode/rscode-1.151.0.6
+          save-rust-cache: 'false'
+      - name: Build
+        working-directory: rscode/rscode-1.151.0.6/native
+        run: cargo build --release -p app --locked
+      - name: Package
+        run: bun port/tools/windows/package-windows
+      - name: Start the packaged app
+        run: APP=C:/kt/KnoxCoder-win32-${{ matrix.arch }}/KnoxCoder.exe port/tools/linux/smoke
+      - name: Build the setups
+        run: |
+          if ! command -v iscc > /dev/null; then
+            [[ -x "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]] || choco install innosetup -y --no-progress > /dev/null
+            PATH="/c/Program Files (x86)/Inno Setup 6:$PATH"
+            echo 'C:\Program Files (x86)\Inno Setup 6' >> "$GITHUB_PATH"
+          fi
+          bun port/tools/windows/user-setup
+          bun port/tools/windows/user-setup system
+      # The checks run after a failed one too: one run shows every failure.
+      - name: Upgrade an installed 2.x with both setups
+        if: ${{ !cancelled() && inputs.upgrade_from != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD_TAG: ${{ inputs.upgrade_from }}
+        run: |
+          foreach ($scope in 'user', 'system') {
+            gh release download $env:OLD_TAG --repo $env:GITHUB_REPOSITORY --pattern "KnoxCoder-*-win32-${{ matrix.arch }}-$scope-setup.exe" --dir "$env:RUNNER_TEMP\old"
+            if ($LASTEXITCODE) { throw "$env:OLD_TAG has no $scope setup" }
+            $old = Get-Item "$env:RUNNER_TEMP\old\KnoxCoder-*-$scope-setup.exe"
+            $new = Get-Item "$env:CARGO_TARGET_DIR/KnoxCoder-*-win32-${{ matrix.arch }}-$scope-setup.exe"
+            ./port/tools/windows/test-upgrade.ps1 -Old $old.FullName -New $new.FullName
+          }
+      - name: Install and remove both setups side by side
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./port/tools/windows/test-setups.ps1 -Arch ${{ matrix.arch }}
+      - name: Update the app from a local feed
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        shell: pwsh
+        run: ./port/tools/windows/test-update.ps1 -Arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: knoxcoder-rust-win32-${{ matrix.arch }}-unsigned
+          compression-level: 0
+          path: |
+            C:/kt/KnoxCoder-*-win32-${{ matrix.arch }}.zip
+            C:/kt/KnoxCoder-*-win32-${{ matrix.arch }}-*-setup.exe
+            C:/kt/latest-win32-${{ matrix.arch }}-*.json
+          if-no-files-found: error

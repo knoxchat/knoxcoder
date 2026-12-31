@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
-// Packages the Windows build as VS Code's Windows archive lays it out: the release binary (named applicationName) and
-// bun.exe, bin\<applicationName>.cmd from upstream's resources/win32/bin/code.cmd, the app files in resources\app
+// Packages the Windows build as VS Code's Windows archive lays it out: the release binary (KnoxCoder.exe, as in 2.x) and
+// bun.exe, bin\knoxcoder.cmd and bin\knoxcoder from upstream's resources/win32/bin, the app files in resources\app
 // (port/tools/package/app-files.ts, packages copied hoisted: no links). Every native binary must be a PE of the target arch:
-// the VS Code tree's pnpm install on the same runner built them. Then it writes RSCode-<display version>-win32-<arch>.zip
-// next to the folder (the folder's content at the zip's root, as VS Code's) and the feed entries of port/notes.md
-// "Update feed": win32-<arch>-prerelease.json and, unless PRERELEASE=1, win32-<arch>.json.
+// the VS Code tree's pnpm install on the same runner built them. Then it writes KnoxCoder-<version>-win32-<arch>.zip
+// next to the folder (the folder's content at the zip's root, as VS Code's) and its feed entries (docs/packaging.md
+// "Update feed"): latest-win32-<arch>-archive-prerelease.json and, unless PRERELEASE=1, latest-win32-<arch>-archive.json.
 // Run on Windows after `cargo build --release -p app` and port/tools/build/build-exthost, for the host's arch (windows.yml):
 //   bun port/tools/windows/package-windows    env VSCODE_GPUI_EXTENSIONS (default the VS Code tree's extensions), OUT
-//   (default <target dir>/RSCode-win32-<arch>), VERSION, PRERELEASE=1, TAG, PRODUCT as package-app.
+//   (default <target dir>/KnoxCoder-win32-<arch>), VERSION, PRERELEASE=1, TAG, PRODUCT as package-app.
 import { closeSync, cpSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { buildProduct, copyAppFiles, displayVersion, writeFeedEntries } from '../package/app-files.ts';
@@ -20,21 +20,28 @@ const platform = 'win32';
 const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 const targetDir = process.env.CARGO_TARGET_DIR ?? join(process.cwd(), 'native/target');
 const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? join(vscodeSrc, 'extensions');
-const out = process.env.OUT ?? join(targetDir, `RSCode-${platform}-${arch}`);
+const out = process.env.OUT ?? join(targetDir, `KnoxCoder-${platform}-${arch}`);
 const product = await buildProduct();
 const name = product.applicationName;
 
 rmSync(out, { recursive: true, force: true });
 const app = join(out, 'resources/app');
 mkdirSync(app, { recursive: true });
-cpSync(join(targetDir, 'release/rscode.exe'), join(out, `${name}.exe`));
+cpSync(join(targetDir, 'release/knoxcoder.exe'), join(out, `${product.nameShort}.exe`));
 cpSync(realpathSync(Bun.which('bun')!), join(out, 'bun.exe'));
-// gulpfile.vscode.ts on win32: the CLI script, run by the binary as Electron (cli.rs takes the CLI part).
-const shellCommand = readFileSync(join(vscodeSrc, 'resources/win32/bin/code.cmd'), 'utf8').replaceAll('@@NAME@@', name);
+// gulpfile.vscode.ts on win32: the CLI scripts, run by the binary as Electron (cli.rs takes the CLI part); the one
+// without an extension is for Git Bash, Cygwin and WSL.
+const shellCommand = (file: string) => Object.entries({ NAME: product.nameShort, APPNAME: name, COMMIT: product.commit, QUALITY: product.quality, SERVERDATAFOLDER: product.serverDataFolderName })
+	.reduce((text, [key, value]) => text.replaceAll(`@@${key}@@`, value), readFileSync(join(vscodeSrc, 'resources/win32/bin', file), 'utf8')).replaceAll('\r\n', '\n');
 mkdirSync(join(out, 'bin'));
-writeFileSync(join(out, 'bin', `${name}.cmd`), shellCommand.replace(/\r?\n/g, '\r\n'));
+writeFileSync(join(out, 'bin', `${name}.cmd`), shellCommand('code.cmd').replaceAll('\n', '\r\n'));
+writeFileSync(join(out, 'bin', name), shellCommand('code.sh'));
 writeFileSync(join(app, 'product.json'), JSON.stringify(product, null, '\t'));
 await copyAppFiles(app, extensionsDir, platform, arch);
+// The file type icons, where the registry entries of an installed 2.x look for them (code.iss `associations`).
+for (const icon of new Bun.Glob('*.ico').scanSync(join(vscodeSrc, 'resources/win32'))) {
+	cpSync(icon === 'code.ico' ? 'port/AppIcon.ico' : join(vscodeSrc, 'resources/win32', icon), join(app, 'resources/win32', icon));
+}
 
 // IMAGE_FILE_HEADER.Machine of a PE file: 0x8664 x64, 0xaa64 arm64. A .NET assembly (1.150.0's PSReadLine DLLs) says
 // 0x14c whatever it runs on: one with a CLR header (data directory 14) is skipped.
@@ -55,11 +62,11 @@ if (wrong.length) {
 	throw new Error(`not a ${platform}-${arch} binary: ${wrong.join(', ')}`);
 }
 
-const archive = join(dirname(out), `RSCode-${displayVersion(product)}-${platform}-${arch}.zip`);
+const archive = join(dirname(out), `KnoxCoder-${displayVersion(product)}-${platform}-${arch}.zip`);
 rmSync(archive, { force: true });
 // 7-Zip is on the Windows runners' PATH; Compress-Archive takes minutes for the app's 60k files.
 await Bun.$`7z a -tzip -mx=7 -bso0 ${archive} ${join(out, '*')}`;
-await writeFeedEntries(archive, product, platform, arch);
+await writeFeedEntries(archive, product, `${platform}-${arch}-archive`);
 const size = (await Bun.$`du -sh ${out}`.text()).split('\t')[0];
 const archiveSize = (await Bun.$`du -sh ${archive}`.text()).split('\t')[0];
 console.log(`${out}: ${size}, ${basename(archive)}: ${archiveSize}, ${relative(process.cwd(), archive)}`);

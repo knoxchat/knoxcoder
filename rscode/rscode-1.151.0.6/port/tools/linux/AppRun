@@ -36,26 +36,26 @@ esac
 checks=$(LC_ALL=C ldd "$app" 2>&1)
 incompatible=$(printf '%s\n' "$checks" | sed -n 's/^.*: \([^:]*\): version \(.*\) not found (required by .*)$/  \1: \2 not found/p')
 if [ -n "$incompatible" ]; then
-  message="RSCode cannot start: incompatible library versions:
+  message="KnoxCoder cannot start: incompatible library versions:
 $incompatible
-Use a compatible RSCode build or update your Linux distribution."
+Use a compatible KnoxCoder build or update your Linux distribution."
 else
   missing=$(printf '%s\n' "$checks" | sed -n 's/^[[:space:]]*\([^[:space:]]*\) => not found$/  \1/p')
   [ -n "$missing" ] || exit "$code"
-  message="RSCode cannot start: these libraries are missing:
+  message="KnoxCoder cannot start: these libraries are missing:
 $missing
-Install the packages that provide them. RSCode needs WebKitGTK 4.1, GTK 3 and OpenSSL 3:
+Install the packages that provide them. KnoxCoder needs WebKitGTK 4.1, GTK 3 and OpenSSL 3:
   Ubuntu, Debian: sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0t64 libssl3t64
   Fedora: sudo dnf install webkit2gtk4.1 gtk3 'libssl.so.3()(64bit)'"
 fi
 printf '%s\n' "$message" >&2
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   if command -v zenity >/dev/null 2>&1; then
-    zenity --error --title=RSCode --no-markup --text="$message"
+    zenity --error --title=KnoxCoder --no-markup --text="$message"
   elif command -v kdialog >/dev/null 2>&1; then
-    kdialog --title RSCode --error "$message"
+    kdialog --title KnoxCoder --error "$message"
   elif command -v notify-send >/dev/null 2>&1; then
-    notify-send --urgency=critical RSCode "$message"
+    notify-send --urgency=critical KnoxCoder "$message"
   fi
 fi
 exit "$code"

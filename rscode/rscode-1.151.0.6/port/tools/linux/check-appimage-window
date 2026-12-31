@@ -5,7 +5,7 @@ mkdir -p "$HOME/.icewm"
 echo 'ShowTaskBar = 0' >"$HOME/.icewm/preferences"
 "$APP" &
 app=$!
-window=$(timeout 30 xdotool search --sync --onlyvisible --class 'com\.rokartur\.rscode' | head -1)
+window=$(timeout 30 xdotool search --sync --onlyvisible --class '^knoxcoder$' | head -1)
 # The catalog starts the window manager after the app has mapped its window.
 icewm &
 wm=$!
@@ -17,11 +17,11 @@ for attempt in {1..20}; do
   sleep 0.5
   colors=$(import -window "$window" -depth 8 png:- | identify -format '%k' -)
   if (( colors > 256 )); then
-    echo "RSCode window has $colors colors after resize"
+    echo "KnoxCoder window has $colors colors after resize"
     xdotool key alt+F4
     wait "$app"
     exit 0
   fi
 done
-echo "RSCode window has only $colors colors after resize" >&2
+echo "KnoxCoder window has only $colors colors after resize" >&2
 exit 1

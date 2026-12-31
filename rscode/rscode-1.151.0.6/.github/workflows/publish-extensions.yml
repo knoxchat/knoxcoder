@@ -73,7 +73,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'rokartur/rscode'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'knoxchat/knoxcoder'
     permissions:
       contents: write
     environment: extension-registry

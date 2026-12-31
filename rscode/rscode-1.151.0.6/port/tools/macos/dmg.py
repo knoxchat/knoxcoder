@@ -5,9 +5,10 @@ import os
 app = os.path.abspath(defines["app"])
 files = [app]
 symlinks = {"Applications": "/Applications"}
-background = os.path.abspath("port/assets/dmg.png")
+# The picture of KnoxCoder 2.x's disk image, 480 x 320, from the repository around this tree.
+background = os.path.abspath(os.path.join(os.environ.get("KNOXCODER_SRC", "../.."), "build/darwin/dmg-background-stable.tiff"))
 # Finder includes the 32-point title bar in the saved window frame.
-window_rect = ((160, 140), (817, 522 + 32))
-icon_size = 128
-text_size = 14
-icon_locations = {os.path.basename(app): (207, 272), "Applications": (610, 272)}
+window_rect = ((160, 140), (480, 320 + 32))
+icon_size = 80
+text_size = 12
+icon_locations = {os.path.basename(app): (120, 160), "Applications": (360, 160)}

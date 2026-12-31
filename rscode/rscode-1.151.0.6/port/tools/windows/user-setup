@@ -1,38 +1,71 @@
 #!/usr/bin/env bun
-// Compile the user setup (default) or system setup without changing the portable package.
+// Compile the user setup (default) or system setup without changing the portable package. The names, ids and pictures are
+// KnoxCoder 2.x's (port/tools/package/identity.ts), so the setup upgrades an installed 2.x of the same kind.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { displayVersion, writeFeedEntries } from '../package/app-files.ts';
+import { homepage, knoxcoderSrc } from '../package/identity.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
+import { associations, setupName } from './setup.ts';
 
 const target = process.argv[2] ?? 'user';
 if (target !== 'system' && target !== 'user') throw new Error('Expected user or system');
 const arch = process.env.SIGNING_ARCH ?? (process.arch === 'arm64' ? 'arm64' : 'x64');
 if (arch !== 'x64' && arch !== 'arm64') throw new Error('Expected x64 or arm64');
 const targetDir = process.env.CARGO_TARGET_DIR ?? join(process.cwd(), 'native/target');
-const source = join(targetDir, `RSCode-win32-${arch}`);
+const source = join(targetDir, `KnoxCoder-win32-${arch}`);
 const out = process.env.OUT ?? targetDir;
 const productPath = join(source, 'resources/app/product.json');
 const product = JSON.parse(readFileSync(productPath, 'utf8'));
 product.target = target;
-if (process.env.RELEASE) {
-	product.release = Number(process.env.RELEASE);
+if (process.env.KNOXCODER_VERSION) {
+	product.knoxcoderVersion = process.env.KNOXCODER_VERSION;
 }
 if (process.env.UPDATE_URL) {
 	product.updateUrl = process.env.UPDATE_URL;
 }
 
 const version = displayVersion(product);
-const rawVersion = `${product.version.split('-')[0]}.${product.release}`;
-const temp = mkdtempSync(join(tmpdir(), 'rscode-setup-'));
+const name = setupName(version, arch, target);
+const temp = mkdtempSync(join(tmpdir(), 'knoxcoder-setup-'));
 try {
 	const manifest = join(temp, 'product.json');
 	writeFileSync(manifest, JSON.stringify(product, null, '\t'));
-	await Bun.$`iscc -Q -DInstallTarget=${target} -DProductFile=${manifest} -DSourceDir=${source} -DOutputDir=${out} -DArch=${arch} -DVersion=${version} -DRawVersion=${rawVersion} -DNameLong=${product.nameLong} -DNameShort=${product.nameShort} -DApplicationName=${product.applicationName} -DRepoDir=${process.cwd()} -DUpstream=${vscodeSrc} port/tools/windows/code.iss`;
+	const associationsFile = join(temp, 'associations.iss');
+	writeFileSync(associationsFile, associations(readFileSync(join(vscodeSrc, 'build/win32/code.iss'), 'utf8')));
+	const defines = {
+		InstallTarget: target,
+		AppId: product[`win32${arch}${target === 'user' ? 'User' : ''}AppId`],
+		SystemAppId: product[`win32${arch}AppId`],
+		NameLong: product.nameLong,
+		NameShort: product.nameShort,
+		NameVersion: product.win32NameVersion + (target === 'user' ? ' (User)' : ''),
+		ApplicationName: product.applicationName,
+		DirName: product.win32DirName,
+		RegValueName: product.win32RegValueName,
+		ShellNameShort: product.win32ShellNameShort,
+		AppUserId: product.win32AppUserModelId,
+		AppMutex: product.win32MutexName,
+		UrlProtocol: product.urlProtocol,
+		Homepage: homepage,
+		Version: version,
+		RawVersion: product.knoxcoderVersion,
+		Arch: arch,
+		OutputName: name,
+		OutputDir: out,
+		SourceDir: source,
+		ProductFile: manifest,
+		AssociationsFile: associationsFile,
+		LicensePath: join(knoxcoderSrc, 'LICENSE.txt'),
+		Art: join(knoxcoderSrc, 'resources/win32'),
+		RepoDir: process.cwd(),
+		Upstream: vscodeSrc,
+	};
+	await Bun.$`iscc -Q ${Object.entries(defines).map(([key, value]) => `-D${key}=${value}`)} port/tools/windows/code.iss`;
 } finally {
 	rmSync(temp, { recursive: true, force: true });
 }
-if (target === 'user' && !process.env.SIGNING_ARCH) {
-	await writeFeedEntries(join(out, `${product.nameShort}UserSetup-${arch}-${version}.exe`), product, 'win32', `${arch}-user`);
+if (!process.env.SIGNING_ARCH) {
+	await writeFeedEntries(join(out, `${name}.exe`), product, `win32-${arch}-${target}`);
 }

@@ -119,7 +119,7 @@ jobs:
         working-directory: native
         run: cargo build -p app --locked
       - if: ${{ github.event_name != 'pull_request' && !cancelled() && steps.build.outcome == 'success' }}
-        run: APP=native/target/debug/rscode VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
+        run: APP=native/target/debug/knoxcoder VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
 
   # The app itself, which no test starts: a window, the extension host, git and emmet active, an edit saved to disk.
   # Runs on main/dispatch (CD), not on pull requests; macOS's smoke run is in safety-macos.
@@ -137,7 +137,7 @@ jobs:
           save-rust-cache: false
       - working-directory: native
         run: cargo build -p app --locked
-      - run: APP=native/target/debug/rscode VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
+      - run: APP=native/target/debug/knoxcoder VSCODE_GPUI_EXTENSIONS=$PWD/upstream/extensions port/tools/linux/smoke
 
   test-linux:
     name: test (linux x64)

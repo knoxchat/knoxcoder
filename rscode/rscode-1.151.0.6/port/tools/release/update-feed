@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// A local update feed for tests (port/notes.md "Update feed"): serves the files of <dir> on 127.0.0.1 and logs each
+// A local update feed for tests (docs/packaging.md "Update feed"): serves the files of <dir> on 127.0.0.1 and logs each
 // request. A request with `?cut` (put it in the feed entry's url) gets the full Content-Length but only the first half
 // of the file, then the connection closes: a download cut midway.
 //   port/tools/release/update-feed <dir> [port]    prints "update-feed: http://127.0.0.1:<port>/"

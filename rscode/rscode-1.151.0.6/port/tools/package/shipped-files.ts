@@ -1,4 +1,4 @@
-// The files a RSCode build loads at runtime: the native binary, the extension host bundle and the built-in
+// The files a KnoxCoder build loads at runtime: the native binary, the extension host bundle and the built-in
 // extensions with every package they resolve, transitively. Shared by port/tools/privacy/telemetry-source-check and the
 // app packaging (port/tools/macos/package-app), so the check covers exactly what ships.
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';

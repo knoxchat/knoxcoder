@@ -20,7 +20,7 @@ function build(product: Record<string, unknown> | null = stable, umask?: string)
 	const dir = mkdtempSync(join(tmpdir(), 'deb-test-'));
 	dirs.push(dir);
 	const src = join(dir, 'vscode');
-	const folder = join(dir, 'RSCode-linux-x64');
+	const folder = join(dir, 'KnoxCoder-linux-x64');
 	fakeVscodeSrc(src);
 	fakeFolder(folder, product);
 	const deb = join(dir, 'out.deb');
@@ -47,8 +47,8 @@ function field(control: string, name: string) {
 test.skipIf(skip)('the control file names the package, its version, arch and dependencies, without Microsoft', () => {
 	const { code, control } = build();
 	expect(code).toBe(0);
-	expect(field(control, 'Package')).toBe('rscode');
-	expect(field(control, 'Version')).toMatch(/^1\.150\.0\.1-\d+$/);
+	expect(field(control, 'Package')).toBe('knoxcoder');
+	expect(field(control, 'Version')).toMatch(/^3\.0\.0-\d+$/);
 	expect(field(control, 'Architecture')).toBe(debArch);
 	const depends = field(control, 'Depends')!.split(', ');
 	expect(depends.some(dependency => dependency.startsWith('libc6'))).toBe(true);
@@ -61,10 +61,10 @@ test.skipIf(skip)('the control file names the package, its version, arch and dep
 });
 
 test.skipIf(skip)('an insider build sorts before the stable build of the same version', () => {
-	const { code, control } = build({ ...stable, version: '1.150.0-insider', release: 2, quality: 'insider' });
+	const { code, control } = build({ ...stable, version: '1.151.0-insider', quality: 'insider' });
 	expect(code).toBe(0);
 	const version = field(control, 'Version')!;
-	expect(version).toMatch(/^1\.150\.0\.2~insider-\d+$/);
+	expect(version).toMatch(/^3\.0\.0~insider-\d+$/);
 	const older = Bun.spawnSync(['dpkg', '--compare-versions', version, 'lt', version.replace('~insider', '')]);
 	expect(older.exitCode).toBe(0);
 });
@@ -73,37 +73,37 @@ test.skipIf(skip)('the files sit where VS Code\'s package puts them, owned by ro
 	const { code, listing, read } = build();
 	expect(code).toBe(0);
 	for (const path of [
-		'./usr/share/rscode/rscode',
-		'./usr/share/rscode/bin/rscode',
-		'./usr/share/rscode/resources/app/product.json',
-		'./usr/share/applications/com.rokartur.rscode.desktop',
-		'./usr/share/applications/com.rokartur.rscode.UrlHandler.desktop',
-		'./usr/share/appdata/com.rokartur.rscode.appdata.xml',
-		'./usr/share/mime/packages/rscode-workspace.xml',
-		'./usr/share/pixmaps/rscode.png',
-		'./usr/share/bash-completion/completions/rscode',
-		'./usr/share/zsh/vendor-completions/_rscode',
+		'./usr/share/knoxcoder/knoxcoder',
+		'./usr/share/knoxcoder/bin/knoxcoder',
+		'./usr/share/knoxcoder/resources/app/product.json',
+		'./usr/share/applications/knoxcoder.desktop',
+		'./usr/share/applications/knoxcoder.UrlHandler.desktop',
+		'./usr/share/appdata/knoxcoder.appdata.xml',
+		'./usr/share/mime/packages/knoxcoder-workspace.xml',
+		'./usr/share/pixmaps/knoxcoder.png',
+		'./usr/share/bash-completion/completions/knoxcoder',
+		'./usr/share/zsh/vendor-completions/_knoxcoder',
 	]) {
 		expect(listing).toContain(` ${path}\n`);
 	}
 	for (const line of listing.trim().split('\n')) {
 		expect(line.split(/\s+/)[1]).toBe('root/root');
 	}
-	expect(read('usr/share/applications/com.rokartur.rscode.desktop')).toContain('Exec=/usr/share/rscode/rscode %F\n');
-	expect(read('usr/share/applications/com.rokartur.rscode.desktop')).toContain('StartupWMClass=com.rokartur.rscode\n');
-	expect(read('usr/share/applications/com.rokartur.rscode.desktop')).toContain('MimeType=inode/directory;application/x-rscode-workspace;\n');
-	expect(read('usr/share/applications/com.rokartur.rscode.UrlHandler.desktop')).toContain('Exec=/usr/share/rscode/rscode --open-url %U\n');
-	expect(read('usr/share/applications/com.rokartur.rscode.UrlHandler.desktop')).toContain('MimeType=x-scheme-handler/rscode;\n');
-	expect(read('usr/share/bash-completion/completions/rscode')).toBe('complete -F _rscode rscode\n');
-	expect(read('usr/share/appdata/com.rokartur.rscode.appdata.xml')).toContain('<id>com.rokartur.rscode.desktop</id>');
+	expect(read('usr/share/applications/knoxcoder.desktop')).toContain('Exec=/usr/share/knoxcoder/knoxcoder %F\n');
+	expect(read('usr/share/applications/knoxcoder.desktop')).toContain('StartupWMClass=knoxcoder\n');
+	expect(read('usr/share/applications/knoxcoder.desktop')).toContain('MimeType=inode/directory;application/x-knoxcoder-workspace;\n');
+	expect(read('usr/share/applications/knoxcoder.UrlHandler.desktop')).toContain('Exec=/usr/share/knoxcoder/knoxcoder --open-url %U\n');
+	expect(read('usr/share/applications/knoxcoder.UrlHandler.desktop')).toContain('MimeType=x-scheme-handler/knoxcoder;\n');
+	expect(read('usr/share/bash-completion/completions/knoxcoder')).toBe('complete -F _knoxcoder knoxcoder\n');
+	expect(read('usr/share/appdata/knoxcoder.appdata.xml')).toContain('<id>knoxcoder.desktop</id>');
 });
 
 test.skipIf(skip)('the maintainer scripts link the command and add no apt repository', () => {
 	const { code, read, mode } = build();
 	expect(code).toBe(0);
-	expect(read('DEBIAN/postinst')).toContain('ln -s /usr/share/rscode/bin/rscode /usr/bin/rscode\n');
-	expect(read('DEBIAN/postrm')).toContain('rm -f /usr/bin/rscode\n');
-	expect(read('DEBIAN/prerm')).toContain('update-alternatives --remove editor /usr/bin/rscode');
+	expect(read('DEBIAN/postinst')).toContain('ln -s /usr/share/knoxcoder/bin/knoxcoder /usr/bin/knoxcoder\n');
+	expect(read('DEBIAN/postrm')).toContain('rm -f /usr/bin/knoxcoder\n');
+	expect(read('DEBIAN/prerm')).toContain('update-alternatives --remove editor /usr/bin/knoxcoder');
 	for (const script of ['postinst', 'postrm', 'prerm']) {
 		const text = read(`DEBIAN/${script}`);
 		expect(text).not.toContain('@@');
@@ -112,7 +112,7 @@ test.skipIf(skip)('the maintainer scripts link the command and add no apt reposi
 		expect(mode(`DEBIAN/${script}`)).toBe(0o755);
 		expect(Bun.spawnSync(['bash', '-n', '-c', text]).exitCode).toBe(0);
 	}
-	expect(mode('usr/share/applications/com.rokartur.rscode.desktop')).toBe(0o644);
+	expect(mode('usr/share/applications/knoxcoder.desktop')).toBe(0o644);
 });
 
 test.skipIf(skip)('a folder without resources/app/product.json fails', () => {

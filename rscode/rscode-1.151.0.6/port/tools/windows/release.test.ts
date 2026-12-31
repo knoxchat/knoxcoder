@@ -9,17 +9,17 @@ for (const suffix of ['', '-insider']) {
 	test(`Windows release feeds hash final packages for ${suffix || 'stable'}`, async () => {
 		const root = mkdtempSync(join(tmpdir(), 'win-release-'));
 		try {
-			const version = `1.151.0.2${suffix}`;
+			const version = `3.0.0${suffix}`;
 			const ref = `refs/tags/v${version}`;
-			const product = { version: `1.151.0${suffix}`, release: 2, quality: suffix ? 'insider' : 'stable', commit: 'abc', date: new Date().toISOString(), updateUrl: 'https://example.org' };
+			const product = { version: `1.151.0${suffix}`, knoxcoderVersion: '3.0.0', quality: suffix ? 'insider' : 'stable', commit: 'abc', date: new Date().toISOString(), updateUrl: 'https://example.org' };
 			const packages = [];
 			const arch = 'x64';
-			await Bun.write(join(root, 'native/target', `RSCode-win32-${arch}/resources/app/product.json`), JSON.stringify(product));
+			await Bun.write(join(root, 'native/target', `KnoxCoder-win32-${arch}/resources/app/product.json`), JSON.stringify(product));
 			const out = join(root, 'release', arch);
-			for (const user of [false, true]) {
-				const file = user ? `RSCodeUserSetup-${arch}-${version}.exe` : `RSCode-${version}-win32-${arch}.zip`;
+			for (const kind of ['archive', 'user', 'system']) {
+				const file = `KnoxCoder-${version}-win32-${arch}${kind === 'archive' ? '.zip' : `-${kind}-setup.exe`}`;
 				await Bun.write(join(out, file), `signed ${file}`);
-				packages.push({ file, feed: join(out, `win32-${arch}${user ? '-user' : ''}`) });
+				packages.push({ file, feed: join(out, `latest-win32-${arch}-${kind}`) });
 			}
 			await expect(release('feeds', root, 'other', ref)).rejects.toThrow('Unexpected');
 			await expect(release('feeds', root, 'abc', ref + '-wrong')).rejects.toThrow('Unexpected');

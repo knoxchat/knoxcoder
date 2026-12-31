@@ -1,6 +1,9 @@
 name: Setup
 description: Toolchains, VS Code 1.151.0 in upstream/ (full tree, test fixtures or compile-only source) and optionally the extension host bundle.
 inputs:
+  root:
+    description: The folder of this tree in the checkout, for a workflow of a repository around it.
+    default: .
   macos-reference:
     description: Build the reference Info.plist before trimming the upstream dependencies.
     default: 'false'
@@ -29,8 +32,11 @@ runs:
       env:
         UPSTREAM_MODE: ${{ inputs.upstream-mode }}
       run: |
-        sudo sed -i 's#mirror+file:/etc/apt/apt-mirrors.txt#http://archive.ubuntu.com/ubuntu/#' /etc/apt/sources.list.d/ubuntu.sources
-        if [[ $RUNNER_ARCH == X64 ]] && ! grep -q archive.ubuntu.com /etc/apt/sources.list.d/ubuntu.sources; then
+        # Ubuntu 22.04 has its sources elsewhere.
+        if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+          sudo sed -i 's#mirror+file:/etc/apt/apt-mirrors.txt#http://archive.ubuntu.com/ubuntu/#' /etc/apt/sources.list.d/ubuntu.sources
+        fi
+        if [[ $RUNNER_ARCH == X64 && -f /etc/apt/sources.list.d/ubuntu.sources ]] && ! grep -q archive.ubuntu.com /etc/apt/sources.list.d/ubuntu.sources; then
           echo "::warning::apt sources changed layout, still on the image's mirror"
         fi
         pkgs=(pkg-config clang libasound2-dev libfontconfig-dev libfreetype-dev libwayland-dev libx11-xcb-dev libxcb1-dev libxkbcommon-x11-dev libssl-dev libzstd-dev libdbus-1-dev libwebkit2gtk-4.1-dev libsecret-1-dev)
@@ -99,11 +105,12 @@ runs:
     # Windows keeps Zig's global cache in %LOCALAPPDATA%, not where the script writes.
     - if: runner.os != 'Windows'
       shell: bash
+      working-directory: ${{ inputs.root }}
       run: port/tools/build/fetch-ghostty-zig-packages
     # Saved from main only, as longbridge/gpui-component's CI does: PR caches scoped to their ref would evict main's.
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
-        workspaces: native
+        workspaces: ${{ inputs.root }}/native
         shared-key: ${{ inputs.rust-cache-job }}
         cache-on-failure: true
         save-if: ${{ github.ref == 'refs/heads/main' && inputs.save-rust-cache == 'true' }}
@@ -113,11 +120,12 @@ runs:
       if: inputs.upstream-mode != 'full'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: upstream
-        key: upstream-1.151.0-${{ inputs.upstream-mode == 'source' && 'source' || format('tests-{0}', hashFiles('.github/actions/setup/action.yml', '.github/actions/setup/test-packages.ts')) }}
+        path: ${{ inputs.root }}/upstream
+        key: upstream-1.151.0-${{ inputs.upstream-mode == 'source' && 'source' || format('tests-{0}', hashFiles(format('{0}/.github/actions/setup/action.yml', inputs.root), format('{0}/.github/actions/setup/test-packages.ts', inputs.root))) }}
     - name: VS Code 1.151.0 sources and fixtures
       if: inputs.upstream-mode != 'full' && steps.upstream-source.outputs.cache-hit != 'true'
       shell: bash
+      working-directory: ${{ inputs.root }}
       env:
         UPSTREAM_MODE: ${{ inputs.upstream-mode }}
       run: |
@@ -132,7 +140,7 @@ runs:
     - if: inputs.upstream-mode != 'full' && steps.upstream-source.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: upstream
+        path: ${{ inputs.root }}/upstream
         key: ${{ steps.upstream-source.outputs.cache-primary-key }}
     # port/patches apply in build-exthost, after this cache, so the key has only what the install and compile read.
     # Not on Windows: a restored cache leaves pnpm's junctions unreadable (EPERM reading node_modules\.pnpm\...\debug).
@@ -140,17 +148,19 @@ runs:
       if: inputs.upstream-mode == 'full' && runner.os != 'Windows'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: upstream
+        path: ${{ inputs.root }}/upstream
         key: upstream-1.151.0-pnpm12.26.0-node24-${{ inputs.macos-reference == 'true' && 'electron' || 'trimmed' }}-${{ runner.os }}-${{ runner.arch }}
     - name: VS Code 1.151.0
       if: inputs.upstream-mode == 'full' && steps.upstream.outputs.cache-hit != 'true'
       shell: bash
+      working-directory: ${{ inputs.root }}
       # @vscode/ripgrep's postinstall downloads from the GitHub API, which answers 403 to runners without a token.
       env:
         GITHUB_TOKEN: ${{ github.token }}
       run: |
-        git clone --branch 1.151.0 --depth 1 https://github.com/microsoft/vscode upstream
-        cd upstream
+        # VSCODE_SRC (port/tools/lib/vscode-src.ts) puts the tree elsewhere: a short path for Windows.
+        git clone --branch 1.151.0 --depth 1 https://github.com/microsoft/vscode "${VSCODE_SRC:-upstream}"
+        cd "${VSCODE_SRC:-upstream}"
         VSCODE_SKIP_NODE_VERSION_CHECK=1 npx -y pnpm@12.26.0 install
         npx -y pnpm@12.26.0 run compile
         if [[ '${{ inputs.macos-reference }}' == true ]]; then
@@ -162,12 +172,14 @@ runs:
     - if: inputs.upstream-mode == 'full' && runner.os != 'Windows' && steps.upstream.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: upstream
+        path: ${{ inputs.root }}/upstream
         key: ${{ steps.upstream.outputs.cache-primary-key }}
     # After the cache too: it fetches only what port/product.json lists at another version, which the cache key leaves out.
     - if: inputs.upstream-mode == 'full' && inputs.build-exthost == 'true'
       shell: bash
+      working-directory: ${{ inputs.root }}
       run: port/tools/build/fetch-builtin-extensions
     - if: inputs.upstream-mode == 'full' && inputs.build-exthost == 'true'
       shell: bash
+      working-directory: ${{ inputs.root }}
       run: bun port/tools/build/build-exthost

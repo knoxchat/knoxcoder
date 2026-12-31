@@ -4,12 +4,13 @@
 // (port/tools/linux/system-files.ts) with zsh's completion in site-functions, packed with .PKGINFO into a zstd-compressed
 // tar archive installable via `pacman -U`. Unlike .deb and .rpm, the Ubuntu CI runner cannot resolve Arch package names
 // from sonames, so the runtime dependencies are listed here. The version is the display version with `-insider` written
-// `insider` (Arch's vercmp sorts `1.150.0.2insider` before `1.150.0.2`, whereas `~` sorts after), then upstream's revision.
+// `insider` (Arch's vercmp sorts `3.0.0insider` before `3.0.0`, whereas `~` sorts after), then upstream's revision.
 // Usage: port/tools/linux/pacman <folder> <file.pacman>, on the folder's arch (package-linux runs it). Needs tar and zstd.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { displayVersion } from '../package/app-files.ts';
+import { homepage, license, maintainer, summary } from '../package/identity.ts';
 import { writeSystemFiles } from './system-files.ts';
 
 function fail(message: string): never {
@@ -31,9 +32,9 @@ const product = JSON.parse(readFileSync(productFile, 'utf8'));
 const name: string = product.applicationName;
 const pacmanArch = ({ x64: 'x86_64', arm64: 'aarch64' } as Record<string, string>)[process.arch] ?? fail(`no Arch arch for ${process.arch}`);
 const buildDate = Math.floor(Date.now() / 1000);
-// Arch vercmp: trailing alpha (`1.150.0.2insider`) sorts before `1.150.0.2`, and `-` is reserved for pkgver-pkgrel.
+// Arch vercmp: trailing alpha (`3.0.0insider`) sorts before `3.0.0`, and `-` is reserved for pkgver-pkgrel.
 const version = `${displayVersion(product).replace('-', '')}-${buildDate}`;
-// Runtime libraries linked by rscode and its bundled native modules, plus unlinked runtime commands (ca-certificates,
+// Runtime libraries linked by the app and its bundled native modules, plus unlinked runtime commands (ca-certificates,
 // curl for exthost/src/request/linux.rs, xdg-utils for opening links and files) and Vulkan loader for GPUI.
 const depends = [
 	'alsa-lib',
@@ -79,13 +80,13 @@ try {
 		`pkgname = ${name}`,
 		`pkgbase = ${name}`,
 		`pkgver = ${version}`,
-		'pkgdesc = Visual Studio Code, rebuilt in Rust',
-		'url = https://github.com/rokartur/rscode',
+		`pkgdesc = ${summary}`,
+		`url = ${homepage}`,
 		`builddate = ${buildDate}`,
-		'packager = RSCode <rokartur@users.noreply.github.com>',
+		`packager = ${maintainer}`,
 		`size = ${installedSize}`,
 		`arch = ${pacmanArch}`,
-		'license = Apache-2.0',
+		`license = ${license}`,
 		...depends.map(dependency => `depend = ${dependency}`),
 	].join('\n') + '\n';
 	writeFileSync(join(root, '.PKGINFO'), pkginfo, { mode: 0o644 });

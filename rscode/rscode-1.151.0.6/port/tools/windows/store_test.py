@@ -13,8 +13,8 @@ class StoreTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
-        self.env = dict(RELEASE_TAG="v1.2.3.4", STORE_PRODUCT_ID="9ABCDEF12345", STORE_IDENTITY_NAME="Test")
-        self.names = ["RSCode-1.2.3.4-x64.msix", "RSCode-1.2.3.4-arm64.msix"]
+        self.env = dict(RELEASE_TAG="v1.2.3", STORE_PRODUCT_ID="9ABCDEF12345", STORE_IDENTITY_NAME="Test")
+        self.names = ["KnoxCoder-1.2.3-x64.msix", "KnoxCoder-1.2.3-arm64.msix"]
         for name in self.names:
             (self.folder / name).write_bytes(b"test")
         self.app = dict(id=self.env["STORE_PRODUCT_ID"], packageIdentityName="Test",

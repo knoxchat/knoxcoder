@@ -7,11 +7,9 @@ $ErrorActionPreference = 'Stop'
 foreach ($name in 'STORE_IDENTITY_NAME','STORE_PUBLISHER','STORE_PUBLISHER_DISPLAY_NAME') {
     if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Missing $name from Partner Center" }
 }
-# The Store reserves revision 0. Keep 1000 release numbers per upstream patch.
-if ($Version.Revision -lt 0 -or $Version.Revision -ge 1000 -or ($Version.Build * 1000 + $Version.Revision) -gt 65535) {
-    throw "Cannot represent release $Version in the Store"
-}
-$storeVersion = [version]::new($Version.Major, $Version.Minor, ($Version.Build * 1000 + $Version.Revision), 0)
+# The Store reserves the fourth number, which KnoxCoder's versions do not have.
+if ($Version.Build -lt 0 -or $Version.Revision -ge 0) { throw "Expected a version of three numbers, not $Version" }
+$storeVersion = [version]::new($Version.Major, $Version.Minor, $Version.Build, 0)
 $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 if (!$makeappx) { throw 'Windows SDK MakeAppx missing' }
@@ -20,7 +18,7 @@ $dir = Join-Path $env:RUNNER_TEMP "store-$Arch"
 if ($LASTEXITCODE) { throw 'Extraction failed' }
 $productPath = "$dir/resources/app/product.json"
 $product = Get-Content -Raw $productPath | ConvertFrom-Json -AsHashtable
-if ($product.quality -ne 'stable' -or "$($product.version).$($product.release)" -ne "$Version" -or $product.target) {
+if ($product.quality -ne 'stable' -or $product.knoxcoderVersion -ne "$Version" -or $product.target) {
     throw 'Unexpected portable product metadata'
 }
 $product.Remove('updateUrl')
@@ -44,7 +42,7 @@ try {
  IgnorableNamespaces="uap uap5 rescap">
   <Identity Name="" Publisher="" Version="$storeVersion" ProcessorArchitecture="$Arch"/>
   <Properties>
-    <DisplayName>RSCode</DisplayName>
+    <DisplayName>KnoxCoder</DisplayName>
     <PublisherDisplayName/>
     <Logo>StoreAssets\logo50.png</Logo>
   </Properties>
@@ -53,12 +51,12 @@ try {
   </Dependencies>
   <Resources><Resource Language="en-US"/></Resources>
   <Applications>
-    <Application Id="RSCode" Executable="rscode.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="RSCode" Description="Code editor" BackgroundColor="transparent"
+    <Application Id="KnoxCoder" Executable="KnoxCoder.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="KnoxCoder" Description="Code editor with the Knox coding agent" BackgroundColor="transparent"
         Square44x44Logo="StoreAssets\logo44.png" Square150x150Logo="StoreAssets\logo150.png"/>
       <Extensions>
         <uap5:Extension Category="windows.appExecutionAlias">
-          <uap5:AppExecutionAlias><uap5:ExecutionAlias Alias="rscode.exe"/></uap5:AppExecutionAlias>
+          <uap5:AppExecutionAlias><uap5:ExecutionAlias Alias="knoxcoder.exe"/></uap5:AppExecutionAlias>
         </uap5:Extension>
       </Extensions>
     </Application>
@@ -70,11 +68,11 @@ $manifest.Package.Identity.SetAttribute('Name', $env:STORE_IDENTITY_NAME)
 $manifest.Package.Identity.SetAttribute('Publisher', $env:STORE_PUBLISHER)
 $manifest.Package.Properties.PublisherDisplayName = $env:STORE_PUBLISHER_DISPLAY_NAME
 $manifest.Save("$dir/AppxManifest.xml")
-$file = "RSCode-$Version-$Arch.msix"
+$file = "KnoxCoder-$Version-$Arch.msix"
 & $makeappx.FullName pack /d $dir /p $file /o
 if ($LASTEXITCODE) { throw 'MakeAppx pack failed' }
 $check = "$dir-check"
 & $makeappx.FullName unpack /p $file /d $check /o
 if ($LASTEXITCODE) { throw 'MakeAppx unpack failed' }
 $packed = Get-Content -Raw "$check/resources/app/product.json" | ConvertFrom-Json -AsHashtable
-if ($packed.updateUrl -or !(Test-Path "$check/rscode.exe") -or !(Test-Path "$check/bun.exe")) { throw 'Invalid Store payload' }
+if ($packed.updateUrl -or !(Test-Path "$check/KnoxCoder.exe") -or !(Test-Path "$check/bun.exe")) { throw 'Invalid Store payload' }

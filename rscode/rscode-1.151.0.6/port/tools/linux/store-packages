@@ -5,8 +5,9 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symli
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { displayVersion } from '../package/app-files.ts';
+import { license, summary } from '../package/identity.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
-import { fill, openFolders } from './system-files.ts';
+import { description, fill, openFolders } from './system-files.ts';
 
 if (!process.argv[2]) throw new Error('usage: port/tools/linux/store-packages <folder>');
 const folder = resolve(process.argv[2]);
@@ -14,13 +15,13 @@ const productFile = 'resources/app/product.json';
 const product = JSON.parse(readFileSync(join(folder, productFile), 'utf8'));
 const name = product.applicationName;
 const version = displayVersion(product);
-const output = join(dirname(folder), `RSCode-${version}-linux-${process.arch}`);
+const output = join(dirname(folder), `KnoxCoder-${version}-linux-${process.arch}`);
 const insider = product.quality === 'insider';
-const id = 'io.github.rokartur.rscode';
+const id = 'io.github.knoxchat.knoxcoder';
 const arch = ({ x64: 'amd64', arm64: 'arm64' } as Record<string, string>)[process.arch];
 if (!arch) throw new Error(`Unsupported architecture: ${process.arch}`);
 
-const work = mkdtempSync(join(tmpdir(), 'rscode-packages-'));
+const work = mkdtempSync(join(tmpdir(), 'knoxcoder-packages-'));
 try {
 	const snap = join(work, 'snap');
 	const app = join(snap, 'app');
@@ -39,9 +40,9 @@ try {
 	writeFileSync(join(gui, `${name}.desktop`), openFolders(desktop('code.desktop', '${SNAP}/meta/gui/icon.png')));
 	writeFileSync(join(snap, 'meta/snap.yaml'), `name: ${name}
 version: '${version}'
-summary: Native code editor built with Rust and GPUI
-description: RSCode runs Visual Studio Code extensions on Bun.
-license: Apache-2.0
+summary: ${summary}
+description: ${JSON.stringify(description(product))}
+license: ${license}
 base: core24
 grade: ${insider ? 'devel' : 'stable'}
 confinement: classic

@@ -2,7 +2,13 @@
 // `prepareDebPackage`, `prepareRpmPackage`), shared by port/tools/linux/deb and port/tools/linux/rpm.
 import { chmodSync, closeSync, cpSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { homepage, license, summary } from '../package/identity.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
+
+// The package managers' and software centers' text about the app.
+export function description(product: Record<string, string>) {
+	return `${product.nameLong} is a native code editor written in Rust. It runs VS Code extensions, and Knox, its coding agent, has a memory on your computer and checkpoints of every change it makes.`;
+}
 
 export function fill(product: Record<string, string>, text: string, executable?: string) {
 	const name = product.applicationName;
@@ -14,7 +20,11 @@ export function fill(product: Record<string, string>, text: string, executable?:
 		.replaceAll('@@APPNAME@@', name)
 		.replaceAll('@@EXEC@@', executable ?? `/usr/share/${name}/${name}`)
 		.replaceAll('@@ICON@@', product.linuxIconName)
-		.replaceAll('@@URLPROTOCOL@@', product.urlProtocol);
+		.replaceAll('@@URLPROTOCOL@@', product.urlProtocol)
+		.replaceAll('@@HOMEPAGE@@', homepage)
+		.replaceAll('@@LICENSE@@', license)
+		.replaceAll('@@SUMMARY@@', summary)
+		.replaceAll('@@DESCRIPTION@@', description(product));
 }
 
 // Not upstream (port/notes.md "Open With for folders"): folders in the main entry's MimeType, as VSCodium's code.desktop.
@@ -43,6 +53,14 @@ export function writeSystemFiles(root: string, folder: string, product: Record<s
 	mkdirSync(join(root, 'usr/share/pixmaps'), { mode: 0o755 });
 	cpSync(join(folder, `${product.linuxIconName}.png`), join(root, `usr/share/pixmaps/${product.linuxIconName}.png`));
 	chmodSync(join(root, `usr/share/pixmaps/${product.linuxIconName}.png`), 0o644);
+}
+
+// Folders of KnoxCoder 2.x that this app has a link in place of, such as resources/app/extensions/node_modules/typescript:
+// neither dpkg nor rpm replaces an installed folder with a link, so the packages' scripts move those folders away first.
+// All links outside pnpm's store, which 2.x has not. Paths as installed.
+export async function folderLinks(folder: string, name: string) {
+	const links = (await Bun.$`find ${folder} -name .pnpm -prune -o -type l -printf ${'%P\t%l\n'}`.text()).split('\n').filter(Boolean).sort();
+	return links.map(line => line.split('\t')).map(([path, target]) => ({ path: `/usr/share/${name}/${path}`, target }));
 }
 
 // The files package-linux checks for the arch (executables, .node, .so), the ELF ones.

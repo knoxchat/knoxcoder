@@ -1,0 +1,81 @@
+#!/bin/bash
+# Installs a stand-in for KnoxCoder 2.3.6, then the given .deb or .rpm over it, and checks what the upgrade left: one
+# `knoxcoder` package, every file and link of the new one, nothing of the old one, the user's data as it was.
+# It installs packages on the system it runs on, without their dependencies: use it in a container or on a CI runner.
+# Usage: DISPOSABLE=1 port/tools/linux/test-upgrade <file.deb|file.rpm>, as root (needs dpkg-deb and dpkg, or rpmbuild and rpm)
+set -euo pipefail
+package=$(realpath "${1:?usage: test-upgrade <file.deb|file.rpm>}")
+[[ ${DISPOSABLE:-} == 1 && $EUID == 0 ]] || { echo 'test-upgrade changes the installed packages: set DISPOSABLE=1 and run it as root on a system that may break' >&2; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fail() { echo "test-upgrade: $*" >&2; exit 1; }
+
+# 2.3.6 as its packages lay it out (build/gulpfile.vscode.linux.ts), with a folder where this app has a link.
+root=$work/root
+app=$root/usr/share/knoxcoder
+mkdir -p "$root/usr/bin" "$root/usr/share/applications" "$app"/{bin,locales} "$app/resources/app/extensions/node_modules/typescript/lib" "$app/resources/app/extensions/knox"
+for file in knoxcoder bin/knoxcoder chrome-sandbox locales/en-US.pak resources/app/product.json \
+  resources/app/extensions/node_modules/typescript/package.json resources/app/extensions/node_modules/typescript/lib/old.js resources/app/extensions/knox/extension.js; do
+  echo "2.3.6 $file" >"$app/$file"
+done
+echo 2.3.6 >"$root/usr/share/applications/knoxcoder.desktop"
+data=$HOME/.knoxcoder/test-upgrade
+mkdir -p "$data"
+echo mine >"$data/settings"
+
+case $package in
+  *.deb)
+    mkdir "$root/DEBIAN"
+    printf '%s\n' 'Package: knoxcoder' 'Version: 2.3.6-1767000000' "Architecture: $(dpkg --print-architecture)" 'Maintainer: test <test@example.invalid>' 'Description: stand-in for KnoxCoder 2.3.6' >"$root/DEBIAN/control"
+    printf '#!/bin/sh\nrm -f /usr/bin/knoxcoder\nln -s /usr/share/knoxcoder/bin/knoxcoder /usr/bin/knoxcoder\n' >"$root/DEBIAN/postinst"
+    printf '#!/bin/sh\nrm -f /usr/bin/knoxcoder\n' >"$root/DEBIAN/postrm"
+    chmod 755 "$root"/DEBIAN/post*
+    dpkg-deb --root-owner-group --build "$root" "$work/old.deb" >/dev/null
+    dpkg --force-depends -i "$work/old.deb"
+    new=$(dpkg-deb -f "$package" Version)
+    dpkg --force-depends -i "$package"
+    [[ $(dpkg-query -W -f '${Package} ${Version} ${db:Status-Status}\n' 'knoxcoder*') == "knoxcoder $new installed" ]] || fail 'not exactly one installed package'
+    [[ -z $(dpkg --verify knoxcoder) ]] || fail "dpkg --verify: $(dpkg --verify knoxcoder)"
+    dpkg -L knoxcoder >"$work/files"
+    ;;
+  *.rpm)
+    ln -s /usr/share/knoxcoder/bin/knoxcoder "$root/usr/bin/knoxcoder"
+    cat >"$work/old.spec" <<SPEC
+Name: knoxcoder
+Version: 2.3.6
+Release: 1767000000.el8
+Summary: stand-in for KnoxCoder 2.3.6
+License: GPL-3.0
+AutoReqProv: no
+%global __os_install_post %{nil}
+%description
+Stand-in.
+%install
+cp -a $root/. %{buildroot}/
+%files
+/usr/bin/knoxcoder
+/usr/share/knoxcoder/
+/usr/share/applications/knoxcoder.desktop
+SPEC
+    rpmbuild -bb --define "_topdir $work/rpmbuild" "$work/old.spec" >/dev/null 2>&1
+    rpm -U --nodeps "$work"/rpmbuild/RPMS/*/*.rpm
+    new=$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$package")
+    rpm -U --nodeps "$package"
+    [[ $(rpm -qa 'knoxcoder*' --qf '%{NAME} %{VERSION}-%{RELEASE}\n') == "knoxcoder $new" ]] || fail 'not exactly one installed package'
+    rpm -V --nodeps knoxcoder || fail 'rpm -V found differences'
+    rpm -ql knoxcoder >"$work/files"
+    ;;
+  *) fail "neither a .deb nor a .rpm: $package" ;;
+esac
+
+# dpkg --verify checks files only: every link has to be there and lead somewhere.
+while IFS= read -r file; do
+  [[ -e $file ]] || fail "missing or dangling: $file"
+done <"$work/files"
+[[ -L /usr/share/knoxcoder/resources/app/extensions/node_modules/typescript ]] || fail 'typescript is still the folder of 2.x'
+extra=$(comm -23 <(find /usr/share/knoxcoder | sort) <(sort "$work/files"))
+[[ -z $extra ]] || fail "left behind: $extra"
+[[ $(readlink /usr/bin/knoxcoder) == /usr/share/knoxcoder/bin/knoxcoder ]] || fail '/usr/bin/knoxcoder does not start the app'
+[[ $(cat "$data/settings") == mine ]] || fail 'the data of the user changed'
+rm -r "$data"
+echo "test-upgrade: 2.3.6 became $new"

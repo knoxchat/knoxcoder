@@ -5,10 +5,10 @@
 # overrides the binary; FIXTURE=webview-tests runs that fixture instead, as port/tools/extensions/webview-check does on macOS;
 # WAYLAND=1 runs it in a headless sway instead of Xvfb. CI's smoke job runs it on the dev build.
 set -uo pipefail
-# A packaged app (APP=<folder>/rscode) runs its own resources/app/extensions; the dev build the reference's.
+# A packaged app (APP=<folder>/knoxcoder) runs its own resources/app/extensions; the dev build the reference's.
 if [[ -z ${APP:-} ]]; then
   REF=$(cd upstream && pwd -P)
-  APP=$CARGO_TARGET_DIR/release/rscode
+  APP=$CARGO_TARGET_DIR/release/knoxcoder
   export VSCODE_GPUI_EXTENSIONS=${VSCODE_GPUI_EXTENSIONS:-$REF/extensions}
 fi
 dir=$(mktemp -d)

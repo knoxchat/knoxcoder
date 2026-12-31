@@ -37,9 +37,9 @@ def authenticate(env):
 def submit(env, folder, token):
     tag = env["RELEASE_TAG"]
     product = env["STORE_PRODUCT_ID"]
-    if not re.fullmatch(r"v[0-9]+(?:\.[0-9]+){3}", tag) or not re.fullmatch("[A-Z0-9]{12}", product):
+    if not re.fullmatch(r"v[0-9]+(?:\.[0-9]+){2}", tag) or not re.fullmatch("[A-Z0-9]{12}", product):
         raise ValueError("Invalid stable tag or Store ID")
-    names = [f"RSCode-{tag[1:]}-{arch}.msix" for arch in ("x64", "arm64")]
+    names = [f"KnoxCoder-{tag[1:]}-{arch}.msix" for arch in ("x64", "arm64")]
     if sorted(folder.glob("*.msix")) != sorted(folder / n for n in names):
         raise ValueError("Expected exactly the x64 and ARM64 packages for this release")
     base = f"{RESOURCE}/v1.0/my/applications/{product}"

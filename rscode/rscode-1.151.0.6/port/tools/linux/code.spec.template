@@ -1,10 +1,10 @@
 Name:     @@NAME@@
 Version:  @@VERSION@@
 Release:  @@RELEASE@@
-Summary:  Visual Studio Code, rebuilt in Rust
+Summary:  @@SUMMARY@@
 Group:    Development/Tools
-License:  Apache-2.0
-URL:      https://github.com/rokartur/rscode
+License:  @@LICENSE@@
+URL:      @@HOMEPAGE@@
 Requires: @@DEPENDENCIES@@
 AutoReqProv: no
 
@@ -16,10 +16,23 @@ AutoReqProv: no
 %define _build_id_links none
 
 %description
-@@NAME_LONG@@ is a Rust and GPUI port of Visual Studio Code: the same editor, workbench and extensions, as a native app without Electron.
+@@DESCRIPTION@@
 
 %install
 cp -a @@ROOT@@/. %{buildroot}/
+
+# Folders of KnoxCoder 2.x that are links now: rpm cannot unpack a link over a folder. Lua, because %pretrans may run
+# before any shell is installed (Fedora packaging guidelines, "Replacing a directory with a symlink").
+%pretrans -p <lua>
+for _, path in ipairs({@@FOLDER_LINKS@@}) do
+  local st = posix.stat(path)
+  if st and st.type == "directory" then
+    os.rename(path, path .. ".rpmmoved")
+  end
+end
+
+%posttrans
+find %{_datadir}/%{name} -name '*.rpmmoved' -prune -exec rm -rf {} + || :
 
 %post
 # Install the desktop entry

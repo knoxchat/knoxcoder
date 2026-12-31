@@ -33,7 +33,7 @@ jobs:
           version=${tag#v}
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/assets.json"
           digest() {
-            jq --raw-output --arg name "RSCode-$version-linux-$1.tar.gz" \
+            jq --raw-output --arg name "KnoxCoder-$version-linux-$1.tar.gz" \
               '.assets[] | select(.name == $name) | .digest // empty' "$RUNNER_TEMP/assets.json"
           }
           arm64=$(digest arm64)
@@ -79,9 +79,9 @@ jobs:
         run: |
           jq . <<<"$RELEASE" > nix/release.json
           nix build --print-build-logs
-          started=$(./result/bin/rscode --version | sed --quiet 1p)
+          started=$(./result/bin/knoxcoder --version | sed --quiet 1p)
           if [ "$started" != "$VERSION" ]; then
-            echo "::error::rscode --version printed '$started', not $VERSION"
+            echo "::error::knoxcoder --version printed '$started', not $VERSION"
             exit 1
           fi
 

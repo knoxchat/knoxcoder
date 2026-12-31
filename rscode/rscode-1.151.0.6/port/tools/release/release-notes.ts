@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { knoxcoderSrc } from '../package/identity.ts';
 
 const template = readFileSync(join(import.meta.dir, '../../../.github/RELEASE_TEMPLATE.md'), 'utf8');
 const metrics = benchmarkRows(template).slice(2).map(row => row[0]);
@@ -9,9 +10,10 @@ function benchmarkRows(notes: string) {
 	return table.split('\n').filter(line => line.startsWith('|')).map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
 }
 
-const repo = 'https://github.com/rokartur/rscode';
-const tagPattern = /^v(\d+\.\d+\.\d+)\.\d+(-insider)?$/;
-const editors = ['RSCode', 'VS Code', 'Zed', 'Winc', 'Wu'];
+const repo = 'https://github.com/knoxchat/knoxcoder';
+const tagPattern = /^v\d+\.\d+\.\d+(-insider)?$/;
+const charts = join(import.meta.dir, '../../results/releases');
+const editors = ['KnoxCoder', 'VS Code', 'Zed', 'Winc', 'Wu'];
 const colors = ['#f3632f', '#418bd6', '#879299', '#a065c4', '#348869'];
 const panels = [
 	['First window (s)', 'First window', 's'],
@@ -54,7 +56,7 @@ ${cells.map((value, j) => `<g transform="translate(16 ${59 + j * 33})">
 </g>`;
 	});
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="796" height="${chartHeight}" viewBox="0 0 796 ${chartHeight}" role="img" aria-labelledby="title description">
-<title id="title">RSCode ${version} compared with ${new Intl.ListFormat('en').format(apps.slice(1))}</title>
+<title id="title">KnoxCoder ${version} compared with ${new Intl.ListFormat('en').format(apps.slice(1))}</title>
 <desc id="description">${panels.map(([key]) => key + ' in that order: ' + values.get(key)!.join(', ')).join('. ')}</desc>
 <style>
 :root{--fg:#1f2328;--card:#f6f8fa;--track:#dfe5ec}
@@ -62,20 +64,20 @@ ${cells.map((value, j) => `<g transform="translate(16 ${59 + j * 33})">
 text{fill:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;font-variant-numeric:tabular-nums}
 .heading{font-size:18px;font-weight:600}
 </style>
-<text x="14" y="31" class="heading">RSCode ${version}</text>
+<text x="14" y="31" class="heading">KnoxCoder ${version}</text>
 <text x="782" y="31" text-anchor="end">Median · Lower is better</text>
 ${plots.join('\n')}
 </svg>\n`;
 }
 
-export function render(draft: string, tag: string, previous: string) {
+export function render(draft: string, tag: string, previous: string, upstream: string) {
 	const match = tagPattern.exec(tag);
-	if (!match || !tagPattern.test(previous) || previous === tag) throw new Error('Expected distinct RSCode version tags');
+	if (!match || !tagPattern.test(previous) || previous === tag || !/^\d+\.\d+\.\d+$/.test(upstream)) throw new Error('Expected distinct KnoxCoder version tags and a VS Code version');
 	const version = tag.slice(1);
 	const release = `${repo}/releases/tag/${tag}`;
-	const image = `https://raw.githubusercontent.com/rokartur/rscode/main/port/results/releases/${tag}.svg`;
+	const image = `https://raw.githubusercontent.com/knoxchat/knoxcoder/main/${relative(knoxcoderSrc, charts)}/${tag}.svg`;
 	const fields = new Map(Object.entries({
-		channel: match[2] ? 'Insiders' : 'Stable', version, upstream: match[1], previous: previous.slice(1), release,
+		channel: match[1] ? 'Insiders' : 'Stable', version, upstream, previous: previous.slice(1), release,
 		assets: `${repo}/releases/download/${tag}`, compare: `${repo}/compare/${previous}...${tag}`,
 		chart: `![First window, ready time, peak memory and idle CPU by editor. Exact values below.](${image})`,
 	}));
@@ -87,11 +89,10 @@ export function render(draft: string, tag: string, previous: string) {
 }
 
 if (import.meta.main) {
-	const [file, tag, previous] = process.argv.slice(2);
-	if (!previous) throw new Error('Usage: bun port/tools/release/release-notes.ts draft.md vCURRENT vPREVIOUS');
-	const { notes, svg } = render(readFileSync(file, 'utf8'), tag, previous);
-	const dir = join(import.meta.dir, '../../results/releases');
-	mkdirSync(dir, { recursive: true });
-	writeFileSync(join(dir, tag + '.svg'), svg);
+	const [file, tag, previous, upstream] = process.argv.slice(2);
+	if (!upstream) throw new Error('Usage: bun port/tools/release/release-notes.ts draft.md vCURRENT vPREVIOUS VS_CODE_VERSION');
+	const { notes, svg } = render(readFileSync(file, 'utf8'), tag, previous, upstream);
+	mkdirSync(charts, { recursive: true });
+	writeFileSync(join(charts, tag + '.svg'), svg);
 	process.stdout.write(notes);
 }
