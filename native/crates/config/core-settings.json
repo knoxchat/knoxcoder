@@ -11810,7 +11810,7 @@
 	},
 	"workbench.settings.enableNaturalLanguageSearch": {
 		"type": "boolean",
-		"description": "Controls whether to enable the natural language search mode for settings. The natural language search is provided by a Microsoft online service.",
+		"description": "Controls whether to enable the natural language search mode for settings.",
 		"default": true,
 		"scope": 4,
 		"tags": [
@@ -19134,7 +19134,7 @@
 			"Download and install updates automatically only for enabled extensions.",
 			"Extensions are not automatically updated."
 		],
-		"description": "Controls the automatic update behavior of extensions. The updates are fetched from a Microsoft online service.",
+		"description": "Controls the automatic update behavior of extensions. The updates are fetched from the store that an extension comes from.",
 		"default": "on",
 		"scope": 1,
 		"tags": [
@@ -19147,7 +19147,7 @@
 			"localization": {
 				"description": {
 					"key": "extensions.autoUpdate",
-					"value": "Controls the automatic update behavior of extensions. The updates are fetched from a Microsoft online service."
+					"value": "Controls the automatic update behavior of extensions. The updates are fetched from the store that an extension comes from."
 				},
 				"enumDescriptions": [
 					{
@@ -19194,7 +19194,7 @@
 	},
 	"extensions.autoCheckUpdates": {
 		"type": "boolean",
-		"description": "When enabled, automatically checks extensions for updates. If an extension has an update, it is marked as outdated in the Extensions view. The updates are fetched from a Microsoft online service.",
+		"description": "When enabled, automatically checks extensions for updates. If an extension has an update, it is marked as outdated in the Extensions view. The updates are fetched from the store that an extension comes from.",
 		"default": true,
 		"scope": 1,
 		"tags": [
@@ -45751,7 +45751,7 @@
 		},
 		"scope": 1,
 		"included": true,
-		"description": "Include an available highlights video when opening release notes. The video does not play automatically. Videos are fetched from a Microsoft online service.",
+		"description": "Include an available highlights video when opening release notes. The video does not play automatically.",
 		"tags": [
 			"usesOnlineServices",
 			"onExP"

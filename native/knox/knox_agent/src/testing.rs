@@ -82,7 +82,7 @@ pub struct Request {
 
 /// A model that gives prepared answers in chunks of a few characters, one answer per request.
 pub struct ScriptedLlm {
-    description: ModelDescription,
+    pub description: ModelDescription,
     answers: Mutex<VecDeque<String>>,
     requests: Mutex<Vec<Request>>,
     delay: Duration,

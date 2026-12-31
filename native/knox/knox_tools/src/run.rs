@@ -13,11 +13,12 @@ use knox_config::permissions::turn_writes;
 use knox_config::tool_names;
 use knox_shell::build::verify::{BuildVerifier, PostEditCheck};
 use knox_shell::jobs::SHELL_WAIT_HARD_CAP_MS;
-use knox_types::{ContextItem, PostEditVerification, Tool, ToolCallError, ToolCallErrorCode, VerifyMode, WorkspaceCheckpoints};
+use knox_types::{ContextItem, PostEditVerification, ToastType, Tool, ToolCallError, ToolCallErrorCode, VerifyMode, WorkspaceCheckpoints};
+use knox_util::i18n::t_with;
 use knox_util::js;
 use knox_util::log::Logger;
 use serde_json::{Map, Value, json};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 const LOG: Logger = Logger("Tools");
 
@@ -147,7 +148,28 @@ impl<'a> Call<'a> {
             }
         }
         let session = session.filter(|_| self.effect.needs_checkpoint())?;
-        or_warn("Checkpoint of the turn", self.name, checkpoints.ensure_turn_checkpoint(session, turn.unwrap_or(session), self.name).await)
+        let turn = turn.unwrap_or(session);
+        checkpoints.ensure_turn_checkpoint(session, turn, self.name).await.unwrap_or_else(|error| {
+            LOG.warn(format_args!("Checkpoint of the turn failed for {}: {error:#}", self.name));
+            self.tell_no_checkpoint(format!("{session} {turn}"), &error);
+            None
+        })
+    }
+
+    /// The user believes that a turn can be undone. Said once, for the next tools of the turn try it again.
+    fn tell_no_checkpoint(&self, turn: String, error: &anyhow::Error) {
+        static TOLD: Mutex<String> = Mutex::new(String::new());
+        let mut told = TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+        if *told == turn {
+            return;
+        }
+        *told = turn;
+        let (ide, text) = (self.cx.ide.clone(), t_with("turnCheckpointFailed", &[("error", &format!("{error:#}"))]));
+        tokio::spawn(async move {
+            if let Err(error) = ide.show_toast(ToastType::Warning, &text, &[]).await {
+                LOG.warn(error);
+            }
+        });
     }
 
     async fn verify<F>(&self, verification: &Verification, check: impl Fn(String) -> F) -> Vec<ContextItem>

@@ -38,6 +38,7 @@
   "providerNativeWebSearchDescription": "Native web search for: {{query}}",
   "providerNativeWebSearchNotice": "[Provider-native web search — Knox retrieval endpoint was unavailable. This is not unlabeled model guesswork; the request was sent with web_search enabled.]",
   "webSearchNoHallucinationFallback": "The retrieval endpoint failed and this model does not advertise native web_search. Enable the Web Search toggle (when shown) or configure a real-time search model that supports web search. Model text without retrieval is not returned as search results.",
+  "turnCheckpointFailed": "Knox could not make a checkpoint for this turn, so Checkpoints cannot undo its changes: {{error}}",
   "directoryPathNotExist": "Directory path \"{{path}}\" does not exist.",
   "notDirectoryOrCantAccess": "\"{{path}}\" is not a directory or cannot be accessed.",
   "cannotAccessDirectory": "Cannot access directory \"{{path}}\": {{error}}",

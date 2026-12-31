@@ -16,7 +16,7 @@ use knox_shell::jobs::ShellJobs;
 use knox_types::checkpoint::*;
 use knox_types::{
     CancellationToken, ChatMessage, ChatStream, CheckpointCipher, CompletionOptions, ContextItem, CurrentFile, FileType, Ide, Llm, ModelDescription,
-    PostEditVerification, Range, TextStream, Tool, WorkspaceCheckpoints,
+    PostEditVerification, Range, TextStream, ToastType, Tool, WorkspaceCheckpoints,
 };
 use knox_util::fs_ide::FileSystemIde;
 use knox_util::testing::{GlobalDir, TempDir};
@@ -126,6 +126,10 @@ impl IdeLayer for MemoryIde {
     async fn save_file(&self, _uri: &str) -> Result<()> {
         Ok(())
     }
+    async fn show_toast(&self, kind: ToastType, message: &str, _actions: &[String]) -> Result<Option<String>> {
+        self.log.lock().unwrap().push(format!("toast {kind:?} {message}"));
+        Ok(None)
+    }
     async fn open_file(&self, uri: &str) -> Result<()> {
         self.log.lock().unwrap().push(format!("open {uri}"));
         Ok(())
@@ -223,6 +227,8 @@ impl Llm for TestLlm {
 pub struct TestCheckpoints {
     /// The answer of `before_risky_tool`.
     pub before_risky_tool: Option<String>,
+    /// There is no room for the checkpoint of a turn.
+    pub is_full: bool,
     pub answers: Mutex<VecDeque<Value>>,
     pub calls: Mutex<Vec<String>>,
 }
@@ -243,6 +249,7 @@ macro_rules! checkpoints_without {
             }
             async fn ensure_turn_checkpoint(&self, session_id: &str, turn_id: &str, tool_name: &str) -> Result<Option<String>> {
                 self.saw(format!("ensure_turn_checkpoint {tool_name} {session_id} {turn_id}"));
+                anyhow::ensure!(!self.is_full, "No space left");
                 Ok(Some("cp-turn-1".into()))
             }
             async fn capture_before(&self, _: &str, _: &Value) -> Result<Option<String>> {

@@ -38,6 +38,7 @@
   "providerNativeWebSearchDescription": "原生网络搜索：{{query}}",
   "providerNativeWebSearchNotice": "[提供商原生网络搜索 — Knox 检索端点不可用。请求已启用 web_search，并非未标注的模型臆测。]",
   "webSearchNoHallucinationFallback": "检索端点失败，且当前模型未声明原生 web_search。请启用网络搜索开关（若显示），或配置支持网络搜索的实时搜索模型。不会将无检索的模型文本当作搜索结果返回。",
+  "turnCheckpointFailed": "Knox 未能为本轮创建检查点，因此无法通过检查点撤销本轮的更改：{{error}}",
   "directoryPathNotExist": "目录路径 \"{{path}}\" 不存在。",
   "notDirectoryOrCantAccess": "\"{{path}}\" 不是目录或无法访问。",
   "cannotAccessDirectory": "无法访问目录 \"{{path}}\"：{{error}}",

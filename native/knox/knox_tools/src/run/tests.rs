@@ -73,6 +73,21 @@ async fn an_edit_has_a_checkpoint_and_can_be_undone() {
 }
 
 #[tokio::test]
+async fn a_turn_that_cannot_be_undone_says_so_once() {
+    let mut bench = Bench::new(None);
+    let full = Arc::new(TestCheckpoints { is_full: true, ..TestCheckpoints::default() });
+    *bench.ide.0.checkpoints.lock().unwrap() = Some(full);
+    let told = |bench: &Bench| bench.ide.0.log().into_iter().filter(|line| line.starts_with("toast")).collect::<Vec<_>>();
+    let text = "toast Warning Knox could not make a checkpoint for this turn, so Checkpoints cannot undo its changes: No space left";
+    for (turn, count) in [("turn-1", 1), ("turn-1", 1), ("turn-2", 2)] {
+        bench.cx.soul.turn_id = Some(turn.into());
+        assert_eq!(bench.edit("src/a.ts", Verification::default()).await, "updated", "the work goes on");
+        tokio::task::yield_now().await;
+        assert_eq!(told(&bench), vec![text; count], "{turn}");
+    }
+}
+
+#[tokio::test]
 async fn programs_have_a_checkpoint_but_no_check() {
     for (name, args) in [(tool_names::GIT_COMMIT, json!({"message": "wip"})), (tool_names::RUN_TERMINAL_COMMAND, json!({"command": "echo hi"}))] {
         let bench = Bench::new(None);

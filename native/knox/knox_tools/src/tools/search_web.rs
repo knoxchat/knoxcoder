@@ -6,7 +6,7 @@ use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, required};
 use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
 use knox_config::tool_names;
-use knox_types::{CompletionOptions, ContextItem};
+use knox_types::{CancellationToken, CompletionOptions, ContextItem, Llm};
 use knox_util::i18n::{t, t_with};
 use serde_json::json;
 use std::time::Duration;
@@ -50,20 +50,25 @@ impl BuiltinTool for SearchWeb {
             Ok(items) => return Ok(items),
             Err(error) => error,
         };
-        // Text of a model that cannot search would be guesswork, so it never stands for results.
-        if !cx.llm.supports_web_search() {
-            bail!(t_with("webSearchFailed", &[("error", &format!("{error}. {}", t("webSearchNoHallucinationFallback")))]));
-        }
-        let prompt = format!("Search the web for: \"{query}\"\n\nProvide up-to-date information with facts and sources when available.");
-        let options = CompletionOptions { web_search: Some(true), ..CompletionOptions::default() };
-        match cx.llm.complete(prompt, cx.cancel.clone(), options).await {
-            Ok(answer) => Ok(vec![ContextItem::new(
-                t("providerNativeWebSearchResults"),
-                t_with("providerNativeWebSearchDescription", &[("query", &query)]),
-                format!("{}\n\n{answer}", t("providerNativeWebSearchNotice")),
-            )]),
-            Err(native) => bail!(t_with("webSearchFailed", &[("error", &format!("{error}; native web search also failed: {native}"))])),
-        }
+        by_model(&*cx.llm, query, cx.cancel.clone(), &error).await
+    }
+}
+
+/// The search of the model's provider, when Knox's own failed with `error`.
+pub async fn by_model(llm: &dyn Llm, query: &str, cancel: CancellationToken, error: &anyhow::Error) -> Result<Vec<ContextItem>> {
+    // Text of a model that cannot search would be guesswork, so it never stands for results.
+    if !llm.supports_web_search() {
+        bail!(t_with("webSearchFailed", &[("error", &format!("{error}. {}", t("webSearchNoHallucinationFallback")))]));
+    }
+    let prompt = format!("Search the web for: \"{query}\"\n\nProvide up-to-date information with facts and sources when available.");
+    let options = CompletionOptions { web_search: Some(true), ..CompletionOptions::default() };
+    match llm.complete(prompt, cancel, options).await {
+        Ok(answer) => Ok(vec![ContextItem::new(
+            t("providerNativeWebSearchResults"),
+            t_with("providerNativeWebSearchDescription", &[("query", &query)]),
+            format!("{}\n\n{answer}", t("providerNativeWebSearchNotice")),
+        )]),
+        Err(native) => bail!(t_with("webSearchFailed", &[("error", &format!("{error}; native web search also failed: {native}"))])),
     }
 }
 

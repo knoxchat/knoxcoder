@@ -32,6 +32,8 @@ All notable changes to KnoxCoder are documented in this file.
 - **Test results.** The place of a failed test is also read from Node 18 to 22. A test command that failed and then passes no longer holds up the end of a turn when its output says nothing that Knox knows.
 - **Builds.** An error that a build reports twice is counted once.
 - **Databases of `@database`.** The `options` of a SQL Server count. Tables of the same name in several schemas keep their own columns. A MySQL table may have a dot in its name.
+- **`@web`** finds something: the search of the model's provider answers, for models that have one. In 2.x it always failed.
+- **Failed checkpoints.** When Knox cannot make the checkpoint of a turn, it tells you. In 2.x this stood only in the log.
 - **Terminals.** `^d` ends the input of a command instead of being typed into it, and the end of a long output is kept, not its start.
 
 ### Security

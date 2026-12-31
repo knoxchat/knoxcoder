@@ -1,6 +1,9 @@
 {
 	"zh-cn": {
 		"vs/workbench/contrib/extensions/browser/extensions.contribution#extensions.allowOpenInModalEditor": "控制扩展和工具服务器是否在模态编辑器覆盖层中打开。",
+		"vs/workbench/contrib/extensions/browser/extensions.contribution#extensions.autoUpdate": "控制扩展的自动更新行为。更新从扩展所属的商店中获取。",
+		"vs/workbench/contrib/extensions/browser/extensions.contribution#extensionsCheckUpdates": "启用后，将自动检查扩展更新。如果扩展有更新，则该扩展在“扩展”视图中将被标记为已过时。更新从扩展所属的商店中获取。",
+		"vs/workbench/contrib/preferences/common/preferencesContribution#enableNaturalLanguageSettingsSearch": "控制是否为设置启用自然语言搜索模式。",
 		"vs/workbench/contrib/scm/browser/scm.contribution#scm.structuralDiff.enabled": "控制源代码管理视图是否可以显示文件中已更改的符号。启用后，如果有扩展为文件提供结构化差异，则默认显示这些符号。使用“视图和排序”菜单中的“显示结构化差异”来隐藏或显示它们。",
 		"vs/workbench/contrib/terminalContrib/accessibility/common/terminalAccessibilityConfiguration#terminal.integrated.accessibleViewPreserveCursorPosition": "重新打开终端的辅助视图时保留光标位置，而不是将其置于缓冲区底部。",
 		"vs/workbench/browser/workbench.contribution#windowDensityLayout": "启用 {0} 时控制工作台布局的间距密度。",
@@ -13,6 +16,7 @@
 		"vs/platform/update/common/update.config.contribution#updateMode": "配置是否接收 KnoxCoder 自动更新。更新从 GitHub 发布页获取。",
 		"vs/platform/update/common/update.config.contribution#default": "启用自动更新检查。KnoxCoder 将定期自动检查更新。",
 		"vs/platform/update/common/update.config.contribution#showReleaseNotes": "更新后显示发行说明。发行说明从 KnoxCoder 的 GitHub 发布页获取。",
+		"vs/platform/update/common/update.config.contribution#showReleaseHighlightsVideo": "打开发行说明时包含可用的精彩视频。视频不会自动播放。",
 		"vs/platform/update/common/update.config.contribution#updateShowModal": "检查 KnoxCoder 更新时以及有新的 GitHub 发布版本时显示弹出窗口。禁用后，更新仅显示在标题栏和“管理”菜单中。",
 		"vs/workbench/contrib/update/browser/updateModal#showUpdateModal": "显示可用更新",
 		"vs/workbench/contrib/update/browser/updateModal#updateModal.currentVersion": "当前版本为 {0}",

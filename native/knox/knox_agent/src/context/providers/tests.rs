@@ -363,6 +363,22 @@ async fn the_web_is_searched_for_the_message() {
 }
 
 #[tokio::test]
+async fn a_model_that_can_search_answers_for_the_web() {
+    let ask = async |parameters: Option<Vec<String>>| {
+        let mut llm = ScriptedLlm::new(["found it"]);
+        llm.description.supported_parameters = parameters;
+        let llm = Arc::new(llm);
+        let cx = ProviderContext { llm: Some(llm.clone()), ..context(World::named("app").ide(), services()) };
+        (provider("web", &json!({})).items("q", &cx).await, llm.requests())
+    };
+    let (found, requests) = ask(Some(vec!["web_search".into()])).await;
+    assert!(found.unwrap()[0].content.ends_with("found it"));
+    assert!(requests[0].prompt.as_ref().unwrap().contains("the whole message") && requests[0].options.web_search == Some(true));
+    let (refused, requests) = ask(None).await;
+    assert!(refused.unwrap_err().to_string().starts_with("Web search failed: ") && requests.is_empty(), "no guesses");
+}
+
+#[tokio::test]
 async fn a_page_that_is_not_allowed_is_an_error() {
     let ide = World::named("app").ide();
     let cx = context(ide.clone(), services());

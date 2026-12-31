@@ -12,7 +12,7 @@ For what the editor does not have yet, see [coverage](../coverage.md). Risks tha
 ## Agent
 
 - **No remote windows.** Knox does not run in a window that is connected over SSH, WSL or a dev container.
-- **`@web` finds nothing.** No search service is connected. Models that search the web themselves still can.
+- **`@web` works only with models that can search the web.** Knox has no search service of its own.
 - **Checkpoints leave out lock files**, so going back does not undo a change to `package-lock.json`, `yarn.lock` or `Cargo.lock`. See [what a checkpoint leaves out](memory-and-checkpoints.md#what-a-checkpoint-leaves-out).
 - **Background agents end with the window.**
 - **Suggestions while you type are off by default.** They use a chat model, not one made for filling in code.

@@ -54,7 +54,7 @@ Knox does not try to recognize an attack in text. It limits what the agent can d
 | Known secrets are replaced in what tools return | `knox_util/src/redact.rs::redact_secrets` | By shape. [Where it applies](privacy.md#secrets-in-text) |
 | The git and cscope tools start their program with arguments, without a shell | `knox_util/src/git.rs::command` | Text of a model cannot become a command there. A revision that starts with `-` is refused |
 | Patches of subagents stay in the workspace | `knox_tools/src/worktree.rs::is_safe_to_apply` | No `..`, no absolute path, no link out of either tree |
-| A checkpoint before the first tool of a turn that changes files or runs programs | `knox_checkpoints/src/manager/session.rs::ensure_turn_checkpoint` | For undo, not for protection. The tool also runs when the checkpoint fails |
+| A checkpoint before the first tool of a turn that changes files or runs programs | `knox_checkpoints/src/manager/session.rs::ensure_turn_checkpoint` | For undo, not for protection. The tool also runs when the checkpoint fails; then the window says so |
 
 There is no sandbox of the operating system. A command that is allowed can do what the user can do.
 
