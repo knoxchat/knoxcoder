@@ -21,6 +21,7 @@ mod stream;
 mod tests;
 mod tools;
 
+pub use self::panels::BatchAction;
 pub use self::recipes::RecipeChoice;
 
 use std::collections::HashMap;

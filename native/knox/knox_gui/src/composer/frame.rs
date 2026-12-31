@@ -26,7 +26,7 @@ fn width_class(width: f32) -> usize {
 
 impl KnoxView {
     /// `view` is the element of the view itself.
-    pub(crate) fn frame(&mut self, view: Stateful<Div>, ui: &Ui, page: AnyElement, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(crate) fn frame(&mut self, view: Stateful<Div>, ui: &Ui, page: AnyElement, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let measure = {
             let (view, shown) = (cx.weak_entity(), self.composer.width);
             let measure = move |bounds: gpui::Bounds<gpui::Pixels>, window: &mut Window, cx: &mut gpui::App| {
@@ -49,6 +49,7 @@ impl KnoxView {
         let banner = shows_fatal_banner(state).then(|| fatal_banner(ui));
         let milestone = state.chat.milestone_open.then(|| milestone(ui));
         let hint = (self.composer.drag == Some(Drag::Composer) && cx.has_active_drag()).then(|| deferred(drop_hint(ui)).with_priority(4));
+        let dialogs = self.composer.overlays.draw_dialogs(ui, window, cx);
         let takes_files = shows_composer(state);
         view.role(Role::Region)
             .aria_label(ui.text("knoxGuiRegion"))
@@ -75,6 +76,7 @@ impl KnoxView {
             .child(measure)
             .child(column(0.).size_full().children(takes_files.then(|| skip_link(ui))).children(tabs).child(page).children(banner))
             .children(milestone)
+            .children(dialogs)
             .children(self.composer.images.draw_above(ui, window))
             .children(hint)
     }

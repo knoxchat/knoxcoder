@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The history page: search, days, selection, and the Markdown of an exported session.
 
-use chrono::{DateTime, Days, Local, NaiveDateTime};
+use chrono::{DateTime, Datelike, Days, Local, NaiveDateTime};
 use indexmap::IndexSet;
 use knox_types::ChatRole;
 use knox_util::i18n::Language;
@@ -43,6 +43,11 @@ fn created(session: &HistorySession) -> Option<i64> {
 /// A date, or the milliseconds since 1970.
 pub(crate) fn parse_time(text: &str) -> Option<i64> {
     js::parse_date(text).or_else(|| js::trim(text).parse().ok())
+}
+
+/// The number of today. The sections are others after midnight.
+pub fn today() -> i32 {
+    Local::now().num_days_from_ce()
 }
 
 pub(crate) fn local(time: i64) -> Option<NaiveDateTime> {

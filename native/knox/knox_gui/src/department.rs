@@ -13,4 +13,9 @@ impl Department {
     pub fn draw(&mut self, _ui: &Ui, _window: &mut Window, _cx: &mut Context<KnoxView>) -> AnyElement {
         div().size_full().into_any_element()
     }
+
+    /// Its page in the settings.
+    pub fn draw_settings(&mut self, _ui: &Ui, _window: &mut Window, _cx: &mut Context<KnoxView>) -> AnyElement {
+        div().into_any_element()
+    }
 }

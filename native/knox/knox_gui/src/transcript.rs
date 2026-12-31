@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The messages of the chat: a list that follows the reply, and what the user opened and selected in it.
 
-mod activity;
+pub(crate) mod activity;
 mod code_block;
 mod context_peek;
 mod find;

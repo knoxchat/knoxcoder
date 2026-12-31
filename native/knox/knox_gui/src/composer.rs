@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Where the user writes, with what stands above and below it. All but the bars above and below folds away; the draft stays.
 
-mod bars;
+pub(crate) mod bars;
 mod cards;
 mod chips;
 mod code_to_edit;
@@ -61,8 +61,8 @@ enum Drag {
 }
 
 pub struct Composer {
-    overlays: Overlays,
-    panels: Panels,
+    pub(crate) overlays: Overlays,
+    pub(crate) panels: Panels,
     editor: Option<Editor>,
     messages: Messages,
     picker: PickerView,
@@ -170,13 +170,16 @@ impl Composer {
                         inside.extend(code_to_edit::chips(&inner));
                     }
                 }
-                ComposerSlot::Editor => inside.push(self.draw_editor(&inner, &palette, &mut keys, window, cx)),
+                ComposerSlot::Editor => {
+                    let editor = self.draw_editor(&inner, &palette, &mut keys, window, cx);
+                    inside.push(div().flex_none().w_full().child(editor).into_any_element());
+                }
             }
         }
         self.floats = is_folded && above.is_empty() && below.is_empty();
         let floats = self.floats;
         let section = (!is_folded).then(|| {
-            let section = column(0.).w_full().rounded(px(8.)).bg(palette.background).text_color(inner.foreground());
+            let section = column(0.).w_full().min_h_0().rounded(px(8.)).bg(palette.background).text_color(inner.foreground());
             let section = section.when_some(palette.edge, |section, edge| section.border_1().border_color(edge).shadow_md());
             self.fold.draw(section.children(inside), is_collapsed)
         });
@@ -187,6 +190,8 @@ impl Composer {
             .aria_label(ui.text("composerRegion"))
             .flex_none()
             .w_full()
+            // In a low view the overlay and the panels get shorter, not the editor.
+            .max_h_full()
             .map(|composer| if floats { composer.absolute().right_0().bottom_0() } else { composer.px(px(8.)).pt(px(8.)).bg(ui.color("sideBar.background")) })
             .children(above)
             .children(section)

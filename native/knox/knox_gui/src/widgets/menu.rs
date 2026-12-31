@@ -433,7 +433,8 @@ pub fn select<T: Clone + PartialEq + 'static>(
 ) -> Menu {
     let id = id.into();
     let shown = choices.iter().find(|(value, _)| value == current).map(|(_, label)| label.clone()).unwrap_or_default();
-    let trigger = Button::new(ui, "select")
+    // Several of them can be in one part.
+    let trigger = Button::new(ui, id.clone())
         .color(ui.foreground())
         .title(name)
         .picture(row(4.).child(label(shown).max_w(px(220.))).child(Icon::ChevronDown.draw(12., ui.muted())));

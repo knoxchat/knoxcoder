@@ -16,6 +16,9 @@ impl KnoxView {
         let (main, alt, shift) = (modifiers.platform || modifiers.control, modifiers.alt, modifiers.shift);
         let is_text = field::focused(window, cx).is_some();
         let has_pending = || self.controller().store.read(|state| pending(&state.chat.apply_states).next().is_some());
+        if !is_text && self.is_history_key(keystroke) {
+            return true;
+        }
         match keystroke.key.as_str() {
             "enter" | "backspace" if main && shift => has_pending(),
             "backspace" => main || is_text,
@@ -34,6 +37,9 @@ impl KnoxView {
         // The key belongs to what is being composed.
         if field::focused(window, cx).is_some_and(|field| field.read(cx).is_composing()) {
             return false;
+        }
+        if self.history_key(event, window, cx) {
+            return true;
         }
         let modifiers = event.keystroke.modifiers;
         let (main, shift) = (modifiers.platform || modifiers.control, modifiers.shift);
@@ -66,13 +72,13 @@ impl KnoxView {
     }
 
     /// Closes one thing at a time, from the top.
-    fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let controller = self.controller().clone();
         let state = controller.store.snapshot();
         cx.notify();
         if state.chat.milestone_open {
             controller.store.update(|state| state.chat.milestone_open = false);
-        } else if self.composer.images.close() {
+        } else if self.composer.images.close() || self.composer.overlays.close_dialog(&controller) {
         } else if state.chat.stream_error.is_some() {
             controller.clear_error();
         } else if state.chat.find.open {
@@ -83,7 +89,7 @@ impl KnoxView {
         } else if state.composer.picker.is_some() {
             controller.close_picker();
             controller.focus_editor();
-        } else if controller.close_add_file() {
+        } else if controller.close_add_file() || self.escape_history(window, cx) {
         } else if state.chat.mode == ChatMode::Edit {
             controller.run(|this| async move { this.exit_edit_mode(true).await });
         } else {

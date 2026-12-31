@@ -1,7 +1,9 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Knox's own icons (`knoxGuiIcons.ts`), most of them from Lucide (ISC). They are drawn in one colour.
+//! Knox's own icons (`knoxGuiIcons.ts`), most of them from Lucide (ISC). They are drawn in one colour. The logos of the providers have theirs.
 
-use gpui::{Rgba, Styled, Svg, px, svg};
+use std::sync::{Arc, LazyLock};
+
+use gpui::{AnyElement, Image, ImageFormat, ImageSource, IntoElement, ObjectFit, Rgba, Styled, StyledImage, Svg, img, px, svg};
 
 macro_rules! svg_file {
     ($attributes:literal, $view_box:literal, $shapes:literal) => {
@@ -48,6 +50,19 @@ impl Icon {
         svg().data(self.file().as_bytes()).size(px(size)).flex_none().text_color(color)
     }
 
+    /// By its name at Lucide, for the tabs of the settings.
+    pub fn lucide(name: &str) -> Option<Self> {
+        Some(match name {
+            "settings" => Self::Settings,
+            "cpu" => Self::Cpu,
+            "wrench" => Self::Wrench,
+            "scroll-text" => Self::ScrollText,
+            "square-pen" => Self::SquarePen,
+            "clipboard-list" => Self::ClipboardList,
+            _ => return None,
+        })
+    }
+
     /// Of a context provider or a slash command, by its id with or without the slash (`getNamedIcon`).
     pub fn named(id: &str) -> Option<Self> {
         Some(match id.strip_prefix('/').unwrap_or(id) {
@@ -80,7 +95,47 @@ impl Icon {
     }
 }
 
+/// Of a provider of models.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Logo {
+    KnoxChat,
+    OpenRouter,
+    OpenAi,
+    Anthropic,
+}
+
+const OPEN_ROUTER: &str = r##"<svg width="1024" height="730" viewBox="0 0 1024 730" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M795.893 0C915.776 0 1012.95 97.9963 1012.95 218.88C1012.95 339.764 915.776 437.76 795.893 437.76L1011.2 654.869C1038.55 682.447 1019.18 729.6 980.504 729.6H361.77C161.97 729.6 0 566.273 0 364.8C0 163.327 161.97 0 361.77 0L795.893 0ZM361.77 145.92C241.89 145.92 144.708 243.916 144.708 364.8C144.708 485.684 241.89 583.68 361.77 583.68C481.649 583.68 578.831 485.684 578.831 364.8C578.831 243.916 481.649 145.92 361.77 145.92Z" fill="#C8FF00"/></svg>"##;
+
+impl Logo {
+    /// By the name of its file in `knox_view::models::add::Provider`.
+    pub fn named(file: &str) -> Option<Self> {
+        Some(match file {
+            "knoxchat.png" => Self::KnoxChat,
+            "openrouter.svg" => Self::OpenRouter,
+            "openai.svg" => Self::OpenAi,
+            "anthropic.svg" => Self::Anthropic,
+            _ => return None,
+        })
+    }
+
+    /// The logo in a square of `size` pixels. `color` is for those that have no colour of their own.
+    pub fn draw(self, size: f32, color: Rgba) -> AnyElement {
+        static KNOX_CHAT: LazyLock<Arc<Image>> =
+            LazyLock::new(|| Arc::new(Image::from_bytes(ImageFormat::Png, include_bytes!("../assets/knoxchat.png").to_vec())));
+        static ROUTER: LazyLock<Arc<Image>> = LazyLock::new(|| Arc::new(Image::from_bytes(ImageFormat::Svg, OPEN_ROUTER.into())));
+        let picture = match self {
+            Self::KnoxChat => &KNOX_CHAT,
+            Self::OpenRouter => &ROUTER,
+            Self::OpenAi => return Icon::OpenAi.draw(size, color).into_any_element(),
+            Self::Anthropic => return Icon::Anthropic.draw(size, color).into_any_element(),
+        };
+        img(ImageSource::Image(LazyLock::force(picture).clone())).size(px(size)).flex_none().object_fit(ObjectFit::Contain).into_any_element()
+    }
+}
+
 icons! {
+    OpenAi shape "0 0 24 24" r#"<path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023-.142-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365 2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/>"#
+    Anthropic shape "0 0 24 24" r#"<path fill-rule="evenodd" d="M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z"/>"#
     SquarePlus lines "0 0 24 24" r#"<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>"#
     Cpu lines "0 0 24 24" r#"<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>"#
     SquarePen lines "0 0 24 24" r#"<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>"#

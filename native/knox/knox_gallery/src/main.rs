@@ -63,6 +63,8 @@ fn main() -> Result<()> {
     let colors = shell::load_theme(Path::new(&sources), theme)?;
     let runtime = tokio::runtime::Runtime::new()?;
     let host = Host::new("/tmp/knox-gallery");
+    // Without an answer, the panel of the review shows an error.
+    host.reply("agent/review", serde_json::json!({ "enabled": false }));
     let messenger = host.messenger.get().context("no messenger")?.clone();
     let controller = Controller::start(scene.route, host.clone(), messenger, runtime.handle().clone());
     // The first load is over when the scene sets its state.

@@ -44,7 +44,7 @@ fn the_question_of_what_shows_stands_at_the_top(cx: &mut TestAppContext) {
     let mut stage = chat(cx, vec![user("u1", "first question"), reply("a1", &answer), user("u2", "second question"), reply("a2", &answer)]);
     let pinned = |stage: &mut Stage| stage.nodes().into_iter().find(|node| node.role == "Button" && node.label.contains("question")).map(|node| node.label);
     assert_eq!(pinned(&mut stage).as_deref(), Some("second question"));
-    wheel(&mut stage, 2200.);
+    wheel(&mut stage, 2230.);
     assert_eq!(pinned(&mut stage).as_deref(), Some("first question"));
     stage.click("first question");
     assert_eq!(stage.state(|state| state.chat.editing_user), Some(0));

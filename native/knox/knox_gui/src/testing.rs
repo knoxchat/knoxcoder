@@ -89,6 +89,8 @@ impl Stage {
     pub fn open(cx: &mut TestAppContext, route: Option<Route>) -> Self {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().start_paused(true).build().expect("a runtime");
         let host = Host::new("/tmp/knox-gui-stage");
+        // Without an answer, the panel of the review shows an error.
+        host.reply("agent/review", serde_json::json!({ "enabled": false }));
         let messenger = host.messenger.get().expect("a messenger").clone();
         let controller = Controller::start(route, host.clone(), messenger, runtime.handle().clone());
         let shell = Rc::new(TestShell::default());
@@ -187,6 +189,18 @@ impl Stage {
     pub fn click_at(&mut self, place: Point<Pixels>) {
         self.cx.simulate_click(place, Modifiers::default());
         self.settle();
+    }
+
+    /// Goes on with Tab until the keyboard is at such a control.
+    #[track_caller]
+    pub fn tab_to(&mut self, is_it: impl Fn(&Node) -> bool) {
+        for _ in 0..200 {
+            if self.focused().is_some_and(|node| is_it(&node)) {
+                return;
+            }
+            self.press("tab");
+        }
+        panic!("Tab does not reach it");
     }
 
     pub fn press(&mut self, keys: &str) {

@@ -9,6 +9,7 @@ use super::Drawing;
 use super::rows::Part;
 use crate::icons::Icon;
 use crate::look::{fade, tooltip};
+use crate::ui::Ui;
 use crate::widgets::{Button, column, focus_ring, label, row, spinner};
 
 pub fn icon_of(kind: ActivityKind) -> Icon {
@@ -71,59 +72,59 @@ impl Drawing<'_, '_> {
             let text = ui.text_with("activityShowEarlier", &[("count", &hidden)]);
             div().flex().child(Button::new(ui, "earlier").label(text).text_size(ui.size() - 2.).on_click(set(true)))
         });
-        let lines: Vec<_> = visible.iter().map(|step| self.step(step)).collect();
+        let lines: Vec<_> = visible.iter().map(|step| draw_step(ui, step)).collect();
         column(2.).pt(px(4.)).px(px(2.)).text_size(px(ui.size() - 2.)).child(head).children(earlier).children(lines).into_any_element()
     }
+}
 
-    fn step(&self, step: &Step) -> AnyElement {
-        let ui = self.ui;
-        let name = ui.text(step.kind.label_key());
-        let orange = ui.first(&["charts.orange"], 0xfd7e14);
-        let status = match step.status {
-            ActivityStatus::Running => spinner(ui, "running", 12.).into_any_element(),
-            ActivityStatus::Done => Icon::Check.draw(12., ui.accent()).into_any_element(),
-            ActivityStatus::Canceled => Icon::Cancel.draw(12., orange).into_any_element(),
-            _ => div().size(px(6.)).rounded_full().bg(ui.muted()).opacity(0.6).into_any_element(),
-        };
-        let hover = fade(ui.muted(), 0.1);
-        let show = {
-            let (index, step) = (step.index, step.clone());
-            ui.change(move |view, _, _| {
-                let chat = &mut view.transcript;
-                let row = chat.rows.message(index).and_then(|message| chat.rows.index_of(index, part_of(&step, &message.item)));
-                match row {
-                    Some(row) => chat.scroll_to_row(row),
-                    None => chat.scroll_to_message(index),
-                }
+/// One line. A click shows in the transcript where it was done; the button goes back to before it.
+pub fn draw_step(ui: &Ui, step: &Step) -> AnyElement {
+    let name = ui.text(step.kind.label_key());
+    let orange = ui.first(&["charts.orange"], 0xfd7e14);
+    let status = match step.status {
+        ActivityStatus::Running => spinner(ui, "running", 12.).into_any_element(),
+        ActivityStatus::Done => Icon::Check.draw(12., ui.accent()).into_any_element(),
+        ActivityStatus::Canceled => Icon::Cancel.draw(12., orange).into_any_element(),
+        _ => div().size(px(6.)).rounded_full().bg(ui.muted()).opacity(0.6).into_any_element(),
+    };
+    let hover = fade(ui.muted(), 0.1);
+    let show = {
+        let (index, step) = (step.index, step.clone());
+        ui.change(move |view, _, _| {
+            let chat = &mut view.transcript;
+            let row = chat.rows.message(index).and_then(|message| chat.rows.index_of(index, part_of(&step, &message.item)));
+            match row {
+                Some(row) => chat.scroll_to_row(row),
+                None => chat.scroll_to_message(index),
+            }
+        })
+    };
+    let line = focus_ring(&ui.look, row(6.).id("step"))
+        .role(Role::Button)
+        .aria_label([name.as_ref(), step.detail.as_deref().unwrap_or_default()].join(" ").trim().to_owned())
+        .tab_index(0)
+        .flex_1()
+        .min_w_0()
+        .py(px(1.))
+        .border_1()
+        .border_color(fade(hover, 0.))
+        .cursor_pointer()
+        .hover(move |style| style.bg(hover))
+        .on_click(show)
+        .child(div().flex_none().size(px(14.)).flex().items_center().justify_center().child(status))
+        .child(icon_of(step.kind).draw(12., ui.muted()))
+        .child(div().flex_none().child(name))
+        .children(step.detail.clone().map(|detail| label(detail).text_color(ui.muted()).font(ui.code_font.clone())));
+    let restore = step.checkpoint_id.clone().map(|id| {
+        let short: String = id.chars().take(8).collect();
+        Button::new(ui, "checkpoint")
+            .label(format!("cp {short}"))
+            .title(ui.text_with("activityCheckpointRestore", &[("id", &id)]))
+            .text_size(ui.size() - 2.)
+            .on_click({
+                let controller = ui.controller.clone();
+                move |event, _, _| controller.restore_checkpoint(&id, event.modifiers().shift)
             })
-        };
-        let line = focus_ring(&ui.look, row(6.).id("step"))
-            .role(Role::Button)
-            .aria_label([name.as_ref(), step.detail.as_deref().unwrap_or_default()].join(" ").trim().to_owned())
-            .tab_index(0)
-            .flex_1()
-            .min_w_0()
-            .py(px(1.))
-            .border_1()
-            .border_color(fade(hover, 0.))
-            .cursor_pointer()
-            .hover(move |style| style.bg(hover))
-            .on_click(show)
-            .child(div().flex_none().size(px(14.)).flex().items_center().justify_center().child(status))
-            .child(icon_of(step.kind).draw(12., ui.muted()))
-            .child(div().flex_none().child(name))
-            .children(step.detail.clone().map(|detail| label(detail).text_color(ui.muted()).font(ui.code_font.clone())));
-        let restore = step.checkpoint_id.clone().map(|id| {
-            let short: String = id.chars().take(8).collect();
-            Button::new(ui, "checkpoint")
-                .label(format!("cp {short}"))
-                .title(ui.text_with("activityCheckpointRestore", &[("id", &id)]))
-                .text_size(ui.size() - 2.)
-                .on_click({
-                    let controller = ui.controller.clone();
-                    move |event, _, _| controller.restore_checkpoint(&id, event.modifiers().shift)
-                })
-        });
-        row(6.).id(SharedString::from(step.id.clone())).child(line).children(restore).into_any_element()
-    }
+    });
+    row(6.).id(SharedString::from(step.id.clone())).child(line).children(restore).into_any_element()
 }

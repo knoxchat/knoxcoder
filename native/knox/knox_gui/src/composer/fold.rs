@@ -79,7 +79,7 @@ impl Fade {
         let is_leaving = self.leaving.is_some();
         // What goes takes no more clicks.
         let cover = is_leaving.then(|| div().absolute().inset_0().occlude());
-        let overlay = div().relative().w_full().child(overlay).children(cover);
+        let overlay = div().relative().w_full().flex().flex_col().min_h_0().child(overlay).children(cover);
         let fade = move |overlay: Div, at: f32| overlay.opacity(if is_leaving { 1. - at } else { at });
         Some(overlay.with_animation(("overlay", self.count), Animation::new(duration), fade).into_any_element())
     }

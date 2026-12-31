@@ -512,8 +512,18 @@ impl Workbench {
     /// `registerAllCommands`: the commands that only need the editor are in `knox_host`.
     fn register_knox_host_commands(&mut self) {
         for id in knox_host::commands::ids() {
-            self.commands.register(id, move |workbench, args, _, _| {
+            let selected = match id {
+                "knox.batch.acceptSelected" => Some(true),
+                "knox.batch.rejectSelected" => Some(false),
+                _ => None,
+            };
+            self.commands.register(id, move |workbench, args, _, cx| {
                 let Some(window) = workbench.knox.window.clone() else { return Outcome::done() };
+                // From the palette it is about the files that are selected on the page. 2.x did nothing then.
+                if let (Some(accept), true, Some(chat)) = (selected, args.is_empty(), workbench.knox.drawn.get(None).cloned()) {
+                    chat.update(cx, |chat, cx| chat.settle_selected_files(accept, cx));
+                    return Outcome::done();
+                }
                 let (sender, receiver) = oneshot::channel();
                 knox_host::runtime().spawn(async move {
                     // Nobody may wait for the result.

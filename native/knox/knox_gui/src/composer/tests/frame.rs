@@ -41,7 +41,7 @@ fn broken_settings_are_said_below_everything(cx: &mut TestAppContext) {
     assert!(banner.label.starts_with("Error!") && banner.bounds.bottom() == px(800.));
     stage.click_at(banner.bounds.center());
     assert_eq!(stage.state(|state| state.route), Route::ConfigError);
-    assert!(!stage.nodes().iter().any(|node| node.role == "Alert"));
+    assert!(!stage.nodes().iter().any(|node| node.label.starts_with("Error!")), "the page says it");
 }
 
 #[gpui::test]

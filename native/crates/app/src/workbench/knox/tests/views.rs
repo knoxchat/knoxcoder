@@ -145,6 +145,26 @@ fn the_command_opens_the_chat_and_finds_in_it(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_commands_for_selected_files_take_those_of_the_page(cx: &mut TestAppContext) {
+    let (fixture, cx) = open("batch", cx);
+    fixture.run(cx, OPEN_CHAT);
+    cx.run_until_parked();
+    let controller = fixture.view(cx, None).unwrap().read_with(cx, |chat, _| chat.controller().clone());
+    let files = |is_selected: bool| {
+        let file = serde_json::from_value(json!({ "filepath": "file:///a.rs", "numDiffs": 1, "selected": is_selected })).unwrap();
+        controller.store.update(|state| state.panels.pending_files = vec![file]);
+    };
+    files(false);
+    fixture.run(cx, "knox.batch.rejectSelected");
+    let is_busy = || controller.store.read(|state| state.panels.batch_busy);
+    assert!(!is_busy(), "none is selected");
+    files(true);
+    fixture.run(cx, "knox.batch.rejectSelected");
+    // The editor has no such edit, so the page is empty after it.
+    fixture.wait(cx, "the answer", |_| !is_busy() && controller.store.read(|state| state.panels.pending_files.is_empty()));
+}
+
+#[gpui::test]
 fn files_of_the_explorer_go_along_with_the_message(cx: &mut TestAppContext) {
     let (fixture, cx) = open("drop", cx);
     let file = fixture.dir.join("a b.rs");

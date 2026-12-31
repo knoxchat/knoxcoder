@@ -4,12 +4,21 @@
 mod chat;
 mod composer;
 mod controls;
+mod overlays;
+mod pages;
+mod panels;
 
 use gpui::{AnyElement, Context, Window};
 use knox_gui::ui::Ui;
 use knox_gui::view::KnoxView;
 use knox_view::State;
 use knox_view::state::Route;
+
+/// A value of the state from its JSON.
+macro_rules! parse {
+    ($($json:tt)*) => { serde_json::from_value(serde_json::json!($($json)*)).expect("a fixture") };
+}
+pub(crate) use parse;
 
 pub struct Scene {
     pub name: &'static str,
@@ -21,5 +30,5 @@ pub struct Scene {
 }
 
 pub fn all() -> impl Iterator<Item = &'static Scene> {
-    [chat::SCENES, composer::SCENES, controls::SCENES].into_iter().flatten()
+    [chat::SCENES, composer::SCENES, controls::SCENES, overlays::SCENES, pages::SCENES, panels::SCENES].into_iter().flatten()
 }

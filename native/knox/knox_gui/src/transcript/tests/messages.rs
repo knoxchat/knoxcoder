@@ -19,14 +19,15 @@ const PIXEL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAA
 fn a_reply_that_has_not_begun(cx: &mut TestAppContext) {
     let mut stage = chat(cx, vec![user("u", "hi"), reply("a", "")]);
     stage.update(|state| (state.chat.is_streaming, state.models.thinking_placeholder) = (true, true));
-    assert_eq!(named(&mut stage, "Status"), ["Thinking"]);
+    let status = |stage: &mut Stage| nodes(stage).into_iter().filter(|node| node.role == "Status").map(|node| node.label).collect::<Vec<_>>();
+    assert_eq!(status(&mut stage), ["Thinking"]);
     assert!(!stage.shows("Copy"), "there is nothing to copy");
     // The thoughts are closed as soon as a tool is called.
     let steps = lines("step", 16);
     let write = call("t", "builtin_edit_file", json!({ "filepath": "src/main.rs" }), ToolStatus::Generating, "");
     let thinking = HistoryItem { thinking: Some(steps), thinking_active: true, ..with("a", "", vec![write]) };
     show(&mut stage, vec![user("u", "hi"), thinking]);
-    assert!(named(&mut stage, "Status").is_empty());
+    assert!(status(&mut stage).is_empty());
     assert_eq!(stage.find("Thinking").role, "Button");
     assert!(!stage.shows("step 1"));
     assert!(stage.shows("Edit File"));

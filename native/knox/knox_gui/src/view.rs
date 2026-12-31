@@ -159,7 +159,8 @@ impl KnoxView {
             Route::Memory => self.memory.draw(ui, window, cx),
             Route::CheckpointGraph => self.checkpoints.draw(ui, window, cx),
             Route::Department => self.department.draw(ui, window, cx),
-            route @ (Route::Stats | Route::Config | Route::ConfigError | Route::AddModel | Route::AddModelProvider | Route::BatchDiff) => {
+            Route::Config => self.composer.overlays.draw_settings(ui, &mut self.pages, &mut self.department, window, cx),
+            route @ (Route::Stats | Route::ConfigError | Route::AddModel | Route::AddModelProvider | Route::BatchDiff) => {
                 self.pages.draw(ui, route, window, cx)
             }
         }

@@ -13,7 +13,7 @@ use knox_types::ToolStatus;
 use knox_view::state::{HistoryItem, ToolCall, ToolOutputItem};
 use serde_json::Value;
 
-use crate::testing::{Stage, reply, user};
+use crate::testing::{Node, Stage, reply, user};
 
 /// The chat with these messages.
 fn chat(cx: &mut TestAppContext, history: Vec<HistoryItem>) -> Stage {
@@ -73,8 +73,13 @@ fn long(count: usize) -> Vec<HistoryItem> {
 }
 
 /// Where the text that has this in it is drawn.
+/// Without the panels above the composer, which list the steps of the turn again.
+fn nodes(stage: &mut Stage) -> Vec<Node> {
+    stage.nodes().into_iter().take_while(|node| node.label != "Message composer").collect()
+}
+
 fn place(stage: &mut Stage, text: &str) -> Bounds<Pixels> {
-    let nodes = stage.nodes();
+    let nodes = nodes(stage);
     // A group is named after what is in it.
     let found = nodes.iter().rev().find(|node| node.value.contains(text) || node.label.contains(text));
     found
