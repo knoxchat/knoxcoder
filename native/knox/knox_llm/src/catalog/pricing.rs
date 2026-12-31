@@ -173,8 +173,9 @@ mod tests {
             ("claude-sonnet-5-5-20260928", Some((2.0, 10.0))),
             ("anthropic/claude-sonnet-5.5", Some((2.0, 10.0))),
             ("claude-opus-5-5", Some((4.0, 20.0))),
-            ("anthropic/claude-haiku-5.5", Some((1.0, 5.0))),
-            ("claude-haiku-5-5-20251015", Some((1.0, 5.0))),
+            ("anthropic/claude-haiku-5.5", Some((0.1, 0.5))),
+            ("claude-haiku-5-5-20261007", Some((0.1, 0.5))),
+            ("claude-opus-5-6", Some((4.0, 20.0))),
             ("gpt-6-luna", Some((0.1, 0.5))),
             ("gpt-6-luna-pro", Some((0.1, 0.5))),
             ("openai/gpt-6.1-sol", Some((2.0, 10.0))),
@@ -213,7 +214,7 @@ mod tests {
         let cost = catalogs.cost("claude-sonnet-5-5", Usage { prompt_tokens: million, generated_tokens: million, ..Default::default() }).unwrap();
         assert!((cost.prompt - 2.0).abs() < 1e-9 && (cost.completion - 10.0).abs() < 1e-9 && (cost.total() - 12.0).abs() < 1e-9);
         let cached = Usage { cache_read_tokens: million, cache_write_tokens: million, ..Default::default() };
-        assert!((catalogs.cost("claude-sonnet-5-5", cached).unwrap().total() - 2.7).abs() < 1e-9);
+        assert!((catalogs.cost("claude-sonnet-5-5", cached).unwrap().total() - 2.6).abs() < 1e-9);
         let no_cache_rate = ModelPricing { prompt_per_1k: 0.01, completion_per_1k: 0.02, ..Default::default() };
         assert!((no_cache_rate.cost(Usage { cache_read_tokens: million, ..Default::default() }).total() - 10.0).abs() < 1e-9);
         let rows = vec![TokensPerModel { model: "unknown".into(), prompt_tokens: 1, generated_tokens: 1 }];

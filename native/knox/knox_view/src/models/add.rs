@@ -186,13 +186,13 @@ pub const PROVIDERS: [Provider; 4] = [
         presets: &[
             preset(
                 "Claude Sonnet 5.5",
-                "claude-sonnet-5.5",
+                "claude-sonnet-5-5",
                 1_000_000,
                 None,
                 "Anthropic's balanced model for coding and agents, with a 1M-token context window.",
             ),
-            preset("Claude Opus 5.5", "claude-opus-5.5", 1_000_000, None, "Anthropic's most capable model, with a 1M-token context window."),
-            preset("Claude Haiku 5.5", "claude-haiku-5.5", 200_000, None, "The fastest Claude model: a compact model for near-instant responsiveness."),
+            preset("Claude Opus 5.5", "claude-opus-5-5", 1_000_000, None, "Anthropic's most capable model, with a 1M-token context window."),
+            preset("Claude Haiku 5.5", "claude-haiku-5-5", 1_000_000, None, "The fastest Claude model: a compact model for near-instant responsiveness."),
         ],
     },
 ];
@@ -374,9 +374,9 @@ mod tests {
         let expected = [
             ("Open AI", "gpt-6.1-sol"),
             ("Open AI", "gpt-6-luna"),
-            ("Anthropic", "claude-sonnet-5.5"),
-            ("Anthropic", "claude-opus-5.5"),
-            ("Anthropic", "claude-haiku-5.5"),
+            ("Anthropic", "claude-sonnet-5-5"),
+            ("Anthropic", "claude-opus-5-5"),
+            ("Anthropic", "claude-haiku-5-5"),
         ];
         assert_eq!(suggested, expected);
         for (id, draft, is_signed_in, expected) in [

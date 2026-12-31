@@ -368,6 +368,35 @@ async fn claude_reads_a_reason_to_go_on_as_the_last_message() {
     assert_eq!(sent["system"], "be brief", "it is not said twice");
 }
 
+/// They answer with an error to what older models take.
+#[tokio::test]
+async fn claude_since_4_7_gets_only_what_it_takes() {
+    let server = Server::start(|_| Reply::events(&[])).await;
+    let thought = json!({"role": "thinking", "content": "Hm.", "signature": "s"});
+    let messages = json!([{"role": "user", "content": "a"}, thought, {"role": "assistant", "content": "b"}, {"role": "user", "content": "c"}]);
+    let options = json!({"temperature": 0.1, "topP": 0.9, "topK": 5, "reasoning": true, "reasoningBudgetTokens": 2048, "reasoningEffort": "xhigh",
+        "toolChoice": {"type": "function", "function": {"name": "f"}}});
+    let ask = async |model: &str, options: Value| {
+        let mut options = options;
+        options["model"] = model.into();
+        answer(&anthropic(&server, json!({})), serde_json::from_value(messages.clone()).unwrap(), options).await.unwrap();
+        server.last().json()
+    };
+    let new = ask("claude-opus-5-5", options.clone()).await;
+    for refused in ["temperature", "top_p", "top_k", "tool_choice"] {
+        assert_eq!(new.get(refused), None, "{refused}");
+    }
+    assert_eq!((&new["thinking"], &new["output_config"]), (&json!({"type": "adaptive", "display": "summarized"}), &json!({"effort": "xhigh"})));
+    assert_eq!(new["messages"].as_array().unwrap().len(), 3, "without the thought");
+
+    let old = ask("claude-haiku-4-5", options).await;
+    assert_eq!((&old["temperature"], &old["thinking"]), (&json!(0.1), &json!({"type": "enabled", "budget_tokens": 2048})));
+    assert_eq!((old["tool_choice"]["name"].as_str(), old["messages"].as_array().unwrap().len(), old.get("output_config")), (Some("f"), 4, None));
+
+    let suggestion = ask("claude-haiku-5-5", json!({"maxTokens": 128})).await;
+    assert_eq!((&suggestion["output_config"], suggestion.get("thinking")), (&json!({"effort": "low"}), None));
+}
+
 /// One broken call must not make every later request of a chat fail.
 #[tokio::test]
 async fn claude_gets_an_object_for_broken_arguments() {

@@ -19,10 +19,10 @@ pub(crate) struct ModelInfo {
 
 /// Fallback for providers other than KnoxChat and for work offline; KnoxChat models get theirs from `/v1/models`.
 pub(crate) fn known_model(model: &str) -> Option<ModelInfo> {
-    let (context_length, max_completion_tokens) = match model {
-        "gpt-6.1-sol" | "gpt-6-luna" => (1_050_000, 128_000),
-        "claude-sonnet-5.5" | "claude-opus-5.5" => (1_000_000, 128_000),
-        "claude-haiku-5.5" => (200_000, 64_000),
+    // Anthropic writes its names with dashes, the catalogs with dots.
+    let (context_length, max_completion_tokens) = match model.replace('.', "-").as_str() {
+        "gpt-6-1-sol" | "gpt-6-luna" => (1_050_000, 128_000),
+        "claude-fable-5-2" | "claude-opus-5-6" | "claude-opus-5-5" | "claude-sonnet-5-6" | "claude-sonnet-5-5" | "claude-haiku-5-5" => (1_000_000, 128_000),
         _ => return None,
     };
     Some(ModelInfo { context_length, max_completion_tokens })

@@ -2,7 +2,7 @@
 //! Anthropic's Messages API (`core/llm/llms/Anthropic.ts`).
 
 use super::body::{Body, set};
-use super::{Chunks, Inner, read_json};
+use super::{Chunks, Inner, Provider, read_json};
 use crate::http::sse::{self, Reading};
 use crate::http::{Request, truthy};
 use crate::messages::content::{anthropic_image_source, parts, render};
@@ -81,6 +81,33 @@ fn tool_use(call: &ToolCallDelta) -> Value {
     json!({"type": "tool_use", "id": call.id, "name": function.name, "input": input})
 }
 
+/// The version in a name like `claude-opus-5-5`, `claude-opus-5.5` or `claude-opus-4-20250514`; `None` for other names.
+fn version(model: &str) -> Option<(u32, u32)> {
+    let mut parts = js::trim(model).strip_prefix("claude-")?.split(['-', '.']);
+    // Names of before 4 begin with the version: `claude-3-5-sonnet`.
+    parts.next().filter(|family| family.starts_with(|first: char| first.is_ascii_alphabetic()))?;
+    // A number this long is a date.
+    let mut number = || parts.next().filter(|part| part.len() < 3)?.parse().ok();
+    Some((number()?, number().unwrap_or(0)))
+}
+
+/// Since 4.7 a model decides itself how much it thinks. It refuses a budget for that, a temperature, and to be told which tool to call
+/// (<https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking>). Its thoughts are bound to the messages before them, which
+/// Knox shortens, so none of them are sent back.
+fn thinks_adaptively(model: &str) -> bool {
+    version(model).is_some_and(|version| version >= (4, 7))
+}
+
+/// Anthropic has no dots in its names; those of the catalogs and of 2.x have them. Another server may name its models as it likes.
+fn name_for(api_base: Option<&str>, model: &str) -> String {
+    if api_base == Provider::Anthropic.api_base() { model.replace('.', "-") } else { model.into() }
+}
+
+const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
+
+/// An answer this short has no room for much thinking before it.
+const SHORT_ANSWER: u64 = 1024;
+
 /// A system text after an answer tells the model to go on. The API has no place for it but a question, and it takes no messages that end with
 /// an answer.
 fn split_reason_to_go_on(messages: &[ChatMessage]) -> (&[ChatMessage], Option<&str>) {
@@ -91,10 +118,10 @@ fn split_reason_to_go_on(messages: &[ChatMessage]) -> (&[ChatMessage], Option<&s
 }
 
 impl Inner {
-    fn anthropic_messages(&self, messages: &[ChatMessage]) -> Vec<Value> {
+    fn anthropic_messages(&self, messages: &[ChatMessage], with_thoughts: bool) -> Vec<Value> {
         let sent: Vec<&ChatMessage> = messages
             .iter()
-            .filter(|message| !matches!(message, ChatMessage::System { .. }))
+            .filter(|message| !matches!(message, ChatMessage::System { .. }) && (with_thoughts || !matches!(message, ChatMessage::Thinking(_))))
             .filter(|message| parts(message).is_some() || !render(message).is_empty() || !message.tool_calls().is_empty() || is_redacted(message))
             .collect();
         let caches = self.description.cache_behavior.as_ref().and_then(|cache| cache.cache_conversation) == Some(true);
@@ -107,11 +134,15 @@ impl Inner {
 
     fn anthropic_body(&self, messages: &[ChatMessage], options: &CompletionOptions) -> Result<(Body, bool)> {
         let mut body = Body::new();
-        set(&mut body, "top_k", options.top_k)?;
-        set(&mut body, "top_p", options.top_p)?;
-        set(&mut body, "temperature", options.temperature)?;
-        set(&mut body, "max_tokens", Some(options.max_tokens.unwrap_or(crate::constants::DEFAULT_MAX_TOKENS)))?;
-        set(&mut body, "model", options.model.as_ref())?;
+        let is_adaptive = options.model.as_deref().is_some_and(thinks_adaptively);
+        let max_tokens = options.max_tokens.unwrap_or(crate::constants::DEFAULT_MAX_TOKENS);
+        if !is_adaptive {
+            set(&mut body, "top_k", options.top_k)?;
+            set(&mut body, "top_p", options.top_p)?;
+            set(&mut body, "temperature", options.temperature)?;
+        }
+        set(&mut body, "max_tokens", Some(max_tokens))?;
+        set(&mut body, "model", options.model.as_deref().map(|model| name_for(self.description.api_base.as_deref(), model)))?;
         let stop = options.stop.as_ref().map(|stop| stop.iter().filter(|word| !js::trim(word).is_empty()).collect::<Vec<_>>());
         set(&mut body, "stop_sequences", stop)?;
         set(&mut body, "stream", Some(options.stream.unwrap_or(true)))?;
@@ -126,15 +157,25 @@ impl Inner {
             }
             body.insert("tools".into(), schemas.into());
         }
-        if options.reasoning == Some(true) {
+        if is_adaptive {
+            let effort = options.reasoning_effort.as_deref().map(|effort| js::trim(effort).to_lowercase());
+            let effort = effort.as_deref().and_then(|effort| EFFORTS.into_iter().find(|level| *level == effort));
+            if let Some(effort) = effort.or_else(|| (max_tokens <= SHORT_ANSWER).then_some("low")) {
+                body.insert("output_config".into(), json!({"effort": effort}));
+            }
+            if options.reasoning == Some(true) {
+                body.insert("thinking".into(), json!({"type": "adaptive", "display": "summarized"}));
+            }
+        } else if options.reasoning == Some(true) {
             let mut thinking = Body::new();
             set(&mut thinking, "type", Some("enabled"))?;
             set(&mut thinking, "budget_tokens", options.reasoning_budget_tokens)?;
             body.insert("thinking".into(), thinking.into());
         }
-        set(&mut body, "tool_choice", options.tool_choice.as_ref().map(|choice| json!({"type": "tool", "name": choice.function.name})))?;
+        let tool_choice = options.tool_choice.as_ref().filter(|_| !is_adaptive);
+        set(&mut body, "tool_choice", tool_choice.map(|choice| json!({"type": "tool", "name": choice.function.name})))?;
         let (messages, go_on) = split_reason_to_go_on(messages);
-        let mut sent = self.anthropic_messages(messages);
+        let mut sent = self.anthropic_messages(messages, !is_adaptive);
         sent.extend(go_on.map(|text| json!({"role": "user", "content": text})));
         body.insert("messages".into(), sent.into());
 
@@ -173,7 +214,13 @@ impl Inner {
         let response = self.fetch(request, &cancel).await?;
         if options.stream == Some(false) {
             let answer = read_json(response, &cancel).await?;
-            let text = answer["content"][0]["text"].as_str().ok_or_else(|| anyhow!("The model sent no message."))?;
+            // Thinking may come first.
+            let text = answer["content"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find_map(|block| block["text"].as_str())
+                .ok_or_else(|| anyhow!("The model sent no message."))?;
             return Ok(futures::stream::iter([Ok(ChatMessage::assistant(text))]).boxed());
         }
         let mut events = sse::stream(response, Reading::Lines, cancel);
@@ -236,5 +283,26 @@ impl Events {
             }
             _ => None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn models_since_4_7_think_adaptively() {
+        for model in ["claude-opus-4-7", "claude-sonnet-5", "claude-haiku-5.5", "claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-6-20270101"] {
+            assert!(thinks_adaptively(model), "{model}");
+        }
+        for model in ["claude-opus-4-6", "claude-haiku-4-5-20251001", "claude-sonnet-4-20250514", "claude-3-5-sonnet-20241022", "claude-x", "other-5-5"] {
+            assert!(!thinks_adaptively(model), "{model}");
+        }
+    }
+
+    #[test]
+    fn a_name_has_dots_only_for_other_servers() {
+        assert_eq!(name_for(Some("https://api.anthropic.com/v1/"), "claude-opus-5.5"), "claude-opus-5-5");
+        assert_eq!(name_for(Some("https://models.example/v1/"), "claude-opus-5.5"), "claude-opus-5.5");
     }
 }
