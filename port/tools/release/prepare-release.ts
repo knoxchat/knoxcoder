@@ -4,7 +4,7 @@
 // The <dir>s hold the artifacts of one run of the workflow "Build desktop apps (Rust)", and what build_dmg.sh signed on a Mac.
 // <out> gets the packages and the stable feed entries, SHA256SUMS, `pre-release/` with the entries of that channel, and beside it
 // `<out>.md`, the release notes: the version's section of CHANGELOG.md with the downloads and their sums. Publishes nothing: it prints
-// the commands that do. Also writes nix/release.json.
+// the commands that do. Also writes nix/release.json. draft-release.ts does the same for a draft on GitHub, in two steps.
 // WITHOUT=win32-arm64,... leaves out a platform that 3.x does not ship: an installed 2.x there finds no update.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -43,19 +43,21 @@ export function wrongEntry(entry: Entry, version: string, file: string, sha256: 
 	return entry.sha256hash === sha256 ? undefined : `has the sum of another ${file}`;
 }
 
-/** The section of `version` in the changelog. Without a date it is not finished. */
-export function changes(changelog: string, version: string): string {
+/** The section of `version` in the changelog. Without a date it is not finished, which only a draft may be. */
+export function changes(changelog: string, version: string, isDraft = false): string {
 	const sections = changelog.replaceAll('\r\n', '\n').split(/^(?=## \[)/m);
 	const section = sections.find(section => section.startsWith(`## [${version}]`));
 	if (!section) {
 		throw new Error(`CHANGELOG.md has no section for ${version}`);
 	}
 	const [title, ...lines] = section.split('\n');
-	if (!/^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.test(title)) {
+	if (!isDraft && !isDated(title)) {
 		throw new Error(`"${title}" in CHANGELOG.md needs the date of the release: ## [${version}] - YYYY-MM-DD`);
 	}
 	return lines.join('\n').trim();
 }
+
+export const isDated = (title: string) => /^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.test(title);
 
 export function notes(version: string, text: string, sums: Map<string, string>): string {
 	const rows = [
@@ -79,7 +81,7 @@ export function notes(version: string, text: string, sums: Map<string, string>):
 |---|---|---|
 ${table.join('\n')}
 
-The setups for Windows are not signed yet, so Windows can warn of an unknown publisher: compare the sum of the file first. The macOS app is signed and notarized.
+The setups for Windows are not signed yet, so Windows can warn of an unknown publisher: compare the sum of the file first.${sums.has(`KnoxCoder-${version}-darwin-arm64.dmg`) ? ' The macOS app is signed and notarized.' : ''}
 
 <details>
 <summary>SHA-256 sums</summary>
@@ -107,7 +109,7 @@ async function sha256(file: string) {
 }
 
 /** Every file under the folders by its name. */
-function find(dirs: string[]): Map<string, string[]> {
+export function find(dirs: string[]): Map<string, string[]> {
 	const files = new Map<string, string[]>();
 	const walk = (dir: string, depth: number) => {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -126,12 +128,12 @@ function find(dirs: string[]): Map<string, string[]> {
 	return files;
 }
 
-export async function prepare(out: string, dirs: string[], { version, commit, without = [] as string[], changelog }: { version: string; commit: string; without?: string[]; changelog: string }) {
+export async function prepare(out: string, dirs: string[], { version, commit, without = [] as string[], changelog, isDraft }: { version: string; commit: string; without?: string[]; changelog: string; isDraft?: boolean }) {
 	const unknown = without.filter(platform => !platforms.includes(platform));
 	if (unknown.length) {
 		throw new Error(`WITHOUT names ${unknown.join(', ')}; the platforms are ${platforms.join(', ')}`);
 	}
-	const text = changes(changelog, version);
+	const text = changes(changelog, version, isDraft);
 	const files = find(dirs);
 	const problems: string[] = [];
 	const one = (name: string) => {
@@ -178,10 +180,44 @@ export async function prepare(out: string, dirs: string[], { version, commit, wi
 	for (const [name, path] of feeds) {
 		copyFileSync(path, join(out, name.endsWith('-prerelease.json') ? 'pre-release' : '', name));
 	}
+	return writeSums(out, version, text, sums);
+}
+
+/** SHA256SUMS and the release notes, which list the same files. */
+export function writeSums(out: string, version: string, text: string, sums: Map<string, string>) {
 	const sorted = new Map([...sums].sort(([a], [b]) => a < b ? -1 : 1));
 	writeFileSync(join(out, 'SHA256SUMS'), [...sorted].map(([file, sum]) => `${sum}  ${file}\n`).join(''));
 	writeFileSync(`${out}.md`, notes(version, text, sorted));
 	return sorted;
+}
+
+/** Refuses a disk image in `out` that is not notarized. Only a Mac can tell. */
+export async function checkTicket(out: string, version: string) {
+	const image = join(out, `KnoxCoder-${version}-darwin-arm64.dmg`);
+	if (process.platform !== 'darwin' || !existsSync(image)) {
+		console.log('Not checked, because this is no Mac: that the disk image is notarized.');
+		return;
+	}
+	const ticket = await Bun.$`xcrun stapler validate ${image}`.quiet().nothrow();
+	if (ticket.exitCode !== 0) {
+		rmSync(out, { recursive: true });
+		throw new Error(`${basename(image)} is not notarized: ${ticket.stderr.toString().trim() || ticket.stdout.toString().trim()}`);
+	}
+}
+
+/** nix/release.json, when the release has both archives for Linux. */
+export function writeNix(version: string, sums: Map<string, string>) {
+	const archives = ['arm64', 'x64'].map(arch => sums.get(`KnoxCoder-${version}-linux-${arch}.tar.gz`));
+	if (archives.every(sum => sum !== undefined)) {
+		writeFileSync(join(root, 'nix/release.json'), nixRelease(version, archives[0]!, archives[1]!));
+	}
+}
+
+/** What this checkout would release. */
+export async function current() {
+	const { knoxcoderVersion: version } = JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8')) as { knoxcoderVersion: string };
+	const commit = process.env.COMMIT ?? (await Bun.$`git rev-parse HEAD`.cwd(root).text()).trim();
+	return { version, commit, changelog: readFileSync(join(root, 'CHANGELOG.md'), 'utf8') };
 }
 
 if (import.meta.main) {
@@ -192,24 +228,11 @@ if (import.meta.main) {
 	if (existsSync(out)) {
 		throw new Error(`${out} is there already: name a new folder`);
 	}
-	const { knoxcoderVersion: version } = JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8'));
-	const commit = process.env.COMMIT ?? (await Bun.$`git rev-parse HEAD`.cwd(root).text()).trim();
 	const without = process.env.WITHOUT?.split(',').filter(Boolean);
-	const sums = await prepare(out.replace(/\/+$/, ''), dirs, { version, commit, without, changelog: readFileSync(join(root, 'CHANGELOG.md'), 'utf8') });
-	const image = join(out, `KnoxCoder-${version}-darwin-arm64.dmg`);
-	if (process.platform === 'darwin' && existsSync(image)) {
-		const ticket = await Bun.$`xcrun stapler validate ${image}`.quiet().nothrow();
-		if (ticket.exitCode !== 0) {
-			rmSync(out, { recursive: true });
-			throw new Error(`${basename(image)} is not notarized: ${ticket.stderr.toString().trim() || ticket.stdout.toString().trim()}`);
-		}
-	} else {
-		console.log('Not checked, because this is no Mac: that the disk image is notarized.');
-	}
-	const archives = ['arm64', 'x64'].map(arch => sums.get(`KnoxCoder-${version}-linux-${arch}.tar.gz`));
-	if (archives.every(sum => sum !== undefined)) {
-		writeFileSync(join(root, 'nix/release.json'), nixRelease(version, archives[0]!, archives[1]!));
-	}
+	const { version, commit, changelog } = await current();
+	const sums = await prepare(out.replace(/\/+$/, ''), dirs, { version, commit, without, changelog });
+	await checkTicket(out, version);
+	writeNix(version, sums);
 	console.log(`${sums.size} packages, their feed entries and SHA256SUMS are in ${out}, the notes in ${out}.md. Commit nix/release.json when it changed. To publish:
   gh release create v${version} --repo knoxchat/knoxcoder --draft --target ${commit} --title 'KnoxCoder ${version}' --notes-file ${out}.md ${out}/KnoxCoder-* ${out}/latest-* ${out}/SHA256SUMS
 Read the draft on GitHub and publish it as the latest release. Then, for who chose the pre-release channel (create that release once, as a pre-release):

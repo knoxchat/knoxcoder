@@ -1,40 +1,35 @@
 # Builds and tests the packages of KnoxCoder 3 on Linux and Windows. macOS is not built here, as in 2.x: a Mac builds, signs and
 # notarizes it with ./build_dmg.sh.
 #
-# Runs by hand (Actions -> "Build desktop apps (Rust)" -> Run workflow) and when a push to main changes how packages are made,
-# then for both systems with the defaults below and for Windows on Arm, which 2.x has too. It publishes nothing: the packages and
-# their update feed entries are artifacts of the run, unsigned on Windows. docs/packaging.md describes the packages, the upgrade
-# from 2.x and the feed. KnoxCoder 2.x is built by build-desktop.yml.
+# Manual only (Actions -> "Build desktop apps (Rust)" -> Run workflow), as in 2.x: no push and no tag starts it. The packages and
+# their update feed entries are artifacts of the run, unsigned on Windows. "publish_release" also puts them into a draft release of
+# the current version, to which a Mac adds its app (port/tools/release/draft-release.ts). Only a person publishes the draft.
+# docs/packaging.md describes the packages, the upgrade from 2.x, the feed and the release. KnoxCoder 2.x is built by build-desktop.yml.
 
 name: Build desktop apps (Rust)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/desktop-rust.yml
-      - .github/actions/setup/**
-      - port/product.json
-      - port/tools/linux/**
-      - port/tools/package/**
-      - port/tools/windows/**
   workflow_dispatch:
     inputs:
+      arm64:
+        description: Also build Linux arm64 (ubuntu-24.04-arm) and Windows arm64 (windows-11-arm)
+        type: boolean
+        default: false
+      publish_release:
+        description: Attach the packages to a draft GitHub release for the current version (implies all platforms)
+        type: boolean
+        default: false
       platforms:
         description: Systems to build for
         type: choice
         options: [all, linux, windows]
         default: all
-      windows_arm64:
-        description: Also build for Windows on Arm (windows-11-arm)
-        type: boolean
-        default: false
       upgrade_from:
         description: Release of 2.x that the Windows setups upgrade in the test (empty to skip)
         type: string
         default: v2.3.6
       prerelease:
-        description: An Insiders build (version <knoxcoderVersion>-insider)
+        description: An Insiders build (version <knoxcoderVersion>-insider), not for a draft release
         type: boolean
         default: false
 
@@ -51,7 +46,7 @@ defaults:
 
 env:
   PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
-  UPGRADE_FROM: ${{ github.event_name == 'push' && 'v2.3.6' || inputs.upgrade_from }}
+  UPGRADE_FROM: ${{ inputs.upgrade_from }}
   # The packages are stripped, so the release profile's debug info is not built.
   CARGO_PROFILE_RELEASE_DEBUG: 'false'
 
@@ -61,6 +56,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: A draft release is of the version, not of an Insiders build
+        if: inputs.publish_release && inputs.prerelease
+        run: echo '::error::Tick publish_release or prerelease, not both.' && exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -74,11 +72,11 @@ jobs:
 
   linux:
     name: Linux ${{ matrix.arch }} (${{ matrix.format }})
-    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'linux'
+    if: inputs.publish_release || inputs.platforms != 'windows'
     strategy:
       fail-fast: false
       matrix:
-        arch: [x64, arm64]
+        arch: ${{ fromJSON(inputs.arm64 && '["x64","arm64"]' || '["x64"]') }}
         format: [linux, appimage]
         include:
           # The binary needs the glibc it was linked with: 24.04's 2.39 for the packages, Jammy's for the AppImage.
@@ -86,9 +84,7 @@ jobs:
             ubuntu: ubuntu-24.04
           - format: appimage
             ubuntu: ubuntu-22.04
-          - arch: arm64
-            suffix: -arm
-    runs-on: ${{ matrix.ubuntu }}${{ matrix.suffix }}
+    runs-on: ${{ matrix.ubuntu }}${{ matrix.arch == 'arm64' && '-arm' || '' }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,6 +132,7 @@ jobs:
         with:
           name: knoxcoder-rust-linux-${{ matrix.arch }}-${{ matrix.format }}
           compression-level: 0
+          retention-days: 14
           path: |
             native/target/KnoxCoder-*-linux-${{ matrix.arch }}.*
             native/target/latest-linux-${{ matrix.arch }}*.json
@@ -143,12 +140,12 @@ jobs:
 
   windows:
     name: Windows ${{ matrix.arch }}
-    if: github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows'
+    if: inputs.publish_release || inputs.platforms != 'linux'
     strategy:
       fail-fast: false
       matrix:
         # build-desktop.yml needs extra steps for VS Code's native modules on Arm; whether these do is not known yet.
-        arch: ${{ fromJSON((github.event_name == 'push' || inputs.windows_arm64) && '["x64","arm64"]' || '["x64"]') }}
+        arch: ${{ fromJSON(inputs.arm64 && '["x64","arm64"]' || '["x64"]') }}
     runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: 240
     env:
@@ -213,8 +210,40 @@ jobs:
         with:
           name: knoxcoder-rust-win32-${{ matrix.arch }}-unsigned
           compression-level: 0
+          retention-days: 14
           path: |
             C:/kt/KnoxCoder-*-win32-${{ matrix.arch }}.zip
             C:/kt/KnoxCoder-*-win32-${{ matrix.arch }}-*-setup.exe
             C:/kt/latest-win32-${{ matrix.arch }}-*.json
           if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [scripts, linux, windows]
+    if: inputs.publish_release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: knoxcoder-rust-*
+          path: ${{ runner.temp }}/artifacts
+      - name: Draft release
+        run: port/tools/release/draft-release.ts "$RUNNER_TEMP/release" "$RUNNER_TEMP/artifacts"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # They go to the release `pre-release`, which people read at once: by hand, after the draft is published.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: feeds-of-the-pre-release-channel
+          path: ${{ runner.temp }}/release/pre-release/*.json
+          if-no-files-found: error
+          retention-days: 14

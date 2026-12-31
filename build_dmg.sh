@@ -110,4 +110,6 @@ cat <<EOF
 
 Test it:      port/tools/macos/test.sh app
 Install it:   ditto "$OUTPUT/KnoxCoder.app" /Applications/KnoxCoder.app
+Add it to the draft release on GitHub:
+              port/tools/release/draft-release.ts .build/release-$VERSION "$OUTPUT"
 EOF

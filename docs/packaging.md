@@ -192,13 +192,16 @@ For store distribution, register the Snap name and obtain classic approval befor
 
 ## What a release needs
 
-A release is made by hand. Nothing in this repository publishes one.
+Only a person publishes a release. The workflow and the Mac put their packages into a draft, as in 2.x.
 
 1. Raise `knoxcoderVersion` in `port/product.json`, give the version's section in `CHANGELOG.md` its date (`## [3.0.0] - YYYY-MM-DD`), and push. The section is the text of the release notes, so it starts with what matters most to someone who upgrades.
-2. `desktop-rust.yml` in `.github/workflows` builds and tests the packages for Linux and Windows. It runs when a push changes the packaging, `port/product.json` among it, or when it is started by hand. Every package has to come from one commit. Download the artifacts of that run into a folder: `gh run download <run> --dir <artifacts>`.
+2. On GitHub: Actions, "Build desktop apps (Rust)" (`desktop-rust.yml` in `.github/workflows`), Run workflow, with `publish_release` and, for the ARM64 packages, `arm64` ticked. It starts only by hand. It builds and tests the packages for Linux and Windows, and when all of them are good its last job makes the draft `v<version>` with the packages, their feed entries, `SHA256SUMS` and the notes. Without `publish_release` the packages are only artifacts of the run, for 14 days.
 3. Build and sign the macOS app on a Mac with a GUI session, in a checkout of the same commit with `.env.signing` in its root: `port/tools/macos/setup.sh`, `port/tools/macos/test.sh`, then `./build_dmg.sh` and `port/tools/macos/test.sh app`, which starts the packaged app. The signed packages are then in `native/target`.
-4. `port/tools/release/prepare-release.ts <new folder> <artifacts> native/target` collects the packages, checks that none is missing and that each feed entry names its package and the commit, and writes `SHA256SUMS`, the release notes and `nix/release.json`. It prints the two `gh` commands that upload everything.
-5. Read the draft on GitHub, publish it as the latest release, and commit `nix/release.json`. Until 3.0.0 is published that file has placeholder hashes, and `nix build` fails.
+4. On the Mac, `port/tools/release/draft-release.ts <new folder> native/target` adds the app to the draft, and its files to `SHA256SUMS` and the notes. It needs `gh` with a sign-in (`brew install gh`, `gh auth login`). It refuses an app that is not notarized or was built from another commit than the draft. Steps 2 and 3 can be done in any order. It writes the notes anew, so edit them on GitHub after this step.
+5. Read the draft on GitHub, publish it as the latest release, and commit `nix/release.json`, which step 4 wrote when the draft has both archives for Linux. Until 3.0.0 is published that file has placeholder hashes, and `nix build` fails.
+6. For who chose the pre-release channel, upload that channel's feed entries to the release `pre-release`: those of the artifact `feeds-of-the-pre-release-channel`, and of `<new folder>/pre-release` on the Mac.
+
+Running the workflow again for the same version replaces the files of the draft. It names the files of an earlier commit that are left in it, such as an older macOS app. It never changes a published release. Without `gh`, `port/tools/release/prepare-release.ts <new folder> <artifacts> native/target` collects the same files from downloaded artifacts and prints the commands that upload them.
 
 What else must be true:
 
