@@ -27,6 +27,8 @@ native/target/release/knoxcoder
 
 `build_dmg.sh` (macOS) and `port/tools/linux/package-linux` make the release app; their headers list the options. Run `port/tools/build/build-exthost` again after a change to `port/patches/` or `port/product.json`.
 
+`./clean.sh` frees the disk space of all builds (`target`) and installed packages (`node_modules`), those of `upstream` too; finished packages such as the DMG stay. `./clean.sh target` keeps the installed packages, so that the next build needs no new setup, and `--dry-run` only lists the folders.
+
 ### Recover from a Ghostty package hash mismatch on macOS
 
 Older builds can leave AppleDouble entries in Zig's cached Ghostty archives. If Zig reports a hash mismatch for these packages, run the following once from the repository root, then retry the build. The second column of the fetch script's package list is the cache key for each of the five archives.

@@ -45,7 +45,7 @@ run_cargo() {
 
 # Stops with one line when setup.sh has not run in this checkout.
 need_setup() {
-  if [[ ! -f $VSCODE_SRC/package.json || ! -f out-exthost/bootstrap-exthost.js ]] || ! has cargo || ! has bun || ! has zig; then
-    die "This checkout is not set up yet. Run port/tools/macos/setup.sh first."
+  if [[ ! -f $VSCODE_SRC/package.json || ! -d $VSCODE_SRC/node_modules || ! -f out-exthost/bootstrap-exthost.js ]] || ! has cargo || ! has bun || ! has zig; then
+    die "This checkout is not set up yet, or clean.sh removed its packages. Run port/tools/macos/setup.sh first."
   fi
 }
