@@ -105,6 +105,7 @@ pub fn describe_roots(roots: &[String]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::messages::markers;
     use serde_json::Value;
 
     #[test]
@@ -120,6 +121,13 @@ mod tests {
                 None => assert_eq!(knox_util::crypto::sha256_hex(prompt.as_bytes()), case["sha256"].as_str().unwrap(), "{options}"),
             }
         }
+    }
+
+    /// Its prefix stays in the cache of the provider, although it speaks of the plan.
+    #[test]
+    fn the_prompt_is_the_same_on_every_turn() {
+        let prompt = SystemPrompt::default().build();
+        assert!(prompt.contains(markers::TASK_EXECUTION_PLAN) && !markers::is_volatile(&prompt));
     }
 
     /// The point of the sections: a turn without systems tools stays small.

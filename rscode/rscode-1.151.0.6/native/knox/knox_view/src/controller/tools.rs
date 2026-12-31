@@ -24,7 +24,7 @@ use crate::task_plan::{LivePlan, execute_prompt};
 use crate::tools::ask_user;
 use crate::tools::names::is_ask_user;
 use crate::tools::output::join;
-use crate::tools::permission::{is_auto_approved, is_same_tool};
+use crate::tools::permission::{is_auto_approved, is_same_tool, setting};
 
 /// What becomes of a call that waits.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,10 +70,6 @@ pub(super) fn finish_generating(calls: &mut [ToolCall]) {
             }
         }
     }
-}
-
-fn setting(settings: &IndexMap<String, ToolSetting>, name: &str) -> ToolSetting {
-    settings.get(name).copied().unwrap_or_default()
 }
 
 impl Controller {
@@ -135,7 +131,7 @@ impl Controller {
     /// A click on a tool in the settings.
     pub fn cycle_tool_setting(self: &Arc<Self>, name: &str) {
         self.store.update(|state| {
-            let next = next_setting(setting(&state.tools.settings, name));
+            let next = next_setting(setting(name, &state.tools.settings));
             state.tools.settings.insert(name.into(), next);
         });
         self.apply_permissions();
@@ -304,7 +300,7 @@ impl Controller {
 
     /// Settles or answers one call that waits. `true`: it has its result, although nothing ran.
     async fn resolve_tool(&self, call: &ToolCall) -> bool {
-        if self.store.read(|state| setting(&state.tools.settings, &call.name)) == ToolSetting::Disabled {
+        if self.store.read(|state| setting(&call.name, &state.tools.settings)) == ToolSetting::Disabled {
             self.change_tool(&call.id, |call| call.settle(ToolStatus::Done, vec![missing_output(&call.name)]));
             return true;
         }

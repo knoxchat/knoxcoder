@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use crate::state::models::{CatalogProvider, ROLES};
 use crate::state::{ChatMode, CodeToEdit, History, HistoryItem, HistorySession, Overlay, SessionTab, SettingsTab, State, Tabs};
+use crate::tools::permission::runs_programs;
 
 /// The storage keys. The first group belongs to the profile, the second to the open folder.
 pub mod keys {
@@ -46,6 +47,9 @@ fn read_list<T: DeserializeOwned>(value: Option<&Value>) -> Option<Vec<T>> {
     Some(value?.as_array()?.iter().filter_map(|entry| T::deserialize(entry).ok()).collect())
 }
 
+/// 2.x wrote none. It saved every tool as allowed, also those that run programs, so what it says of these is not the user's choice.
+const TOOL_SETTINGS_VERSION: u32 = 3;
+
 /// `knox.gui.uiState`. A field is `None` when it was not saved or is damaged.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SavedUi {
@@ -70,7 +74,12 @@ impl SavedUi {
     pub fn from_storage(raw: Option<&str>) -> Self {
         let Some(saved) = object(raw) else { return Self::default() };
         let get = |key: &str| saved.get(key);
-        let settings = |value: &Value| Some(value.as_object()?.iter().filter_map(|(name, value)| Some((name.clone(), read(Some(value))?))).collect());
+        let is_from_2x = get("toolSettingsVersion").is_none();
+        let is_chosen = |name: &str, setting: ToolSetting| !(is_from_2x && setting == ToolSetting::AllowedWithoutPermission && runs_programs(name));
+        let settings = |value: &Value| {
+            let settings = value.as_object()?.iter().filter_map(|(name, value)| Some((name.clone(), read(Some(value))?)));
+            Some(settings.filter(|(name, setting)| is_chosen(name, *setting)).collect())
+        };
         let overlay = get("overlay").and_then(|overlay| if overlay.is_null() { Some(None) } else { read(Some(overlay)).map(Some) });
         Self {
             tool_settings: get("toolSettings").and_then(settings),
@@ -135,6 +144,7 @@ impl SavedUi {
 pub fn ui_to_storage(state: &State) -> String {
     json!({
         "toolSettings": state.tools.settings,
+        "toolSettingsVersion": TOOL_SETTINGS_VERSION,
         "toolGroupExcluded": state.tools.excluded_groups,
         "webSearchEnabled": state.models.web_search_enabled,
         "permissionMode": state.chat.permission_mode,
@@ -156,6 +166,7 @@ pub fn settings_to_storage(raw: Option<&str>, state: &State) -> String {
     let mut saved = object(raw).unwrap_or_default();
     saved.extend([
         ("toolSettings".to_string(), json!(state.tools.settings)),
+        ("toolSettingsVersion".into(), json!(TOOL_SETTINGS_VERSION)),
         ("toolGroupExcluded".into(), json!(state.tools.excluded_groups)),
         ("settingsTab".into(), json!(state.settings.tab)),
         ("addModelModalProvider".into(), json!(state.models.add.provider)),
@@ -293,8 +304,8 @@ mod tests {
     fn the_ui_comes_back() {
         let raw = ui_to_storage(&state());
         let expected = json!({
-            "toolSettings": {"builtin_run_terminal_command": "disabled"}, "toolGroupExcluded": ["web"], "webSearchEnabled": true,
-            "permissionMode": "acceptEdits", "permissionNoticeDismissed": false, "memoryNoticeDismissed": false, "mode": "agent", "codeToEdit": [],
+            "toolSettings": {"builtin_run_terminal_command": "disabled"}, "toolSettingsVersion": 3, "toolGroupExcluded": ["web"],
+            "webSearchEnabled": true, "permissionMode": "acceptEdits", "permissionNoticeDismissed": false, "memoryNoticeDismissed": false, "mode": "agent", "codeToEdit": [],
             "overlay": null, "addModelModalProvider": "knoxchat", "settingsTab": "general", "addModelRole": null, "addModelBulk": false,
         });
         assert_eq!(raw, expected.to_string());
@@ -308,6 +319,22 @@ mod tests {
         editing.overlay = Some(Overlay::Tools);
         let saved = SavedUi::from_storage(Some(&ui_to_storage(&editing)));
         assert_eq!((saved.mode, saved.code_to_edit, saved.overlay), (Some(ChatMode::Edit), Some(editing.edit.code), Some(Some(Overlay::Tools))));
+    }
+
+    #[test]
+    fn what_2x_allowed_by_itself_asks_again() {
+        use ToolSetting::{AllowedWithPermission as Asks, AllowedWithoutPermission as Runs, Disabled};
+        let mut saved = json!({"toolSettings": {
+            "builtin_run_terminal_command": "allowedWithoutPermission", "builtin_pty_start": "disabled",
+            "builtin_git_commit": "allowedWithPermission", "builtin_read_file": "allowedWithoutPermission",
+        }});
+        let of_2x = parse(saved.clone()).tool_settings.unwrap();
+        assert_eq!(
+            of_2x,
+            [("builtin_pty_start", Disabled), ("builtin_git_commit", Asks), ("builtin_read_file", Runs)].map(|(name, setting)| (name.into(), setting)).into()
+        );
+        saved["toolSettingsVersion"] = json!(3);
+        assert_eq!(parse(saved).tool_settings.unwrap()["builtin_run_terminal_command"], Runs);
     }
 
     #[test]

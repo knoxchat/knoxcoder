@@ -19,6 +19,7 @@ use crate::state::chat::PermissionReason;
 use crate::state::models::ROLES;
 use crate::state::settings::{JevModel, ToolbarPosition};
 use crate::state::{Route, SettingsTab, State};
+use crate::tools::permission::runs_programs;
 
 #[derive(Default)]
 pub(super) struct Work {
@@ -60,7 +61,9 @@ impl State {
         self.models.refresh_capabilities();
         self.models.reasoning_effort = self.models.refresh_effort().or(self.models.reasoning_effort.take());
 
-        for tool in &tools {
+        // Without a setting, a tool that runs programs asks when the mode is not Full Auto. 2.x allowed these too, so that its Accept edits
+        // ran every command.
+        for tool in tools.iter().filter(|tool| !runs_programs(tool.name())) {
             self.tools.settings.entry(tool.name().into()).or_insert(ToolSetting::AllowedWithoutPermission);
         }
         self.tools.tools = tools;

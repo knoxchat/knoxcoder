@@ -35,8 +35,9 @@ pub fn is_same_tool(left: &str, right: &str, tools: &[Tool]) -> bool {
 }
 
 pub fn permission_badge(name: &str, settings: &IndexMap<String, ToolSetting>, allowlist: &[String], tools: &[Tool]) -> PermissionBadge {
-    let setting = settings.get(&resolve(name, tools, &Map::new())).or_else(|| settings.get(name)).copied().unwrap_or_default();
-    match setting {
+    let resolved = resolve(name, tools, &Map::new());
+    let known = if settings.contains_key(&resolved) { &resolved } else { name };
+    match settings.get(known).copied().unwrap_or_else(|| setting(&resolved, settings)) {
         ToolSetting::Disabled => PermissionBadge::Disabled,
         ToolSetting::AllowedWithoutPermission => PermissionBadge::AutoApprove,
         ToolSetting::AllowedWithPermission if allowlist.iter().any(|allowed| is_same_tool(allowed, name, tools)) => PermissionBadge::SessionAlways,
@@ -70,10 +71,19 @@ const CHECKPOINT_ALWAYS_ASKS: [&str; 19] = [
     "apply_patch",
 ];
 
-/// The setting that applies to a tool.
+pub fn runs_programs(name: &str) -> bool {
+    SHELL_CLASS.contains(&name)
+}
+
+/// What the user set for a tool, or what holds for it until then.
+pub fn setting(name: &str, settings: &IndexMap<String, ToolSetting>) -> ToolSetting {
+    let by_default = if runs_programs(name) { ToolSetting::AllowedWithPermission } else { ToolSetting::AllowedWithoutPermission };
+    settings.get(name).copied().unwrap_or(by_default)
+}
+
+/// The setting that applies to a tool in this mode.
 pub fn resolved_setting(name: &str, settings: &IndexMap<String, ToolSetting>, mode: PermissionMode) -> ToolSetting {
-    let asks = mode != PermissionMode::FullAuto && SHELL_CLASS.contains(&name);
-    settings.get(name).copied().unwrap_or(if asks { ToolSetting::AllowedWithPermission } else { ToolSetting::AllowedWithoutPermission })
+    if mode == PermissionMode::FullAuto && !settings.contains_key(name) { ToolSetting::AllowedWithoutPermission } else { setting(name, settings) }
 }
 
 /// Whether a call runs without asking, as far as the settings say. The path and command policy is the agent's to evaluate.
@@ -114,6 +124,7 @@ mod tests {
             ("builtin_edit_file", settings("builtin_edit_file", asks), &[], PermissionBadge::RequiresApproval),
             ("builtin_edit_file", settings("builtin_edit_file", ToolSetting::Disabled), &[], PermissionBadge::Disabled),
             ("builtin_edit_file", IndexMap::new(), &[], PermissionBadge::AutoApprove),
+            ("builtin_run_terminal_command", IndexMap::new(), &[], PermissionBadge::RequiresApproval),
         ] {
             let allowlist: Vec<_> = allowlist.iter().map(ToString::to_string).collect();
             assert_eq!(permission_badge(name, &settings, &allowlist, &[]), expected, "{name}");

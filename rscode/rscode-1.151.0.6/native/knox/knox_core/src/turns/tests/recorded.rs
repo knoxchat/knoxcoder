@@ -174,6 +174,21 @@ fn in_order(messages: &mut Vec<Value>) {
     messages.insert(tool - 1, system);
 }
 
+/// 2.x took its own instructions for something that changes with the turn, because they speak of the plan, and put them behind the chat. So
+/// nothing of a request was ever in the cache of a provider. Here they come first, and only the rest stays there.
+fn prompt_first(messages: &mut Vec<Value>) {
+    let at = messages.iter().position(|message| message["role"] == "system").unwrap();
+    let mut system = messages.remove(at);
+    let text = system["content"].as_str().unwrap();
+    let (changing, mut prompt): (Vec<_>, Vec<_>) = text.split("\n\n").partition(|part| part.starts_with("Oracle still red") || part.starts_with("[Agent "));
+    prompt.sort_by_key(|part| *part != "<system>");
+    if !changing.is_empty() {
+        messages.insert(at, json!({ "role": "system", "content": changing.join("\n\n") }));
+    }
+    system["content"] = prompt.join("\n\n").into();
+    messages.insert(0, system);
+}
+
 /// 2.x had no name for a file that the model named by a relative path. The tools here name it.
 fn name_files(value: &mut Value) {
     if value["name"] == ""
@@ -240,7 +255,11 @@ async fn check(scenario: Scenario, system: &str) {
             event["log"]["completionOptions"].as_object_mut().unwrap().remove("tools");
         }
     }
-    expected.requests.values_mut().flatten().for_each(|request| in_order(request["messages"].as_array_mut().unwrap()));
+    for request in expected.requests.values_mut().flatten() {
+        let messages = request["messages"].as_array_mut().unwrap();
+        in_order(messages);
+        prompt_first(messages);
+    }
     let models: Vec<String> = replies.keys().cloned().collect();
     let models: Vec<&str> = models.iter().map(String::as_str).collect();
     let setup = Setup { files, config, ..Default::default() };
@@ -275,7 +294,7 @@ async fn check(scenario: Scenario, system: &str) {
         let events: Vec<_> = world.turn_events(session).iter().map(|event| steady(&shorten(event_json(event)), &world)).collect();
         for (at, expected) in expected.iter().enumerate() {
             let mut event = events.get(at).cloned().unwrap_or_default();
-            if expected["log"]["prompt"].as_str().is_some_and(|prompt| prompt.contains(NO_RESULT) || prompt.contains("Oracle still red")) {
+            if expected["log"]["prompt"].as_str().is_some_and(|prompt| !prompt.starts_with("<system>\n<system>\n\n<user>\n")) {
                 // It is made of the messages of the request, whose order is compared below.
                 event["log"]["prompt"] = expected["log"]["prompt"].clone();
             }

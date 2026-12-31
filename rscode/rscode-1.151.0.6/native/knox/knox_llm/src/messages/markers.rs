@@ -56,8 +56,9 @@ pub fn is_stable_prefix(text: &str) -> bool {
 /// Injects that change from turn to turn. They sit after the transcript, so that they do not invalidate the prefix the
 /// provider has cached.
 pub fn is_volatile(text: &str) -> bool {
-    const MARKERS: [&str; 8] =
-        [TURN_CONTEXT, SERIAL_CONTEXT, TASK_EXECUTION_PLAN, ORACLE_HOLD, PLAN_HOLD, DEVELOPMENT_LOOP_STATE, "[Agent max steps]", "[Agent doom loop]"];
+    // The instructions of the agent speak of the plan too, and they are the largest part of the prefix.
+    const PLAN: &str = "## Task Execution Plan";
+    const MARKERS: [&str; 8] = [TURN_CONTEXT, SERIAL_CONTEXT, PLAN, ORACLE_HOLD, PLAN_HOLD, DEVELOPMENT_LOOP_STATE, "[Agent max steps]", "[Agent doom loop]"];
     MARKERS.iter().any(|marker| text.contains(marker)) || text.to_ascii_lowercase().contains("<hook_context>")
 }
 
