@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the UI and the editor ask the core (`protocol/core.ts`). A `Value` in a brain message is a shape the Memory page
-//! renders field by field; `knox_brain` owns those types.
+//! What the UI and the editor ask the core (`protocol/core.ts`). What Memory Brain says about itself is in [`super::brain`].
 
+use super::brain::*;
 use super::jobs::{JobAction, JobsResponse};
 use super::requests;
 use super::{Success, org::*};
@@ -54,8 +54,6 @@ data! {
 
     pub struct AuditLog { pub entries: Vec<AuditEntry> }
 
-    pub struct BrainDashboard { pub stats: Value, pub health: Value, pub graph_stats: Value, pub sessions: Vec<Value>, pub health_score: Value, pub consolidation: Value }
-    pub struct EntityList { pub entities: Vec<Value>, pub total: u32 }
     /// `backup`: the file with what was there.
     pub struct WipedBrain { pub backup: Option<String> }
     pub struct ExportedBrain { pub data: String, pub file_path: Option<String>, pub encrypted: Option<bool> }
@@ -201,30 +199,32 @@ requests! {
     "brain/store" => BrainStoreMemory { category: String, title: String, content: String, keywords: Option<String>, importance: Option<f64>, session_id: Option<String>, ttl_days: Option<f64> } -> NewId;
     "brain/updateMemory" => BrainUpdateMemory { id: i64, category: String, title: String, content: String, keywords: Option<String> } -> Success;
     "brain/recall" => BrainRecall { query: String, category: Option<String>, session_id: Option<String>, limit: Option<usize>, include_episodic: Option<bool> } -> ResultValue;
-    "brain/stats" => BrainStats -> Value;
+    "brain/stats" => BrainStats -> MemoryTotals;
     "brain/dashboard" => BrainDashboardGet -> BrainDashboard;
-    "brain/consolidate" => BrainConsolidate -> ResultValue;
-    "brain/graphStats" => BrainGraphStats -> Value;
-    "brain/searchEntities" => BrainSearchEntities { query: String, entity_type: Option<String>, limit: Option<usize> } -> Vec<Value>;
+    "brain/consolidate" => BrainConsolidate -> ConsolidatedMemories;
+    "brain/graphStats" => BrainGraphStats -> MemoryGraphStats;
+    "brain/searchEntities" => BrainSearchEntities { query: String, entity_type: Option<String>, limit: Option<usize> } -> Vec<MemoryEntity>;
     "brain/listEntities" => BrainListEntities { query: Option<String>, entity_type: Option<String>, limit: Option<usize>, offset: Option<usize> } -> EntityList;
-    "brain/exploreGraph" => BrainExploreGraph { entity_id: i64, depth: Option<u32> } -> ResultValue;
-    "brain/getConfig" => BrainGetConfig -> Value;
+    "brain/exploreGraph" => BrainExploreGraph { entity_id: i64, depth: Option<u32> } -> ExploredGraph;
+    "brain/getConfig" => BrainGetConfig -> BrainConfig;
     "brain/updateConfig" => BrainUpdateConfig { key: String, value: String } -> Success;
     "brain/optimize" => BrainOptimize -> String;
-    "brain/heal" => BrainHeal { action: Option<String> } -> Vec<Value>;
+    "brain/heal" => BrainHeal { action: Option<String> } -> Vec<HealOutcome>;
     "brain/export" => BrainExport { password: Option<String> } -> ExportedBrain;
     "brain/wipe" => BrainWipe -> WipedBrain;
     "brain/import" => BrainImport { file_path: Option<String>, data: Option<String>, password: Option<String> } -> ResultText;
     "brain/deleteMemory" => BrainDeleteMemory { id: i64 } -> Success;
     "brain/archiveMemory" => BrainArchiveMemory { id: i64 } -> Success;
     "brain/archiveMemories" => BrainArchiveMemories { ids: Vec<i64> } -> ArchiveCounts;
-    "brain/searchMemories" => BrainSearchMemories { query: Option<String>, category: Option<String>, tier: Option<String>, pinned: Option<bool>, limit: Option<usize>, offset: Option<usize> } -> Vec<Value>;
-    "brain/listSessions" => BrainListSessions { limit: Option<usize>, workspace_directory: Option<String> } -> Vec<Value>;
+    "brain/searchMemories" => BrainSearchMemories { query: Option<String>, category: Option<String>, tier: Option<String>, pinned: Option<bool>, limit: Option<usize>, offset: Option<usize> } -> Vec<MemoryRow>;
+    /// 2.x sent it along with `brain/searchMemories`.
+    "brain/lastInject" => BrainLastInject -> Option<LastInject>;
+    "brain/listSessions" => BrainListSessions { limit: Option<usize>, workspace_directory: Option<String> } -> Vec<MemorySession>;
     "brain/summarizeSession" => BrainSummarizeSession { session_id: String } -> String;
     "brain/searchBacklogs" => BrainSearchBacklogs {
         query: String, limit: Option<usize>, session_ids: Option<Vec<String>>, session_id: Option<String>, workspace_dir: Option<String>, date_from: Option<String>,
         date_to: Option<String>, roles: Option<Vec<String>>, include_semantic: Option<bool>, include_episodic: Option<bool>,
-    } -> ResultValue;
+    } -> FoundBacklogs;
     "brain/llmExtractEntities" => BrainLlmExtractEntities { text: String, session_id: Option<String> } -> ResultValue;
     "brain/llmSummarizeSession" => BrainLlmSummarizeSession { session_id: String, detail_level: Option<String> } -> LlmSummary;
     "brain/llmEvaluateImportance" => BrainLlmEvaluateImportance { content: String, role: Option<String>, context: Option<String> } -> LlmImportance;
@@ -235,10 +235,10 @@ requests! {
     "brain/deleteCheckpoint" => BrainDeleteCheckpoint { checkpoint_id: i64 } -> Success;
     /// `mode`: pre_turn or post_turn.
     "brain/runPipeline" => BrainRunPipeline { mode: String, message: Option<String>, session_id: Option<String>, role: Option<String>, goal: Option<String>, max_tokens: Option<u32>, turn_content: Option<String> } -> PipelineResult;
-    "brain/getEffectiveContext" => BrainGetEffectiveContext -> Value;
-    "brain/getPhaseStatus" => BrainGetPhaseStatus -> Value;
-    "brain/getReviewDue" => BrainGetReviewDue { limit: Option<usize> } -> Value;
-    "brain/getEbbinghausStats" => BrainGetEbbinghausStats -> Value;
+    "brain/getEffectiveContext" => BrainGetEffectiveContext -> EffectiveContext;
+    "brain/getPhaseStatus" => BrainGetPhaseStatus -> MemoryCycle;
+    "brain/getReviewDue" => BrainGetReviewDue { limit: Option<usize> } -> ReviewsDue;
+    "brain/getEbbinghausStats" => BrainGetEbbinghausStats -> RetentionStats;
     "brain/routeTask" => BrainRouteTask { message: String, tool_count: Option<u32>, code_block_count: Option<u32> } -> RoutedTask;
     "brain/runAutonomousLoop" => BrainRunAutonomousLoop {
         session_id: String, goal: String, max_iterations: Option<u32>, model_title: Option<String>, permission_mode: Option<PermissionMode>,
@@ -248,8 +248,8 @@ requests! {
     "brain/cancelAutonomousLoop" => BrainCancelAutonomousLoop { session_id: String } -> bool;
     "brain/getAutonomousLoopStatus" => BrainGetAutonomousLoopStatus { session_id: String } -> Option<AutonomousStatus>;
     "brain/useSessionAsContext" => BrainUseSessionAsContext { session_id: String } -> SessionAsContext;
-    "brain/getSessionHistory" => BrainGetSessionHistory { session_id: String, episodic_limit: Option<usize>, semantic_limit: Option<usize> } -> Value;
-    "brain/getMetricsTrend" => BrainGetMetricsTrend { hours: Option<f64> } -> Value;
+    "brain/getSessionHistory" => BrainGetSessionHistory { session_id: String, episodic_limit: Option<usize>, semantic_limit: Option<usize> } -> SessionHistory;
+    "brain/getMetricsTrend" => BrainGetMetricsTrend { hours: Option<f64> } -> MetricsTrend;
 
     "llm/complete" => LlmComplete { prompt: String, completion_options: CompletionOptions, title: String } -> String;
     "llm/listModels" => LlmListModels { title: String } -> Option<Vec<String>>;

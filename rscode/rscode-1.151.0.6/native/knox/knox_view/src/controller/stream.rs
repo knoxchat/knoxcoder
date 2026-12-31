@@ -936,7 +936,7 @@ impl Controller {
             is_new
         });
         if is_new {
-            self.run(|this| async move { this.load_memory_mode().await });
+            self.run(|this| async move { this.load_memory_config().await });
         }
         built.context.filter(|context| !context.is_empty())
     }

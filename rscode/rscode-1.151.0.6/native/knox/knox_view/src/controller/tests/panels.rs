@@ -5,6 +5,7 @@ use knox_types::protocol::jobs::JobAction;
 
 use super::*;
 use crate::controller::panels::BatchAction;
+use crate::panels::PlanPanel;
 use crate::persist::keys;
 use crate::state::panels::{HooksAction, ReviewAction, WorktreeAction};
 
@@ -26,7 +27,56 @@ async fn injected_memories() {
     view.mismatch_injected_memory(3).await;
     assert_eq!(shown(), [(1, true)]);
     view.pin_injected_memory(1, false).await;
-    assert_eq!(shown(), [(1, false)]);
+    assert_eq!((shown(), view.store.read(|state| state.panels.session.busy_memory)), (vec![(1, false)], None));
+}
+
+/// What the user opened belongs to the session, except the list of files that wait for a review.
+#[tokio::test(start_paused = true)]
+async fn another_session_begins_with_fresh_panels() {
+    let window = Window::new("file:///w");
+    let view = window.chat().await;
+    let mut planned = calling(&[("p", "builtin_plan", "{}")]);
+    planned.tool_calls[0].output = Some("Task Execution Plan\n1. [ ] Build it (build)".into());
+    view.show("s1", "", vec![user("u", "plan it"), planned]);
+    let panel = || view.store.read(PlanPanel::new);
+    assert_eq!(panel(), None);
+    while panel().is_none() {
+        wait(100).await;
+    }
+    view.set_plan_open(false);
+    assert!(panel().is_some_and(|panel| !panel.is_open));
+    view.set_plan_open(true);
+    assert!(panel().is_some_and(|panel| panel.is_open));
+    view.dismiss_plan();
+    assert_eq!(panel(), None);
+    view.set_compaction_open(true);
+    view.set_memories_open(true);
+    view.toggle_low_scores();
+    view.set_review_open(false);
+    view.toggle_job_log("a");
+    view.toggle_job_log("b");
+    let open_job = || view.store.read(|state| state.panels.session.open_job.clone());
+    assert_eq!(open_job().as_deref(), Some("b"));
+    view.toggle_job_log("b");
+    assert_eq!(open_job(), None);
+    view.new_session(false, false).await;
+    assert_eq!(view.store.read(|state| (state.panels.session.clone(), state.panels.review_open)), (Default::default(), false));
+    while view.store.read(|state| state.panels.plan.is_some()) {
+        wait(100).await;
+    }
+}
+
+/// KP
+#[tokio::test(start_paused = true)]
+async fn a_changed_file_opens_or_shows_its_diff() {
+    let window = Window::new("file:///w");
+    let view = window.chat().await;
+    view.open_git_file("file:///w/a.ts", false).await;
+    settle().await;
+    assert!(window.sent("openGitChange").is_empty(), "the editor opened it");
+    view.open_git_file("file:///w/gone.ts", true).await;
+    settle().await;
+    assert_eq!(window.sent("openGitChange"), [json!({ "uri": "file:///w/gone.ts", "staged": false })]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -68,6 +118,8 @@ async fn the_worktree_and_the_review_of_a_session() {
     view.run_review(ReviewAction::Diff, Some(vec![file.clone()])).await;
     view.run_review(ReviewAction::Status, None).await;
     assert_eq!(review(), (true, 1, Some((file.clone(), "+x".into()))), "the open diff stays while its file is there");
+    view.close_review_diff();
+    assert_eq!(review(), (true, 1, None));
     view.open_review(&file).await;
     settle().await;
     assert_eq!(window.sent("showStagedDiff"), [json!({ "fileUri": file, "before": "", "after": "x" })]);
@@ -90,6 +142,11 @@ async fn edits_that_wait_are_listed_again_after_each_answer() {
 async fn open_panels_are_the_users_choice() {
     let window = Window::new("file:///w");
     let view = window.chat().await;
+    view.set_jobs_open(false);
+    let job = json!({ "id": "j1", "kind": "shell", "title": "a", "status": "running" });
+    window.send(&UiEvent::JobUpdate(serde_json::from_value(json!({ "event": "started", "job": job, "jobs": [job] })).unwrap()));
+    settle().await;
+    assert_eq!(view.store.read(|state| (state.panels.jobs.len(), state.panels.jobs_open)), (1, false), "a new job does not open them");
     view.set_jobs_open(true);
     view.set_activity_open(false);
     assert_eq!(window.stored(Scope::Profile, keys::JOBS_EXPANDED).as_deref(), Some("true"));

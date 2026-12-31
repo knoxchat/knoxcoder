@@ -127,8 +127,9 @@ impl Controller {
     async fn setup_page(self: &Arc<Self>) {
         self.post_language();
         let route = self.store.read(|state| state.route);
-        if matches!(route, Route::Memory | Route::CheckpointGraph) {
-            self.run(|this| async move { this.load_memory_mode().await });
+        // The Memory page loads both itself.
+        if route == Route::CheckpointGraph {
+            self.run(|this| async move { this.load_memory_config().await });
             self.run(|this| async move { this.load_recipe_settings().await });
         }
         self.opened_route().await;
@@ -161,11 +162,12 @@ impl Controller {
         self.post_agent_mode();
         self.run(|this| async move { this.refresh_git(false).await });
         self.run(|this| async move { this.refresh_jobs().await });
-        self.run(|this| async move { this.load_memory_mode().await });
+        self.run(|this| async move { this.load_memory_config().await });
         self.run(|this| async move { this.load_recipe_settings().await });
         self.run(|this| async move { this.load_efforts().await });
         self.run(|this| async move { this.load_org_board().await });
-        self.run(|this| async move { this.poll_git().await });
+        self.run(|this| this.poll_git());
+        self.run(|this| this.follow_plan());
     }
 
     pub(super) async fn reload_config(self: &Arc<Self>) {
@@ -241,18 +243,6 @@ impl Controller {
             }
         });
         self.update_shared_config(profile_config(profile));
-    }
-
-    pub(super) async fn load_memory_mode(&self) {
-        match self.ask(BrainGetConfig {}).await {
-            Ok(config) => {
-                let mode = config.get("config").unwrap_or(&config).get("memory_mode").and_then(Value::as_str);
-                if let Some(mode) = mode {
-                    self.store.update(|state| state.memory.mode = mode.into());
-                }
-            }
-            Err(error) => LOG.debug(format!("No memory mode: {error:#}")),
-        }
     }
 
     async fn load_efforts(&self) {

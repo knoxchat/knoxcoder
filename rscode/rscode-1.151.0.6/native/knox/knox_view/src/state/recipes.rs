@@ -1,12 +1,15 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the chat needs to know of the recipes; the Recipes tab adds its own.
+//! Recipes: the one that fits the chat's turn, and the Recipes tab of the Memory page.
 
 use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
-use knox_types::protocol::turn::{RecipeCaptureOutcome, RecipeDecision, RecipeReplay, RecipeSettings};
+use knox_types::protocol::turn::{RecipeCaptureOutcome, RecipeDecision, RecipeMatchOutcome, RecipeReplay, RecipeSettings};
 use knox_util::js;
-use serde_json::Value;
+
+use crate::memory::browse::recipe_id;
+use crate::memory::recipes::{Edits, Recipe, RecipeFilter, Status};
+use crate::text::Text;
 
 /// Where a [`TurnRecipe`] comes from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -60,14 +63,13 @@ impl TurnRecipe {
             let files = it.files.iter().flatten().enumerate();
             files.filter(|(index, file)| self.included.contains(index) && (file.extra == Some(true)) == extra).map(|(_, file)| file.path.clone()).collect()
         };
-        let compose = it.compose.as_ref().and_then(|compose| compose.get("recipes")?.as_array()).filter(|recipes| recipes.len() > 1);
-        let id = |recipe: &Value| recipe.get("id").and_then(Value::as_str).unwrap_or_default().to_string();
+        let compose = it.compose.as_ref().map(|compose| &compose.recipes).filter(|recipes| recipes.len() > 1);
         Some(RecipeReplay {
             recipe_id: it.recipe.as_ref()?.id.clone(),
             slot_values: Some(slots).filter(|slots| !slots.is_empty()),
             include_paths: it.files.as_ref().filter(|files| !files.is_empty()).map(|_| paths(false)),
             approved_extra_paths: Some(paths(true)).filter(|paths| !paths.is_empty()),
-            compose_ids: compose.map(|recipes| recipes.iter().map(id).collect()),
+            compose_ids: compose.map(|recipes| recipes.iter().map(|recipe| recipe.id.clone()).collect()),
         })
     }
 
@@ -98,19 +100,88 @@ pub fn failure_note(reason: &str) -> String {
     format!("A saved recipe was tried first and did not apply. Reason: {reason}\nNo files were changed by it.")
 }
 
+/// The row that is open.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OpenRecipe {
+    pub id: String,
+    pub edits: Edits,
+    /// What a replay would change, as Markdown.
+    pub preview: Option<String>,
+    pub is_loading: bool,
+}
+
+/// What the Recipes tab asks before it goes on. The recipe is `id`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecipeQuestion {
+    /// There is no way back.
+    Retire { id: String },
+    /// Other projects may use it. Needs the user's consent.
+    Share { id: String, has_consent: bool },
+}
+
+impl RecipeQuestion {
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Retire { id } | Self::Share { id, .. } => id,
+        }
+    }
+
+    pub fn can_confirm(&self) -> bool {
+        !matches!(self, Self::Share { has_consent: false, .. })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecipeTask {
+    Change { id: String },
+    Save,
+    Refuse,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct RecipesState {
+    /// In the Recipes tab: what Preview or Replay asks about.
     pub current: Option<TurnRecipe>,
     /// Off until the host says otherwise.
     pub settings: RecipeSettings,
     /// What the last turn left as a recipe.
     pub capture: Option<RecipeCaptureOutcome>,
+
+    pub list: Vec<Recipe>,
+    /// The turns before the last one too.
+    pub captures: Vec<RecipeCaptureOutcome>,
+    /// What the last request found.
+    pub last_match: Option<RecipeMatchOutcome>,
+    pub is_loading: bool,
+    /// One at a time.
+    pub running: Option<RecipeTask>,
+    pub error: Option<Text>,
+    pub filter: RecipeFilter,
+    pub open: Option<OpenRecipe>,
+    pub question: Option<RecipeQuestion>,
+    /// What became of a skill.
+    pub skill_result: Option<String>,
+}
+
+impl RecipesState {
+    pub fn get(&self, id: &str) -> Option<&Recipe> {
+        self.list.iter().find(|recipe| recipe.item.id == id)
+    }
+
+    /// The verified recipe that a workflow memory stands for. The memory's row can replay it.
+    pub fn linked(&self, memory: &str) -> Option<&Recipe> {
+        self.get(recipe_id(memory)?).filter(|recipe| recipe.status == Status::Verified)
+    }
+
+    /// The buttons of this row wait.
+    pub fn is_busy(&self, id: &str) -> bool {
+        matches!(&self.running, Some(RecipeTask::Change { id: busy }) if busy == id)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use knox_types::protocol::turn::*;
-    use serde_json::json;
 
     use super::*;
 
@@ -161,7 +232,8 @@ mod tests {
         let mut recipe = recipe(|it| {
             it.slots = Some(vec![slot(Some(" Card "))]);
             it.files = Some(vec![file("a.ts", false), file("b.ts", false), file("c.ts", true)]);
-            it.compose = Some(json!({ "recipes": [{ "id": "r1" }, { "id": "r2" }] }));
+            let step = |id: &str| PlannedRecipe { id: id.into(), ..Default::default() };
+            it.compose = Some(RecipePlan { recipes: vec![step("r1"), step("r2")], ..Default::default() });
         });
         let paths = |list: Option<Vec<String>>| list.unwrap_or_default().join(" ");
         let replay = recipe.replay().unwrap();

@@ -1,0 +1,50 @@
+[
+	{
+		"preview": "This listing is instant; Apply runs the real tool path and the recorded check, which can take seconds.\n2 file(s), +260 -0\nunchanged .gitignore\ncreate    assets/main.css\nconflict  Cargo.toml (cannot merge: no base version or file missing)\ncommand   cargo test 2>&1 | tail -30\n\n--- /dev/null\n+++ b/assets/main.css\n@@ -0,0 +1,2 @@\n+:root {\n+}",
+		"markdown": "**2 file(s), +260 -0**\n\n- `unchanged` `.gitignore`\n- `create` `assets/main.css`\n- `conflict` `Cargo.toml` (cannot merge: no base version or file missing)\n\n```bash\ncargo test 2>&1 | tail -30\n```\n\n```diff\n--- /dev/null\n+++ b/assets/main.css\n@@ -0,0 +1,2 @@\n+:root {\n+}\n```"
+	},
+	{
+		"preview": "Replay refused: recipe is a candidate",
+		"markdown": "**Replay refused: recipe is a candidate**"
+	},
+	{
+		"preview": "```diff\n+already\n```",
+		"markdown": "```diff\n+already\n```"
+	},
+	{
+		"preview": "1 file(s), +12 -0\n--- src/Button.tsx",
+		"markdown": "**1 file(s), +12 -0**\n\n```diff\n--- src/Button.tsx\n```"
+	},
+	{
+		"preview": "",
+		"markdown": ""
+	},
+	{
+		"preview": "  \n ",
+		"markdown": ""
+	},
+	{
+		"preview": "just a note",
+		"markdown": "just a note"
+	},
+	{
+		"preview": "1 file(s), +1 -0\r\ncreate a file with spaces.txt\r\n\r\n--- /dev/null\r\n+++ b/a\r\n@@ -0,0 +1 @@\r\n+x\r\n",
+		"markdown": "**1 file(s), +1 -0**\n\n- `create` `a file with spaces.txt`\n\n```diff\n--- /dev/null\n+++ b/a\n@@ -0,0 +1 @@\n+x\n```"
+	},
+	{
+		"preview": "0 file(s), +0 -0\ncommand   npm run lint\ncommand   npm test",
+		"markdown": "**0 file(s), +0 -0**\n\n```bash\nnpm run lint\nnpm test\n```"
+	},
+	{
+		"preview": "2 file(s), +1 -1\nmodify src/a.ts\nmerge src/b.ts (3-way)\nsomething else\n\nNo diff to show",
+		"markdown": "**2 file(s), +1 -1**\n\nsomething else\n- `modify` `src/a.ts`\n- `merge` `src/b.ts` (3-way)\n\nNo diff to show"
+	},
+	{
+		"preview": "\n\nThis listing is instant.\n\n3 file(s), +0 -9\ndelete src/old.ts",
+		"markdown": "**3 file(s), +0 -9**\n\n- `delete` `src/old.ts`"
+	},
+	{
+		"preview": "modify src/a.ts\n\ndiff --git a/src/a.ts b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n\n",
+		"markdown": "- `modify` `src/a.ts`\n\n```diff\ndiff --git a/src/a.ts b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n```"
+	}
+]

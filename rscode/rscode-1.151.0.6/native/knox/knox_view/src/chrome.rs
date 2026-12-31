@@ -4,7 +4,7 @@
 use knox_types::{PermissionMode, ToolSetting, ToolStatus};
 
 use crate::edit::is_single_range;
-use crate::state::panels::PanelsState;
+use crate::panels::jobs;
 use crate::state::{ChatMode, Overlay, Route, State, ToolCall};
 use crate::tools::names::is_ask_user;
 use crate::tools::permission::resolved_setting;
@@ -39,8 +39,9 @@ pub const COMPOSER_SLOTS: [ComposerSlot; 7] = [
     ComposerSlot::AcceptRejectAll,
 ];
 
-pub fn running_jobs(panels: &PanelsState) -> usize {
-    panels.jobs.iter().filter(|job| job.status == knox_types::protocol::jobs::JobStatus::Running).count()
+/// The number on the button of the jobs.
+pub fn running_jobs(state: &State) -> usize {
+    jobs::running(&jobs::visible(state))
 }
 
 /// The model writes this call, or it runs or waits for permission. A question to the user is none of these.

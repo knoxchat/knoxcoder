@@ -3,7 +3,9 @@
 
 mod composer;
 mod config;
+mod memory;
 mod panels;
+mod recipes;
 mod sessions;
 mod tools;
 mod turns;
@@ -35,6 +37,7 @@ struct Window {
     stored: Mutex<HashMap<(Scope, String), String>>,
     listeners: Mutex<Vec<Listener>>,
     commands: Mutex<Vec<String>>,
+    copied: Mutex<Vec<String>>,
     chat_session: Mutex<Option<String>>,
     /// Every request, in order.
     sent: Mutex<Vec<(&'static str, Value)>>,
@@ -80,7 +83,9 @@ impl ViewHost for Window {
         Ok(Value::Null)
     }
 
-    fn copy_text(&self, _text: &str) {}
+    fn copy_text(&self, text: &str) {
+        locked(&self.copied).push(text.into());
+    }
 
     fn ide(&self) -> Arc<dyn Ide> {
         self.ide.clone()
@@ -109,6 +114,7 @@ impl Window {
             stored: Mutex::default(),
             listeners: Mutex::default(),
             commands: Mutex::default(),
+            copied: Mutex::default(),
             chat_session: Mutex::default(),
             sent: Mutex::default(),
             replies: Mutex::default(),
@@ -122,6 +128,12 @@ impl Window {
             ($($request:ident)*) => { $(window.answer::<$request>(&messenger);)* };
         }
         answer!(
+            BrainArchiveMemories BrainArchiveMemory BrainConsolidate BrainDashboardGet BrainDeleteMemories BrainExploreGraph BrainExport
+            BrainGetEbbinghausStats BrainGetEffectiveContext BrainGetMetricsTrend BrainGetPhaseStatus BrainGetReviewDue BrainGetSessionHistory
+            BrainGraphStats BrainHeal BrainImport BrainLastInject BrainListEntities BrainListSessions BrainOptimize BrainPinMemories
+            BrainSearchBacklogs BrainSearchEntities BrainSearchMemories BrainUnpinMemories BrainUpdateConfig BrainUpdateMemory
+            BrainUseSessionAsContext GetMemoryViewUiState MemoryBrainSettingsGet MemoryBrainSettingsSet RecipeListGet RecipePatch RecipePreviewGet
+            RecipePromoteSkill RecipeRefuse RecipeSave RecipeSetStatus RecipeSettingsSet SaveMemoryViewUiState
             Abort AcceptDiff AgentHooks AgentJobs AgentReview AgentWorktree ApplyToFile BatchAcceptAll BatchAcceptSelected BatchGetPendingFiles
             BatchRejectAll BatchRejectSelected BrainCancelAutonomousLoop BrainDeleteMemory BrainDispatch BrainGetConfig BrainMismatchMemory
             BrainPinMemory BrainRecordSoulEvent BrainResolveAutonomousTool BrainRunAutonomousLoop BrainStoreMemory BrainTrackSession BrainUnpinMemory

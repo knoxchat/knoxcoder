@@ -19,8 +19,8 @@ use crate::persist::keys;
 use crate::session_history::output_item;
 use crate::sessions::is_settled;
 use crate::state::tools::{ToolPreset, next_setting};
-use crate::state::{History, State, ToolCall, ToolOutputItem};
-use crate::task_plan::{TaskPlan, execute_prompt};
+use crate::state::{History, ToolCall, ToolOutputItem};
+use crate::task_plan::{LivePlan, execute_prompt};
 use crate::tools::ask_user;
 use crate::tools::names::is_ask_user;
 use crate::tools::output::join;
@@ -376,11 +376,10 @@ impl Controller {
 
     /// Carries out the plan that the agent wrote.
     pub fn execute_plan(self: &Arc<Self>) {
-        let prompt = self.store.update(|state: &mut State| {
-            let prompt = execute_prompt(TaskPlan::latest(&state.chat.history).as_ref());
-            (state.chat.plan_mode, state.chat.execute_plan_turn) = (false, prompt.is_some());
-            prompt
-        });
+        // The plan in the panel may be a moment behind.
+        let history = self.store.read(|state| state.chat.history.clone());
+        let prompt = execute_prompt(LivePlan::new(&history).as_ref().map(|live| &live.plan));
+        self.store.update(|state| (state.chat.plan_mode, state.chat.execute_plan_turn) = (false, prompt.is_some()));
         let Some(prompt) = prompt else { return self.toast(ToastType::Info, self.text("executePlanEmpty")) };
         self.work().stream.seed_session_doom = true;
         self.submit(Submit { text: Some(prompt), ..Submit::default() });

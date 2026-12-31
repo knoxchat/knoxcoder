@@ -5,7 +5,7 @@
 //! `knox_util::messenger::Messenger` looks them up by type, so a request without a handler is found by one test over [`CORE`] and
 //! [`HOST`] and payloads are not serialized in process. `NAME` keeps the TypeScript name for logs, tests and the ledger.
 //!
-//! - [`core`]: what the UI and the editor ask the core.
+//! - [`core`]: what the UI and the editor ask the core. [`brain`]: what Memory Brain answers about itself.
 //! - [`host`]: what the UI asks the editor host (checkpoints, diffs, sign-in, settings).
 //! - [`turn`]: running a chat turn, and recipes.
 //! - [`org`]: the Department.
@@ -13,6 +13,7 @@
 
 use crate::checkpoint::data;
 
+pub mod brain;
 pub mod core;
 pub mod events;
 pub mod host;

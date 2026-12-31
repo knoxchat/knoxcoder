@@ -6,6 +6,8 @@ use knox_types::protocol::core::{HookEntry, StagedFile, WorktreeState};
 use knox_types::protocol::host::PendingFile;
 use knox_types::protocol::jobs::BackgroundJob;
 
+use crate::task_plan::LivePlan;
+
 /// The worktree that the session works in, if it has one.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Worktree {
@@ -94,6 +96,24 @@ pub struct Hooks {
     pub entries: Vec<HookEntry>,
 }
 
+/// What the user opened, folded and dismissed in the panels of one session. The next session begins anew.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SessionPanels {
+    pub compaction_open: bool,
+    pub memories_open: bool,
+    /// Memories with a low score show too.
+    pub shows_low_scores: bool,
+    /// The memory whose button works.
+    pub busy_memory: Option<i64>,
+    /// [`TaskPlan::structure`](crate::task_plan::TaskPlan::structure) of the plan that the user folded. One with other
+    /// steps opens again.
+    pub folded_plan: Option<String>,
+    /// [`LivePlan::version`](crate::task_plan::LivePlan::version) of the plan that the user closed.
+    pub dismissed_plan: Option<String>,
+    /// The job whose output is open.
+    pub open_job: Option<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct PanelsState {
     pub jobs: Vec<BackgroundJob>,
@@ -105,7 +125,11 @@ pub struct PanelsState {
     pub composer_collapsed: bool,
     pub worktree: Worktree,
     pub review: Review,
+    pub review_open: bool,
     pub hooks: Hooks,
+    pub session: SessionPanels,
+    /// The agent's plan and how far it is, a moment behind the chat.
+    pub plan: Option<LivePlan>,
     /// Uncommitted changes of the workspace.
     pub git_files: Vec<GitChangedFile>,
     pub pending_files: Vec<PendingFile>,
@@ -123,7 +147,10 @@ impl Default for PanelsState {
             composer_collapsed: false,
             worktree: Worktree::default(),
             review: Review::default(),
+            review_open: true,
             hooks: Hooks::default(),
+            session: SessionPanels::default(),
+            plan: None,
             git_files: Vec::new(),
             pending_files: Vec::new(),
             batch_busy: false,

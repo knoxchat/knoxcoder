@@ -1,6 +1,8 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The recipe card of a turn (`gui/controller/recipe.ts`): a verified recipe can answer without the model. The Recipes
-//! tab adds its own operations here.
+//! tab is in [`tab`].
+
+mod tab;
 
 use std::sync::Arc;
 
@@ -51,8 +53,7 @@ impl Controller {
                     }
                 });
             }),
-            // Apply on a card of the Recipes tab belongs to that tab.
-            None => {}
+            None => _ = self.run(|this| async move { this.apply_previewed_recipe().await }),
         }
     }
 

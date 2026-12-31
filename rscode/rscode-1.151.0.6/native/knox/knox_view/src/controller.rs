@@ -54,6 +54,13 @@ enum Timer {
     HistorySearch,
     PendingFiles,
     FocusEdit,
+    MemorySearch,
+    MemorySessionSearch,
+    MemoryGraphSearch,
+    MemoryError,
+    MemoryNotice,
+    MemorySaved,
+    MemoryResult,
 }
 
 /// What the areas remember between their operations.
@@ -65,6 +72,7 @@ struct Work {
     composer: composer::Work,
     config: config::Work,
     events: events::Work,
+    memory: memory::Work,
     models: models::Work,
     panels: panels::Work,
     recipes: recipes::Work,

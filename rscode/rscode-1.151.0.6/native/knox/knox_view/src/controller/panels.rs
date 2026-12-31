@@ -17,6 +17,7 @@ use crate::links::{ContextTarget, OpenPath, open_path};
 use crate::persist::keys;
 use crate::state::panels::{HooksAction, Review, ReviewAction, Worktree, WorktreeAction};
 use crate::state::{AttachedContext, PanelsState};
+use crate::task_plan::LivePlan;
 
 const GIT_LIMIT: Duration = Duration::from_secs(5);
 const GIT_POLL: Duration = Duration::from_secs(5);
@@ -25,6 +26,8 @@ const GIT_GAP: Duration = Duration::from_millis(1500);
 const IDLE_GIT_GAP: Duration = Duration::from_secs(15);
 const PENDING_FILES_DELAY: Duration = Duration::from_millis(200);
 const HOOK_ENTRIES: usize = 50;
+/// The shortest time between two looks at the plan.
+const PLAN_GAP: Duration = Duration::from_millis(200);
 
 #[derive(Default)]
 pub(super) struct Work {
@@ -110,17 +113,67 @@ impl Controller {
         self.store_choice(keys::JOBS_EXPANDED, is_open, |panels| panels.jobs_open = is_open);
     }
 
+    pub fn set_compaction_open(&self, is_open: bool) {
+        self.store.update(|state| state.panels.session.compaction_open = is_open);
+    }
+
     pub fn dismiss_compaction(&self) {
         self.store.update(|state| state.chat.compaction = None);
+    }
+
+    /// Keeps the plan at what the tools did. That reads the whole chat, so it happens beside the window and not with every
+    /// word of a reply.
+    pub(super) async fn follow_plan(self: Arc<Self>) {
+        let mut changes = self.store.changes();
+        let mut seen = None;
+        loop {
+            let history = self.store.read(|state| Some(&state.chat.history).filter(|history| seen != Some(history.revision())).cloned());
+            if let Some(history) = history {
+                seen = Some(history.revision());
+                match tokio::task::spawn_blocking(move || LivePlan::new(&history)).await {
+                    Ok(plan) => self.store.update_if(|state| plan != std::mem::replace(&mut state.panels.plan, plan.clone())),
+                    Err(error) => LOG.error(format!("The plan could not be read: {error}")),
+                }
+                tokio::time::sleep(PLAN_GAP).await;
+            }
+            if changes.changed().await.is_err() {
+                return;
+            }
+        }
+    }
+
+    pub fn set_plan_open(&self, is_open: bool) {
+        self.store.update(|state| {
+            state.panels.session.folded_plan = state.panels.plan.as_ref().filter(|_| !is_open).map(|live| live.plan.structure());
+        });
+    }
+
+    /// Closes the plan until the model changes it.
+    pub fn dismiss_plan(&self) {
+        self.store.update(|state| state.panels.session.dismissed_plan = state.panels.plan.as_ref().map(|live| live.version.clone()));
+    }
+
+    pub fn set_memories_open(&self, is_open: bool) {
+        self.store.update(|state| state.panels.session.memories_open = is_open);
+    }
+
+    pub fn toggle_low_scores(&self) {
+        self.store.update(|state| state.panels.session.shows_low_scores ^= true);
     }
 
     pub fn dismiss_injected_memories(&self) {
         self.store.update(|state| state.chat.injected_memories.clear());
     }
 
+    fn set_busy_memory(&self, id: Option<i64>) {
+        self.store.update(|state| state.panels.session.busy_memory = id);
+    }
+
     /// Pins a memory that the last prompt got, or lets it go again.
     pub async fn pin_injected_memory(&self, id: i64, pin: bool) {
+        self.set_busy_memory(Some(id));
         let result = if pin { self.ask(BrainPinMemory { id }).await } else { self.ask(BrainUnpinMemory { id }).await };
+        self.set_busy_memory(None);
         match result {
             Ok(done) if done.success => self.store.update(|state| {
                 state.chat.injected_memories.iter_mut().filter(|item| item.id == Some(id)).for_each(|item| item.pinned = Some(pin));
@@ -130,7 +183,10 @@ impl Controller {
         }
     }
 
-    fn drop_injected_memory(&self, id: i64, result: anyhow::Result<knox_types::protocol::Success>) {
+    async fn drop_injected_memory(&self, id: i64, request: impl Future<Output = anyhow::Result<knox_types::protocol::Success>>) {
+        self.set_busy_memory(Some(id));
+        let result = request.await;
+        self.set_busy_memory(None);
         match result {
             Ok(done) if done.success => self.store.update(|state| state.chat.injected_memories.retain(|item| item.id != Some(id))),
             Ok(_) => {}
@@ -139,13 +195,21 @@ impl Controller {
     }
 
     pub async fn forget_injected_memory(&self, id: i64) {
-        self.drop_injected_memory(id, self.ask(BrainDeleteMemory { id }).await);
+        self.drop_injected_memory(id, self.ask(BrainDeleteMemory { id })).await;
     }
 
     /// The memory does not fit this chat.
     pub async fn mismatch_injected_memory(&self, id: i64) {
         let session_id = self.store.read(|state| Some(state.chat.session_id.clone()));
-        self.drop_injected_memory(id, self.ask(BrainMismatchMemory { id, session_id }).await);
+        self.drop_injected_memory(id, self.ask(BrainMismatchMemory { id, session_id })).await;
+    }
+
+    /// Shows the output of a job below its row, or hides it.
+    pub fn toggle_job_log(&self, id: &str) {
+        self.store.update(|state| {
+            let open = &mut state.panels.session.open_job;
+            *open = Some(id.to_string()).filter(|id| open.as_ref() != Some(id));
+        });
     }
 
     async fn ask_jobs(&self, request: AgentJobs) -> anyhow::Result<()> {
@@ -282,6 +346,15 @@ impl Controller {
                 Err(error) => (review.busy, review.error) = (false, Some(message(&error))),
             }
         });
+    }
+
+    pub fn set_review_open(&self, is_open: bool) {
+        self.store.update(|state| state.panels.review_open = is_open);
+    }
+
+    /// Hides the diff that [`ReviewAction::Diff`] opened.
+    pub fn close_review_diff(&self) {
+        self.store.update(|state| state.panels.review.open = None);
     }
 
     /// Shows a staged file in the diff editor.

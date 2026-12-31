@@ -348,7 +348,7 @@ impl Controller {
         let (route, tab) = self.store.read(|state| (state.route, state.settings.tab));
         match (route, tab) {
             (Route::BatchDiff, _) => self.load_pending_files().await,
-            (Route::Memory, _) => self.refresh_memory().await,
+            (Route::Memory, _) => self.open_memory().await,
             (Route::Config, SettingsTab::Models) | (Route::AddModel | Route::AddModelProvider, _) => self.load_catalogs(),
             (Route::Config, SettingsTab::Department) => self.load_org_settings().await,
             (Route::CheckpointGraph, _) => self.load_checkpoints().await,

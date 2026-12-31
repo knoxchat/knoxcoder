@@ -1,0 +1,127 @@
+{
+"inputs": ["", "abc", "0", "1", "7", " 12x", "35", "100", "-3", "0.5", "1.5", ".25", "2e-4", "1e9"],
+"groups": [
+{"title": "memoryProductSettings", "icon": "settings", "description": null, "fields": [
+	{"key":"auto_extract_enabled","label":"memoryAutoMemory","hint":"memoryAutoMemoryDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"memory_scope","label":"memoryScope","hint":"memoryScopeDesc","section":null,"kind":"select","default":"project","unit":null,"options":[["project","memoryScopeProject"],["global","memoryScopeGlobal"]],"parsed":null},
+	{"key":"enable_enhanced_semantic","label":"memoryEnhancedSemantic","hint":"memoryEnhancedSemanticDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"retrieval_top_k","label":"memoryInjectCap","hint":"memoryInjectCapDesc","section":null,"kind":"number","default":50,"unit":null,"options":null,"parsed":[null,null,null,null,7,12,35,100,null,null,null,null,null,null]}
+]},
+{"title": "memoryGeneralSettings", "icon": "settings", "description": null, "fields": [
+	{"key":"consolidation_interval_hours","label":"memoryConsolidationInterval","hint":"memoryConsolidationIntervalDesc","section":null,"kind":"number","default":24,"unit":"memoryHoursSuffix","options":null,"parsed":[null,null,null,1,7,12,35,100,null,null,1,null,2,1]}
+]},
+{"title": "memoryTheoremSettings", "icon": "brain", "description": "memoryTheoremSettingsDesc", "fields": [
+	{"key":"forgetting_F","label":"memoryTheoremForgettingF","hint":"memoryTheoremForgettingFDesc","section":null,"kind":"number","default":0.2345679012345679,"unit":null,"options":null,"parsed":[null,null,null,1,null,null,null,null,null,0.5,null,0.25,null,null]},
+	{"key":"forgetting_c","label":"memoryTheoremForgettingC","hint":"memoryTheoremForgettingCDesc","section":null,"kind":"number","default":0.5,"unit":null,"options":null,"parsed":[null,null,null,1,null,null,null,null,null,0.5,1.5,0.25,null,null]},
+	{"key":"fsrs_a","label":"memoryTheoremFsrsA","hint":"memoryTheoremFsrsADesc","section":null,"kind":"number","default":4.4816890703380645,"unit":null,"options":null,"parsed":[null,null,null,1,7,null,null,null,null,null,1.5,null,null,null]},
+	{"key":"fsrs_b","label":"memoryTheoremFsrsB","hint":"memoryTheoremFsrsBDesc","section":null,"kind":"number","default":0.2,"unit":null,"options":null,"parsed":[null,null,null,1,null,null,null,null,null,0.5,null,0.25,null,null]},
+	{"key":"fsrs_g","label":"memoryTheoremFsrsG","hint":"memoryTheoremFsrsGDesc","section":null,"kind":"number","default":1,"unit":null,"options":null,"parsed":[null,null,null,1,null,null,null,null,null,0.5,1.5,0.25,null,null]},
+	{"key":"utility_kappa","label":"memoryTheoremUtilityKappa","hint":"memoryTheoremUtilityKappaDesc","section":null,"kind":"number","default":5,"unit":null,"options":null,"parsed":[null,null,null,1,7,12,null,null,null,null,1,null,2,1]},
+	{"key":"archive_value_threshold","label":"memoryTheoremArchiveValue","hint":"memoryTheoremArchiveValueDesc","section":null,"kind":"number","default":0.05,"unit":null,"options":null,"parsed":[null,null,null,0.01,0.07,0.12,null,null,null,null,0.01,null,0.02,0.01]},
+	{"key":"rrf_k0","label":"memoryTheoremRrfK0","hint":"memoryTheoremRrfK0Desc","section":null,"kind":"number","default":60,"unit":null,"options":null,"parsed":[null,null,null,null,null,12,35,100,null,null,null,null,null,null]},
+	{"key":"eta_utility","label":"memoryTheoremEtaUtility","hint":"memoryTheoremEtaUtilityDesc","section":null,"kind":"number","default":0.5,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]},
+	{"key":"eta_retrievability","label":"memoryTheoremEtaRetrievability","hint":"memoryTheoremEtaRetrievabilityDesc","section":null,"kind":"number","default":0.3,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]},
+	{"key":"tree_branching_b","label":"memoryTheoremTreeBranching","hint":"memoryTheoremTreeBranchingDesc","section":null,"kind":"number","default":8,"unit":null,"options":null,"parsed":[null,null,null,null,7,12,null,null,null,null,null,null,2,null]},
+	{"key":"tree_beam_B","label":"memoryTheoremTreeBeam","hint":"memoryTheoremTreeBeamDesc","section":null,"kind":"number","default":4,"unit":null,"options":null,"parsed":[null,null,null,1,7,12,null,null,null,null,1,null,2,1]},
+	{"key":"coverage_lambda","label":"memoryTheoremCoverageLambda","hint":"memoryTheoremCoverageLambdaDesc","section":null,"kind":"number","default":0.5,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]},
+	{"key":"w_mem_tokens","label":"memoryTheoremWMem","hint":"memoryTheoremWMemDesc","section":null,"kind":"number","default":4096,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+	{"key":"fusion_candidate_cutoff","label":"memoryTheoremFusionCutoff","hint":"memoryTheoremFusionCutoffDesc","section":null,"kind":"number","default":50,"unit":null,"options":null,"parsed":[null,null,null,null,null,12,35,100,null,null,null,null,null,null]},
+	{"key":"calibrated_theta","label":"memoryTheoremCalibratedTheta","hint":"memoryTheoremCalibratedThetaDesc","section":null,"kind":"number","default":0.35,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,0.35,null,null,null,null,null,null,null]},
+	{"key":"ppr_alpha","label":"memoryTheoremPprAlpha","hint":"memoryTheoremPprAlphaDesc","section":null,"kind":"number","default":0.15,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,0.5,null,0.25,null,null]},
+	{"key":"ppr_epsilon","label":"memoryTheoremPprEpsilon","hint":"memoryTheoremPprEpsilonDesc","section":null,"kind":"number","default":0.0001,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,0.0002,null]},
+	{"key":"w_lexical","label":"memoryTheoremWLexical","hint":"memoryTheoremWLexicalDesc","section":null,"kind":"number","default":1,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]},
+	{"key":"w_ripgrep","label":"memoryTheoremWRipgrep","hint":"memoryTheoremWRipgrepDesc","section":null,"kind":"number","default":1,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]},
+	{"key":"w_graph","label":"memoryTheoremWGraph","hint":"memoryTheoremWGraphDesc","section":null,"kind":"number","default":1,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]},
+	{"key":"w_tree","label":"memoryTheoremWTree","hint":"memoryTheoremWTreeDesc","section":null,"kind":"number","default":1,"unit":null,"options":null,"parsed":[null,null,0,1,null,null,null,null,null,0.5,1.5,0.25,0.0002,null]}
+]},
+{"title": "memoryCapacitySettings", "icon": "package", "description": null, "fields": [
+	{"key":"max_episodic_per_session","label":"memoryMaxEpisodic","hint":"memoryMaxEpisodicDesc","section":null,"kind":"number","default":1000,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,100,null,null,null,null,null,null]},
+	{"key":"context_max_tokens","label":"memoryContextTokens","hint":"memoryContextTokensDesc","section":null,"kind":"number","default":10000000,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+	{"key":"memory_mode","label":"memoryMode","hint":"memoryModeDesc","section":null,"kind":"select","default":"summarized","unit":null,"options":[["summarized","memoryModeSummarized"],["full","memoryModeFull"],["selective","memoryModeSelective"]],"parsed":null},
+	{"key":"retrieval_threshold","label":"memoryRetrievalThreshold","hint":"memoryRetrievalThresholdDesc","section":null,"kind":"number","default":0.35,"unit":null,"options":null,"parsed":[null,null,null,null,null,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"max_context_tokens","label":"memoryMaxContextTokens","hint":"memoryMaxContextTokensDesc","section":null,"kind":"number","default":10000000,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+	{"key":"context_goal_budget_ratio","label":"memoryGoalBudgetRatio","hint":"memoryGoalBudgetRatioDesc","section":null,"kind":"number","default":0.1,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,null,null,null,null,null,null,null,null]}
+]},
+{"title": "memoryPrecisionSettings", "icon": "crosshair", "description": null, "fields": [
+	{"key":"retrieval_require_lexical","label":"memoryRequireLexical","hint":"memoryRequireLexicalDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"retrieval_continuation_expand","label":"memoryContinuationExpand","hint":"memoryContinuationExpandDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"fts5_use_and_for_content","label":"memoryFts5AndContent","hint":"memoryFts5AndContentDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"topic_shift_jaccard","label":"memoryTopicShiftJaccard","hint":"memoryTopicShiftJaccardDesc","section":null,"kind":"number","default":0.35,"unit":null,"options":null,"parsed":[null,null,null,null,null,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"wm_mismatch_decay","label":"memoryWmMismatchDecay","hint":"memoryWmMismatchDecayDesc","section":null,"kind":"number","default":0.25,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"wm_inject_min_relevance","label":"memoryWmInjectMinRelevance","hint":"memoryWmInjectMinRelevanceDesc","section":null,"kind":"number","default":0.35,"unit":null,"options":null,"parsed":[null,null,null,null,null,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"summary_inject_min_overlap","label":"memorySummaryInjectMinOverlap","hint":"memorySummaryInjectMinOverlapDesc","section":null,"kind":"number","default":0.2,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"pinned_unmatched_cap","label":"memoryPinnedUnmatchedCap","hint":"memoryPinnedUnmatchedCapDesc","section":null,"kind":"number","default":2,"unit":null,"options":null,"parsed":[null,null,0,1,7,null,null,null,null,0,1,null,2,1]}
+]},
+{"title": "memoryWorkingMemorySettings", "icon": "brain", "description": null, "fields": [
+	{"key":"working_memory_max_slots","label":"memoryWorkingMemorySlots","hint":"memoryWorkingMemorySlotsDesc","section":null,"kind":"number","default":7,"unit":null,"options":null,"parsed":[null,null,null,null,7,12,null,null,null,null,null,null,null,null]},
+	{"key":"working_memory_token_ratio","label":"memoryWorkingMemoryTokenRatio","hint":"memoryWorkingMemoryTokenRatioDesc","section":null,"kind":"number","default":0.125,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"working_memory_token_budget","label":"memoryWorkingMemoryTokenBudget","hint":"memoryWorkingMemoryTokenBudgetDesc","section":null,"kind":"number","default":0,"unit":null,"options":null,"parsed":[null,null,0,1,7,12,35,100,null,0,1,null,2,1]},
+	{"key":"working_memory_decay_rate","label":"memoryWorkingMemoryDecay","hint":"memoryWorkingMemoryDecayDesc","section":null,"kind":"number","default":0.001,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,0.0002,null]},
+	{"key":"working_memory_ttl_seconds","label":"memoryWorkingMemoryTtl","hint":"memoryWorkingMemoryTtlDesc","section":null,"kind":"number","default":0,"unit":null,"options":null,"parsed":[null,null,0,1,7,12,35,100,null,0,1,null,2,1]},
+	{"key":"sensory_buffer_ms","label":"memorySensoryBufferMs","hint":"memorySensoryBufferMsDesc","section":null,"kind":"number","default":0,"unit":null,"options":null,"parsed":[null,null,0,1,7,12,35,100,null,0,1,null,2,1]}
+]},
+{"title": "memoryTaskRoutingSettings", "icon": "sliders-horizontal", "description": null, "fields": [
+	{"key":"easy_model","label":"memoryEasyModel","hint":"memoryEasyModelDesc","section":null,"kind":"text","default":"","unit":null,"options":null,"parsed":null},
+	{"key":"medium_model","label":"memoryMediumModel","hint":"memoryMediumModelDesc","section":null,"kind":"text","default":"","unit":null,"options":null,"parsed":null},
+	{"key":"hard_model","label":"memoryHardModel","hint":"memoryHardModelDesc","section":null,"kind":"text","default":"","unit":null,"options":null,"parsed":null},
+	{"key":"autonomous_max_iterations","label":"memoryAutonomousMaxIterations","hint":"memoryAutonomousMaxIterationsDesc","section":null,"kind":"number","default":0,"unit":null,"options":null,"parsed":[null,null,0,1,7,12,35,null,null,0,1,null,2,1]}
+]},
+{"title": "memoryContextAssemblySettings", "icon": "layers", "description": null, "fields": [
+	{"key":"context_graph_entity_search","label":"memoryGraphEntitySearch","hint":"memoryGraphEntitySearchDesc","section":null,"kind":"number","default":10,"unit":null,"options":null,"parsed":[null,null,null,null,7,12,35,null,null,null,null,null,null,null]},
+	{"key":"context_graph_entity_display","label":"memoryGraphEntityDisplay","hint":"memoryGraphEntityDisplayDesc","section":null,"kind":"number","default":5,"unit":null,"options":null,"parsed":[null,null,null,1,7,12,null,null,null,null,1,null,2,1]},
+	{"key":"context_graph_edge_per_entity","label":"memoryGraphEdgePerEntity","hint":"memoryGraphEdgePerEntityDesc","section":null,"kind":"number","default":3,"unit":null,"options":null,"parsed":[null,null,null,1,7,null,null,null,null,null,1,null,2,1]},
+	{"key":"context_graph_edge_budget_ratio","label":"memoryGraphEdgeBudgetRatio","hint":"memoryGraphEdgeBudgetRatioDesc","section":null,"kind":"number","default":0.7,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,0.35,1,null,null,null,null,null,null]},
+	{"key":"context_procedure_limit","label":"memoryProcedureLimit","hint":"memoryProcedureLimitDesc","section":null,"kind":"number","default":5,"unit":null,"options":null,"parsed":[null,null,null,1,7,12,null,null,null,null,1,null,2,1]},
+	{"key":"context_pattern_limit","label":"memoryPatternLimit","hint":"memoryPatternLimitDesc","section":null,"kind":"number","default":3,"unit":null,"options":null,"parsed":[null,null,null,1,7,12,null,null,null,null,1,null,2,1]},
+	{"key":"context_pinned_limit","label":"memoryPinnedLimit","hint":"memoryPinnedLimitDesc","section":null,"kind":"number","default":10,"unit":null,"options":null,"parsed":[null,null,null,1,7,12,35,null,null,null,1,null,2,1]},
+	{"key":"context_line_compress_chars","label":"memoryLineCompressChars","hint":"memoryLineCompressCharsDesc","section":null,"kind":"number","default":200,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,100,null,null,null,null,null,null]},
+	{"key":"context_compress_keep_lines","label":"memoryCompressKeepLines","hint":"memoryCompressKeepLinesDesc","section":null,"kind":"number","default":3,"unit":null,"options":null,"parsed":[null,null,null,1,7,null,null,null,null,null,1,null,2,1]}
+]},
+{"title": "memoryModeTuningSettings", "icon": "sliders-horizontal", "description": null, "fields": [
+	{"key":"mode_summarized_semantic_multiplier","label":"memoryModeSemanticMultiplier","hint":"memoryModeSemanticMultiplierDesc","section":"memoryModeSummarized","kind":"number","default":0.75,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,0.35,1,null,null,null,null,null,null]},
+	{"key":"mode_summarized_episodic_multiplier","label":"memoryModeEpisodicMultiplier","hint":"memoryModeEpisodicMultiplierDesc","section":"memoryModeSummarized","kind":"number","default":0.75,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,0.35,1,null,null,null,null,null,null]},
+	{"key":"mode_summarized_min_importance","label":"memoryModeMinImportance","hint":"memoryModeMinImportanceDesc","section":"memoryModeSummarized","kind":"number","default":0.3,"unit":null,"options":null,"parsed":[null,null,0,0.01,0.07,0.12,0.35,1,null,0,0.01,null,0.02,0.01]},
+	{"key":"mode_summarized_episodic_snippet_len","label":"memoryModeEpisodicSnippetLen","hint":"memoryModeEpisodicSnippetLenDesc","section":"memoryModeSummarized","kind":"number","default":150,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,100,null,null,null,null,null,null]},
+	{"key":"mode_full_semantic_multiplier","label":"memoryModeSemanticMultiplier","hint":"memoryModeSemanticMultiplierDesc","section":"memoryModeFull","kind":"number","default":1.25,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,0.35,1,null,null,null,null,null,null]},
+	{"key":"mode_full_episodic_multiplier","label":"memoryModeEpisodicMultiplier","hint":"memoryModeEpisodicMultiplierDesc","section":"memoryModeFull","kind":"number","default":2,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,0.35,1,null,null,null,null,null,null]},
+	{"key":"mode_full_episodic_snippet_len","label":"memoryModeEpisodicSnippetLen","hint":"memoryModeEpisodicSnippetLenDesc","section":"memoryModeFull","kind":"number","default":400,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,100,null,null,null,null,null,null]},
+	{"key":"mode_selective_semantic_multiplier","label":"memoryModeSemanticMultiplier","hint":"memoryModeSemanticMultiplierDesc","section":"memoryModeSelective","kind":"number","default":0.5,"unit":null,"options":null,"parsed":[null,null,null,null,null,0.12,0.35,1,null,null,null,null,null,null]},
+	{"key":"mode_selective_min_importance","label":"memoryModeMinImportance","hint":"memoryModeMinImportanceDesc","section":"memoryModeSelective","kind":"number","default":0.7,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,1,null,null,null,null,null,null]},
+	{"key":"mode_selective_include_episodic","label":"memorySelectiveIncludeEpisodic","hint":"memorySelectiveIncludeEpisodicDesc","section":"memoryModeSelective","kind":"toggle","default":false,"unit":null,"options":null,"parsed":null},
+	{"key":"mode_selective_include_procedures","label":"memorySelectiveIncludeProcedures","hint":"memorySelectiveIncludeProceduresDesc","section":"memoryModeSelective","kind":"toggle","default":false,"unit":null,"options":null,"parsed":null},
+	{"key":"mode_selective_include_patterns","label":"memorySelectiveIncludePatterns","hint":"memorySelectiveIncludePatternsDesc","section":"memoryModeSelective","kind":"toggle","default":false,"unit":null,"options":null,"parsed":null}
+]},
+{"title": "memoryBudgetSettings", "icon": "sliders-horizontal", "description": null, "fields": [
+	{"key":"budget_semantic_ratio","label":"memoryBudgetSemantic","hint":"memoryBudgetSemanticDesc","section":null,"kind":"number","default":0.4,"unit":null,"options":null,"parsed":[null,null,null,null,null,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"budget_episodic_ratio","label":"memoryBudgetEpisodic","hint":"memoryBudgetEpisodicDesc","section":null,"kind":"number","default":0.25,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"budget_graph_ratio","label":"memoryBudgetGraph","hint":"memoryBudgetGraphDesc","section":null,"kind":"number","default":0.15,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"budget_procedures_ratio","label":"memoryBudgetProcedures","hint":"memoryBudgetProceduresDesc","section":null,"kind":"number","default":0.1,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]},
+	{"key":"budget_patterns_ratio","label":"memoryBudgetPatterns","hint":"memoryBudgetPatternsDesc","section":null,"kind":"number","default":0.1,"unit":null,"options":null,"parsed":[null,null,null,null,0.07,0.12,0.35,null,null,null,null,null,null,null]}
+]},
+{"title": "memoryFusionSettings", "icon": "search", "description": "memoryFusionWeightProfilesDesc", "fields": [
+	{"key":"fusion_candidate_multiplier","label":"memoryFusionCandidateMultiplier","hint":"memoryFusionCandidateMultiplierDesc","section":null,"kind":"number","default":5,"unit":null,"options":null,"parsed":[null,null,null,null,7,12,null,null,null,null,null,null,2,null]},
+	{"key":"fusion_candidate_min","label":"memoryFusionCandidateMin","hint":"memoryFusionCandidateMinDesc","section":null,"kind":"number","default":50,"unit":null,"options":null,"parsed":[null,null,null,null,null,12,35,100,null,null,null,null,null,null]},
+	{"key":"recency_decay_lambda","label":"memoryRecencyDecayLambda","hint":"memoryRecencyDecayLambdaDesc","section":null,"kind":"number","default":0.004125,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+	{"key":"graph_neighbor_limit","label":"memoryGraphNeighborLimit","hint":"memoryGraphNeighborLimitDesc","section":null,"kind":"number","default":10,"unit":null,"options":null,"parsed":[null,null,null,null,7,12,35,null,null,null,null,null,null,null]}
+]},
+{"title": "memoryIntegrationSettings", "icon": "timer", "description": null, "fields": [
+	{"key":"memory_build_timeout_ms","label":"memoryBuildTimeout","hint":"memoryBuildTimeoutDesc","section":null,"kind":"number","default":5000,"unit":"memoryMsSuffix","options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},
+	{"key":"memory_track_session_timeout_ms","label":"memoryTrackSessionTimeout","hint":"memoryTrackSessionTimeoutDesc","section":null,"kind":"number","default":1500,"unit":"memoryMsSuffix","options":null,"parsed":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]}
+]},
+{"title": "memoryGraphSettings", "icon": "search", "description": null, "fields": [
+	{"key":"graph_max_depth","label":"memoryGraphMaxDepth","hint":"memoryGraphMaxDepthDesc","section":null,"kind":"number","default":3,"unit":null,"options":null,"parsed":[null,null,null,1,null,null,null,null,null,null,1,null,2,1]},
+	{"key":"enable_knowledge_extraction","label":"memoryKnowledgeExtraction","hint":"memoryKnowledgeExtractionDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"post_turn_min_chars","label":"memoryPostTurnMinChars","hint":"memoryPostTurnMinCharsDesc","section":null,"kind":"number","default":80,"unit":null,"options":null,"parsed":[null,null,null,null,null,null,35,100,null,null,null,null,null,null]},
+	{"key":"auto_summarize","label":"memoryAutoSummarize","hint":"memoryAutoSummarizeDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"summarize_threshold","label":"memorySummarizeThreshold","hint":"memorySummarizeThresholdDesc","section":null,"kind":"number","default":50,"unit":null,"options":null,"parsed":[null,null,null,null,null,12,35,100,null,null,null,null,null,null]}
+]},
+{"title": "memoryFeatureSettings", "icon": "search", "description": null, "fields": [
+	{"key":"graph_enabled","label":"memoryGraphEnabled","hint":"memoryGraphEnabledDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"learning_enabled","label":"memoryLearningEnabled","hint":"memoryLearningEnabledDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"llm_entity_extraction_enabled","label":"memoryLlmExtraction","hint":"memoryLlmExtractionDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"llm_summarization_enabled","label":"memoryLlmSummarization","hint":"memoryLlmSummarizationDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"llm_importance_scoring_enabled","label":"memoryLlmImportance","hint":"memoryLlmImportanceDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null},
+	{"key":"llm_post_action_memory_enabled","label":"memoryLlmPostAction","hint":"memoryLlmPostActionDesc","section":null,"kind":"toggle","default":true,"unit":null,"options":null,"parsed":null}
+]}
+]
+}

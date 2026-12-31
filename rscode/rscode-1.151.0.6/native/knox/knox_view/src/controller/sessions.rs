@@ -63,7 +63,8 @@ fn saved_history(history: &[impl AsRef<HistoryItem>]) -> Vec<knox_types::ChatHis
 }
 
 impl Controller {
-    pub(super) fn workspace(&self) -> String {
+    /// The URI of the first folder; empty without one.
+    pub fn workspace(&self) -> String {
         self.work().sessions.workspace.clone()
     }
 
@@ -281,7 +282,7 @@ impl Controller {
     /// Tells the host which session is open, and asks for what belongs to it (K-026).
     pub(super) fn announce_session(self: &Arc<Self>) {
         let session_id = self.store.update(|state| {
-            state.panels.review = Default::default();
+            (state.panels.review, state.panels.session) = Default::default();
             Some(state.chat.session_id.clone()).filter(|id| !id.is_empty())
         });
         self.post(SetActiveChatSession { session_id });

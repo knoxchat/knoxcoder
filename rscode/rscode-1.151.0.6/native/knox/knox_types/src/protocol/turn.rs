@@ -37,6 +37,9 @@ data! {
     /// `filled`: the value came from the message, extras or a default.
     pub struct RecipeSlotPrompt { pub name: String, pub kind: String, pub value: Option<String>, pub examples: Option<Vec<String>>, pub filled: bool }
     pub struct RecipeFilePrompt { pub path: String, pub action: String, pub extra: Option<bool> }
+    pub struct PlannedRecipe { pub id: String, pub title: String, pub paths: Vec<String> }
+    /// Disjoint recipes to run one after the other.
+    pub struct RecipePlan { pub recipes: Vec<PlannedRecipe>, pub why: String }
     /// `status`: applied, refused, drifted, failed_verify or failed_apply.
     pub struct RecipeReplaySummary { pub status: String, pub applied_paths: Vec<String>, pub reason: Option<String> }
 
@@ -54,8 +57,8 @@ data! {
         pub matches: Option<Vec<RecipeMatchSummary>>,
         pub slots: Option<Vec<RecipeSlotPrompt>>,
         pub files: Option<Vec<RecipeFilePrompt>>,
-        /// Disjoint recipes to run one after the other; always shown first.
-        pub compose: Option<Value>,
+        /// Always shown first.
+        pub compose: Option<RecipePlan>,
         pub what_if_branch: Option<String>,
     }
 
