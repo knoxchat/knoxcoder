@@ -1682,8 +1682,7 @@ mod tests {
             for (id, root) in (0..).zip(roots) {
                 watcher.watch(id, root, true, &["never".to_owned()]).unwrap();
             }
-            // FSEvents still reports the folders made above.
-            while batches.recv_timeout(Duration::from_millis(300)).is_ok() {}
+            forget_until_now(&batches, &folder);
             std::fs::remove_file(&link).unwrap();
             let removed = changes_until(&batches, &link, || {});
             let written = target.join("sub/a.txt");
@@ -1714,8 +1713,7 @@ mod tests {
         for (id, root) in [(0, &folder), (1, &link), (2, &target)] {
             watcher.watch(id, root, true, &["never".to_owned()]).unwrap();
         }
-        // FSEvents still reports the folders made above.
-        while batches.recv_timeout(Duration::from_millis(300)).is_ok() {}
+        forget_until_now(&batches, &folder);
         std::fs::rename(folder.join("new"), &link).unwrap();
         let replaced = changes_until(&batches, &link, || {});
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1756,6 +1754,17 @@ mod tests {
             seen.extend(batches.recv_timeout(Duration::from_millis(200)).into_iter().flatten());
         }
         seen
+    }
+
+    /// FSEvents still reports what was made before the watch, on a busy machine after a long silence. It keeps the order, so all of
+    /// it is there once a new file in the watched `folder` is reported.
+    #[cfg(unix)]
+    fn forget_until_now(batches: &Receiver<Vec<Change>>, folder: &Path) {
+        let marker = folder.join("marker");
+        std::fs::write(&marker, "").unwrap();
+        let seen = changes_until(batches, &marker, || {});
+        assert!(seen.iter().any(|change| change.path == marker), "{seen:?}");
+        while batches.recv_timeout(Duration::from_millis(300)).is_ok() {}
     }
 
     /// parcelWatcher.ts `startWatching`: a covered recursive watch that cannot be watched once the one covering it
