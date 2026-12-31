@@ -136,15 +136,15 @@ pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
         "pty-read",
         Box::new(move || {
             let mut buffer = vec![0; CHUNK];
+            let mut is_heard = true;
             loop {
                 match reader.read(&mut buffer) {
                     Err(error) if error.kind() == ErrorKind::Interrupted => {}
                     Ok(0) | Err(_) => return,
-                    Ok(length) => {
-                        if output.blocking_send(Event::Output(Stream::Stdout, buffer[..length].to_vec())).is_err() {
-                            return;
-                        }
-                    }
+                    Ok(length) if is_heard => is_heard = output.blocking_send(Event::Output(Stream::Stdout, buffer[..length].to_vec())).is_ok(),
+                    // A pseudo console of Windows does not close before somebody has read all of it.
+                    Ok(_) if cfg!(windows) => {}
+                    Ok(_) => return,
                 }
             }
         }),

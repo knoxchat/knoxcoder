@@ -501,7 +501,8 @@ mod pty {
         let mut job = job;
         // The terminal shows it, and then the program.
         while job.stdout.matches("xhello").count() < 2 {
-            job = test.jobs.wait_output(&id, WaitOutputOptions { since_byte: Some(job.output_bytes), ..WaitOutputOptions::default() }).await.unwrap();
+            let more = WaitOutputOptions { since_byte: Some(job.output_bytes), ..WaitOutputOptions::default() };
+            job = timeout(Duration::from_secs(20), test.jobs.wait_output(&id, more)).await.unwrap_or_else(|_| panic!("only {:?}", job.stdout)).unwrap();
             assert_eq!(job.status, JobStatus::Running, "{}", job.stdout);
         }
         assert!(test.jobs.signal(&id, Signal::Interrupt));

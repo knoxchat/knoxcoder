@@ -32,6 +32,14 @@ test('more failures than GitHub shows begin with a list of all names', async () 
 	expect(lines[9]).toContain('title=t%3A%3An8::');
 });
 
+test('a log that ends in the middle names the tests that hang', async () => {
+	const slow = (name: string) => `test ${name} has been running for over 60 seconds\n`;
+	const start = '     Running unittests src/lib.rs (target/debug/deps/a-1.exe)\n\nrunning 3 tests\n';
+	const lines = await annotate(`${start}${slow('a::late')}${slow('a::hangs')}test a::late ... ok\n${failure('a::bad')}`);
+	expect(lines).toEqual(['::error title=The tests did not end::     Running unittests src/lib.rs (target/debug/deps/a-1.exe)%0AStill running:%0Aa::hangs%0A', '::error title=1 failed tests%2C 0 reports::a::bad%0A']);
+	expect(await annotate(`${start}test a::late ... ok\n`)).toEqual(['::error title=The tests did not end::     Running unittests src/lib.rs (target/debug/deps/a-1.exe)%0AStill running:%0Anothing that is known; the last result is of a::late%0A']);
+});
+
 test('a log without a failure says nothing', async () => {
 	expect(await annotate('test result: ok. 3 passed\n')).toEqual([]);
 });

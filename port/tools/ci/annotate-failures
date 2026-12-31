@@ -1,5 +1,6 @@
 #!/bin/bash
 # annotate-failures <log>: shows the errors and the failed tests of a `cargo` log as annotations of the GitHub run, which anybody can read.
+# When the log ends without a result, the step ran out of time: the first annotation says which tests did not end.
 # GitHub takes ten of a step and 4096 characters of each. With more failures the first annotation lists their names.
 set -euo pipefail
 # A step before the one with cargo failed.
@@ -7,6 +8,11 @@ set -euo pipefail
 tr -d '\r' < "$1" | sed $'s/\x1b\\[[0-9;]*m//g' | awk '
 function add(line) { if (length(text[count]) < 2500) text[count] = text[count] line "\n" }
 function flush_name() { left = 0 }
+/^ +Running / { program = $0; is_open = 0 }
+/^running [0-9]+ tests?$/ { is_open = 1; split("", slow) }
+/^test .* has been running for over [0-9]+ seconds$/ { slow[$2] = 1 }
+/^test .* \.\.\. / { delete slow[$2]; last = $2 }
+/^test result: / { is_open = 0 }
 /^error(\[E[0-9]+\])?: / && !/^error: (could not compile|test failed|[0-9]+ targets? failed|aborting due to)/ { count++; title[count] = substr($0, 1, 200); left = 14 }
 /^---- .* stdout ----$/ { count++; title[count] = $2; left = 24; next }
 /^test .* \.\.\. FAILED$/ { names = names $2 "\n"; failed++ }
@@ -19,9 +25,15 @@ function out(name, body) {
 }
 END {
 	first = 1
-	if (count > 10 || failed > count) {
-		out(failed " failed tests, " count " reports", substr(count > failed && !failed ? "The first are below." : names, 1, 3500))
+	if (is_open) {
+		waiting = ""
+		for (name in slow) waiting = waiting name "\n"
+		out("The tests did not end", program "\nStill running:\n" (waiting ? waiting : "nothing that is known; the last result is of " last "\n"))
 		first = 2
+	}
+	if (count > 10 || failed > count) {
+		out(failed " failed tests, " count + 0 " reports", substr(count > failed && !failed ? "The first are below." : names, 1, 3500))
+		first++
 	}
 	for (i = 1; i <= count && first <= 10; i++) { out(title[i], text[i]); first++ }
 }'

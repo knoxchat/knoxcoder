@@ -132,6 +132,8 @@ jobs:
         if: matrix.part == 'Knox'
         run: bun port/tools/package/knox-grammars.ts
       - name: Tests
+        # Less than the job has, so that the last step can say which test hangs.
+        timeout-minutes: ${{ matrix.part == 'Knox' && 50 || 120 }}
         working-directory: native
         env:
           PACKAGES: ${{ matrix.packages }}
