@@ -30,7 +30,7 @@ use knox_brain::project_memory::{Category, Item};
 use knox_config::clipboard::Clipboard;
 use knox_shell::jobs::ShellJobs;
 use knox_tools::context::WebSearch;
-use knox_types::{CancellationToken, ContextItem, ContextProviderDescription, ContextSubmenuItem, Ide, Llm};
+use knox_types::{CancellationToken, ContextItem, ContextProviderDescription, ContextSubmenuItem, Ide, Llm, RangeInFile};
 use std::sync::{Arc, Mutex};
 
 /// One `@name` of the chat (`IContextProvider`).
@@ -56,6 +56,8 @@ pub struct ProviderContext {
     pub llm: Option<Arc<dyn Llm>>,
     /// The whole message.
     pub full_input: String,
+    /// The code that the message is about.
+    pub selected_code: Vec<RangeInFile>,
     /// Ends the request; dropping its future does the same.
     pub cancel: CancellationToken,
     pub services: Arc<ContextServices>,
@@ -63,7 +65,7 @@ pub struct ProviderContext {
 
 impl ProviderContext {
     pub fn new(ide: Arc<dyn Ide>, services: Arc<ContextServices>) -> Self {
-        Self { ide, llm: None, full_input: String::new(), cancel: CancellationToken::new(), services }
+        Self { ide, llm: None, full_input: String::new(), selected_code: Vec::new(), cancel: CancellationToken::new(), services }
     }
 }
 
@@ -79,11 +81,21 @@ pub struct ContextServices {
     pub shell_jobs: Option<ShellJobs>,
     /// The files that `@` offers.
     pub mentions: mentions::Mentions,
+    pub added: providers::Added,
 }
 
 impl ContextServices {
     pub fn new(grammars: Arc<Grammars>, web: Arc<dyn web::Web>) -> Self {
-        Self { grammars, web, web_search: None, memory: None, clipboard: Arc::default(), shell_jobs: None, mentions: mentions::Mentions::default() }
+        Self {
+            grammars,
+            web,
+            web_search: None,
+            memory: None,
+            clipboard: Arc::default(),
+            shell_jobs: None,
+            mentions: mentions::Mentions::default(),
+            added: providers::Added::default(),
+        }
     }
 }
 

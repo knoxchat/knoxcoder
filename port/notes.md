@@ -43,7 +43,7 @@ Host changes, all gated on `process.versions.bun` so Node behaves as upstream:
 
 `GitHub.copilot-chat` (built in at 1.147.0) does not finish activating within 60 s on either runtime with the stub main thread; it waits on auth/language-model main-thread calls. It is a Microsoft service client.
 
-Decision (Artur): the port ships no sign-in and no AI features. Copilot Chat, chat views, inline chat, language models, MCP and agent parts are removed, and so are the accounts UI and Settings Sync sign-in. The extension API stays as an inert surface, like telemetry: `vscode.authentication`, `vscode.lm` and `vscode.chat` report no providers, so third-party extensions keep loading. Ledger rows for these parts become `removed` (by decision), not `todo`.
+Decision (Artur): the port ships no sign-in and no AI features. Copilot Chat, chat views, inline chat, language models, MCP and agent parts are removed, and so are the accounts UI and Settings Sync sign-in. The extension API stays as an inert surface, like telemetry: `vscode.authentication`, `vscode.lm` and `vscode.chat` report no providers, so third-party extensions keep loading. (KnoxCoder: `vscode.lm` works again, "Knox for other extensions".) Ledger rows for these parts become `removed` (by decision), not `todo`.
 
 Decision (Artur), 2026-12-23: GitHub sign-in and cloud sync of settings and extensions are planned after all (rscode#530), the sync through a self-hostable service with a Postgres database. This replaces the decision above for these two parts only: the AI features and the Microsoft services stay removed. Until the work lands, the port ships no sign-in and `vscode.authentication` stays inert.
 
@@ -1829,3 +1829,13 @@ Decision (Artur, 2026-12-24): RSCode has the command of the extension codezombie
 - Themes: `Dark` and `Light` are the defaults and the only two in the walkthrough. VS Code's other themes stay available, so `migrateThemeSettingsId` maps only the names nothing contributes any more.
 - Empty untitled file: 2.x shows the one-line hint, so `workbench.editor.experimental.emptyEditorHintActions` is off by default; the list of actions stays as an option.
 - Help menu: Report Issue opens GitHub's page of a new issue with the versions filled in, instead of 2.x's reporter window; View License opens product.json `licenseUrl`.
+
+## Knox for other extensions
+
+- Decision: KnoxCoder 2.x gave its models and tools to other extensions, so `vscode.lm` is not inert here, unlike in RSCode ("Copilot Chat"). The main side of upstream's protocol is `workbench/language_models.rs` and `workbench/language_model_tools.rs`; `vscode.chat`, MCP and sign-in stay inert.
+- An extension that asks for the models of another is asked for by name in a dialog, once, and the answer is kept as upstream keeps it. Upstream does this with an authentication provider per owner, so `MainThreadAuthentication.$getSession` answers for those and for nothing else. The extension host remembers the access too, but Rust checks it again on each request, because the host runs the code of the extensions.
+- Knox's tools and models never cross to the host with their keys: a request names a model, and `knox_host::lm` finds its config. An error is cleaned of keys and headers before it leaves.
+- A tool that an extension runs takes the way of the agent's own: the setting of the tool, the command policy, the question, the hooks. The chat's Auto mode does not count, because the user turned it on for the agent. "Allowed without a question" counts only for tools that run programs: the chat page saves that value by itself for all others, so it does not say what the user wants.
+- `port/patches/src-extHostKnox.patch` makes the exports of `vscode.knox` in the extension host, because `extensions/builtin/knox` has no script. The object only runs commands; the rules are in `knox_host::api`. Every extension can run those commands too, so they tell nothing that is not public. The workbench reaches the object through `$askKnox`, which is no command, so that no extension can invent an event.
+- Knox is activated after the start of the host when an extension that is not built in is there, so that `getExtension('vscode.knox').exports` works without `activate()`, as in 2.x (`onStartupFinished`).
+- `vscode.lm.selectAssistModels`, `TextModelApi*` and the like are the names 2.x gave to upstream's API. They are the same objects.

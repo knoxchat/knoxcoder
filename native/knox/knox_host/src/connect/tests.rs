@@ -1,6 +1,8 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! A window with its core: the settings, the files, and whole turns from the view of the chat to a model on this machine.
 
+mod api;
+mod lm;
 mod memory;
 mod org;
 

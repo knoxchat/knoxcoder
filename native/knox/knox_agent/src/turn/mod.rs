@@ -30,4 +30,5 @@ pub(crate) mod testing;
 pub mod turn_context;
 pub mod window;
 
+pub use calls::{CallPieces, can_run_in_parallel};
 pub use history::{CANCELLED_CALL, inject_instruction};

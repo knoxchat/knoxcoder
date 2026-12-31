@@ -3,7 +3,7 @@
 
 use crate::editor::{
     Breakpoint, ChatState, DebugSession, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, InsertedText, Marks, Pick, Provider, Selection, ShowDiff,
-    ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent,
+    ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, ToolChoices, WindowEvent,
 };
 use crate::inline_diff::{InlineDiff, LineEdit};
 use crate::{Editor, Shared, Window};
@@ -49,6 +49,10 @@ pub struct FakeEditor {
     pub questions: Mutex<Vec<String>>,
     pub clipboard: Mutex<String>,
     pub chat: Mutex<ChatState>,
+    pub tool_choices: Mutex<ToolChoices>,
+    /// What the exports of `vscode.knox` were told and asked, and how they answer, by the `kind` of the question.
+    pub told_extensions: Mutex<Vec<Value>>,
+    pub extension_answers: Mutex<HashMap<&'static str, Value>>,
     pub selected: Mutex<Option<Selection>>,
     pub inserted: Mutex<Vec<String>>,
     pub marked: Mutex<Option<(String, Range<u32>)>>,
@@ -413,6 +417,9 @@ impl Editor for FakeEditor {
         self.questions.lock().unwrap().push(message.into());
         Ok(self.answers.lock().unwrap().pop_front().flatten().as_deref() == Some(button))
     }
+    async fn confirm_with_detail(&self, message: &str, detail: &str, button: &str) -> Result<bool> {
+        self.confirm(&format!("{message}\n{detail}"), button).await
+    }
     async fn open_dialog(&self, _dialog: FileDialog) -> Result<Option<PathBuf>> {
         Ok(self.answers.lock().unwrap().pop_front().flatten().map(PathBuf::from))
     }
@@ -425,6 +432,17 @@ impl Editor for FakeEditor {
     }
     async fn chat_state(&self) -> Result<ChatState> {
         Ok(*self.chat.lock().unwrap())
+    }
+    async fn tool_choices(&self) -> Result<ToolChoices> {
+        Ok(self.tool_choices.lock().unwrap().clone())
+    }
+    fn tell_extensions(&self, request: Value) {
+        self.told_extensions.lock().unwrap().push(request);
+    }
+    async fn ask_extensions(&self, request: Value) -> Result<Value> {
+        let answer = self.extension_answers.lock().unwrap().get(request["kind"].as_str().unwrap_or_default()).cloned();
+        self.told_extensions.lock().unwrap().push(request);
+        answer.ok_or_else(|| anyhow!("The provider failed"))
     }
     async fn insert_text(&self, text: &str) -> Result<()> {
         self.inserted.lock().unwrap().push(text.into());

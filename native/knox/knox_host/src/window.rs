@@ -4,6 +4,7 @@
 
 use crate::accounts::{Accounts, GlobalState};
 use crate::agent::{self, Agent};
+use crate::api::ApiEvents;
 use crate::checkpoints::Checkpoints;
 use crate::commands::edit;
 use crate::completion::InlineCompletions;
@@ -102,7 +103,7 @@ impl Window {
         config: impl FnOnce(&Arc<EditorIde>, &Arc<Messenger>) -> (Arc<ConfigHandler>, Option<Connection>),
     ) -> Arc<Self> {
         let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone()));
-        let messenger = Arc::new(Messenger::new(ui));
+        let messenger = Arc::new(Messenger::new(Arc::new(ApiEvents { views: ui, editor: editor.clone() })));
         let (config, connection) = config(&ide, &messenger);
         let learning = connection.as_ref().map(Connection::learning);
         let checkpoints = Checkpoints::new(editor.clone(), messenger.clone(), shared.storage.clone(), learning);

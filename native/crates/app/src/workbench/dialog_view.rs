@@ -335,13 +335,17 @@ impl Workbench {
         });
         let message_row = div()
             .flex()
+            .min_h_0()
             .pt(px(16.))
             .px(px(8.))
             .child(self.icon(dialog.icon, 24., 24., self.color(icon_color(dialog.icon))))
             .child(
+                // `.dialog-message-container`: a long text scrolls, so the buttons stay in the window.
                 div()
+                    .id("dialog-message-container")
                     .flex_1()
                     .min_w(px(0.))
+                    .overflow_y_scroll()
                     .flex()
                     .flex_col()
                     .pl(px(8.))
@@ -374,6 +378,7 @@ impl Workbench {
             .id("custom-dialog")
             .relative()
             .w(px(width))
+            .max_h(window.viewport_size().height * 0.9)
             .p(px(4.))
             .flex()
             .flex_col()
@@ -442,6 +447,7 @@ impl Workbench {
         let text_button = div().p(px(1.)).rounded(px(5.)).border_1().border_color(gpui::transparent_black()).when(focused, |ring| ring.border_color(self.color("focusBorder"))).child(text_button);
         div()
             .id(("dialog-button", index))
+            .debug_selector(move || format!("dialog-button-{index}"))
             .role(gpui::Role::Button)
             .aria_label(mnemonic.label.clone())
             .when_some(access_key.and_then(|mnemonic| mnemonic.key.as_ref()), |button, key| button.aria_keyshortcuts(format!("Alt+{}", key.to_uppercase())))

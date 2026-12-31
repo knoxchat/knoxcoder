@@ -15,7 +15,7 @@ const MAX_CALLS: usize = 512;
 
 /// The calls of an answer that still streams in.
 #[derive(Debug, Default)]
-pub(super) struct CallPieces(Vec<ToolCallDelta>);
+pub struct CallPieces(Vec<ToolCallDelta>);
 
 impl CallPieces {
     /// A piece belongs to the call at its index, or else to the one with its id.
@@ -98,7 +98,7 @@ pub(super) fn resolve(call: &mut ToolCallDelta, tools: &[Tool]) -> LoopToolCall 
 }
 
 /// Tools that only read may run at the same time. Ending a job does not only read.
-pub(super) fn can_run_in_parallel(tool: Option<&Tool>, args: &Args) -> bool {
+pub fn can_run_in_parallel(tool: Option<&Tool>, args: &Args) -> bool {
     tool.is_some_and(|tool| {
         let kills = args.get("kill").is_some_and(|kill| *kill == true || *kill == "true");
         tool.readonly && !(kills && matches!(tool.name(), names::AWAIT_SHELL | names::PTY_READ))

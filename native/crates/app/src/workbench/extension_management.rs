@@ -751,6 +751,8 @@ impl Workbench {
         self.set_running_rscode_extensions(&running);
         self.set_running_zed_extensions(&running);
         self.extensions = running;
+        self.report_language_model_tools();
+        self.tell_of_tools();
         // workbenchThemeService.ts: a theme registry change restores the themes the settings name, which an install may have brought.
         let previous_theme = self.theme.settings_id.clone();
         self.restore_color_theme(cx);

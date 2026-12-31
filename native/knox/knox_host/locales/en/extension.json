@@ -7,5 +7,11 @@
   "ext.desktopOnly": "Knox is desktop-only and does not run in vscode-web (no browser entry; sqlite and PTY are Node addons).",
   "ext.remoteNativeMissing": "Knox native addons missing on this host ({{addons}}). Over Remote-SSH they must exist on the remote (sqlite3, ripgrep; node-pty is optional).",
   "ext.orgInboxBadge": "{{count}} Department items need you",
-  "secrets.notImported": "KnoxCoder could not read {{count}} saved sign-ins or keys of the previous version. Sign in again where you are asked to."
+  "secrets.notImported": "KnoxCoder could not read {{count}} saved sign-ins or keys of the previous version. Sign in again where you are asked to.",
+  "lm.allowTool": "Allow Knox {{tool}}?",
+  "lm.allow": "Allow",
+  "lm.askedByExtension": "An extension asks Knox to run this tool with:",
+  "lm.leftOut": "{{count}} more characters are not shown.",
+  "lm.toolIsOff": "You have turned {{tool}} off in the settings of Knox.",
+  "lm.toolRefused": "{{tool}} was not allowed to run."
 }

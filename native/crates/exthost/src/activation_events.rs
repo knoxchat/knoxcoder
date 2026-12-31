@@ -3,8 +3,8 @@
 
 use serde_json::Value;
 
-/// The `activationEventsGenerator` of each extension point registered in the desktop workbench, without the chat,
-/// language model and MCP points (no AI by decision).
+/// The `activationEventsGenerator` of each extension point registered in the desktop workbench, without the chat and MCP points (no AI by
+/// decision). The points of the language model API also have the names that KnoxCoder 2.x gave them.
 const GENERATORS: &[(&str, fn(&Value, &mut Vec<String>))] = &[
     ("authentication", |contrib, events| prefixed(events, "onAuthenticationRequest", contrib.get("id"))),
     ("commands", |contrib, events| prefixed(events, "onCommand", contrib.get("command"))),
@@ -34,6 +34,10 @@ const GENERATORS: &[(&str, fn(&Value, &mut Vec<String>))] = &[
     }),
     ("notebooks", |contrib, events| prefixed(events, "onNotebookSerializer", contrib.get("type"))),
     ("notebookRenderer", |contrib, events| prefixed(events, "onRenderer", contrib.get("id"))),
+    ("languageModelChatProviders", |contrib, events| prefixed(events, "onLanguageModelChatProvider", contrib.get("vendor"))),
+    ("languageModelTools", |contrib, events| prefixed(events, "onLanguageModelTool", contrib.get("name"))),
+    ("textModelApiAssistProviders", |contrib, events| prefixed(events, "onTextModelApiAssistProvider", contrib.get("vendor"))),
+    ("textModelApiTools", |contrib, events| prefixed(events, "onTextModelApiTool", contrib.get("name"))),
 ];
 
 /// `readActivationEvents`: the declared events (`onUri` scoped to the extension) and the implicit ones, empty for an
@@ -107,6 +111,10 @@ mod tests {
                 "taskDefinitions": [{ "type": "npm" }],
                 "customEditors": [{ "viewType": "imagePreview.previewEditor" }],
                 "terminal": { "profiles": [{ "id": "p", "title": "P" }] },
+                "languageModelChatProviders": [{ "vendor": "acme" }],
+                "languageModelTools": [{ "name": "count" }],
+                "textModelApiAssistProviders": { "vendor": "older" },
+                "textModelApiTools": [{ "name": "older_count" }],
                 "chatParticipants": [{ "id": "left.out" }],
             },
         });
@@ -121,6 +129,10 @@ mod tests {
                 "onTaskType:npm",
                 "onCustomEditor:imagePreview.previewEditor",
                 "onTerminalProfile:p",
+                "onLanguageModelChatProvider:acme",
+                "onLanguageModelTool:count",
+                "onTextModelApiAssistProvider:older",
+                "onTextModelApiTool:older_count",
             ]
         );
     }

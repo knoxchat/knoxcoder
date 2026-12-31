@@ -34,6 +34,7 @@ use crate::main_thread_status_bar::StatusEntry;
 use crate::menus::{CommandIcon, MenuId, MenuItem};
 use crate::theme::ThemeKind;
 
+mod api;
 mod checkpoints;
 mod editor;
 mod gui;
@@ -45,7 +46,7 @@ mod tests;
 mod tips;
 mod views;
 
-pub(super) use editor::VIRTUAL_SCHEME;
+pub(super) use editor::{EXTENSION_ID, VIRTUAL_SCHEME};
 use views::{Stores, Views};
 
 /// The scheme of a page's resource, `knox:/memory`.
@@ -235,6 +236,8 @@ pub struct Knox {
     drawn: gui::Drawn,
     /// `None` until `start_knox`.
     window: Option<Arc<knox_host::Window>>,
+    /// The extension host has the exports for other extensions, so it wants to hear of news.
+    has_exports: bool,
     diffs: inline_diff::InlineDiffs,
     /// What Knox wants done in the window.
     jobs: Option<mpsc::UnboundedSender<editor::Job>>,
@@ -263,7 +266,7 @@ impl Drop for Knox {
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, state: State::On, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, state: State::On, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, has_exports: false, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
     }
 
     fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
@@ -336,6 +339,7 @@ impl Workbench {
     pub(super) fn register_knox(&mut self) {
         self.register_inline_diffs();
         self.register_knox_host_commands();
+        self.register_knox_api();
         let titlebar = PAGES.iter().filter_map(|info| Some((info.command?, info.page)));
         for (command, page) in titlebar.chain(PAGE_COMMANDS) {
             self.commands.register(command, move |workbench, args, window, cx| {
@@ -520,11 +524,13 @@ impl Workbench {
         if self.knox.state != State::Untrusted || !self.workspace_trust.is_trusted() {
             return;
         }
-        let runs = self.extensions.iter().any(|extension| is_extension(&extension.id));
+        // An extension that uses Knox can start before the host has answered, when `extensions` does not name Knox yet.
+        let runs = self.extensions.iter().any(|extension| is_extension(&extension.id)) || self.extensions_to_run().iter().any(|extension| is_extension(&extension.id));
         self.knox.state = if runs { State::On } else { State::Disabled };
         if runs {
             let user_data = self.workspace_trust.user_data().to_owned();
             self.open_knox(&user_data, window, cx);
+            self.give_knox_to_extensions();
         }
     }
 
@@ -568,6 +574,8 @@ impl Workbench {
         }
         self.knox.do_later(|workbench, window, cx| workbench.sync_knox_views(window, cx));
         self.pin_knox(cx);
+        self.tell_of_tools();
+        self.follow_models_of_knox();
     }
 
     /// Reads the user's profiles, which tests do not.

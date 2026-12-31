@@ -12,6 +12,7 @@ macro_rules! re {
 
 pub mod accounts;
 mod agent;
+pub mod api;
 pub mod checkpoints;
 pub mod commands;
 pub mod completion;
@@ -21,6 +22,7 @@ pub mod editor;
 pub mod ide;
 pub mod inline_diff;
 pub mod language;
+pub mod lm;
 mod memory;
 mod org;
 pub mod output;

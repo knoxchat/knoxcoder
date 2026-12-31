@@ -133,6 +133,8 @@ mod input_box_view;
 mod input_snippet;
 mod keybindings_editor_view;
 pub mod knox;
+mod language_model_tools;
+pub(crate) mod language_models;
 mod keyboard;
 mod markdown_document;
 mod markdown_view;
@@ -440,6 +442,9 @@ pub struct Workbench {
     /// Extension hosts started in this window: the exit of one that a restart replaced is not the window's.
     pub extension_host_starts: u32,
     extension_locks: extension_locks::ExtensionLocks,
+    /// `vscode.lm`: the models and the tools that extensions can use.
+    language_models: language_models::LanguageModels,
+    language_model_tools: language_model_tools::LanguageModelTools,
     /// The start of the host `stop_extension_host` last stopped, whose exit is expected.
     pub(crate) extension_host_stopped: Option<u32>,
     /// The recent crashes of the window's extension hosts, which limit the automatic restarts.
@@ -959,6 +964,8 @@ impl Workbench {
             extension_host_debug: Default::default(),
             extension_host_starts: 0,
             extension_locks: Default::default(),
+            language_models: Default::default(),
+            language_model_tools: Default::default(),
             extension_host_stopped: None,
             extension_host_crashes: Default::default(),
             host_launch: None,
@@ -1219,6 +1226,7 @@ impl Workbench {
         workbench.register_image_carousel_commands();
         workbench.register_release_notes_commands();
         workbench.register_knox();
+        workbench.register_language_model_commands();
         workbench.register_inspect_tokens_commands();
         workbench.register_word_wrap_commands();
         workbench.register_editor_commands();

@@ -161,6 +161,10 @@ impl Workbench {
         self.dispose_webview_views();
         self.urls.handlers.clear();
         self.urls.openers.clear();
+        // MainThreadLanguageModels, MainThreadLanguageModelTools.
+        self.language_models.stop();
+        self.language_model_tools.stop();
+        self.forget_knox_exports();
         // MainThreadDiagnostics: `changeAll(owner, [])` for each owner the host used.
         let host_markers = self.diagnostics.service.read(ReadOptions::default());
         let mut owners: Vec<String> = host_markers.iter().filter(|marker| marker.origin.as_deref() == Some(super::diagnostics::EXT_HOST_ID)).map(|marker| marker.owner.clone()).collect();

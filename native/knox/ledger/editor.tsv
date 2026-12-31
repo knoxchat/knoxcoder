@@ -6,11 +6,11 @@ src/vs/platform/terminal/node/windowsShellLaunch.ts	59		app: terminal/profiles.r
 src/vs/platform/terminal/test/node/windowsShellLaunch.test.ts	45	4	app: terminal::profiles::tests, terminal::tests	ported	also one that runs a batch file on Windows
 src/vs/platform/update/common/githubReleaseUpdate.ts	535		app: update.rs, update/github_release.rs	ported	the files latest-<target>.json that 2.x reads too; port/tools/package/feed.test.ts asks them with the code of 2.x
 src/vs/platform/update/test/common/githubReleaseUpdate.test.ts	253	13	app: update::tests, update::github_release::tests	ported	
-src/vs/workbench/api/browser/mainThreadKnoxExtensionService.ts	65			todo	Knox for other extensions
+src/vs/workbench/api/browser/mainThreadKnoxExtensionService.ts	65			dropped	the other end of extHostKnoxExtensionService.ts
 src/vs/workbench/api/browser/viewsExtensionPoint.ts	764		app: workbench/view_locations.rs	ported	
-src/vs/workbench/api/common/extHostKnoxExtensionService.ts	146			todo	Knox for other extensions
-src/vs/workbench/api/test/browser/extHostKnoxExtensionService.test.ts	78	1		todo	
-src/vs/workbench/api/test/browser/mainThreadKnoxExtensionService.test.ts	122	4		todo	
+src/vs/workbench/api/common/extHostKnoxExtensionService.ts	146			dropped	the way from the window to the agent, which was in the extension host; both are in one process now. What other extensions use is in the rows of extensions/knox/src/host/activation and host/lm
+src/vs/workbench/api/test/browser/extHostKnoxExtensionService.test.ts	78	1		dropped	that several views do not listen twice: each view reads one state
+src/vs/workbench/api/test/browser/mainThreadKnoxExtensionService.test.ts	122	4		dropped	see the file it tests
 src/vs/workbench/browser/parts/editor/media/editorgroupview.css	302		app: workbench/editor_groups.rs	ported	
 src/vs/workbench/browser/parts/globalCompositeBar.ts	724		app: workbench/activity_bar_menu.rs	ported	no Accounts button
 src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css	653		app: workbench.rs	ported	

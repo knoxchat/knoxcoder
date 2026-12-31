@@ -34,7 +34,7 @@ use knox_config::config::file::ContextEntry;
 use knox_types::{ConfigValidationError, ContextItem, ContextItemUri, ContextItemUriType, ContextProviderDescription, ContextProviderType};
 use knox_util::i18n::t;
 use knox_util::uri;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// What the user has to do for a provider.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,6 +131,36 @@ pub fn of_config(entries: &[ContextEntry], errors: &mut Vec<ConfigValidationErro
     }
     providers.extend(own.into_iter().map(|(_, provider)| provider));
     providers
+}
+
+/// The providers that other extensions add while the window is open (`additionalContextProviders`). They come after those of the config.
+#[derive(Clone, Default)]
+pub struct Added(Arc<Mutex<Vec<Arc<dyn ContextProvider>>>>);
+
+impl Added {
+    fn list(&self) -> MutexGuard<'_, Vec<Arc<dyn ContextProvider>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether it was added. The title of a built-in provider or of another added one is not free.
+    pub fn add(&self, provider: Arc<dyn ContextProvider>) -> bool {
+        let title = provider.description().title;
+        let mut list = self.list();
+        let is_free = !title.is_empty() && BUILTINS.iter().all(|builtin| builtin.title != title) && list.iter().all(|other| other.description().title != title);
+        if is_free {
+            list.push(provider);
+        }
+        is_free
+    }
+
+    /// Whether there were any.
+    pub fn clear(&self) -> bool {
+        !std::mem::take(&mut *self.list()).is_empty()
+    }
+
+    pub fn all(&self) -> Vec<Arc<dyn ContextProvider>> {
+        self.list().clone()
+    }
 }
 
 /// What the UI shows of the providers.

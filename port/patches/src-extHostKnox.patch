@@ -1,0 +1,335 @@
+diff --git a/src/vs/workbench/api/common/extHost.api.impl.ts b/src/vs/workbench/api/common/extHost.api.impl.ts
+index 6569e11..9448bd1 100644
+--- a/src/vs/workbench/api/common/extHost.api.impl.ts
++++ b/src/vs/workbench/api/common/extHost.api.impl.ts
+@@ -73,6 +73,7 @@ import { ExtHostInteractive } from './extHostInteractive.js';
+ import { ExtHostLabelService } from './extHostLabelService.js';
+ import { ExtHostLanguageFeatures } from './extHostLanguageFeatures.js';
+ import { ExtHostLanguageModelTools } from './extHostLanguageModelTools.js';
++import { addKnoxNames, knoxTypeNames } from './extHostKnox.js';
+ import { IExtHostLanguageModels } from './extHostLanguageModels.js';
+ import { ExtHostLanguages } from './extHostLanguages.js';
+ import { IExtHostLocalizationService } from './extHostLocalizationService.js';
+@@ -1926,7 +1927,7 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
+ 		};
+ 
+ 		// namespace: lm
+-		const lm: typeof vscode.lm = {
++		const lm: typeof vscode.lm = addKnoxNames({
+ 			selectChatModels: (selector) => {
+ 				return extHostLanguageModels.selectLanguageModels(extension, selector ?? {});
+ 			},
+@@ -2009,7 +2010,7 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
+ 				checkProposedApiEnabled(extension, 'chatParticipantAdditions');
+ 				return _asExtensionEvent(extHostChatAgents2.onDidChangeChatRequestTools)(...args);
+ 			}
+-		};
++		});
+ 
+ 		// namespace: speech
+ 		const speech: typeof vscode.speech = {
+@@ -2361,6 +2362,7 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
+ 			ExtendedLanguageModelToolResult: extHostTypes.ExtendedLanguageModelToolResult,
+ 			LanguageModelChatToolMode: extHostTypes.LanguageModelChatToolMode,
+ 			LanguageModelPromptTsxPart: extHostTypes.LanguageModelPromptTsxPart,
++			...knoxTypeNames,
+ 			NewSymbolName: extHostTypes.NewSymbolName,
+ 			NewSymbolNameTag: extHostTypes.NewSymbolNameTag,
+ 			NewSymbolNameTriggerKind: extHostTypes.NewSymbolNameTriggerKind,
+diff --git a/src/vs/workbench/api/common/extHost.protocol.ts b/src/vs/workbench/api/common/extHost.protocol.ts
+index e76696f..e7b5bf4 100644
+--- a/src/vs/workbench/api/common/extHost.protocol.ts
++++ b/src/vs/workbench/api/common/extHost.protocol.ts
+@@ -114,6 +114,7 @@ import { TerminalShellExecutionCommandLineConfidence } from './extHostTypes.js';
+ import * as tasks from './shared/tasks.js';
+ import { PromptsType } from '../../contrib/chat/common/promptSyntax/promptTypes.js';
+ import { CDPEvent, CDPRequest, CDPResponse } from '../../../platform/browserView/common/cdp/types.js';
++import type { KnoxRequest } from './extHostKnox.js';
+ 
+ export type IconPathDto =
+ 	| UriComponents
+@@ -1536,6 +1537,8 @@ export interface ExtHostLanguageModelsShape {
+ 	$provideLanguageModelChatInfo(vendor: string, options: ILanguageModelChatInfoOptions, token: CancellationToken): Promise<ILanguageModelChatMetadataAndIdentifier[]>;
+ 	$updateModelAccesslist(data: { from: ExtensionIdentifier; to: ExtensionIdentifier; enabled: boolean }[]): void;
+ 	$onChatModelsChange(): void;
++	/** The models of a vendor that the workbench itself serves, sent before the answer of `$selectChatModels` that names them. */
++	$acceptWorkbenchModels(vendor: string, models: ILanguageModelChatMetadataAndIdentifier[]): void;
+ 	$startChatRequest(modelId: string, requestId: number, from: ExtensionIdentifier | undefined, messages: SerializableObjectWithBuffers<IChatMessage[]>, options: ILanguageModelChatRequestOptions, token: CancellationToken): Promise<void>;
+ 	$acceptResponsePart(requestId: number, chunk: SerializableObjectWithBuffers<IChatResponsePart | IChatResponsePart[]>): Promise<void>;
+ 	$acceptResponseDone(requestId: number, error: SerializedError | undefined): Promise<void>;
+@@ -2806,6 +2809,8 @@ export interface ExtHostSearchShape {
+ }
+ 
+ export interface ExtHostExtensionServiceShape {
++	/** Tells or asks the exports of `vscode.knox`. */
++	$askKnox(request: KnoxRequest): Promise<unknown>;
+ 	$resolveAuthority(remoteAuthority: string, resolveAttempt: number): Promise<Dto<IResolveAuthorityResult>>;
+ 	/**
+ 	 * Returns `null` if no resolver for `remoteAuthority` is found.
+diff --git a/src/vs/workbench/api/common/extHostExtensionService.ts b/src/vs/workbench/api/common/extHostExtensionService.ts
+index d4cba1d..1ac77a9 100644
+--- a/src/vs/workbench/api/common/extHostExtensionService.ts
++++ b/src/vs/workbench/api/common/extHostExtensionService.ts
+@@ -34,6 +34,8 @@ import { IExtHostRpcService } from './extHostRpcService.js';
+ import { ServiceCollection } from '../../../platform/instantiation/common/serviceCollection.js';
+ import { IExtHostTunnelService } from './extHostTunnelService.js';
+ import { IExtHostTerminalService } from './extHostTerminalService.js';
++import { ExtHostKnox, KNOX_EXTENSION, KnoxContext, KnoxRequest } from './extHostKnox.js';
++import { IExtHostCommands } from './extHostCommands.js';
+ import { IExtHostLanguageModels } from './extHostLanguageModels.js';
+ import { Emitter, Event } from '../../../base/common/event.js';
+ import { IExtensionActivationHost, checkActivateWorkspaceContainsExtension } from '../../services/extensions/common/workspaceContains.js';
+@@ -507,6 +509,9 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
+ 		const entryPoint = this._getEntryPoint(extensionDescription);
+ 		if (!entryPoint) {
+ 			// Treat the extension as being empty => NOT AN ERROR CASE
++			if (extensionDescription.isBuiltin && ExtensionIdentifier.equals(extensionDescription.identifier, KNOX_EXTENSION)) {
++				return this._activateKnox();
++			}
+ 			return Promise.resolve(new EmptyExtension(ExtensionActivationTimes.NONE));
+ 		}
+ 
+@@ -531,6 +536,19 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
+ 		});
+ 	}
+ 
++	private _knox: ExtHostKnox | undefined;
++
++	private async _activateKnox(): Promise<ActivatedExtension> {
++		const commands = this._instaService.invokeFunction(accessor => accessor.get(IExtHostCommands));
++		this._knox = await ExtHostKnox.connect((command, ...args) => commands.executeCommand(command, ...args));
++		return new ActivatedExtension(false, null, ExtensionActivationTimes.NONE, { activate: undefined, deactivate: undefined }, this._knox?.createExports(), Disposable.None);
++	}
++
++	/** The workbench tells or asks the exports of `vscode.knox`. This is no command, because every extension can run those. */
++	async $askKnox(request: KnoxRequest): Promise<unknown> {
++		return this._knox?.ask(request);
++	}
++
+ 	private _loadExtensionContext(extensionDescription: IExtensionDescription, extensionInternalStore: DisposableStore): Promise<vscode.ExtensionContext> {
+ 
+ 		const languageModelAccessInformation = this._extHostLanguageModels.createLanguageModelAccessInformation(extensionDescription);
+@@ -558,12 +576,13 @@ export abstract class AbstractExtHostExtensionService extends Disposable impleme
+ 				? this._initData.messagePorts?.get(ExtensionIdentifier.toKey(extensionDescription.identifier))
+ 				: undefined;
+ 
+-			return Object.freeze<vscode.ExtensionContext>({
++			return Object.freeze<vscode.ExtensionContext & KnoxContext>({
+ 				globalState,
+ 				workspaceState,
+ 				secrets,
+ 				subscriptions: [],
+ 				get languageModelAccessInformation() { return languageModelAccessInformation; },
++				get textModelApiAccessInformation() { return languageModelAccessInformation; },
+ 				get extensionUri() { return extensionDescription.extensionLocation; },
+ 				get extensionPath() { return extensionDescription.extensionLocation.fsPath; },
+ 				asAbsolutePath(relativePath: string) { return path.join(extensionDescription.extensionLocation.fsPath, relativePath); },
+diff --git a/src/vs/workbench/api/common/extHostKnox.ts b/src/vs/workbench/api/common/extHostKnox.ts
+new file mode 100644
+index 0000000..94b3535
+--- /dev/null
++++ b/src/vs/workbench/api/common/extHostKnox.ts
+@@ -0,0 +1,165 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) KnoxStudio. All rights reserved.
++ *  Licensed under the GNU GPL-3.0 License.
++ *--------------------------------------------------------------------------------------------*/
++
++/**
++ * What KnoxCoder adds for extensions: the names that KnoxCoder 2.x gave to the language model API, and the exports of the built-in extension
++ * `vscode.knox`, which has no script. Every rule is in the workbench. This code only passes calls on.
++ */
++
++import type * as vscode from 'vscode';
++import { Emitter } from '../../../base/common/event.js';
++import { ExtensionIdentifier } from '../../../platform/extensions/common/extensions.js';
++import * as extHostTypes from './extHostTypes.js';
++
++export const KNOX_EXTENSION = new ExtensionIdentifier('vscode.knox');
++
++/** The classes and enums of the language model API under the names of 2.x. */
++export const knoxTypeNames = {
++	TextModelApiAssistMessage: extHostTypes.LanguageModelChatMessage,
++	TextModelApiAssistMessageRole: extHostTypes.LanguageModelChatMessageRole,
++	TextModelApiAssistToolMode: extHostTypes.LanguageModelChatToolMode,
++	TextModelApiDataPart: extHostTypes.LanguageModelDataPart,
++	TextModelApiError: extHostTypes.LanguageModelError,
++	TextModelApiPromptTsxPart: extHostTypes.LanguageModelPromptTsxPart,
++	TextModelApiTextPart: extHostTypes.LanguageModelTextPart,
++	TextModelApiToolCallPart: extHostTypes.LanguageModelToolCallPart,
++	TextModelApiToolResult: extHostTypes.LanguageModelToolResult,
++	TextModelApiToolResultPart: extHostTypes.LanguageModelToolResultPart,
++};
++
++/** The context of an extension has its access to models under the name of 2.x too. */
++export interface KnoxContext { readonly textModelApiAccessInformation: vscode.LanguageModelAccessInformation }
++
++/** `TextModelApiAssistProvider` of 2.x. */
++interface AssistProvider {
++	readonly onDidChangeTextModelApiChatInformation?: vscode.Event<void>;
++	provideTextModelApiChatInformation(options: unknown, token: vscode.CancellationToken): vscode.ProviderResult<vscode.LanguageModelChatInformation[]>;
++	provideTextModelApiAssistResponse(model: unknown, messages: unknown, options: unknown, progress: unknown, token: vscode.CancellationToken): Thenable<void>;
++	provideTokenCount(model: unknown, text: unknown, token: vscode.CancellationToken): Thenable<number>;
++}
++
++/** Adds the functions of `vscode.lm` under the names of 2.x. */
++export function addKnoxNames(lm: typeof vscode.lm): typeof vscode.lm {
++	return Object.assign(lm, {
++		selectAssistModels: lm.selectChatModels,
++		onDidChangeAssistModels: lm.onDidChangeChatModels,
++		registerTextModelApiAssistProvider: (vendor: string, provider: AssistProvider) => lm.registerLanguageModelChatProvider(vendor, {
++			onDidChangeLanguageModelChatInformation: provider.onDidChangeTextModelApiChatInformation,
++			provideLanguageModelChatInformation: (options, token) => provider.provideTextModelApiChatInformation(options, token),
++			provideLanguageModelChatResponse: (model, messages, options, progress, token) => provider.provideTextModelApiAssistResponse(model, messages, options, progress, token),
++			provideTokenCount: (model, text, token) => provider.provideTokenCount(model, text, token),
++		}),
++	});
++}
++
++/** The rest of the declarations is in `knox.d.ts`, which extensions copy. */
++interface ToolCall { readonly id?: string; readonly function: { readonly name: string; readonly arguments: string } }
++interface ContextItem { readonly name: string; readonly description: string; readonly content: string; readonly uri?: { readonly type: string; readonly value: string } }
++interface GuiMessage { readonly messageType: string; readonly messageId: string; readonly data: unknown }
++interface ContextProvider {
++	readonly description: { readonly title: string; readonly displayTitle?: string };
++	getContextItems(query: string, extras: unknown): Thenable<ContextItem[]>;
++	loadSubmenuItems?(args: unknown): Thenable<unknown[]>;
++}
++
++/** What the workbench tells or asks (`$askKnox`). */
++export type KnoxRequest =
++	| { readonly kind: 'agentMode'; readonly active: boolean }
++	| { readonly kind: 'off' }
++	| { readonly kind: 'message'; readonly message: GuiMessage }
++	| { readonly kind: 'items'; readonly provider: number; readonly query: string; readonly extras: unknown }
++	| { readonly kind: 'submenu'; readonly provider: number };
++
++type Execute = <T>(command: string, ...args: unknown[]) => Promise<T>;
++
++/** The exports of `vscode.knox`, for as long as this extension host lives. */
++export class ExtHostKnox {
++
++	private readonly _onDidChangeAgentMode = new Emitter<boolean>();
++	private readonly _onDidChangeEnablement = new Emitter<boolean>();
++	private readonly _onDidReceiveGuiMessage = new Emitter<GuiMessage>();
++	private readonly _providers: ContextProvider[] = [];
++	private _isOn = true;
++
++	private constructor(private _agentMode: boolean, private readonly _execute: Execute) { }
++
++	/** `undefined` when Knox is off in this window: then the extension has no exports. */
++	static async connect(execute: Execute): Promise<ExtHostKnox | undefined> {
++		const state = await execute<{ agentMode: boolean } | undefined>('_knox.api.connect');
++		return state ? new ExtHostKnox(state.agentMode, execute) : undefined;
++	}
++
++	async ask(request: KnoxRequest): Promise<unknown> {
++		switch (request.kind) {
++			case 'agentMode':
++				this._agentMode = request.active;
++				return this._onDidChangeAgentMode.fire(request.active);
++			case 'off':
++				this._isOn = false;
++				this._providers.length = 0;
++				return this._onDidChangeEnablement.fire(false);
++			case 'message':
++				return this._onDidReceiveGuiMessage.fire(request.message);
++			case 'items':
++				return this._provider(request.provider).getContextItems(request.query, request.extras);
++			case 'submenu':
++				return this._provider(request.provider).loadSubmenuItems?.({});
++		}
++	}
++
++	private _provider(index: number): ContextProvider {
++		const provider = this._providers[index];
++		if (!provider) {
++			throw new Error('The context provider is gone.');
++		}
++		return provider;
++	}
++
++	private async _run<T>(command: string, ...args: unknown[]): Promise<T> {
++		if (!this._isOn) {
++			throw new Error('Knox is off.');
++		}
++		return this._execute<T>(command, ...args);
++	}
++
++	createExports(): object {
++		const that = this;
++		const api = Object.freeze({
++			isAgentModeActive: async () => that._agentMode,
++			toggleAgentMode: async () => { await that._run('knox.toggleAgentMode'); },
++			executeToolCall: async (toolCall: ToolCall, selectedModelTitle: string) => {
++				const items = await that._run<ContextItem[]>('knox.executeToolCall', { toolCall, selectedModelTitle });
++				return items.map(({ name, description, content, uri }) => uri ? { name, description, content, uri } : { name, description, content });
++			},
++			registerCustomContextProvider: (provider: ContextProvider) => {
++				const { title, displayTitle } = provider.description;
++				const index = that._providers.push(provider) - 1;
++				// The API returns nothing, so there is nobody who could take the error.
++				that._run('_knox.api.registerContextProvider', { provider: index, title, displayTitle }).catch(error => console.error(`Knox: the context provider "${title}" was not added.`, error));
++			},
++			openChat: async (options?: { readonly prompt?: string }) => { await that._run('knox.openChat', options); },
++			newSession: async () => { await that._run('knox.newSession'); },
++			handleGuiMessage: async (message: GuiMessage) => { await that._run('_knox.api.handleGuiMessage', message); },
++			onDidChangeAgentMode: that._onDidChangeAgentMode.event,
++			onDidReceiveGuiMessage: that._onDidReceiveGuiMessage.event,
++		});
++		return Object.freeze({
++			get enabled() { return that._isOn; },
++			onDidChangeEnablement: that._onDidChangeEnablement.event,
++			getAPI(version: number) {
++				if (version !== 1) {
++					throw new Error(`No Knox API version ${version} found.`);
++				}
++				return api;
++			},
++			registerCustomContextProvider: api.registerCustomContextProvider,
++			agentMode: Object.freeze({
++				isAgentModeActive: api.isAgentModeActive,
++				toggleAgentMode: api.toggleAgentMode,
++				executeToolCall: api.executeToolCall,
++			}),
++		});
++	}
++}
+diff --git a/src/vs/workbench/api/common/extHostLanguageModels.ts b/src/vs/workbench/api/common/extHostLanguageModels.ts
+index 47c1d50..b6f1e4c 100644
+--- a/src/vs/workbench/api/common/extHostLanguageModels.ts
++++ b/src/vs/workbench/api/common/extHostLanguageModels.ts
+@@ -601,6 +601,18 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
+ 		}
+ 	}
+ 
++	$acceptWorkbenchModels(vendor: string, models: ILanguageModelChatMetadataAndIdentifier[]): void {
++		this._localModels.forEach((value, key) => {
++			if (value.metadata.vendor === vendor) {
++				this._localModels.delete(key);
++			}
++		});
++		for (const { identifier, metadata } of models) {
++			const { vision, toolCalling } = metadata.capabilities ?? {};
++			this._localModels.set(identifier, { group: undefined, metadata, info: { ...metadata, capabilities: { imageInput: vision, toolCalling } } });
++		}
++	}
++
+ 	$onChatModelsChange(): void {
+ 		this._onDidChangeProviders.fire();
+ 	}
+@@ -679,8 +691,12 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
+ 		if (!data) {
+ 			throw extHostTypes.LanguageModelError.NotFound(`Language model '${modelId}' is unknown.`);
+ 		}
+-		return this._languageModelProviders.get(data.metadata.vendor)?.provider.provideTokenCount(data.info, value, token) ?? 0;
+-		// return this._proxy.$countTokens(languageModelId, (typeof value === 'string' ? value : typeConvert.LanguageModelChatMessage2.from(value)), token);
++		const provider = this._languageModelProviders.get(data.metadata.vendor)?.provider;
++		if (!provider) {
++			// A model of the workbench itself.
++			return this._proxy.$countTokens(modelId, (typeof value === 'string' ? value : typeConvert.LanguageModelChatMessage2.from(value)), token);
++		}
++		return provider.provideTokenCount(data.info, value, token) ?? 0;
+ 	}
+ 
+ 	$updateModelAccesslist(data: { from: ExtensionIdentifier; to: ExtensionIdentifier; enabled: boolean }[]): void {

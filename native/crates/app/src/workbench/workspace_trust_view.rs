@@ -291,7 +291,8 @@ impl Workbench {
                 .detach();
             }
         } else if self.knox_is_on() && self.knox_has_started() {
-            // Nothing of Knox may go on in the folder, and it ends with the window.
+            // Nothing of Knox may go on in the folder, and it ends with the window. Extensions lose it now.
+            self.take_knox_from_extensions(cx);
             drop(self.execute_command("workbench.action.reloadWindow", Vec::new(), window, cx));
         } else {
             self.stop_rscode_components();

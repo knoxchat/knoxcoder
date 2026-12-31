@@ -43,6 +43,10 @@ pub(super) fn serve(window: &Arc<Window>) {
 }
 
 impl Window {
+    pub fn agent_mode_is_on(&self) -> bool {
+        self.agent.mode.lock().unwrap().is_on
+    }
+
     /// Turns the mode on or off; the session is that of the chat. Setting it again only takes the session.
     async fn set_agent_mode(&self, is_on: bool, session_id: Option<String>) {
         let (changed, session) = {
@@ -72,7 +76,7 @@ impl Window {
 }
 
 pub(crate) async fn toggle(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
-    let is_on = !window.agent.mode.lock().unwrap().is_on;
+    let is_on = !window.agent_mode_is_on();
     window.set_agent_mode(is_on, None).await;
     window.show(ToastType::Info, TEXTS.t(if is_on { "agent.activated" } else { "agent.deactivated" })).await?;
     if is_on {

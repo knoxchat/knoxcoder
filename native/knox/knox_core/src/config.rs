@@ -39,6 +39,7 @@ pub struct Completion {
     pub jev: Jev,
     /// The background commands of the window, which take their settings from the config.
     pub jobs: ShellJobs,
+    pub added: providers::Added,
 }
 
 impl Completion {
@@ -78,6 +79,7 @@ impl Complete for Completion {
         self.models.catalogs.enrich(&mut models).await;
         config.settings.models = models;
         providers::add_to_config(config, errors);
+        config.settings.context_providers.extend(providers::descriptions(&self.added.all()));
 
         let is_systems = config.experimental().agent_profile == Some(AgentProfile::Systems) || config.workspace.is_some_and(|kind| kind.is_systems());
         config.settings.tools = Offer::new(is_systems, false, &*self.ide).await.select(basic_tools());

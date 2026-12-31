@@ -13,8 +13,10 @@ use futures::StreamExt;
 use futures::channel::{mpsc, oneshot};
 use gpui::{Context, PromptLevel, Window};
 use knox_host::Editor;
-use knox_host::editor::{Breakpoint, ChatState, DebugSession, Diagnostic, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, InsertedText, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, WindowEvent};
-use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType};
+use knox_host::editor::{Breakpoint, ChatState, DebugSession, Diagnostic, DiffEvent, Excerpt, FileDialog, FinishedCommand, Input, InsertedText, Marks, Pick, PickItem, Progress, Provider, Selection, ShowDiff, ShowDocument, StartDiff, StartedDiff, StatusItem, Tab, TextProvider, ToolChoices, WindowEvent};
+use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Position, Problem, ProblemSeverity, Range, TerminalOptions, ToastType, ToolSetting};
+use knox_view::persist::{SavedUi, keys};
+use knox_view::tools::permission::runs_programs;
 use search::ripgrep::Cancellation;
 use serde_json::{Value, json};
 use storage::Storage;
@@ -26,6 +28,7 @@ use super::services::Reports;
 use crate::anything_quick_access::file_search_results;
 use crate::commands::Outcome;
 use crate::debug::BreakpointData;
+use crate::dialog::{InTests, show_message_box_custom};
 use crate::editor::{OpenEditor, TextDocument};
 use crate::markers::{Marker, ReadOptions};
 use crate::notifications::Severity;
@@ -44,7 +47,7 @@ use crate::workbench::rename;
 /// `knoxVirtualDocumentScheme`: read-only texts without a file.
 pub(in crate::workbench) const VIRTUAL_SCHEME: &str = "knoxchat";
 /// The extension id Knox had in 2.x: its secrets and its storage folder are below it.
-pub(super) const EXTENSION_ID: &str = "vscode.knox";
+pub(in crate::workbench) const EXTENSION_ID: &str = "vscode.knox";
 
 /// `SIDE_GROUP`: `ViewColumn.Beside`.
 const SIDE_GROUP: i64 = -2;
@@ -116,6 +119,16 @@ fn quick_pick(pick: Pick, checked: &[usize]) -> QuickInput {
     let item = |(handle, item): (usize, PickItem)| Entry::Item(Item { handle: handle as i64, label: item.label, description: item.description, detail: item.detail, picked: checked.contains(&handle), ..Item::default() });
     input.set_items(pick.items.into_iter().enumerate().map(item).collect());
     input
+}
+
+/// What the user has set for the tools. The views save every tool that runs no program as allowed without a question, also when the
+/// user has never looked at it, so only for the others does that say what the user wants. For those of 2.x it does not, which
+/// `SavedUi` knows.
+pub(super) fn tool_choices(saved: Option<&str>) -> ToolChoices {
+    let saved = SavedUi::from_storage(saved);
+    let mut settings = saved.tool_settings.unwrap_or_default();
+    settings.retain(|tool, setting| *setting != ToolSetting::AllowedWithoutPermission || runs_programs(tool));
+    ToolChoices { settings, excluded_groups: saved.excluded_groups.unwrap_or_default() }
 }
 
 fn system_dialog(dialog: FileDialog) -> crate::file_dialog::FileDialog {
@@ -659,6 +672,28 @@ impl Editor for WorkbenchEditor {
 
     fn progress(&self, title: &str) -> Box<dyn Progress> {
         Box::new(ShownProgress::new(self.jobs(), title))
+    }
+
+    async fn confirm_with_detail(&self, message: &str, detail: &str, button: &str) -> Result<bool> {
+        let (message, detail, button) = (message.to_owned(), detail.to_owned(), button.to_owned());
+        // The dialog of the workbench, because the ones of the systems do not scroll.
+        let answered = self.run(move |_, window, cx| {
+            let cancel = crate::nls::localize_key(Some("vs/platform/dialogs/common/dialogs#cancelButton"), "Cancel");
+            show_message_box_custom(window, InTests::Refuse, PromptLevel::Warning, &message, Some(&detail), &[&button, &cancel], cx)
+        });
+        Ok(matches!(answered.await?.await, Ok((0, _))))
+    }
+
+    fn tell_extensions(&self, request: Value) {
+        let _ = self.jobs.unbounded_send(Box::new(|workbench, _, _| workbench.tell_knox_exports(request)));
+    }
+
+    async fn ask_extensions(&self, request: Value) -> Result<Value> {
+        answer(self.run(|workbench, _, _| workbench.ask_knox_exports(request)).await?).await
+    }
+
+    async fn tool_choices(&self) -> Result<ToolChoices> {
+        self.run(|workbench, _, _| tool_choices(workbench.profile_storage.lock().unwrap().get(keys::UI_STATE))).await
     }
 
     async fn confirm(&self, message: &str, button: &str) -> Result<bool> {

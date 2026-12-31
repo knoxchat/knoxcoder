@@ -51,7 +51,15 @@ fn not_ported(_: &mut Workbench, _: ForwardedRequest, _: &mut Window, _: &mut Co
 fn route(proxy: &str, method: &str) -> Option<(Path, Handler)> {
     use Path::{Blocking, Forwarded, Observed};
     let route: (Path, Handler) = match (proxy, method) {
-        ("MainThreadQuickOpen", _) | ("", "$cancel") => (Forwarded, |workbench, request, window, cx| workbench.handle_quick_open_request(request, window, cx)),
+        ("", "$cancel") => (Forwarded, |workbench, request, window, cx| {
+            workbench.cancel_tool_call(request.req);
+            workbench.handle_quick_open_request(request, window, cx)
+        }),
+        ("MainThreadQuickOpen", _) => (Forwarded, |workbench, request, window, cx| workbench.handle_quick_open_request(request, window, cx)),
+        ("MainThreadLanguageModels", method) if !method.contains("IgnoreProvider") && method != "$fileIsIgnored" => (Forwarded, |workbench, request, window, cx| workbench.handle_language_models_request(request, window, cx)),
+        ("MainThreadLanguageModelTools", _) => (Forwarded, |workbench, request, window, cx| workbench.handle_language_model_tools_request(request, window, cx)),
+        // The models' owners are the only authentication providers of the port.
+        ("MainThreadAuthentication", "$getSession") => (Forwarded, |workbench, request, window, cx| workbench.language_model_session(&request.args, window, cx)),
         ("MainThreadMessageService", "$showMessage") => (Forwarded, |workbench, request, window, cx| workbench.show_extension_message(&request.args, window, cx)),
         ("MainThreadMessageService", _) => (Forwarded, unknown_method),
         ("MainThreadProgress", "$startProgress") => (Forwarded, |workbench, request, window, cx| workbench.start_progress(&request.args, window, cx)),

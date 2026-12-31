@@ -173,7 +173,7 @@ impl Core {
         let context =
             Arc::new(ContextServices { web_search, memory: project_memory, shell_jobs: Some(shell_jobs.clone()), ..ContextServices::new(grammars, web) });
 
-        let completion = Completion { ide: Arc::clone(&ide), models: models.clone(), jev: jev.clone(), jobs: shell_jobs.clone() };
+        let completion = Completion { ide: Arc::clone(&ide), models: models.clone(), jev: jev.clone(), jobs: shell_jobs.clone(), added: context.added.clone() };
         let background = Background::new();
         let own: [Box<dyn JobSource>; 3] = [Box::new(shell_jobs.clone()), Box::new(tools.subagents.jobs.clone()), Box::new(background.clone())];
         jobs.splice(0..0, own);

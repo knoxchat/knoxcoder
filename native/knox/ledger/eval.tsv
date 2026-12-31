@@ -1,6 +1,6 @@
 file	lines	tests	rust	status	note
 extensions/knox/src/core/cli/background.test.ts	166	7	knox_core::background::tests	ported	
-extensions/knox/src/core/cli/background.ts	335		knox_core::background	ported	hooks and the agent policy count for these agents too; work is committed also after a failure; a merge that the user has open is not aborted; records of a dead process are settled
+extensions/knox/src/core/cli/background.ts	335		knox_core::background	ported	hooks and the agent policy count for these agents too; commands run in the worktree, where 2.x took the machine for a remote one and ran none, and those that still run end with the agent; work is committed also after a failure; a merge that the user has open is not aborted; records of a dead process are settled
 extensions/knox/src/core/cli/backgroundRun.test.ts	79	1	knox_core::background::tests	ported	
 extensions/knox/src/core/cli/backgroundRun.ts	167		knox_core::background::work	ported	
 extensions/knox/src/core/cli/credentials.test.ts	82	5		dropped	see credentials.ts

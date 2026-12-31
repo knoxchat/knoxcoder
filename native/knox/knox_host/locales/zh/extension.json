@@ -7,5 +7,11 @@
   "ext.desktopOnly": "Knox 仅支持桌面端，无法在 vscode-web 中运行（无 browser 入口；sqlite 与 PTY 为 Node 原生模块）。",
   "ext.remoteNativeMissing": "当前主机缺少 Knox 原生模块（{{addons}}）。通过 Remote-SSH 连接时，这些模块必须存在于远程端（sqlite3、ripgrep；node-pty 可选）。",
   "ext.orgInboxBadge": "部门有 {{count}} 项需要你处理",
-  "secrets.notImported": "KnoxCoder 无法读取上一版本保存的 {{count}} 项登录信息或密钥。请在提示时重新登录。"
+  "secrets.notImported": "KnoxCoder 无法读取上一版本保存的 {{count}} 项登录信息或密钥。请在提示时重新登录。",
+  "lm.allowTool": "允许 Knox 执行“{{tool}}”吗？",
+  "lm.allow": "允许",
+  "lm.askedByExtension": "某个扩展请求 Knox 使用以下参数运行此工具：",
+  "lm.leftOut": "另有 {{count}} 个字符未显示。",
+  "lm.toolIsOff": "你已在 Knox 的设置中关闭“{{tool}}”。",
+  "lm.toolRefused": "未允许运行“{{tool}}”。"
 }

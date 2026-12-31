@@ -4,10 +4,11 @@
 use anyhow::{Result, bail};
 use async_trait::async_trait;
 use futures::future::BoxFuture;
+use indexmap::IndexMap;
 pub use knox_checkpoints::host::Progress;
 pub use knox_checkpoints::model::ChangeType;
 use knox_types::protocol::events::ApplyState;
-use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Location, Position, Problem, Range, TerminalOptions, ToastType};
+use knox_types::{CurrentFile, DebugThread, DiffLine, IdeInfo, Location, Position, Problem, Range, TerminalOptions, ToastType, ToolSetting};
 use serde_json::Value;
 use std::ops;
 use std::path::{Path, PathBuf};
@@ -211,6 +212,14 @@ pub struct ChatState {
     pub has_messages: bool,
 }
 
+/// What the user has set for the agent's tools.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ToolChoices {
+    pub settings: IndexMap<String, ToolSetting>,
+    /// The groups whose tools are off.
+    pub excluded_groups: Vec<String>,
+}
+
 /// What happened to a change in a document.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DiffEvent {
@@ -401,10 +410,17 @@ pub trait Editor: Send + Sync {
     async fn input(&self, input: Input) -> Result<Option<String>>;
     /// Asks in a dialog that has to be answered; true for `button`.
     async fn confirm(&self, message: &str, button: &str) -> Result<bool>;
+    /// [`Self::confirm`] with more text below the question, which scrolls when it is long.
+    async fn confirm_with_detail(&self, message: &str, detail: &str, button: &str) -> Result<bool>;
     async fn open_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>>;
     async fn save_dialog(&self, dialog: FileDialog) -> Result<Option<PathBuf>>;
     async fn copy_text(&self, text: &str) -> Result<()>;
     async fn chat_state(&self) -> Result<ChatState>;
+    async fn tool_choices(&self) -> Result<ToolChoices>;
+    /// Tells the exports of `vscode.knox` in the extension host something (`KnoxRequest` of extHostKnox.ts), if an extension uses them.
+    fn tell_extensions(&self, request: Value);
+    /// Asks them something. Dropping the future takes the question back.
+    async fn ask_extensions(&self, request: Value) -> Result<Value>;
 
     async fn run_in_terminal(&self, command: &str, options: TerminalOptions) -> Result<()>;
     /// The active terminal from the prompt of its last command on; `None` without a terminal.

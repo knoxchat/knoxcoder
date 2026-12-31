@@ -14,6 +14,8 @@ All notable changes to KnoxCoder are documented in this file.
 - **An unattended run ends by itself** after 100 rounds, or after three in a row without progress.
 - **Pictures of web pages are not loaded** in the chat. The link stays.
 - **Report Issue** opens the issue page in the browser with its text filled in, instead of a window of its own.
+- **Knox for other extensions.** Extensions can use Knox's models and tools through `vscode.lm`, under the names of VS Code and those of 2.x. You are asked before an extension uses a model, and *Manage Language Model Access...* changes the answer.
+- **Icons** that are newer than KnoxCoder's own set are those of VS Code.
 - **Turning Knox off** in the Extensions view takes effect when the window reloads, and leaves no button, entry or view of it.
 - **Databases of `@database`.** The certificate of a SQL Server is checked, and for MySQL also the name in it. For a server with a certificate of its own, name its authority (`options.cryptoCredentialsDetails.ca` or `ssl.ca`), or turn the check off (`trustServerCertificate: true` or `ssl.rejectUnauthorized: false`). TLS older than 1.2 and `ssl.pfx` no longer work.
 
@@ -26,6 +28,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Models.** Anthropic models get every system message, not only the first. The o series keeps its token limit. The time limit in `requestOptions` works. A model without a key gives a clear error.
 - **Chat.** A stopped turn leaves every tool call with a result, so the next message works. A message keeps its pictures when a part of it is shortened. Deleting a chat no longer empties the list when the list was damaged.
 - **Worktrees.** What an agent did in its worktree is still there when the window opens again.
+- **Background agents run commands.** In 2.x their terminal always answered that it was on a remote machine, also in Full Auto. They still run nothing that the permission mode, the policy or a hook does not allow, and what they leave running ends with them.
 - **Test results.** The place of a failed test is also read from Node 18 to 22. A test command that failed and then passes no longer holds up the end of a turn when its output says nothing that Knox knows.
 - **Builds.** An error that a build reports twice is counted once.
 - **Databases of `@database`.** The `options` of a SQL Server count. Tables of the same name in several schemas keep their own columns. A MySQL table may have a dot in its name.
@@ -35,6 +38,8 @@ All notable changes to KnoxCoder are documented in this file.
 
 - **Folders that you have not trusted.** With Workspace Trust on (`security.workspace.trust.enabled`, off by default as in 2.x), Knox does not run in them. It starts when you trust the folder, without a reload.
 - **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
+- **Tools for extensions.** A tool that another extension calls through Knox follows your tool settings, the command policy and the hooks, and asks before it changes something. In 2.x it ran without a question.
+- **Messages from extensions.** Through Knox's API an extension can no longer change the config, read chats or memories, or run tools. It also no longer receives the config with its API keys, neither as a message nor as a context provider.
 - **Web access.** The address that was checked is the one that is called, also after a redirect.
 - **GitHub Enterprise.** The menu of `@issue` sends the token to your own server only.
 - **Databases.** With `encrypt: true` no password goes to a SQL Server that offers no encryption.

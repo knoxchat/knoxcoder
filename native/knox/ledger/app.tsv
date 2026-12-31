@@ -2,17 +2,17 @@ file	lines	tests	rust	status	note
 extensions/knox/src/host/KnoxGUIWebviewViewProvider.ts	287			dropped	the webview of old builds
 extensions/knox/src/host/VsCodeIde.ts	1821		knox_host::ide, app workbench::knox::editor	ported	the window answers an Editor trait and EditorIde builds the Ide on it; no goto cache; file_stats skips missing files; closed notebooks are read from their JSON; only file: is read from disk; errors carry the codes of Node; a virtual document reuses its tab by title; "Show Log" opens the logs picker; diffs: app workbench::knox::inline_diff
 extensions/knox/src/host/activation/InlineTipManager.ts	390		knox_host::tips, app workbench::knox::tips	ported	text in a frame instead of an SVG, without the shadow; a selection that is emptied also ends the timer; the tip of an empty file is only in that file; "Hide hint" works (its command was never registered) and both texts are translated
-extensions/knox/src/host/activation/KnoxExtensionImpl.ts	61			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
-extensions/knox/src/host/activation/activate.ts	129		knox_host::output, app workbench::knox (start_knox_services)	partial	left: the API object it returns, which is of api.ts; the quick fixes are of the lenses; no native modules to install
-extensions/knox/src/host/activation/api.ts	84			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
+extensions/knox/src/host/activation/KnoxExtensionImpl.ts	61		app workbench::knox::api, port/patches/src-extHostKnox.patch	ported	the object is made in the extension host, when Knox is on and the folder is trusted; else `exports` is undefined. Off while the host lives: `enabled` is false and every method fails
+extensions/knox/src/host/activation/activate.ts	129		knox_host::output, app workbench::knox (start_knox_services), app workbench::knox::api	ported	the quick fixes are of the lenses; no native modules to install
+extensions/knox/src/host/activation/api.ts	84		knox_host::api, app workbench::knox::api, port/patches/src-extHostKnox.patch	ported	executeToolCall takes the way of the tools of vscode.lm, with the settings, the policy, the question and the hooks (2.x ran every tool without a question). handleGuiMessage does only what an extension can do by a command or the API of VS Code, a table in knox_host::api, and refuses the rest by name (2.x passed on everything the page may send). onDidReceiveGuiMessage tells the four messages of the API and the answers to handleGuiMessage (2.x told all of them, configUpdate with keys and headers too)
 extensions/knox/src/host/activation/copyBuffer.test.ts	48	3	knox_host::{ide::tests, connect::tests}, app workbench::knox::tests	ported	
 extensions/knox/src/host/activation/copyBuffer.ts	55		knox_host::{ide, connect}, app workbench::knox	ported	
 extensions/knox/src/host/activation/electronRebuild.test.ts	80	4		dropped	about the native modules of Electron
 extensions/knox/src/host/activation/inlineTip.test.ts	153	4	knox_host::tips::tests	ported	the rest of 500 ms is tested in the window
 extensions/knox/src/host/activation/inlineTip.ts	124		knox_host::tips	ported	
 extensions/knox/src/host/activation/installRemoteNativeAddons.ts	56			dropped	Knox has no JavaScript modules any more
-extensions/knox/src/host/activation/knoxPublicApi.test.ts	157	6		todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
-extensions/knox/src/host/activation/knoxPublicApi.ts	197			todo	decision of the owner: the JavaScript API for other extensions has no counterpart in Rust
+extensions/knox/src/host/activation/knoxPublicApi.test.ts	157	6	knox_host::{api::tests, connect::tests::{api, lm}}, app workbench::knox::tests::{extensions, extension_host}	ported	the names of the exports and the versions are checked in a real extension host
+extensions/knox/src/host/activation/knoxPublicApi.ts	197		knox_host::{api, lm}, knox_agent::context::providers::Added, port/patches/src-extHostKnox.patch	ported	a context provider gets fullInput and selectedCode; not the config, the models, the Ide and fetch, which hold keys. The title of another provider is refused, and a provider has 30 s
 extensions/knox/src/host/activation/knoxUriHandler.test.ts	148	6	knox_util::links	ported	
 extensions/knox/src/host/activation/knoxUriHandler.ts	109		knox_util::links, app workbench::knox	ported	a transcript on another machine (UNC path) is not opened from a link; the path is decoded once
 extensions/knox/src/host/activation/knoxUriHandler.vitest.ts	53	3	knox_util::links	ported	
@@ -93,20 +93,20 @@ extensions/knox/src/host/lang-server/quickFix.test.ts	93	3	knox_host::language, 
 extensions/knox/src/host/lang-server/quickFix.ts	109		knox_host::language, knox_host::commands::chat	ported	
 extensions/knox/src/host/lm/inlineCompletionStats.test.ts	41	2	knox_host::completion	ported	
 extensions/knox/src/host/lm/inlineCompletionStats.ts	90		knox_host::completion	ported	
-extensions/knox/src/host/lm/knoxAssistProvider.ts	185			todo	
+extensions/knox/src/host/lm/knoxAssistProvider.ts	185		knox_host::lm, app workbench::language_models	ported	the version of a model is always "1" (2.x gave the id of the machine); images reach the model; a tool call is told when it is complete (2.x told its first piece with empty arguments); an error holds no key and no header
 extensions/knox/src/host/lm/knoxInlineCompletion.test.ts	169	7	knox_host::completion	ported	
 extensions/knox/src/host/lm/knoxInlineCompletion.ts	175		knox_host::completion	ported	
 extensions/knox/src/host/lm/knoxInlineCompletionProvider.ts	206		knox_host::completion	ported	a request that the editor drops stops at the model
-extensions/knox/src/host/lm/knoxLmBridge.test.ts	184	7		todo	
-extensions/knox/src/host/lm/knoxLmBridge.ts	265			todo	
-extensions/knox/src/host/lm/lmApi.ts	184			todo	
-extensions/knox/src/host/lm/lmToolsCatalog.test.ts	16	1		todo	
-extensions/knox/src/host/lm/lmToolsCatalog.ts	30			todo	
-extensions/knox/src/host/lm/registerLanguageModelFeatures.ts	23			todo	
-extensions/knox/src/host/lm/registerLmTools.ts	97			todo	
+extensions/knox/src/host/lm/knoxLmBridge.test.ts	184	7	knox_host::{lm::tests, connect::tests::lm}	ported	
+extensions/knox/src/host/lm/knoxLmBridge.ts	265		knox_host::lm	ported	
+extensions/knox/src/host/lm/lmApi.ts	184		port/patches/src-extHostKnox.patch, app workbench::{language_models, language_model_tools}	ported	the names of 2.x (selectAssistModels, onDidChangeAssistModels, registerTextModelApiAssistProvider, TextModelApi*, and the contributions textModelApiTools and textModelApiAssistProviders) are other names of the same objects. Left out: the renamed chat participants (Assist*), for there is no chat for participants
+extensions/knox/src/host/lm/lmToolsCatalog.test.ts	16	1	knox_host::lm::tests	ported	
+extensions/knox/src/host/lm/lmToolsCatalog.ts	30		knox_host::lm	ported	the catalog comes from knox_tools, so package.json does not repeat it
+extensions/knox/src/host/lm/registerLanguageModelFeatures.ts	23		app workbench::{language_models, language_model_tools}	ported	
+extensions/knox/src/host/lm/registerLmTools.ts	97		knox_host::lm, app workbench::{language_model_tools, knox::editor}	ported	the settings of the user for each tool, the policy and the hooks hold; the question shows the arguments. Auto mode of the chat does not count for extensions
 extensions/knox/src/host/nativeParity/desktopRemainingSmoke.test.ts	328	7	knox_host::checkpoints::tests, knox_host::connect::tests, app workbench::knox::tests	ported	the chat, the edit of the agent with its undo, and the git diff go through a whole window without its drawing
 extensions/knox/src/host/nativeParity/guiFeatureParity.test.ts	40	1	knox_host::commands::tests	ported	the view of the chat is of the workbench, not of the manifest
-extensions/knox/src/host/nativeParity/phase17LmParity.test.ts	39	2	knox_host::commands::tests	partial	the setting of inline completions; the tools and the provider for other extensions are of lm/, a decision of the owner; extensionKind means nothing here
+extensions/knox/src/host/nativeParity/phase17LmParity.test.ts	39	2	knox_host::{commands::tests, lm::tests}	ported	the tools and the provider are no contributions of package.json; extensionKind means nothing here
 extensions/knox/src/host/nativeParity/settingsIdsParity.test.ts	62	2	knox_host::commands::tests	ported	73 settings now
 extensions/knox/src/host/otherExtensions/git.d.ts	437			dropped	types of TypeScript
 extensions/knox/src/host/quickEdit/ContextProvidersQuickPick.ts	87			dropped	nothing in 2.x shows the list of quick edits any more: the edit mode of the chat replaced it
@@ -128,7 +128,7 @@ extensions/knox/src/host/util/guiTheme.test.ts	37	2	app workbench::knox::tests::
 extensions/knox/src/host/util/guiTheme.ts	34		knox_gui::look	dropped	the views draw with the theme of the window; nothing has to be converted
 extensions/knox/src/host/util/ideUtils.ts	1281		knox_host::ide, app workbench::knox::editor	ported	the diff and suggestion helpers: app workbench::knox::inline_diff
 extensions/knox/src/host/util/installNativePty.ts	44			dropped	knox_shell has the terminals
-extensions/knox/src/host/util/knoxHostExtension.ts	24			todo	
+extensions/knox/src/host/util/knoxHostExtension.ts	24			dropped	finds the extension for tests of the extension host
 extensions/knox/src/host/util/lsp.ts	322		knox_host::ide	ported	through the providers of the workbench; one-line ranges have no leading line break and a range past the end does not repeat the last line
 extensions/knox/src/host/util/primaryWorkspace.ts	17		knox_host::ide	ported	
 extensions/knox/src/host/util/suppressKnownDeprecations.ts	32			dropped	about warnings of Node

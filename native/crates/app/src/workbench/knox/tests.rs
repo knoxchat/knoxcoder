@@ -251,6 +251,8 @@ fn a_copy_in_an_editor_is_kept_for_the_clipboard_context(cx: &mut gpui::TestAppC
     assert_eq!(serde_json::from_str::<Value>(&state).unwrap()["text"], "copied");
 }
 
+mod extension_host;
+mod extensions;
 mod services;
 mod views;
 mod window;
@@ -647,5 +649,30 @@ fn knox_starts_once_the_user_trusts_the_folder(cx: &mut gpui::TestAppContext) {
         assert!(workbench.knox_has_started() && workbench.knox_is_on());
         assert_eq!(workbench.active_container_in(Part::AuxiliaryBar), Some(KNOX_CONTAINER));
         assert!(workbench.is_part_visible(Part::AuxiliaryBar));
+    });
+}
+
+/// An extension that trust has enabled asks for the exports before the host has answered for all of them.
+#[gpui::test]
+fn the_exports_are_there_as_soon_as_the_folder_is_trusted(cx: &mut gpui::TestAppContext) {
+    use crate::commands::Outcome;
+    if extensions::own_home("workbench::knox::tests::the_exports_are_there_as_soon_as_the_folder_is_trusted").is_none() {
+        return;
+    }
+    let (fixture, cx) = open_with("trust-exports", None, false, cx);
+    let knox = knox_extension();
+    let shared = Arc::new(std::sync::Mutex::new(storage::Storage::in_memory()));
+    fixture.workbench.update_in(cx, |workbench, window, cx| {
+        let startup = crate::workspace_trust::Startup { enabled: true, workspace: None, empty_window_trusted: false, workspace_storage: &mut storage::Storage::in_memory(), user_data: &fixture.dir };
+        workbench.workspace_trust = crate::workspace_trust::WorkspaceTrust::new(shared, startup);
+        workbench.extensions_viewlet.builtins = vec![knox.clone()];
+        workbench.decide_on_knox(std::slice::from_ref(&knox), &[], false);
+        let mut connect = |workbench: &mut Workbench| match workbench.execute_command("_knox.api.connect", Vec::new(), window, cx) {
+            Outcome::Ready(Ok(state)) => state["agentMode"].is_boolean(),
+            _ => panic!("the window answers at once"),
+        };
+        assert!(!connect(workbench) && !workbench.knox_has_started());
+        workbench.workspace_trust.trust_flag().store(true, std::sync::atomic::Ordering::Relaxed);
+        assert!(connect(workbench) && workbench.knox_has_started() && workbench.knox_is_on());
     });
 }

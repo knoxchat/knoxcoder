@@ -144,6 +144,7 @@ impl Workbench {
     /// their `onFileSystem` extensions activated (fileService.ts `activateProvider`). They activate from here, since
     /// a file job on the host thread holds the workbench's answers an activation can wait on.
     pub(crate) fn extension_host_activated(&mut self, start: u32, cx: &mut Context<Self>) {
+        self.give_knox_to_extensions();
         let schemes: BTreeSet<String> = self.workspace().into_iter().flat_map(|workspace| &workspace.folders).filter(|folder| folder.local_path().is_none()).map(|folder| folder.uri().scheme.clone()).collect();
         let activations: Vec<_> = schemes.iter().map(|scheme| self.host.activate_by_event(&format!("onFileSystem:{scheme}"))).collect();
         cx.spawn(async move |workbench, cx| {
