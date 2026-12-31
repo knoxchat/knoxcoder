@@ -89,7 +89,7 @@ A Markdown file in `.knoxcoder/agents` or `~/.knoxcoder/agents` describes an age
 
 ## Commands and context
 
-Type `/` for commands, such as `/commit`, `/review`, `/pr`, `/changelog` and `/share`. `/autonomous` works without you until the task is done, there is no progress in three rounds, or 100 rounds are over.
+Type `/` for commands, such as `/commit`, `/review`, `/pr`, `/changelog` and `/share`. `/commit` describes the staged changes. `/cmd` writes a shell command for what you describe and runs it in the terminal at once, in both modes. One that the policy denies, or that holds `sudo`, is only shown. `/autonomous` works without you until the task is done, there is no progress in three rounds, or 100 rounds are over.
 
 Type `@` to add context: files, the current file, the open files, the diff, commits, problems, the terminal, a folder tree, search results, a web address, a database, memories and more. The providers `@web`, `@google`, `@greptile`, `@discord` and `@http` use the [network](network.md).
 

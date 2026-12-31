@@ -26,7 +26,7 @@ use futures::{StreamExt, TryStreamExt, future, stream};
 use knox_config::config::KnoxConfig;
 use knox_config::skills::Skills;
 use knox_types::protocol::core::SlashCommandCall;
-use knox_types::{CancellationToken, ChatMessage, CompletionOptions, Ide, Llm, SlashCommandDescription};
+use knox_types::{AgentPolicy, CancellationToken, ChatMessage, CompletionOptions, Ide, Llm, SlashCommandDescription};
 use knox_util::i18n::{t, t_with};
 use knox_util::uri;
 use std::path::PathBuf;
@@ -48,6 +48,8 @@ pub struct CommandContext {
     pub skills: Option<Arc<Skills>>,
     /// The user trusts the workspace, so its hooks run.
     pub is_trusted: bool,
+    /// What `/cmd` must not run.
+    pub policy: AgentPolicy,
 }
 
 /// One call of a command.

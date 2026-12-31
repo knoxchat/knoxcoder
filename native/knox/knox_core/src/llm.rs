@@ -10,6 +10,7 @@ use knox_agent::edit::{DiffStream, stream_diff_lines};
 use knox_agent::turn::budget::{self, Block, Kind};
 use knox_config::agent_profile::WorkspaceKind;
 use knox_config::config::KnoxConfig;
+use knox_config::policy::config_policy;
 use knox_config::skills::{self, Skills};
 use knox_config::skills::{TurnInput, matched_hint, no_skill_hint, picked_hint, select_for_turn};
 use knox_config::text::chat_title;
@@ -207,6 +208,7 @@ impl Core {
                 services: Arc::clone(&self.context),
                 skills: chosen.skills,
                 is_trusted: self.host.is_trusted(),
+                policy: config_policy(Some(&experimental)),
             };
             return Ok(commands::run(known, call, cx).map(|text| Ok(ChatStreamItem::Chunk(ChatMessage::assistant(text?)))).boxed());
         }

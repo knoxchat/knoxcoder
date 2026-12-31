@@ -48,6 +48,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Hooks in Edits.** The agent asks before it writes a file with hooks, of Knox or of git, because hooks run without a question.
 - **Windows.** A rule holds for every spelling of a path or a command: another case, `x.`, `x::$DATA`, `\\?\C:\x`, `rd/s/q`, `git.exe`. Quotes in an argument can no longer start a second command.
 - **Builds ask in Edits.** The build and bisect tools ask before they run a command that the model names, or a script of the project such as `make` or `npm run build`. `cargo check`, `go vet` and your own `knoxchat.verifyCommand` run as before. Background agents and the Department, which cannot ask, are refused such builds in Edits.
+- **`/cmd` follows the policy.** It runs the command that it writes, but no longer one that your policy denies, nor `mkfs`, `dd if=` and the like. 2.x looked only for `rm -rf`, `sudo` and `cd /`.
 - **Tools without a shell.** Git, cscope and the build tools get their arguments directly, so text of a model cannot become a command. A tool cannot read or write outside the workspace through a link.
 - **Tools for extensions.** A tool that another extension calls through Knox follows your tool settings, the command policy and the hooks, and asks before it changes something. In 2.x it ran without a question.
 - **Messages from extensions.** Through Knox's API an extension can no longer change the config, read chats or memories, or run tools. It also no longer receives the config with its API keys, neither as a message nor as a context provider.

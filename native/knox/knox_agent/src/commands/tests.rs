@@ -24,6 +24,7 @@ impl Run {
             services: Arc::new(services()),
             skills: None,
             is_trusted: true,
+            policy: AgentPolicy::default(),
         };
         Self { ide, llm, cx }
     }
@@ -138,6 +139,23 @@ async fn the_answer_of_a_server() {
     assert_eq!(run.command("http", "x", params.clone()).await.unwrap_err().to_string(), "Not Found");
     assert_eq!(run.command("http", "x", params).await.unwrap_err().to_string(), "broken");
     assert_eq!(replies.asked.lock().unwrap()[0].0.body.as_deref(), Some(r#"{"input":"say \"hi\""}"#));
+}
+
+#[tokio::test]
+async fn cmd_runs_nothing_that_the_policy_denies() {
+    let ran = async |command: &str| {
+        let mut run = Run::new(World::named("app"), vec![command.into()]);
+        run.cx.policy = serde_json::from_value(json!({ "commands": [{ "pattern": "npm publish*", "action": "deny" }] })).unwrap();
+        let texts = run.command("cmd", "/cmd do it", Value::Null).await.unwrap().concat();
+        assert!(texts.contains(command), "{texts}");
+        let is_shown_only = texts.contains(&t("dangerousCommandWarning"));
+        assert_eq!(run.ide.0.log().len(), usize::from(!is_shown_only), "{command}");
+        !is_shown_only
+    };
+    assert!(ran("npm test").await);
+    for command in ["npm publish --tag next", "mkfs.ext4 disk.img", "dd if=image of=disk.img", "cargo publish", "echo x > /etc/hosts"] {
+        assert!(!ran(command).await, "{command}");
+    }
 }
 
 #[tokio::test]

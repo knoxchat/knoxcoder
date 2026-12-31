@@ -32,6 +32,7 @@ Knox does not try to recognize an attack in text. It limits what the agent can d
 | Build with a tool that Knox picks for the project, such as `cargo check` or `go vet` | Runs, unless the policy denies it | The same |
 | Build or bisect with a command that the agent names, or with a script of the project (`make`, `npm run …`, `./gradlew`) | Asks, unless it is your own `knoxchat.verifyCommand` | Runs, unless the policy denies it |
 | Terminal, pseudo terminals, QEMU, `git commit` | Asks | Runs, unless the policy denies it |
+| The command that `/cmd` writes when you type it (`knox_agent/src/commands/cmd.rs::is_dangerous`) | Runs, unless the policy denies it | The same |
 | A path outside the workspace | Asks | Runs |
 | A file that is [secret by name](privacy.md#secrets-in-text), through a file tool | Asks | Asks |
 | Change checkpoints (restore, revert, merge, …) | Asks | Asks |
