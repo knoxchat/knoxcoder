@@ -76,6 +76,12 @@ impl World {
         self.done(&job.id).await
     }
 
+    /// Whether the chat hears that the first job has this status.
+    async fn shows(&self, status: JobStatus) {
+        let shown = |event: &UiEvent| matches!(event, UiEvent::JobUpdate(update) if update.event == JobEvent::Updated && update.jobs[0].status == status);
+        until(|| self.events.lock().unwrap().iter().any(shown).then_some(())).await;
+    }
+
     /// Text of a file in the worktree of a job.
     fn in_tree(&self, job: &Job, file: &str) -> Option<String> {
         std::fs::read_to_string(Path::new(&job.worktree).join(file)).ok()
@@ -107,6 +113,7 @@ async fn an_agent_works_in_a_worktree_until_its_branch_is_merged() {
 
     let merged = world.jobs(JobAction::Merge, &format!("bg:{}", job.id)).await;
     assert_eq!((merged.error, merged.jobs[0].status), (None, JobStatus::Merged));
+    world.shows(JobStatus::Merged).await;
     assert_eq!((world.read("a.txt").as_deref(), Path::new(&job.worktree).exists()), (Some("two\n"), false));
     assert_eq!(world.jobs(JobAction::Merge, &job.id).await.error.as_deref(), Some("job is merged"));
     assert_eq!(world.jobs(JobAction::Merge, "bg:nope").await.error.as_deref(), Some("unknown job nope"));
@@ -144,6 +151,7 @@ async fn a_failure_is_recorded_and_discarded() {
     assert_eq!(world.jobs(JobAction::Merge, &job.id).await.error.as_deref(), Some("job made no changes; use discard"));
     let discarded = world.jobs(JobAction::Discard, &job.id).await;
     assert_eq!((discarded.error, discarded.jobs[0].status, discarded.jobs[0].detail.as_deref()), (None, JobStatus::Discarded, Some("discarded")));
+    world.shows(JobStatus::Discarded).await;
     assert_eq!((world.git(&["branch", "--list", "knox/bg-*"]).as_str(), Path::new(&job.worktree).exists()), ("", false));
 
     for (task, error) in [(" ", "Task is empty"), ("x", "not a git repository")] {

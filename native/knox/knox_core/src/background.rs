@@ -292,7 +292,14 @@ impl Background {
         }
         job.tree().discard().await?;
         job.status = JobStatus::Discarded;
-        self.save(&job)
+        self.save_ended(&job)
+    }
+
+    /// Saves what became of the work, and shows it. Not only the chat ends a job: there are commands for it, too.
+    fn save_ended(&self, job: &Job) -> Result<()> {
+        self.save(job)?;
+        self.tell(JobEvent::Updated, job);
+        Ok(())
     }
 }
 
@@ -322,7 +329,7 @@ impl JobSource for Background {
             }
             job.merge().await?;
             job.status = JobStatus::Merged;
-            self.save(&job)
+            self.save_ended(&job)
         };
         Some(work.boxed())
     }
