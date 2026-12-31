@@ -198,9 +198,12 @@ fn each_kind_of_tool_has_its_card(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_title_says_what_becomes_of_a_call(cx: &mut TestAppContext) {
     let titles = |stage: &mut Stage| named(stage, "Group").into_iter().next().unwrap();
-    let mut listing = call("dir", "ls", json!({ "directory_path": "src" }), ToolStatus::Canceled, "");
-    listing.parsed_args.insert("dir".into(), json!("src"));
-    let mut stage = chat(cx, using(vec![listing]));
+    let listing = |status: ToolStatus| {
+        let mut listing = call("dir", "ls", json!({ "directory_path": "src" }), status, "");
+        listing.parsed_args.insert("dir".into(), json!("src"));
+        using(vec![listing])
+    };
+    let mut stage = chat(cx, listing(ToolStatus::Canceled));
     stage.update(|state| {
         let mut view = tool("builtin_view_subdirectory", "View Subdirectory", "View directory structure for \"{{{ directory_path }}}\"", "Viewed it");
         view.is_currently = Some("Getting directory structure for \"{{{ directory_path }}}\"".into());
@@ -209,8 +212,18 @@ fn the_title_says_what_becomes_of_a_call(cx: &mut TestAppContext) {
     // The words of the catalog are read when the card is made.
     stage.view.update(stage.cx, |view, _| view.transcript.forget_look());
     stage.draw();
-    let title = titles(&mut stage);
-    assert!(title.contains("Knox") && title.contains("Canceled") && title.contains("View directory structure for \"src\""), "{title}");
+    for (status, words) in [
+        (ToolStatus::Canceled, "Canceled: view directory structure for \"src\""),
+        (ToolStatus::Generating, "Knox is preparing to view directory structure for \"src\""),
+        (ToolStatus::Generated, "Knox would like to view directory structure for \"src\""),
+        (ToolStatus::Calling, "Getting directory structure for \"src\""),
+        (ToolStatus::Done, "Viewed it"),
+        (ToolStatus::Errored, "Failed: view directory structure for \"src\""),
+    ] {
+        show(&mut stage, listing(status));
+        let title = titles(&mut stage);
+        assert!(title.contains(words), "{status:?}: {title}");
+    }
     show(&mut stage, using(vec![call("empty", "", json!({}), ToolStatus::Errored, "Tool call \"\" failed")]));
     assert!(titles(&mut stage).contains("Agent Tool Usage"));
     assert_eq!(named(&mut stage, "Alert").len(), 1);

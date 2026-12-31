@@ -95,13 +95,13 @@ impl Head {
             return head;
         }
         let mut words = Vec::new();
-        if !matches!(call.status, ToolStatus::Done | ToolStatus::Calling) {
+        if matches!(call.status, ToolStatus::Generating | ToolStatus::Generated) {
             words.push(ui.text("knox").to_string());
         }
         words.extend(intro_key(call.status).map(|key| ui.text(key).to_string()));
         match sentence(call, tool).filter(|sentence| *sentence != Sentence::default()) {
             Some(sentence) => {
-                words.push(if call.status == ToolStatus::Done { as_done(&sentence.text) } else { sentence.text });
+                words.push(as_part_of_title(&sentence.text, call.status));
                 head.name = sentence.badge.map(SharedString::from);
                 head.end = Some(sentence.end).filter(|end| !end.is_empty()).map(SharedString::from);
             }
@@ -125,11 +125,19 @@ impl Head {
     }
 }
 
-/// `has read a.ts` → `Read a.ts`
-fn as_done(sentence: &str) -> String {
-    let rest = sentence.get(..4).filter(|start| start.eq_ignore_ascii_case("has ")).map_or(sentence, |_| sentence[4..].trim_start());
+/// The catalog's sentences begin in several ways: `has read a.ts` → `Read a.ts`, `is currently running` → `Running`, and after
+/// "Knox would like to" `Preparing to fetch` → `fetch`.
+fn as_part_of_title(sentence: &str, status: ToolStatus) -> String {
+    let (start, is_first) = match status {
+        ToolStatus::Done => ("has ", true),
+        ToolStatus::Calling => ("is currently ", true),
+        _ => ("preparing to ", false),
+    };
+    let rest = sentence.get(..start.len()).filter(|found| found.eq_ignore_ascii_case(start)).map_or(sentence, |_| sentence[start.len()..].trim_start());
     let mut letters = rest.chars();
-    letters.next().map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())
+    let Some(first) = letters.next() else { return String::new() };
+    let first: String = if is_first { first.to_uppercase().collect() } else { first.to_lowercase().collect() };
+    first + letters.as_str()
 }
 
 impl Drawing<'_, '_> {

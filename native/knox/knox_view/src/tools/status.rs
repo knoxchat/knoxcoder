@@ -103,13 +103,13 @@ pub fn sentence(call: &ToolCall, tool: Option<&Tool>) -> Option<Sentence> {
     Some(Sentence { text, badge: Some(badge).filter(|badge| !badge.is_empty()), end })
 }
 
-/// The words between "Knox" and the sentence: `Knox wants to …`. Running and finished calls have none.
+/// The words before the sentence: `Knox would like to …`, `Failed: …`. Running and finished calls have none.
 pub fn intro_key(status: ToolStatus) -> Option<&'static str> {
     match status {
         ToolStatus::Generating => Some("toolGenerating"),
         ToolStatus::Generated => Some("toolWouldLikeTo"),
-        ToolStatus::Canceled => Some("toolCanceled"),
-        ToolStatus::Errored => Some("toolFailed"),
+        ToolStatus::Canceled => Some("toolWasCanceled"),
+        ToolStatus::Errored => Some("toolHasFailed"),
         ToolStatus::Calling | ToolStatus::Done => None,
     }
 }
@@ -137,8 +137,8 @@ mod tests {
             (Generated, StatusIcon::Arrow, Some("toolWouldLikeTo"), "toolUse"),
             (Calling, StatusIcon::Spinner, None, "toolUsing"),
             (Done, StatusIcon::Check, None, "toolUsed"),
-            (Canceled, StatusIcon::Cross, Some("toolCanceled"), "toolUse"),
-            (Errored, StatusIcon::Cross, Some("toolFailed"), "toolUse"),
+            (Canceled, StatusIcon::Cross, Some("toolWasCanceled"), "toolUse"),
+            (Errored, StatusIcon::Cross, Some("toolHasFailed"), "toolUse"),
         ] {
             assert_eq!((icon(status), intro_key(status), fallback_key(status)), (shown_icon, intro, fallback), "{status:?}");
         }
