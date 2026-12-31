@@ -277,6 +277,10 @@ pub trait Editor: Send + Sync {
     async fn page_state(&self, key: &str) -> Result<Option<Value>>;
     async fn set_page_state(&self, key: &str, value: Value) -> Result<()>;
 
+    /// The user trusts the workspace, so what its files say may run. Read each time it matters.
+    fn is_trusted(&self) -> bool {
+        false
+    }
     async fn workspace_folders(&self) -> Result<Vec<PathBuf>>;
     /// Calls `callback` on the thread of the event, so it must return at once.
     fn on_window_event(&self, callback: Arc<dyn Fn(&WindowEvent) + Send + Sync>);

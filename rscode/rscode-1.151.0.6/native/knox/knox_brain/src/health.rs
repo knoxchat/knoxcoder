@@ -11,10 +11,11 @@ pub use history::History;
 pub use score::score;
 
 use crate::brain::Brain;
-use crate::metrics::{self, Level, Metrics};
+use crate::memory::Care;
+use crate::metrics::{self, Build, Level, Metrics};
 use crate::sleep::{self, Cycle};
 use crate::store::checkpoints::Checkpoints;
-use crate::store::{audit, maintenance, safety};
+use crate::store::{Db, LOG, audit, maintenance, safety};
 use crate::types::{HealthStatus, MemoryCheckpoint, MemoryRef};
 use anyhow::Result;
 use knox_types::protocol::brain::{ConsolidationHistory, HealOutcome, MemoryHealthScore, MetricsTrend};
@@ -111,6 +112,38 @@ impl Upkeep {
 
     pub fn metrics_trend(&self, hours: f64) -> Result<MetricsTrend> {
         metrics::trend(&*self.brain.db()?, hours)
+    }
+}
+
+/// What the turns of the chat report. A checkpoint that cannot be taken stops nobody.
+impl Care for Upkeep {
+    fn changed(&self, db: &Db) {
+        if let Err(error) = self.checkpoints.record_change(db) {
+            LOG.warn(format_args!("no checkpoint after a change: {error:#}"));
+        }
+    }
+
+    fn before_destructive(&self, db: &Db, operation: &str) {
+        if let Err(error) = self.checkpoints.before_destructive(db, operation) {
+            LOG.warn(format_args!("no checkpoint before {operation}: {error:#}"));
+        }
+    }
+
+    fn built(&self, tokens: u64, window: u64, took: Duration) {
+        self.metrics.note_build(Build { tokens, max_tokens: window });
+        self.metrics.record("build_context", took, tokens, true);
+    }
+
+    fn saved(&self, tokens: u64) {
+        self.metrics.note_saved(tokens);
+    }
+
+    fn before_consolidation(&self) -> Result<()> {
+        self.before_consolidation()
+    }
+
+    fn consolidated(&self, cycle: &Cycle, took: Duration) {
+        self.consolidated(cycle, took);
     }
 }
 

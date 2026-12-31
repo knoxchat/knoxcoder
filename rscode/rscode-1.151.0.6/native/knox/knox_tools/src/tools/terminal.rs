@@ -11,7 +11,7 @@ use async_trait::async_trait;
 use knox_config::permissions::turn_writes;
 use knox_config::policy::{self, PolicyInput};
 use knox_config::tool_names;
-use knox_shell::jobs::{JobSnapshot, ShellJobs, StartJob, WaitOptions, parse_block_until_ms, resolve_terminal_wait_ms};
+use knox_shell::jobs::{JobSnapshot, StartJob, WaitOptions, parse_block_until_ms, resolve_terminal_wait_ms};
 use knox_shell::process::shell_operator;
 use knox_shell::session::{SHELL_META_MARKER, ShellSessions, TerminalResult, parse_shell_meta, wrap_posix_command};
 use knox_types::protocol::jobs::JobStatus;
@@ -237,7 +237,7 @@ impl Run<'_> {
 
     async fn run(&self, cx: &ToolContext) -> Result<Outcome> {
         let Self { command, label, .. } = *self;
-        let (jobs, sessions) = (ShellJobs::global(), ShellSessions::global());
+        let (jobs, sessions) = (cx.services.shell_jobs(), ShellSessions::global());
         let folders = Folders::of(&*cx.ide).await?;
         let (key, root) = (folders.key().to_string(), folders.root());
         let cwd = match self.folder {

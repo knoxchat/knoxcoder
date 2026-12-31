@@ -24,6 +24,7 @@ knox_shell = { path = "../knox_shell" }
 knox_tools = { path = "../knox_tools" }
 knox_types = { path = "../knox_types" }
 knox_util = { path = "../knox_util" }
+parking_lot = "0.12"
 regex = "1"
 # `@database` reads SQLite files.
 rusqlite = { version = "0.44", features = ["bundled"] }

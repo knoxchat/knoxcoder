@@ -269,6 +269,7 @@ checkpoints_without! {
     async fn list(limit: Option<usize>) -> Vec<CheckpointSummary>;
     async fn create(description: Option<&str>, session_id: Option<&str>) -> Option<String>;
     async fn delete(checkpoint_id: &str) -> CheckpointOutcome;
+    async fn set_label(checkpoint_id: &str, label: &str) -> bool;
     async fn pin(checkpoint_id: &str, pinned: bool) -> CheckpointOutcome;
     async fn restore(request: RestoreRequest) -> RestoreResult;
     async fn preview_restore(checkpoint_id: &str) -> Option<RestorePreview>;

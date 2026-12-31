@@ -4669,6 +4669,7 @@ dependencies = [
  "knox_tools",
  "knox_types",
  "knox_util",
+ "parking_lot",
  "regex",
  "rusqlite",
  "serde",
@@ -4753,6 +4754,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "knox_core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "futures",
+ "indexmap",
+ "knox_agent",
+ "knox_brain",
+ "knox_config",
+ "knox_llm",
+ "knox_shell",
+ "knox_tools",
+ "knox_types",
+ "knox_util",
+ "regex",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "knox_gallery"
 version = "0.1.0"
 dependencies = [
@@ -4795,10 +4818,12 @@ dependencies = [
  "knox_agent",
  "knox_checkpoints",
  "knox_config",
+ "knox_core",
  "knox_llm",
  "knox_shell",
  "knox_types",
  "knox_util",
+ "knox_view",
  "regex",
  "serde",
  "serde_json",

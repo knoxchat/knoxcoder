@@ -53,6 +53,10 @@ impl WorkspaceCheckpoints for CheckpointManager {
         self.record_tool(tool_name, args, before_id, commit).await
     }
 
+    async fn set_label(&self, checkpoint_id: &str, label: &str) -> Result<bool> {
+        Self::set_label(self, checkpoint_id, Some(label.into())).await
+    }
+
     async fn list(&self, limit: Option<usize>) -> Result<Vec<CheckpointSummary>> {
         self.ready().await;
         let Some(folder) = self.active() else { return Ok(Vec::new()) };

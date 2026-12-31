@@ -7,6 +7,10 @@ license = "GPL-3.0-only"
 [lints]
 workspace = true
 
+[features]
+# `testing`: a small HTTP server that plays the model, for the tests of other crates.
+testing = ["dep:tokio-rustls"]
+
 [dependencies]
 anyhow.workspace = true
 async-stream = "0.3"
@@ -32,6 +36,8 @@ serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
 tokio = { version = "1", features = ["rt", "time", "macros", "sync", "net", "io-util"] }
+# For the server of the feature `testing`.
+tokio-rustls = { version = "0.26", optional = true }
 url = "2"
 # Mozilla's root certificates beside the ones of the system, as Node trusted both.
 webpki-root-certs = "1"

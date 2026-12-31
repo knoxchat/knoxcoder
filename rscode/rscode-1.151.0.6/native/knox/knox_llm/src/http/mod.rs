@@ -4,6 +4,7 @@
 
 pub mod attribution;
 mod error;
+mod fetch;
 pub mod hosts;
 pub mod sse;
 
@@ -17,7 +18,7 @@ use knox_types::{CancellationToken, ClientCertificate, OneOrMany, RequestOptions
 use knox_util::js;
 use knox_util::log::Logger;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, USER_AGENT};
-use reqwest::{Certificate, Client, Identity, Method, Proxy, Response};
+use reqwest::{Certificate, Client, ClientBuilder, Identity, Method, Proxy, Response};
 use serde_json::{Map, Value};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
@@ -180,6 +181,15 @@ fn header_map(headers: &IndexMap<String, String>) -> Result<HeaderMap> {
 }
 
 fn build_client(options: Option<&RequestOptions>, proxy: Option<&str>) -> Result<Client> {
+    client_builder(options, proxy)?.build().context("Cannot set up the HTTP client")
+}
+
+/// The client for a page of the web, with the proxy of the app for `url` and the same certificates as for models.
+pub fn page_client(url: &Url) -> Result<ClientBuilder> {
+    client_builder(None, app_proxy(url).as_deref())
+}
+
+fn client_builder(options: Option<&RequestOptions>, proxy: Option<&str>) -> Result<ClientBuilder> {
     let timeout = options.and_then(|options| options.timeout).unwrap_or(DEFAULT_TIMEOUT_SECONDS);
     let default_headers = HeaderMap::from_iter([(USER_AGENT, HeaderValue::from_static(KNOX_USER_AGENT))]);
     let mut builder = Client::builder()
@@ -200,7 +210,7 @@ fn build_client(options: Option<&RequestOptions>, proxy: Option<&str>) -> Result
     if let Some(certificate) = options.and_then(|options| options.client_certificate.as_ref()) {
         builder = builder.identity(identity(certificate)?);
     }
-    builder.build().context("Cannot set up the HTTP client")
+    Ok(builder)
 }
 
 fn mozilla_certificates() -> Result<Vec<Certificate>> {

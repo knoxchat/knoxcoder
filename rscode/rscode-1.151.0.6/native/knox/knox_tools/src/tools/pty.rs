@@ -9,7 +9,7 @@ use crate::tools::terminal::is_local;
 use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
 use knox_config::tool_names;
-use knox_shell::jobs::{JobSnapshot, ShellJobs, WaitOptions, WaitOutputOptions, parse_block_until_ms};
+use knox_shell::jobs::{JobSnapshot, WaitOptions, WaitOutputOptions, parse_block_until_ms};
 use knox_shell::pty_session::PtyInput;
 use knox_shell::session::{ShellSessions, TerminalResult};
 use knox_types::protocol::jobs::JobStatus;
@@ -100,11 +100,11 @@ impl BuiltinTool for PtySend {
         Some(Duration::from_secs(15))
     }
 
-    async fn run(&self, args: Args, _cx: &ToolContext) -> Result<Vec<ContextItem>> {
+    async fn run(&self, args: Args, cx: &ToolContext) -> Result<Vec<ContextItem>> {
         let id = text(&args, "job_id").unwrap_or_default();
         let data = ["data", "keys", "input"].iter().find_map(|key| args.get(*key).filter(|data| !data.is_null()));
         let input = PtyInput::new(data, args.get("eof"), args.get("ctrl_c").or_else(|| args.get("ctrlC")));
-        Ok(vec![send(id, &input)])
+        Ok(vec![send(id, &input, cx)])
     }
 }
 
@@ -192,13 +192,13 @@ pub(crate) async fn start(command: &str, folder: Option<&str>, cx: &ToolContext)
         bail!("PTY cwd must stay inside the workspace (got \"{cwd}\").");
     }
     sessions.set_cwd(folders.key(), &*cwd);
-    let jobs = ShellJobs::global();
+    let jobs = cx.services.shell_jobs();
     let id = jobs.start_pty(command, &cwd);
     Ok(jobs.get(&id).map_or_else(|| unknown(&id), |job| session(job, String::new(), 0)))
 }
 
-pub(crate) fn send(id: &str, input: &PtyInput) -> ContextItem {
-    let jobs = ShellJobs::global();
+pub(crate) fn send(id: &str, input: &PtyInput, cx: &ToolContext) -> ContextItem {
+    let jobs = cx.services.shell_jobs();
     let (Some(before), Some(written)) = (jobs.get(id), jobs.send_pty(id, input)) else { return unknown(id) };
     let job = jobs.get(id).unwrap_or(before);
     let keys = [(input.interrupt, ", SIGINT"), (input.eof, ", EOF")].map(|(sent, key)| if sent { key } else { "" });
@@ -208,7 +208,7 @@ pub(crate) fn send(id: &str, input: &PtyInput) -> ContextItem {
 }
 
 pub(crate) async fn kill(id: &str, cx: &ToolContext) -> Result<ContextItem> {
-    let jobs = ShellJobs::global();
+    let jobs = cx.services.shell_jobs();
     if jobs.kill(id).is_none() {
         return Ok(unknown(id));
     }
@@ -220,7 +220,7 @@ pub(crate) async fn kill(id: &str, cx: &ToolContext) -> Result<ContextItem> {
 
 /// What came after `since_byte`, or after what was read last.
 pub(crate) async fn read(id: &str, timeout_ms: u64, since_byte: Option<u64>, cx: &ToolContext) -> Result<ContextItem> {
-    let jobs = ShellJobs::global();
+    let jobs = cx.services.shell_jobs();
     if jobs.get(id).is_none() {
         return Ok(unknown(id));
     }

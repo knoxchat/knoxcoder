@@ -1,5 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A small HTTP server on 127.0.0.1 for the tests of this crate. It keeps what it received.
+//! A small HTTP server on 127.0.0.1 for tests, also of other crates (feature `testing`). It keeps what it received.
+#![expect(clippy::unwrap_used, clippy::expect_used, reason = "only tests use this")]
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

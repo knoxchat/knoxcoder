@@ -18,6 +18,7 @@ indexmap = "2"
 knox_agent = { path = "../knox_agent" }
 knox_checkpoints = { path = "../knox_checkpoints" }
 knox_config = { path = "../knox_config" }
+knox_core = { path = "../knox_core" }
 knox_llm = { path = "../knox_llm" }
 knox_shell = { path = "../knox_shell" }
 knox_types = { path = "../knox_types" }
@@ -29,4 +30,6 @@ tempfile = "3"
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
+knox_llm = { path = "../knox_llm", features = ["testing"] }
+knox_view = { path = "../knox_view" }
 tokio = { version = "1", features = ["test-util"] }

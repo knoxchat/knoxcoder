@@ -553,6 +553,14 @@ impl Llm for Model {
         self.0.supports_images()
     }
 
+    /// The live list knows more than the config.
+    fn supports_web_search(&self) -> bool {
+        let is_parameter = |name: &String| matches!(name.as_str(), "web_search" | "web_search_options");
+        self.0.description.supported_parameters.iter().flatten().any(is_parameter)
+            || self.capabilities().and_then(|capabilities| capabilities.web_search) == Some(true)
+            || self.0.shared.catalogs.supports_web_search(&self.0.description)
+    }
+
     fn supports_completions(&self) -> bool {
         self.0.supports_completions()
     }

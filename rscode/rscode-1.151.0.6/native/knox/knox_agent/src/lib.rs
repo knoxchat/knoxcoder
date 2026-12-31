@@ -19,6 +19,7 @@ pub mod compaction;
 pub mod context;
 pub mod edit;
 pub mod language_info;
+pub mod memory;
 pub mod repo_map;
 #[cfg(test)]
 mod testing;

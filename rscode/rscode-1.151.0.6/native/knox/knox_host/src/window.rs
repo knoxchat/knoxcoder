@@ -7,6 +7,7 @@ use crate::agent::{self, Agent};
 use crate::checkpoints::Checkpoints;
 use crate::commands::edit;
 use crate::completion::InlineCompletions;
+use crate::connect::Connection;
 use crate::secrets::SecretStorage;
 use crate::{Editor, EditorIde};
 use anyhow::{Context, Result};
@@ -80,14 +81,25 @@ pub struct Window {
     /// The edit of a lens that waits for the user to accept it.
     pub(crate) next_edit: Mutex<Option<NextEditState>>,
     pub(crate) agent: Agent,
+    /// `None` for a window without an agent.
+    pub(crate) connection: Option<Connection>,
 }
 
 impl Window {
     /// `complete` adds to a config what the agent knows: models, tools and context providers. `ui` takes the events.
     pub fn new(shared: Arc<Shared>, editor: Arc<dyn Editor>, complete: Arc<dyn Complete>, ui: Arc<dyn UiSink>) -> Arc<Self> {
+        Self::with_config(shared, editor, ui, |ide, _| (Arc::new(ConfigHandler::new(ide.clone(), complete)), None))
+    }
+
+    pub(crate) fn with_config(
+        shared: Arc<Shared>,
+        editor: Arc<dyn Editor>,
+        ui: Arc<dyn UiSink>,
+        config: impl FnOnce(&Arc<EditorIde>, &Arc<Messenger>) -> (Arc<ConfigHandler>, Option<Connection>),
+    ) -> Arc<Self> {
         let ide = Arc::new(EditorIde::new(editor.clone(), shared.secrets.clone()));
-        let config = Arc::new(ConfigHandler::new(ide.clone(), complete));
         let messenger = Arc::new(Messenger::new(ui));
+        let (config, connection) = config(&ide, &messenger);
         let checkpoints = Checkpoints::new(editor.clone(), messenger.clone(), shared.storage.clone());
         let window = Arc::new(Self {
             shared,
@@ -100,6 +112,7 @@ impl Window {
             judgments: Mutex::default(),
             next_edit: Mutex::default(),
             agent: Agent::default(),
+            connection,
         });
         window.ide.set_window(&window);
         window.shared.accounts.serve(&window);

@@ -16,6 +16,7 @@ use knox_config::fetch::Fetch;
 use knox_config::hooks::Hooks;
 use knox_config::policy::{NarrowingInput, PolicyDecision};
 use knox_config::skills::Skills;
+use knox_shell::jobs::ShellJobs;
 use knox_types::{AgentPolicy, CancellationToken, ContextItem, Ide, Llm, PartialOutput, ResolveModel, Soul, Tool};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -155,6 +156,8 @@ pub struct Services {
     pub repo_map: Option<Arc<dyn RepoMap>>,
     pub events: Option<Arc<dyn ToolEvents>>,
     pub children: Option<Arc<dyn ChildAgents>>,
+    /// The background commands of the window; `None`: those of the process, which all windows would see and stop.
+    pub shell_jobs: Option<ShellJobs>,
     /// The jobs and the permits of child agents.
     pub subagents: Subagents,
     /// The skills that the model can load.
@@ -167,6 +170,12 @@ pub struct Services {
     pub breakers: Breakers,
     /// What the model last read of a file, to tell it when the file has changed.
     pub seen_files: SeenFiles,
+}
+
+impl Services {
+    pub fn shell_jobs(&self) -> &ShellJobs {
+        self.shell_jobs.as_ref().unwrap_or_else(|| ShellJobs::global())
+    }
 }
 
 /// The skills of the workspace (`SkillManager` of the tools). The host loads them again when their files or settings change.

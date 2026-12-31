@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::testing::{Workshop, context, run};
+use knox_shell::jobs::ShellJobs;
 use knox_types::ToolCallErrorCode;
 use knox_util::fs_ide::FileSystemIde;
 use std::sync::Arc;

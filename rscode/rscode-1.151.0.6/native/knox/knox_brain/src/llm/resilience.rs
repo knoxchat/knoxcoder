@@ -208,15 +208,26 @@ impl MemoryModel {
     /// The answer without spaces around it. A call that the caller ends says nothing about the provider, so the breaker does
     /// not count it.
     pub(super) async fn complete(&self, prompt: &str, max_tokens: u64, cancel: &CancellationToken) -> Result<String, NoAnswer> {
+        if self.is_set()
+            && self.breaker.lock().allows()
+            && !cancel.is_cancelled()
+            && let Some(answer) = self.answers.lock().get(prompt).filter(|answer| !answer.is_empty())
+        {
+            return Ok(answer);
+        }
+        let answer = self.ask_again(prompt, max_tokens, cancel).await?;
+        self.answers.lock().put(prompt, answer.clone());
+        Ok(answer)
+    }
+
+    /// [`Self::complete`] without the answers that are kept, neither to look one up nor to keep this one.
+    pub(crate) async fn ask_again(&self, prompt: &str, max_tokens: u64, cancel: &CancellationToken) -> Result<String, NoAnswer> {
         let llm = self.llm.read().clone().ok_or(NoAnswer::NoModel)?;
         if !self.breaker.lock().allows() {
             return Err(anyhow!("Circuit breaker is open — LLM provider appears unavailable").into());
         }
         if cancel.is_cancelled() {
             return Err(NoAnswer::Cancelled);
-        }
-        if let Some(answer) = self.answers.lock().get(prompt).filter(|answer| !answer.is_empty()) {
-            return Ok(answer);
         }
         let ask = async {
             let mut retry = 0;
@@ -239,9 +250,7 @@ impl MemoryModel {
         match answer {
             Ok(answer) => {
                 self.breaker.lock().succeeded();
-                let answer = js::trim(&answer).to_owned();
-                self.answers.lock().put(prompt, answer.clone());
-                Ok(answer)
+                Ok(js::trim(&answer).to_owned())
             }
             Err(_) if cancel.is_cancelled() => Err(NoAnswer::Cancelled),
             Err(error) => {

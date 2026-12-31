@@ -5,6 +5,7 @@
 
 use super::answers::check_questions;
 use super::bench::BenchMemory;
+use crate::memory::{ContextRequest, Memory, NewMessage};
 use crate::retrieval::context::BuildContext;
 use crate::store::lex_backfill;
 use crate::summary_tree;
@@ -12,6 +13,7 @@ use crate::testing::{TestBrain, fixture};
 use crate::thompson::{Rng, Seeded};
 use crate::window::MemoryWindow;
 use serde_json::Value;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub(super) const VOCABULARY: &str = "token database test deploy cache user session service module config build release branch request handler error log queue \
@@ -98,6 +100,30 @@ fn contexts_of_many_facts_are_the_same() {
 fn contexts_of_a_hundred_thousand_facts_are_the_same() {
     check_questions("scale-10000");
     check_questions("scale-100000");
+}
+
+/// What the chat waits for before it asks the model: the message is stored and all the phases run. 2.x needed 216 ms (median) on the
+/// machine of the port. This needed 65.
+#[test]
+#[ignore = "measures"]
+fn a_turn_is_fast() {
+    let answers: Value = crate::testing::packed_fixture("retrieval/scale-2000.json.gz");
+    let messages: Vec<&str> = answers["questions"].as_array().unwrap().iter().map(|asked| asked["message"].as_str().unwrap()).collect();
+    let TestBrain { dir: _dir, brain } = brain(10_000);
+    let memory = Memory::new(Arc::new(brain));
+    memory.open_session("s0", "Session 0", "/tmp/knox-fixture/scale/p0").unwrap();
+    let time = |message: &&str| {
+        let started = Instant::now();
+        memory.record_message(&NewMessage::new("s0", "user", message)).unwrap();
+        memory.build_context(&ContextRequest { message: (*message).into(), session_id: Some("s0".into()), ..ContextRequest::default() }).unwrap();
+        started.elapsed()
+    };
+    for message in &messages {
+        time(message);
+    }
+    let mut times: Vec<Duration> = std::iter::repeat_n(&messages, 5).flatten().map(time).collect();
+    times.sort();
+    println!("10000 facts: median {:.1?}, max {:.1?}", times[times.len() / 2], times[times.len() - 1]);
 }
 
 /// 2.x needed 202 ms (median) for 10,000 facts and 1,124 ms for 100,000, on the machine of the port. This needed 127 and 449.

@@ -129,7 +129,7 @@ async fn write(copy: &str, proposed: &str) -> Result<()> {
 }
 
 /// `UriComponents`.
-pub(super) fn components(uri: &str) -> Value {
+pub(crate) fn components(uri: &str) -> Value {
     let (scheme, rest) = uri.split_once(':').unwrap_or(("file", uri));
     let (authority, path) = match rest.strip_prefix("//") {
         Some(rest) => rest.split_at(rest.find('/').unwrap_or(rest.len())),

@@ -391,6 +391,10 @@ pub trait WorkspaceCheckpoints: Send + Sync {
     async fn list(&self, limit: Option<usize>) -> Result<Vec<CheckpointSummary>>;
     async fn create(&self, description: Option<&str>, session_id: Option<&str>) -> Result<Option<String>>;
     async fn delete(&self, checkpoint_id: &str) -> Result<CheckpointOutcome>;
+    /// Names a checkpoint after the work of its turn; `false` when it is gone.
+    async fn set_label(&self, _checkpoint_id: &str, _label: &str) -> Result<bool> {
+        Ok(false)
+    }
     async fn pin(&self, checkpoint_id: &str, pinned: bool) -> Result<CheckpointOutcome>;
     async fn restore(&self, request: RestoreRequest) -> Result<RestoreResult>;
     async fn preview_restore(&self, checkpoint_id: &str) -> Result<Option<RestorePreview>>;

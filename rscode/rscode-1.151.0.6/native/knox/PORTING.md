@@ -16,9 +16,10 @@ The TypeScript stays until its Rust version passes the ported tests. Do not dele
 | `knox_brain` | Memory Brain, recipes, soul events | `knox_types`, `knox_util` |
 | `knox_shell` | terminals, shell jobs, pty, build log parsing | `knox_types`, `knox_util` |
 | `knox_tools` | the tool catalog, middleware, every built-in tool, subagents | all above |
-| `knox_agent` | the agent loop, chat turns, compaction, context providers, the core request handlers | all above |
+| `knox_agent` | the agent loop, chat turns, compaction, context providers | all above |
 | `knox_org` | the Department | all above |
-| `knox_host` | the `Ide` on top of what a window answers, secrets, Knox's threads | all above |
+| `knox_core` | the handlers of the core's requests, and a turn of the chat from its request to its end; knows no editor | all above |
+| `knox_host` | the `Ide` on top of what a window answers, secrets, Knox's threads; connects a window with `knox_core` | all above |
 | `knox_view` | state and logic of the chat and Knox's pages, and all their texts; draws nothing | `knox_types`, `knox_util` |
 | `knox_gui` | draws what `knox_view` holds, with GPUI | `knox_view`, `knox_util` |
 | `crates/app` | the window's side of the `Ide`, commands, settings, branding | all above |

@@ -105,25 +105,25 @@ extensions/knox/src/core/context/turnContext.test.ts	101	4	knox_agent::turn::tur
 extensions/knox/src/core/context/turnContext.ts	146		knox_agent::turn::turn_context	ported	The text is part of the TurnScope, not a global.
 extensions/knox/src/core/context/turnScope.test.ts	45	2	knox_agent::turn::scope::tests, knox_agent::turn::agent_loop::tests	ported	A scope has one owner, so what is left to test is that loops which run together share nothing.
 extensions/knox/src/core/context/turnScope.ts	83		knox_agent::turn::scope, knox_agent::compaction::turn	ported	A value that is passed on, instead of AsyncLocalStorage. What the tools share in a turn is knox_tools::context::Turn.
-extensions/knox/src/core/core/Core.ts	96			todo	
-extensions/knox/src/core/core/agent.ts	455			todo	
+extensions/knox/src/core/core/Core.ts	96		knox_core::Core	ported	abortedMessageIds is a CancellationToken per turn and call. A closed window ends turns, questions, tools, jobs and process trees (Core::close); in 2.x they ended with the extension host
+extensions/knox/src/core/core/agent.ts	455		knox_core::{agent, request}	ported	a worktree left by a window that closed is taken up again with its edits (2.x deleted it); jobs belong to a window. agent/jobs start needs BackgroundAgents, a trait without an implementation yet
 extensions/knox/src/core/core/brain.ts	391			todo	
 extensions/knox/src/core/core/brainAdmin.ts	228			todo	
 extensions/knox/src/core/core/brainLoop.ts	265			todo	
-extensions/knox/src/core/core/config.ts	108			todo	
+extensions/knox/src/core/core/config.ts	108		knox_core::config	ported	
 extensions/knox/src/core/core/context.ts	122		knox_agent::context::requests	ported	functions for the handlers of the core; context/getSymbolsForFiles is ast::symbols_of_files
-extensions/knox/src/core/core/files.ts	99			todo	
-extensions/knox/src/core/core/history.ts	32			todo	
-extensions/knox/src/core/core/index.ts	3			todo	
-extensions/knox/src/core/core/llm.ts	104			todo	
+extensions/knox/src/core/core/files.ts	99		knox_core::files	ported	the config is loaded before the user closes the message about it, not after; AGENTS.md and CLAUDE.md count as .knoxrules does
+extensions/knox/src/core/core/history.ts	32		knox_core::history	ported	deleting a session stops its turn first, which otherwise wrote the plan again
+extensions/knox/src/core/core/index.ts	3		knox_core	ported	exports only
+extensions/knox/src/core/core/llm.ts	104		knox_core::llm	ported	models get the instruction files of the project; 2.x read them after it had made the models
 extensions/knox/src/core/core/memory.ts	34			todo	
 extensions/knox/src/core/core/org.ts	1080			todo	
-extensions/knox/src/core/core/register.ts	32			todo	
-extensions/knox/src/core/core/runtime.ts	41			todo	
-extensions/knox/src/core/core/startup.ts	240			todo	
-extensions/knox/src/core/core/stats.ts	27			todo	
-extensions/knox/src/core/core/terminal.ts	90			todo	
-extensions/knox/src/core/core/tools.ts	270			todo	
+extensions/knox/src/core/core/register.ts	32		knox_core::Core::serve	ported	the requests of the Memory Brain, recipes and the Department are answered as if switched off (knox_core::off) until their crates serve them
+extensions/knox/src/core/core/runtime.ts	41		knox_core::Core	ported	types only
+extensions/knox/src/core/core/startup.ts	240		knox_core::{Core::start, config}	ported	startBrainAutoConsolidation and brain/memoryEvent are Memory::start of whoever implements the Memory Brain. No submenus of context providers that extensions registered: there is no such API
+extensions/knox/src/core/core/stats.ts	27		knox_core::stats	ported	
+extensions/knox/src/core/core/terminal.ts	90			dropped	no view asks for terminal/getSuggestions or terminal/applySuggestion
+extensions/knox/src/core/core/tools.ts	270		knox_core::tools	ported	a tool that the model was offered can be called; 2.x looked in the tools of the config only. The endpoint "web" of the web search was a relative URL that always failed, so there is no search without Features::web_search
 extensions/knox/src/core/diff/myers.ts	44		knox_util::line_diff	ported	
 extensions/knox/src/core/diff/streamDiff.ts	83		knox_agent::edit::stream_diff	ported	
 extensions/knox/src/core/diff/streamTransforms/lineStream.test.ts	47	2		dropped	Both tests are for noTopLevelKeywordsMidline, which nothing else uses.
@@ -203,13 +203,13 @@ extensions/knox/src/host/agent/screenshot.ts	130		knox_host::agent::screenshot	p
 extensions/knox/src/host/agent/shadowWorkspace.test.ts	334	12	knox_host::agent::{shadow, tests}	ported	the routes without a waiting apply are gone; a file outside is refused
 extensions/knox/src/host/agent/shadowWorkspace.ts	324		knox_host::agent::shadow	ported	
 extensions/knox/src/host/extension/ConfigYamlDocumentLinkProvider.ts	34		knox_host::language	ported	
-extensions/knox/src/host/extension/VsCodeExtension.ts	751			todo	
-extensions/knox/src/host/extension/VsCodeMessenger.ts	1436			todo	
-extensions/knox/src/host/extension/configYaml.test.ts	80	4		todo	
-extensions/knox/src/host/extension/configYaml.ts	98			todo	
+extensions/knox/src/host/extension/VsCodeExtension.ts	751		knox_host::{window, connect}	partial	the app still has to call Window::open and to pass its window events on (document_saved, files_changed, folders_changed), and the page state of Memory (getMemoryViewUiState) has no handler. Dropped: knox.sendToWebview, callToolDirect, llmComplete, getCurrentViewReadModel and getCurrentRealTimeSearchModel, whose callers are functions now
+extensions/knox/src/host/extension/VsCodeMessenger.ts	1436		knox_core::{turns, request, lifecycle, tools}, knox_host::{connect, window}	partial	left: the requests of recipes and of the Memory Brain settings. issuesNeedFixing is Core::error_in
+extensions/knox/src/host/extension/configYaml.test.ts	80	4	knox_host::{connect, language}	ported	the constants are not tested
+extensions/knox/src/host/extension/configYaml.ts	98		knox_host::{connect, language}	ported	isKnoxConfigYamlPath had no caller
 extensions/knox/src/host/extension/memoryBrainSettings.ts	38			todo	
-extensions/knox/src/host/extension/nativeAgentRequest.ts	354			todo	
-extensions/knox/src/host/extension/nativeTurn.ts	195			todo	
+extensions/knox/src/host/extension/nativeAgentRequest.ts	354		knox_core::request	ported	
+extensions/knox/src/host/extension/nativeTurn.ts	195		knox_core::lifecycle	ported	what the Memory Brain and recipes do at both ends of a turn is asked through the traits Memory and Recipes of knox_core::features
 extensions/knox/src/host/extension/orgSettings.ts	46			todo	
 extensions/knox/src/host/extension/recipeAgent.ts	249			todo	
 extensions/knox/src/host/extension/recipeBundle.ts	44			todo	
@@ -222,12 +222,12 @@ extensions/knox/src/host/extension/recipeReplay.ts	497			todo
 extensions/knox/src/host/extension/recipeReplay.vitest.ts	200	17		todo	
 extensions/knox/src/host/extension/recipeSettings.ts	31			todo	
 extensions/knox/src/host/extension/recipeSkill.ts	40			todo	
-extensions/knox/src/host/extension/selfReviewHook.ts	79			todo	
-extensions/knox/src/host/extension/sharedChatTurn.runId.vitest.ts	28	2		todo	
-extensions/knox/src/host/extension/sharedChatTurn.stop.vitest.ts	218	8		todo	
-extensions/knox/src/host/extension/sharedChatTurn.test.ts	376	15		todo	
-extensions/knox/src/host/extension/sharedChatTurn.ts	398			todo	
-extensions/knox/src/host/extension/turnLabels.ts	30			todo	
+extensions/knox/src/host/extension/selfReviewHook.ts	79		knox_agent::memory::BrainHost::after_sleep	ported	the settings come with BrainHost::set
+extensions/knox/src/host/extension/sharedChatTurn.runId.vitest.ts	28	2	knox_core::turns::tests	ported	it tests leaked markup
+extensions/knox/src/host/extension/sharedChatTurn.stop.vitest.ts	218	8	knox_core::turns::tests	ported	with a server on this machine in place of a mocked model, and compared with 18 recorded turns of 2.x
+extensions/knox/src/host/extension/sharedChatTurn.test.ts	376	15	knox_core::turns::tests	ported	permission modes are an enum
+extensions/knox/src/host/extension/sharedChatTurn.ts	398		knox_core::turns	ported	permissions can change from the first moment of a turn; 2.x lost a change while the request was prepared. Subagents ask as their turn does
+extensions/knox/src/host/extension/turnLabels.ts	30		knox_core::lifecycle	ported	
 extensions/knox/src/host/memory/MemoryView.ts	36			todo	
 extensions/knox/src/host/memory/hooksLog.ts	28			todo	
 extensions/knox/src/host/memory/memoryEvents.test.ts	27	3		todo	

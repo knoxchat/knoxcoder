@@ -18,7 +18,7 @@ use knox_types::{
 };
 use knox_util::js;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,9 +28,12 @@ use std::time::Duration;
 #[derive(Default)]
 pub struct FakeEditor {
     pub settings: Mutex<HashMap<&'static str, Value>>,
+    /// The settings that somebody asked for.
+    pub read_settings: Mutex<BTreeSet<String>>,
     pub setting_listeners: Mutex<Vec<(&'static str, Arc<dyn Fn() + Send + Sync>)>>,
     pub state: HashMap<&'static str, String>,
     pub folders: Vec<PathBuf>,
+    pub trusted: bool,
     pub tabs: Vec<Vec<Tab>>,
     pub active: Option<CurrentFile>,
     pub files: Vec<String>,
@@ -170,6 +173,7 @@ impl Editor for FakeEditor {
         Ok("machine".into())
     }
     fn setting(&self, key: &str) -> Value {
+        self.read_settings.lock().unwrap().insert(key.into());
         self.settings.lock().unwrap().get(key).cloned().unwrap_or_default()
     }
     fn on_did_change_setting(&self, key: &'static str, callback: Arc<dyn Fn() + Send + Sync>) {
@@ -188,6 +192,9 @@ impl Editor for FakeEditor {
     }
     async fn workspace_state(&self, key: &str) -> Result<Option<String>> {
         Ok(self.state.get(key).cloned())
+    }
+    fn is_trusted(&self) -> bool {
+        self.trusted
     }
     async fn page_state(&self, key: &str) -> Result<Option<Value>> {
         Ok(self.page_state.lock().unwrap().get(key).cloned())

@@ -4,6 +4,7 @@
 use super::*;
 use crate::context::CallOptions;
 use crate::testing::{Workshop, args, run};
+use knox_shell::jobs::ShellJobs;
 use knox_types::{AgentPolicy, PolicyAction, PolicyRule, ToolCallError, ToolCallErrorCode};
 use std::sync::Arc;
 

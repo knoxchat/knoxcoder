@@ -80,7 +80,7 @@ impl Window {
 }
 
 /// A temporary folder that goes with the value. Other accounts of the machine cannot look into it.
-fn private_folder(prefix: &str) -> std::io::Result<tempfile::TempDir> {
+pub(crate) fn private_folder(prefix: &str) -> std::io::Result<tempfile::TempDir> {
     let mut folder = tempfile::Builder::new();
     folder.prefix(prefix);
     #[cfg(unix)]

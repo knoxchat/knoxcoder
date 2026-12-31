@@ -5,7 +5,7 @@
 //! again says that the answer was not accepted, but not that a memory was wrong, so the turn is voided: its memories get
 //! neither credit nor penalty. Only ids are stored, and they go with the conversation.
 
-use super::Db;
+use super::{Db, attribution};
 use crate::types::text_enum;
 use anyhow::Result;
 use knox_util::js;
@@ -16,11 +16,7 @@ text_enum! {
 
 /// Voids the latest attributed turn of a session; its id, if there is one.
 pub fn void_latest(db: &Db, session_id: &str, reason: VoidReason) -> Result<Option<String>> {
-    let turn: Option<String> = db.value(
-        "SELECT turn_id FROM brain_attribution WHERE session_id = ? AND turn_id IS NOT NULL AND turn_id != ''
-          ORDER BY datetime(created_at) DESC, id DESC LIMIT 1",
-        [js::trim(session_id)],
-    )?;
+    let turn = attribution::latest_turn_id(db, session_id)?;
     if let Some(turn) = &turn {
         db.run("INSERT OR IGNORE INTO brain_turn_voids (turn_id, session_id, reason) VALUES (?, ?, ?)", (turn, js::trim(session_id), reason))?;
     }

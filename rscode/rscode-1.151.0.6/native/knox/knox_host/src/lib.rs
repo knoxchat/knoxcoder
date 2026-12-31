@@ -15,6 +15,7 @@ mod agent;
 pub mod checkpoints;
 pub mod commands;
 pub mod completion;
+pub mod connect;
 mod debug;
 pub mod editor;
 pub mod ide;
@@ -30,8 +31,11 @@ mod testing;
 pub mod tips;
 pub mod window;
 
+pub use connect::PROMPT_CHANNEL;
 pub use editor::Editor;
 pub use ide::EditorIde;
+pub use knox_core::features::Features;
+pub use knox_llm::model::PromptLogger;
 pub use window::{Shared, Window};
 
 use knox_util::i18n::Dictionary;

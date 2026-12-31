@@ -5,6 +5,7 @@ use super::*;
 use crate::context::CallOptions;
 use crate::rust_defaults;
 use crate::testing::{Workshop, context, run};
+use knox_shell::jobs::ShellJobs;
 use knox_shell::process::find_program;
 use knox_types::{AgentPolicy, PolicyAction, PolicyRule, ToolCallErrorCode};
 use knox_util::fs_ide::FileSystemIde;

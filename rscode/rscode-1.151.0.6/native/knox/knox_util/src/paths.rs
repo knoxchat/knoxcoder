@@ -16,6 +16,21 @@ pub(crate) fn set_override(dir: Option<PathBuf>) -> Option<PathBuf> {
     OVERRIDE.replace(dir)
 }
 
+/// `work` for another thread, where it finds the data folder of this one.
+pub fn carried<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
+    struct Restore(Option<PathBuf>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            set_override(self.0.take());
+        }
+    }
+    let dir = OVERRIDE.with_borrow(Clone::clone);
+    move || {
+        let _restore = dir.map(|dir| Restore(set_override(Some(dir))));
+        work()
+    }
+}
+
 fn home() -> PathBuf {
     env::home_dir().unwrap_or_else(env::temp_dir)
 }
@@ -182,6 +197,14 @@ mod tests {
         fs::write(dev_data().join("chat.jsonl"), "x").unwrap();
         migrate_v1_dev_data();
         assert!(dev_data_file("chatFeedback").exists() && !dev_data().join("chat.jsonl").exists());
+    }
+
+    #[test]
+    fn work_on_another_thread_finds_the_folder_of_this_one() {
+        let dir = GlobalDir::new();
+        let work = carried(global);
+        let there = std::thread::spawn(move || (work(), OVERRIDE.with_borrow(Clone::clone))).join().unwrap();
+        assert_eq!(there, (dir.path().to_path_buf(), None));
     }
 
     #[test]

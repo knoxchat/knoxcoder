@@ -18,8 +18,8 @@ pub mod messages;
 pub mod model;
 pub mod oauth;
 pub mod templates;
-#[cfg(test)]
-mod testing;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 pub mod text_tools;
 
 pub use http::{LlmError, LlmErrorKind, is_cancelled};

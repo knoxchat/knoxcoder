@@ -28,6 +28,7 @@ use anyhow::Result;
 use async_trait::async_trait;
 use knox_brain::project_memory::{Category, Item};
 use knox_config::clipboard::Clipboard;
+use knox_shell::jobs::ShellJobs;
 use knox_tools::context::WebSearch;
 use knox_types::{CancellationToken, ContextItem, ContextProviderDescription, ContextSubmenuItem, Ide, Llm};
 use std::sync::{Arc, Mutex};
@@ -74,13 +75,15 @@ pub struct ContextServices {
     pub memory: Option<Arc<dyn ProjectMemory>>,
     /// What the user copied; the editor adds to it.
     pub clipboard: Arc<Mutex<Clipboard>>,
+    /// The background commands of the window; `None`: those of the process.
+    pub shell_jobs: Option<ShellJobs>,
     /// The files that `@` offers.
     pub mentions: mentions::Mentions,
 }
 
 impl ContextServices {
     pub fn new(grammars: Arc<Grammars>, web: Arc<dyn web::Web>) -> Self {
-        Self { grammars, web, web_search: None, memory: None, clipboard: Arc::default(), mentions: mentions::Mentions::default() }
+        Self { grammars, web, web_search: None, memory: None, clipboard: Arc::default(), shell_jobs: None, mentions: mentions::Mentions::default() }
     }
 }
 

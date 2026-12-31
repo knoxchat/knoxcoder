@@ -95,7 +95,7 @@ extensions/knox/src/core/llm/reasoningEffortParams.test.ts	58	5	knox_llm::catalo
 extensions/knox/src/core/llm/reasoningEffortParams.ts	54		knox_llm::catalog::effort	ported	
 extensions/knox/src/core/llm/stream.test.ts	58	5	knox_llm::http::sse	ported	
 extensions/knox/src/core/llm/stream.ts	130		knox_llm::http::sse	ported	Merged with pkg/fetch/stream.ts
-extensions/knox/src/core/llm/streamChat.ts	472		knox_llm::jev::chat, knox_llm::jev::turn	partial	here: judging the turn, what it changes in the options, its hints, the check of the answer and the redacted log. Left for knox_agent, because it needs config, skills, compaction and the messenger: loading the config, legacy slash commands, the skill tool's description, the summarizing compaction with its message, and putting the hints into the turn
+extensions/knox/src/core/llm/streamChat.ts	472		knox_core::llm, knox_llm::jev::chat, knox_llm::jev::turn	ported	knox_llm has the judging of the turn, its hints and the check of the answer; knox_core the config, slash commands, skills and the summary of a long chat
 extensions/knox/src/core/llm/systemPrompt.test.ts	60	6	knox_llm::messages::system_prompt	ported	compared with the TypeScript output for 17 sets of options
 extensions/knox/src/core/llm/systemPrompt.ts	113		knox_llm::messages::system_prompt	ported	
 extensions/knox/src/core/llm/templates/chat.ts	73		knox_llm::templates	ported	

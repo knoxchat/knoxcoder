@@ -18,8 +18,8 @@ impl ContextProvider for Serial {
         describe("serial", "Serial", "Last QEMU / PTY / serial job log lines", ContextProviderType::Normal)
     }
 
-    async fn items(&self, _query: &str, _cx: &ProviderContext) -> Result<Vec<ContextItem>> {
-        let content = serial::format(&ShellJobs::global().list()).unwrap_or_else(|| NONE.into());
+    async fn items(&self, _query: &str, cx: &ProviderContext) -> Result<Vec<ContextItem>> {
+        let content = serial::format(&cx.services.shell_jobs.as_ref().unwrap_or_else(|| ShellJobs::global()).list()).unwrap_or_else(|| NONE.into());
         Ok(vec![ContextItem::new(serial::TITLE, "QEMU/PTY job artifact tail", content)])
     }
 }

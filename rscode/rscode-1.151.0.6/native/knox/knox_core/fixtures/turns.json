@@ -1,0 +1,6303 @@
+{
+ "system": "<important_rules>\nYou are Knox, a coding agent working inside the user's workspace. Be concise and direct. Do what was asked, no more; ask first (builtin_ask_user with questions:[{prompt, options}]) when a choice would change the edits, otherwise proceed.\n\nRules:\n- Put the language and file name in code block info strings, e.g. ```python src/main.py.\n- Call tools by catalog name (builtin_read_file, not read_file). Paths are workspace-relative.\n- Use the native tool-call interface. Never print DSML, XML invoke, or tool_calls markup.\n- Read with builtin_read_file (filepath, optional startLine/endLine, 1-based). Search with builtin_exact_search (ripgrep -F literal; ()|.* are not regex unless pcre2=true; narrow with path/fileType).\n- Prefer builtin_lsp definition/references over guessing APIs.\n- For 3+ disjoint directories, builtin_task explore first.\n\nEditing (use tools, never the terminal):\n- Read a file before editing it.\n- builtin_edit_file for precise changes. old_string/oldText must uniquely match (replace_all to replace every occurrence). Several disjoint replacements in one file: edits:[{old_string,new_string}] matched against the original file — merge overlapping or nearby changes into one edit. Prefer a few complete edits over a long list that may be cut off.\n- builtin_write_file to create a file or rewrite it entirely. builtin_create_new_file is the same as write (existing files are overwritten).\n- builtin_delete_file to remove one workspace file (never a directory or secret file). Do not rm in the terminal.\n- builtin_apply_patch only when one call must change several files atomically (Codex *** Update File or a unified diff).\n- Never write or patch files with cat, echo, heredoc or sed.\n\nVerification:\n- After mutating files, run the discovered verify command (or builtin_build). If it is red, keep going; do not summarize as done.\n- Report the command and its exit. Never claim tests passed unless a tool result says so.\n\nShell:\n- Long-running commands (tests, servers, builds): set background=true on builtin_run_terminal_command, or wait; after ~30s it backgrounds and returns a job_id. Poll, wait or kill with builtin_await_shell.\n- Do not pipe builds or tests to grep; a no-match exit 1 looks like a failed job.\n\nGit: prefer builtin_git_status / builtin_git_diff / builtin_git_log / builtin_git_blame / builtin_git_commit / builtin_git_bisect over shell git. Never push or force via tools. Snapshots: builtin_workspace_checkpoint (restore, stash, switch, checkout, cherry_pick, revert always ask).\n\nMemory: builtin_memory recall/search looks up past sessions; cite a note you rely on with its [mem:type:id] token. Store durable facts and decisions only, never file contents.\n\nRecipes: verified procedures from past work. builtin_recipe list/preview/apply. Apply requires confirm=true and uses the replayer (permissions, ask card, oracle); do not rewrite those files yourself. import_skill turns a SKILL.md into a candidate — never auto-replayed.\n\nPlan and delegation:\n- The injected Task Execution Plan is the work order, not a note. Do the [*] current step, then builtin_plan complete it (the next pending step becomes current). Never stop while remaining > 0: complete steps you finished, skip only what is obsolete.\n- Multi-step: builtin_plan create (omit steps to draft). Keep an existing plan; do not ask the user to pick steps or continue.\n- builtin_task (explore | review | general) runs a bounded unit in an isolated child and returns a summary.\n</important_rules>",
+ "turns": [
+  {
+   "name": "plain answer",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Hello"
+       },
+       {
+        "role": "assistant",
+        "content": " there."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Hello"
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": " there."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "Hello there.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Hello there."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 0,
+       "summary": "Hello there."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 0,
+      "summary": "Hello there."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "allowed tool",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Reading."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "It has two lines."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": "Reading.",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"notes.txt\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nalpha\nbeta"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Reading."
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "Reading.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Reading.",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_read_file",
+         "args": {
+          "filepath": "notes.txt"
+         },
+         "rawArguments": "{\"filepath\":\"notes.txt\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_read_file",
+       "args": {
+        "filepath": "notes.txt"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_read_file",
+       "ok": true,
+       "output": [
+        {
+         "name": "",
+         "description": "notes.txt",
+         "content": "alpha\nbeta\n",
+         "uri": {
+          "type": "file",
+          "value": "file:///tmp/knox-fixture/notes.txt"
+         }
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "Reading.",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"notes.txt\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_read_file",
+          "args": {
+           "filepath": "notes.txt"
+          },
+          "rawArguments": "{\"filepath\":\"notes.txt\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_read_file",
+          "args": {
+           "filepath": "notes.txt"
+          },
+          "output": [
+           {
+            "name": "",
+            "description": "notes.txt",
+            "content": "alpha\nbeta\n",
+            "uri": {
+             "type": "file",
+             "value": "file:///tmp/knox-fixture/notes.txt"
+            }
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "It has two lines."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_read_file({\"filepath\":\"notes.txt\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nalpha\nbeta\n\n",
+        "completion": "It has two lines.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "It has two lines."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "It has two lines."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "It has two lines."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "refused",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Then not."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "acceptEdits",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "actions": [
+    {
+     "session": "s1",
+     "on": "tool_ask",
+     "do": "refuse"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo made > made.txt\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nBlocked: this tool was not approved. The call was not executed. Continue with a different approach or wait for the user."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "echo made > made.txt"
+         },
+         "rawArguments": "{\"command\":\"echo made > made.txt\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_ask",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo made > made.txt"
+       }
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo made > made.txt\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo made > made.txt"
+          },
+          "rawArguments": "{\"command\":\"echo made > made.txt\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo made > made.txt"
+          },
+          "output": [
+           {
+            "name": "Agent",
+            "description": "permission-denied",
+            "content": "Blocked: this tool was not approved. The call was not executed. Continue with a different approach or wait for the user."
+           }
+          ],
+          "ok": false,
+          "error": "permission_denied"
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Then not."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"echo made > made.txt\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nBlocked: this tool was not approved. The call was not executed. Continue with a different approach or wait for the user.\n\n",
+        "completion": "Then not.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Then not."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "Then not."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "Then not."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "approved",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Made it."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "acceptEdits",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "actions": [
+    {
+     "session": "s1",
+     "on": "tool_ask",
+     "do": "allow"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo made > made.txt\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nCommand: echo made > made.txt\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\n(empty)\n\n[soul checkpoint=cp-turn-1]"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "echo made > made.txt"
+         },
+         "rawArguments": "{\"command\":\"echo made > made.txt\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_ask",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo made > made.txt"
+       }
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo made > made.txt"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "ok": true,
+       "output": [
+        {
+         "name": "Terminal",
+         "description": "Terminal command exited 0",
+         "content": "Command: echo made > made.txt\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\n(empty)"
+        },
+        {
+         "name": "soul",
+         "description": "checkpoint",
+         "content": "[soul checkpoint=cp-turn-1]"
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo made > made.txt\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo made > made.txt"
+          },
+          "rawArguments": "{\"command\":\"echo made > made.txt\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo made > made.txt"
+          },
+          "output": [
+           {
+            "name": "Terminal",
+            "description": "Terminal command exited 0",
+            "content": "Command: echo made > made.txt\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\n(empty)"
+           },
+           {
+            "name": "soul",
+            "description": "checkpoint",
+            "content": "[soul checkpoint=cp-turn-1]"
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Made it."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"echo made > made.txt\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nCommand: echo made > made.txt\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\n(empty)\n\n[soul checkpoint=cp-turn-1]\n\n",
+        "completion": "Made it.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Made it."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "Made it."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "Made it."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "builtin_run_terminal_command"
+     },
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "made.txt": "made\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "edit in acceptEdits",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_create_new_file",
+           "arguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Made it."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "acceptEdits",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_create_new_file",
+            "arguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nFile \"new.txt\" has been created successfully.\n\nPath: file:///tmp/knox-fixture/new.txt\nLanguage: plaintext\nSize: 5 bytes\n\nmade\n\n\n[soul checkpoint=cp-turn-1]"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_create_new_file",
+           "arguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_create_new_file",
+           "arguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_create_new_file",
+         "args": {
+          "filepath": "new.txt",
+          "contents": "made\n"
+         },
+         "rawArguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_create_new_file",
+       "args": {
+        "filepath": "new.txt",
+        "contents": "made\n"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_create_new_file",
+       "ok": true,
+       "output": [
+        {
+         "name": "",
+         "description": "Created file: new.txt",
+         "content": "File \"new.txt\" has been created successfully.\n\nPath: file:///tmp/knox-fixture/new.txt\nLanguage: plaintext\nSize: 5 bytes\n\nmade\n",
+         "uri": {
+          "type": "file",
+          "value": "file:///tmp/knox-fixture/new.txt"
+         }
+        },
+        {
+         "name": "soul",
+         "description": "checkpoint",
+         "content": "[soul checkpoint=cp-turn-1]"
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_create_new_file",
+            "arguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_create_new_file",
+          "args": {
+           "filepath": "new.txt",
+           "contents": "made\n"
+          },
+          "rawArguments": "{\"filepath\":\"new.txt\",\"contents\":\"made\\n\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_create_new_file",
+          "args": {
+           "filepath": "new.txt",
+           "contents": "made\n"
+          },
+          "output": [
+           {
+            "name": "",
+            "description": "Created file: new.txt",
+            "content": "File \"new.txt\" has been created successfully.\n\nPath: file:///tmp/knox-fixture/new.txt\nLanguage: plaintext\nSize: 5 bytes\n\nmade\n",
+            "uri": {
+             "type": "file",
+             "value": "file:///tmp/knox-fixture/new.txt"
+            }
+           },
+           {
+            "name": "soul",
+            "description": "checkpoint",
+            "content": "[soul checkpoint=cp-turn-1]"
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Made it."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_create_new_file({\"filepath\":\"new.txt\",\"contents\":\"made\\n\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nFile \"new.txt\" has been created successfully.\n\nPath: file:///tmp/knox-fixture/new.txt\nLanguage: plaintext\nSize: 5 bytes\n\nmade\n\n\n[soul checkpoint=cp-turn-1]\n\n",
+        "completion": "Made it.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Made it."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "Made it."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "Made it."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "builtin_create_new_file"
+     },
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "new.txt": "made\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "always",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo one\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c2",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo two\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Both."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "acceptEdits",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "actions": [
+    {
+     "session": "s1",
+     "on": "tool_ask",
+     "do": "always"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo one\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nCommand: echo one\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\none\n\n\n[soul checkpoint=cp-turn-1]"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo one\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "Command: echo one\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\none\n\n\n[soul checkpoint=cp-turn-1]",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c2",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo two\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c2"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c2]\nCommand: echo two\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\ntwo\n\n\n[soul checkpoint=cp-turn-1]"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo one\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo one\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "echo one"
+         },
+         "rawArguments": "{\"command\":\"echo one\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_ask",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo one"
+       }
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo one"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "ok": true,
+       "output": [
+        {
+         "name": "Terminal",
+         "description": "Terminal command exited 0",
+         "content": "Command: echo one\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\none\n"
+        },
+        {
+         "name": "soul",
+         "description": "checkpoint",
+         "content": "[soul checkpoint=cp-turn-1]"
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo one\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo one"
+          },
+          "rawArguments": "{\"command\":\"echo one\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo one"
+          },
+          "output": [
+           {
+            "name": "Terminal",
+            "description": "Terminal command exited 0",
+            "content": "Command: echo one\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\none\n"
+           },
+           {
+            "name": "soul",
+            "description": "checkpoint",
+            "content": "[soul checkpoint=cp-turn-1]"
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c2",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo two\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"echo one\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nCommand: echo one\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\none\n\n\n[soul checkpoint=cp-turn-1]\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo two\"}"
+          },
+          "id": "c2",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c2",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "echo two"
+         },
+         "rawArguments": "{\"command\":\"echo two\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "c2",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo two"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c2",
+       "name": "builtin_run_terminal_command",
+       "ok": true,
+       "output": [
+        {
+         "name": "Terminal",
+         "description": "Terminal command exited 0",
+         "content": "Command: echo two\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\ntwo\n"
+        },
+        {
+         "name": "soul",
+         "description": "checkpoint",
+         "content": "[soul checkpoint=cp-turn-1]"
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo two\"}"
+           },
+           "id": "c2",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c2",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo two"
+          },
+          "rawArguments": "{\"command\":\"echo two\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo two"
+          },
+          "output": [
+           {
+            "name": "Terminal",
+            "description": "Terminal command exited 0",
+            "content": "Command: echo two\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\ntwo\n"
+           },
+           {
+            "name": "soul",
+            "description": "checkpoint",
+            "content": "[soul checkpoint=cp-turn-1]"
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Both."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"echo one\"})\n\n<tool>\nCommand: echo one\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\none\n\n\n[soul checkpoint=cp-turn-1]\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"echo two\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c2]\nCommand: echo two\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\ntwo\n\n\n[soul checkpoint=cp-turn-1]\n\n",
+        "completion": "Both.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Both."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 2,
+       "summary": "Both."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 2,
+      "summary": "Both."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "builtin_run_terminal_command"
+     },
+     {
+      "turnId": "t1",
+      "reason": "builtin_run_terminal_command"
+     },
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "second message",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "One."
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Two."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    },
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "assistant",
+        "content": "One."
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "user",
+        "content": "And now?"
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t2",
+     "runId": "r2"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": "One."
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "And now?"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "One."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "One.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "One."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 0,
+       "summary": "One."
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Two."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nOne.\n\n<system>\n<system>\n\n<user>\nAnd now?\n\n",
+        "completion": "Two.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Two."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 0,
+       "summary": "Two."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 0,
+      "summary": "One."
+     },
+     {
+      "stoppedReason": "completed",
+      "steps": 0,
+      "summary": "Two."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     },
+     {
+      "turnId": "t2",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "terminal",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo from-the-shell\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Done."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo from-the-shell\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nCommand: echo from-the-shell\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\nfrom-the-shell\n\n\n[soul checkpoint=cp-turn-1]"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo from-the-shell\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo from-the-shell\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "echo from-the-shell"
+         },
+         "rawArguments": "{\"command\":\"echo from-the-shell\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo from-the-shell"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "ok": true,
+       "output": [
+        {
+         "name": "Terminal",
+         "description": "Terminal command exited 0",
+         "content": "Command: echo from-the-shell\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\nfrom-the-shell\n"
+        },
+        {
+         "name": "soul",
+         "description": "checkpoint",
+         "content": "[soul checkpoint=cp-turn-1]"
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo from-the-shell\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo from-the-shell"
+          },
+          "rawArguments": "{\"command\":\"echo from-the-shell\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo from-the-shell"
+          },
+          "output": [
+           {
+            "name": "Terminal",
+            "description": "Terminal command exited 0",
+            "content": "Command: echo from-the-shell\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\nfrom-the-shell\n"
+           },
+           {
+            "name": "soul",
+            "description": "checkpoint",
+            "content": "[soul checkpoint=cp-turn-1]"
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Done."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"echo from-the-shell\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nCommand: echo from-the-shell\nStatus: exited\nJob: sh_1\nExit: 0\nDuration: 1ms\nCwd: /tmp/knox-fixture\nFull log: /tmp/knox-fixture-home/jobs/sh_1.log\n--- stdout ---\nfrom-the-shell\n\n\n[soul checkpoint=cp-turn-1]\n\n",
+        "completion": "Done.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Done."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "Done."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "Done."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "builtin_run_terminal_command"
+     },
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "stop in the answer",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "partial "
+       },
+       {
+        "role": "assistant",
+        "content": "answer"
+       }
+      ],
+      "hangs": true
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "actions": [
+    {
+     "session": "s1",
+     "on": "chunk",
+     "do": "stop",
+     "after": 100
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "partial "
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "answer"
+       }
+      },
+      {
+       "type": "done",
+       "stoppedReason": "aborted",
+       "steps": 0,
+       "summary": "partial answer"
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "aborted",
+      "steps": 0,
+      "summary": "partial answer"
+     }
+    ],
+    "checkpoints": [],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "stop in a tool",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"sleep 30\"}"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "actions": [
+    {
+     "session": "s1",
+     "on": "tool_start",
+     "do": "stop",
+     "after": 400
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"sleep 30\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"sleep 30\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "sleep 30"
+         },
+         "rawArguments": "{\"command\":\"sleep 30\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "sleep 30"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "ok": false,
+       "output": [],
+       "error": "Tool \"builtin_run_terminal_command\" cancelled"
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"sleep 30\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "sleep 30"
+          },
+          "rawArguments": "{\"command\":\"sleep 30\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "sleep 30"
+          },
+          "output": [
+           {
+            "name": "Tool Call Error",
+            "description": "failed",
+            "content": "Tool call \"builtin_run_terminal_command\" failed:\n\nCANCELLED: Tool \"builtin_run_terminal_command\" cancelled"
+           }
+          ],
+          "ok": false,
+          "error": "CANCELLED: Tool \"builtin_run_terminal_command\" cancelled"
+         }
+        ]
+       }
+      },
+      {
+       "type": "done",
+       "stoppedReason": "aborted",
+       "steps": 1,
+       "summary": "Aborted mid-tool."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "aborted",
+      "steps": 1,
+      "summary": "Aborted mid-tool."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "builtin_run_terminal_command"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "stop at a question",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "acceptEdits",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "actions": [
+    {
+     "session": "s1",
+     "on": "tool_ask",
+     "do": "stop"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"echo made > made.txt\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_run_terminal_command",
+         "args": {
+          "command": "echo made > made.txt"
+         },
+         "rawArguments": "{\"command\":\"echo made > made.txt\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_ask",
+       "callId": "c1",
+       "name": "builtin_run_terminal_command",
+       "args": {
+        "command": "echo made > made.txt"
+       }
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"echo made > made.txt\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo made > made.txt"
+          },
+          "rawArguments": "{\"command\":\"echo made > made.txt\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_run_terminal_command",
+          "args": {
+           "command": "echo made > made.txt"
+          },
+          "output": [
+           {
+            "name": "Tool Call Error",
+            "description": "failed",
+            "content": "Tool call \"builtin_run_terminal_command\" failed:\n\nCANCELLED: cancelled"
+           }
+          ],
+          "ok": false,
+          "error": "CANCELLED: cancelled"
+         }
+        ]
+       }
+      },
+      {
+       "type": "done",
+       "stoppedReason": "aborted",
+       "steps": 1,
+       "summary": "Aborted mid-tool."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "aborted",
+      "steps": 1,
+      "summary": "Aborted mid-tool."
+     }
+    ],
+    "checkpoints": [],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "two sessions",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "together": true,
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Reading."
+       },
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "First."
+       }
+      ]
+     }
+    ],
+    "other": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "d1",
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"README.md\"}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Second."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    },
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at the readme."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s2",
+     "includeTools": true,
+     "modelTitle": "other",
+     "permissionMode": "fullAuto",
+     "turnId": "t2",
+     "runId": "r2"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": "Reading.",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"notes.txt\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nalpha\nbeta"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ],
+     "other": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at the readme."
+        }
+       ],
+       "model": "other",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at the readme."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "d1",
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"README.md\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "d1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result d1]\n# Fixture"
+        }
+       ],
+       "model": "other",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Reading."
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "Reading.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Reading.",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_read_file",
+         "args": {
+          "filepath": "notes.txt"
+         },
+         "rawArguments": "{\"filepath\":\"notes.txt\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "c1",
+       "name": "builtin_read_file",
+       "args": {
+        "filepath": "notes.txt"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "c1",
+       "name": "builtin_read_file",
+       "ok": true,
+       "output": [
+        {
+         "name": "",
+         "description": "notes.txt",
+         "content": "alpha\nbeta\n",
+         "uri": {
+          "type": "file",
+          "value": "file:///tmp/knox-fixture/notes.txt"
+         }
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "Reading.",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"notes.txt\"}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_read_file",
+          "args": {
+           "filepath": "notes.txt"
+          },
+          "rawArguments": "{\"filepath\":\"notes.txt\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_read_file",
+          "args": {
+           "filepath": "notes.txt"
+          },
+          "output": [
+           {
+            "name": "",
+            "description": "notes.txt",
+            "content": "alpha\nbeta\n",
+            "uri": {
+             "type": "file",
+             "value": "file:///tmp/knox-fixture/notes.txt"
+            }
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "First."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_read_file({\"filepath\":\"notes.txt\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nalpha\nbeta\n\n",
+        "completion": "First.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "First."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "First."
+      }
+     ],
+     "s2": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "d1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"README.md\"}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "other",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at the readme.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "other",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"README.md\"}"
+          },
+          "id": "d1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "d1",
+         "name": "builtin_read_file",
+         "args": {
+          "filepath": "README.md"
+         },
+         "rawArguments": "{\"filepath\":\"README.md\"}"
+        }
+       ]
+      },
+      {
+       "type": "tool_start",
+       "callId": "d1",
+       "name": "builtin_read_file",
+       "args": {
+        "filepath": "README.md"
+       }
+      },
+      {
+       "type": "tool_end",
+       "callId": "d1",
+       "name": "builtin_read_file",
+       "ok": true,
+       "output": [
+        {
+         "name": "",
+         "description": "README.md",
+         "content": "# Fixture\n",
+         "uri": {
+          "type": "file",
+          "value": "file:///tmp/knox-fixture/README.md"
+         }
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"README.md\"}"
+           },
+           "id": "d1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "d1",
+          "name": "builtin_read_file",
+          "args": {
+           "filepath": "README.md"
+          },
+          "rawArguments": "{\"filepath\":\"README.md\"}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_read_file",
+          "args": {
+           "filepath": "README.md"
+          },
+          "output": [
+           {
+            "name": "",
+            "description": "README.md",
+            "content": "# Fixture\n",
+            "uri": {
+             "type": "file",
+             "value": "file:///tmp/knox-fixture/README.md"
+            }
+           }
+          ],
+          "ok": true
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Second."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "other",
+        "prompt": "<user>\nLook at the readme.\n\n<assistant>\nbuiltin_read_file({\"filepath\":\"README.md\"})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result d1]\n# Fixture\n\n",
+        "completion": "Second.",
+        "completionOptions": {
+         "model": "other",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Second."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "Second."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "First."
+     },
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "Second."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     },
+     {
+      "turnId": "t2",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "model error",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "status": 400,
+      "body": {
+       "error": {
+        "message": "The prompt is not valid.",
+        "type": "invalid_request_error",
+        "code": "bad"
+       }
+      }
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "done",
+       "stoppedReason": "error",
+       "steps": 0,
+       "summary": "Agent loop error: 400 The prompt is not valid."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "error",
+      "steps": 0,
+      "summary": "Agent loop error: 400 The prompt is not valid."
+     }
+    ],
+    "checkpoints": [],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "unknown tool",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+         {
+          "index": 0,
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_no_such_tool",
+           "arguments": "{\"a\":1}"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Sorry."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_no_such_tool",
+            "arguments": "{\"a\":1}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "This tool call did not produce a result. Continue with another approach.",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[tool_result c1]\nTool \"builtin_no_such_tool\" is not available."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "index": 0,
+          "function": {
+           "name": "builtin_no_such_tool",
+           "arguments": "{\"a\":1}"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "type": "function",
+          "function": {
+           "name": "builtin_no_such_tool",
+           "arguments": "{\"a\":1}"
+          },
+          "id": "c1",
+          "index": 0
+         }
+        ]
+       },
+       "toolCalls": [
+        {
+         "id": "c1",
+         "name": "builtin_no_such_tool",
+         "args": {
+          "a": 1
+         },
+         "rawArguments": "{\"a\":1}"
+        }
+       ]
+      },
+      {
+       "type": "step",
+       "step": {
+        "assistant": {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "type": "function",
+           "function": {
+            "name": "builtin_no_such_tool",
+            "arguments": "{\"a\":1}"
+           },
+           "id": "c1",
+           "index": 0
+          }
+         ]
+        },
+        "toolCalls": [
+         {
+          "id": "c1",
+          "name": "builtin_no_such_tool",
+          "args": {
+           "a": 1
+          },
+          "rawArguments": "{\"a\":1}"
+         }
+        ],
+        "results": [
+         {
+          "name": "builtin_no_such_tool",
+          "args": {
+           "a": 1
+          },
+          "output": [
+           {
+            "name": "Agent",
+            "description": "Tool not available",
+            "content": "Tool \"builtin_no_such_tool\" is not available."
+           }
+          ],
+          "ok": false,
+          "error": "Tool \"builtin_no_such_tool\" is not available."
+         }
+        ]
+       }
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Sorry."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_no_such_tool({\"a\":1})\n\n<tool>\nThis tool call did not produce a result. Continue with another approach.\n\n<system>\n<system>\n\n<user>\n[tool_result c1]\nTool \"builtin_no_such_tool\" is not available.\n\n",
+        "completion": "Sorry.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Sorry."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 1,
+       "summary": "Sorry."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 1,
+      "summary": "Sorry."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "stored session",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "As I said: two."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "assistant",
+        "content": "Reading.",
+        "toolCalls": [
+         {
+          "id": "c1",
+          "type": "function",
+          "function": {
+           "name": "builtin_read_file",
+           "arguments": "{\"filepath\":\"notes.txt\"}"
+          }
+         }
+        ]
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "tool",
+        "toolCallId": "c1",
+        "content": "alpha\nbeta\n"
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "assistant",
+        "content": "It has two lines."
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "user",
+        "content": "How many lines?"
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t2",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        },
+        {
+         "role": "assistant",
+         "content": "Reading.",
+         "tool_calls": [
+          {
+           "id": "c1",
+           "type": "function",
+           "function": {
+            "name": "builtin_read_file",
+            "arguments": "{\"filepath\":\"notes.txt\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "alpha\nbeta\n",
+         "tool_call_id": "c1"
+        },
+        {
+         "role": "assistant",
+         "content": "It has two lines."
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "How many lines?"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "As I said: two."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nLook at notes.txt.\n\n<assistant>\nbuiltin_read_file({\"filepath\":\"notes.txt\"})\n\n<tool>\nalpha\nbeta\n\n\n<assistant>\nIt has two lines.\n\n<system>\n<system>\n\n<user>\nHow many lines?\n\n",
+        "completion": "As I said: two.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "As I said: two."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 0,
+       "summary": "As I said: two."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 0,
+      "summary": "As I said: two."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t2",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "red test",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "config": "",
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "All done."
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Still done."
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Yes."
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Yes."
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Yes."
+       }
+      ]
+     },
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "Yes."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "fix tests"
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+         {
+          "id": "x1",
+          "type": "function",
+          "function": {
+           "name": "builtin_run_terminal_command",
+           "arguments": "{\"command\":\"npm test\"}"
+          }
+         }
+        ]
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "tool",
+        "toolCallId": "x1",
+        "content": "FAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n"
+       },
+       "contextItems": []
+      },
+      {
+       "message": {
+        "role": "user",
+        "content": "go on"
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "fix tests"
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "x1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"npm test\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "FAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n",
+         "tool_call_id": "x1"
+        },
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "go on"
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "fix tests"
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "x1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"npm test\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "FAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n",
+         "tool_call_id": "x1"
+        },
+        {
+         "role": "user",
+         "content": "go on"
+        },
+        {
+         "role": "system",
+         "content": "<system>\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done."
+        },
+        {
+         "role": "assistant",
+         "content": "All done."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "fix tests"
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "x1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"npm test\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "FAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n",
+         "tool_call_id": "x1"
+        },
+        {
+         "role": "user",
+         "content": "go on"
+        },
+        {
+         "role": "assistant",
+         "content": "All done."
+        },
+        {
+         "role": "system",
+         "content": "<system>\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done."
+        },
+        {
+         "role": "assistant",
+         "content": "Still done."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_create_new_file",
+        "builtin_edit_file",
+        "builtin_write_file",
+        "builtin_delete_file",
+        "builtin_apply_patch",
+        "builtin_run_terminal_command",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_recipe",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "fix tests"
+        },
+        {
+         "role": "assistant",
+         "content": " ",
+         "tool_calls": [
+          {
+           "id": "x1",
+           "type": "function",
+           "function": {
+            "name": "builtin_run_terminal_command",
+            "arguments": "{\"command\":\"npm test\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "content": "FAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n",
+         "tool_call_id": "x1"
+        },
+        {
+         "role": "user",
+         "content": "go on"
+        },
+        {
+         "role": "assistant",
+         "content": "All done.\n\nStill done."
+        },
+        {
+         "role": "system",
+         "content": "<system>\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\n[Agent doom loop] You appear stuck: the build/test oracle failed with the same errors 3 times despite edits. Do not call any tools. Summarize what you already learned, what failed, and the recommended next steps for the user. If you need a different approach, ask the user instead of retrying the same call."
+        },
+        {
+         "role": "assistant",
+         "content": "Yes."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "All done."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nfix tests\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"npm test\"})\n\n<tool>\nFAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n\n\n<system>\n<system>\n\n<user>\ngo on\n\n",
+        "completion": "All done.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "All done."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "hold",
+       "kind": "oracle",
+       "errors": 2
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Still done."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nfix tests\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"npm test\"})\n\n<tool>\nFAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n\n\n<user>\ngo on\n\n<system>\n<system>\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\n<assistant>\nAll done.\n\n",
+        "completion": "Still done.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Still done."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "hold",
+       "kind": "oracle",
+       "errors": 2
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Yes."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nfix tests\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"npm test\"})\n\n<tool>\nFAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n\n\n<user>\ngo on\n\n<assistant>\nAll done.\n\n<system>\n<system>\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\n<assistant>\nStill done.\n\n",
+        "completion": "Yes.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_create_new_file",
+          "builtin_edit_file",
+          "builtin_write_file",
+          "builtin_delete_file",
+          "builtin_apply_patch",
+          "builtin_run_terminal_command",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_recipe",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Yes."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "hold",
+       "kind": "oracle",
+       "errors": 2
+      },
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "Yes."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<user>\nfix tests\n\n<assistant>\nbuiltin_run_terminal_command({\"command\":\"npm test\"})\n\n<tool>\nFAIL src/foo.test.ts\nTests: 1 failed, 2 passed, 3 total\n\n\n<user>\ngo on\n\n<assistant>\nAll done.\n\nStill done.\n\n<system>\n<system>\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\nOracle still red: 2 error(s). Continue or ask the user. Do not treat this as done.\n\n[Agent doom loop] You appear stuck: the build/test oracle failed with the same errors 3 times despite edits. Do not call any tools. Summarize what you already learned, what failed, and the recommended next steps for the user. If you need a different approach, ask the user instead of retrying the same call.\n\n<assistant>\nYes.\n\n",
+        "completion": "Yes.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000
+        }
+       }
+      },
+      {
+       "type": "done",
+       "stoppedReason": "doom_loop",
+       "steps": 3,
+       "summary": "Yes."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "doom_loop",
+      "steps": 3,
+      "summary": "Yes."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     },
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     },
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "plan mode",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "A plan."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": true,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1",
+     "planMode": true,
+     "injectedContext": "<selection>\nbeta\n</selection>"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<selection>\nbeta\n</selection>\n\n<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "tools": [
+        "builtin_read_file",
+        "builtin_await_shell",
+        "builtin_view_subdirectory",
+        "builtin_glob",
+        "builtin_view_repo_map",
+        "builtin_exact_search",
+        "builtin_read_currently_open_file",
+        "builtin_skill",
+        "builtin_task",
+        "builtin_ask_user",
+        "builtin_git_status",
+        "builtin_git_diff",
+        "builtin_plan",
+        "builtin_tool_search"
+       ],
+       "parallel_tool_calls": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "A plan."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<selection>\nbeta\n</selection>\n\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "A plan.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": [
+          "builtin_read_file",
+          "builtin_await_shell",
+          "builtin_view_subdirectory",
+          "builtin_glob",
+          "builtin_view_repo_map",
+          "builtin_exact_search",
+          "builtin_read_currently_open_file",
+          "builtin_skill",
+          "builtin_task",
+          "builtin_ask_user",
+          "builtin_git_status",
+          "builtin_git_diff",
+          "builtin_plan",
+          "builtin_tool_search"
+         ]
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "A plan."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 0,
+       "summary": "A plan."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 0,
+      "summary": "A plan."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  },
+  {
+   "name": "without tools",
+   "files": {
+    "notes.txt": "alpha\nbeta\n",
+    "README.md": "# Fixture\n"
+   },
+   "replies": {
+    "fake": [
+     {
+      "deltas": [
+       {
+        "role": "assistant",
+        "content": "<budget:token_budget>200000</budget:token_budget>Hi."
+       }
+      ]
+     }
+    ]
+   },
+   "turns": [
+    {
+     "history": [
+      {
+       "message": {
+        "role": "user",
+        "content": "Look at notes.txt."
+       },
+       "contextItems": []
+      }
+     ],
+     "sessionId": "s1",
+     "includeTools": false,
+     "modelTitle": "fake",
+     "permissionMode": "fullAuto",
+     "turnId": "t1",
+     "runId": "r1"
+    }
+   ],
+   "expected": {
+    "requests": {
+     "fake": [
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "Look at notes.txt."
+        }
+       ],
+       "model": "fake",
+       "max_tokens": 32000,
+       "stream": true,
+       "stream_options": {
+        "include_usage": true
+       }
+      }
+     ]
+    },
+    "events": {
+     "s1": [
+      {
+       "type": "chunk",
+       "chunk": {
+        "role": "assistant",
+        "content": "<budget:token_budget>200000</budget:token_budget>Hi."
+       }
+      },
+      {
+       "type": "prompt_log",
+       "log": {
+        "modelTitle": "fake",
+        "prompt": "<system>\n<system>\n\n<user>\nLook at notes.txt.\n\n",
+        "completion": "<budget:token_budget>200000</budget:token_budget>Hi.",
+        "completionOptions": {
+         "model": "fake",
+         "maxTokens": 32000,
+         "tools": []
+        }
+       }
+      },
+      {
+       "type": "assistant",
+       "assistant": {
+        "role": "assistant",
+        "content": "Hi."
+       },
+       "toolCalls": []
+      },
+      {
+       "type": "done",
+       "stoppedReason": "completed",
+       "steps": 0,
+       "summary": "Hi."
+      }
+     ]
+    },
+    "outcomes": [
+     {
+      "stoppedReason": "completed",
+      "steps": 0,
+      "summary": "Hi."
+     }
+    ],
+    "checkpoints": [
+     {
+      "turnId": "t1",
+      "reason": "chat_turn"
+     }
+    ],
+    "partial": 0,
+    "files": {
+     "README.md": "# Fixture\n",
+     "notes.txt": "alpha\nbeta\n"
+    }
+   }
+  }
+ ]
+}

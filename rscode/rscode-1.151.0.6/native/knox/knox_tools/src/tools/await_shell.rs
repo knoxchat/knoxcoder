@@ -62,7 +62,7 @@ impl BuiltinTool for AwaitShell {
     }
 
     async fn run(&self, args: Args, cx: &ToolContext) -> Result<Vec<ContextItem>> {
-        let jobs = ShellJobs::global();
+        let jobs = cx.services.shell_jobs();
         let Some(id) = text(&args, "job_id") else {
             let jobs = jobs.list();
             let description = if jobs.is_empty() { "No shell jobs".into() } else { format!("{} shell job(s)", jobs.len()) };

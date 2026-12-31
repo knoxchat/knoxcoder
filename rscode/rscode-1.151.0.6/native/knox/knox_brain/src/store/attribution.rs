@@ -38,13 +38,19 @@ pub fn log(db: &Db) -> Result<Vec<AttributionRow>> {
     db.rows(&format!("SELECT {COLUMNS} FROM brain_attribution ORDER BY id ASC"), [])
 }
 
-/// The rows of the newest attributed turn of a session.
-pub fn latest_turn(db: &Db, session_id: &str) -> Result<Option<(String, Vec<AttributionRow>)>> {
-    let turn: Option<String> = db.value(
-        "SELECT turn_id FROM brain_attribution WHERE session_id = ? AND turn_id IS NOT NULL AND turn_id != ''
+/// The newest attributed turn of a session. A probe (MEM-59) writes after the turn it asked about and is none.
+pub fn latest_turn_id(db: &Db, session_id: &str) -> Result<Option<String>> {
+    db.value(
+        "SELECT turn_id FROM brain_attribution WHERE session_id = ? AND turn_id IS NOT NULL AND turn_id != '' AND source IS NOT 'ablation'
+            AND turn_id NOT LIKE 'tool-attribute:%' AND turn_id NOT LIKE 'recipe-hint:%'
           ORDER BY datetime(created_at) DESC, id DESC LIMIT 1",
         [js::trim(session_id)],
-    )?;
+    )
+}
+
+/// The rows of the newest attributed turn of a session.
+pub fn latest_turn(db: &Db, session_id: &str) -> Result<Option<(String, Vec<AttributionRow>)>> {
+    let turn = latest_turn_id(db, session_id)?;
     turn.map(|turn| of_turn(db, &turn).map(|rows| (turn, rows))).transpose()
 }
 

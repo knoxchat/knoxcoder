@@ -12,7 +12,7 @@ use async_trait::async_trait;
 use knox_config::tool_names;
 use knox_shell::build::oops::{format_oops, parse_oops};
 use knox_shell::build::qemu_monitor::{format_qemu_monitor, parse_qemu_monitor};
-use knox_shell::jobs::{ShellJobs, parse_block_until_ms};
+use knox_shell::jobs::parse_block_until_ms;
 use knox_shell::process::shell_quote;
 use knox_shell::pty_session::PtyInput;
 use knox_types::ContextItem;
@@ -95,7 +95,7 @@ Prefer this over inventing qemu-system-* flags. Do not embed a kernel/QEMU binar
                     let text = "monitor needs command= (e.g. info status, info registers, x/i $pc, system_reset).";
                     return Ok(vec![item("missing monitor command", text)]);
                 };
-                pty::send(id, &PtyInput::new(Some(&format!("{command}\n").into()), None, None));
+                pty::send(id, &PtyInput::new(Some(&format!("{command}\n").into()), None, None), cx);
                 pty::read(id, wait_ms(3_000), since, cx).await?
             }
             _ => return Ok(vec![item("unknown action", format!("Unknown action \"{action}\". Use start, stop, status, or monitor."))]),
@@ -114,7 +114,7 @@ fn first<'a>(args: &'a Args, keys: &[&str]) -> Option<&'a str> {
 
 async fn start(args: &Args, cx: &ToolContext) -> Result<ContextItem> {
     // The monitor has the terminal, so what the guest prints goes to a file.
-    let serial = is_set(args, &["monitor"]).then(|| display(&ShellJobs::global().log_dir().join(format!("qemu-serial-{}.log", clock::now_ms()))));
+    let serial = is_set(args, &["monitor"]).then(|| display(&cx.services.shell_jobs().log_dir().join(format!("qemu-serial-{}.log", clock::now_ms()))));
     let command = command(args, serial.as_deref())?;
     let folder = first(args, &["working_directory", "cwd"]);
     check_policy(&command, folder, cx).await?;

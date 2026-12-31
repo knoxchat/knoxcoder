@@ -28,6 +28,11 @@ pub(crate) fn known_model(model: &str) -> Option<ModelInfo> {
     Some(ModelInfo { context_length, max_completion_tokens })
 }
 
+/// The context and the longest answer of a model that this module knows by its name.
+pub fn limits_of(model: &str) -> Option<(u64, u64)> {
+    known_model(model).map(|known| (known.context_length, known.max_completion_tokens))
+}
+
 /// `CONTEXT_LENGTH_FOR_MODEL`: the context of a request that names another model than the configured one.
 pub(crate) fn context_length_of_other_model(model: &str) -> Option<u64> {
     matches!(model, "gpt-6.1-sol" | "gpt-6-luna").then_some(1_050_000)
