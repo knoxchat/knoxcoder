@@ -12,13 +12,19 @@ const version: string = product.knoxcoderVersion;
 const fakeGh = `#!${process.execPath}
 const { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { basename, join } = require('node:path');
-const [, command, tag, ...args] = process.argv.slice(2);
+const [topic, command, tag, ...args] = process.argv.slice(2);
+if (topic === 'api') {
+	if (command !== 'repos/knoxchat/knoxcoder/commits/refs/tags/v${version}') { console.error('another request'); process.exit(1); }
+	if (!process.env.TAGGED) { console.error('gh: No commit found for SHA: refs/tags/v${version} (HTTP 422)'); process.exit(1); }
+	console.log(process.env.TAGGED);
+	process.exit();
+}
 const store = process.env.FAKE_GH, file = join(store, 'release.json'), assets = join(store, 'assets');
 const value = name => args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
 if (value('--repo') !== 'knoxchat/knoxcoder') { console.error('another repository'); process.exit(1); }
 if (command !== 'create' && !existsSync(file)) { console.error('release not found'); process.exit(1); }
 const upload = () => { mkdirSync(assets, { recursive: true }); for (const path of args.filter(arg => arg.startsWith(process.env.OUT + '/'))) cpSync(path, join(assets, basename(path))); };
-const about = () => writeFileSync(file, JSON.stringify({ isDraft: args.includes('--draft'), targetCommitish: value('--target'), url: 'https://github.com/draft/' + tag, title: value('--title'), notes: readFileSync(value('--notes-file'), 'utf8') }));
+const about = () => writeFileSync(file, JSON.stringify({ isDraft: args.includes('--draft'), targetCommitish: process.env.TAGGED ? 'main' : value('--target'), url: 'https://github.com/draft/' + tag, title: value('--title'), notes: readFileSync(value('--notes-file'), 'utf8') }));
 if (command === 'view') console.log(JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), assets: readdirSync(assets).map(name => ({ name })) }));
 if (command === 'create') { if (existsSync(file)) process.exit(1); about(); upload(); }
 if (command === 'edit') about();
@@ -41,7 +47,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 /** One build's packages for `platforms`, as artifacts of the workflow or, for the Mac, as native/target. */
 async function build(name: string, commit: string, platforms: string[]) {
 	for (const platform of platforms) {
-		const folder = join(dir, name, platform.startsWith('darwin') ? '' : `knoxcoder-rust-${platform}`);
+		const folder = join(dir, name, platform.startsWith('darwin') ? '' : `knoxcoder-${platform}`);
 		mkdirSync(folder, { recursive: true });
 		const { packages, feeds } = expected(version, platform);
 		packages.forEach(file => writeFileSync(join(folder, file), `${name} ${file}`));
@@ -53,11 +59,11 @@ async function build(name: string, commit: string, platforms: string[]) {
 }
 
 let runs = 0;
-async function draft(name: string, commit: string) {
+async function draft(name: string, commit: string, tagged = '') {
 	const out = join(dir, `out${runs++}`);
 	const child = Bun.spawn([process.execPath, join(import.meta.dir, 'draft-release.ts'), out, join(dir, name)], {
 		stdout: 'pipe', stderr: 'pipe',
-		env: { ...process.env, PATH: [join(dir, 'programs'), dirname(process.execPath), process.env.PATH].join(delimiter), COMMIT: commit, OUT: out, FAKE_GH: join(dir, 'gh'), GITHUB_STEP_SUMMARY: join(dir, 'summary') },
+		env: { ...process.env, PATH: [join(dir, 'programs'), dirname(process.execPath), process.env.PATH].join(delimiter), COMMIT: commit, TAGGED: tagged, OUT: out, FAKE_GH: join(dir, 'gh'), GITHUB_STEP_SUMMARY: join(dir, 'summary') },
 	});
 	const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 	return { code, output: stdout + stderr };
@@ -102,6 +108,18 @@ test('the Mac can be first', async () => {
 	expect(sums()).toEqual(packages('darwin-arm64', ...x64));
 });
 
+test('a tag that is there already belongs to the packages', async () => {
+	expect((await draft(await build('artifacts', 'abc', x64), 'abc', 'abc')).code).toBe(0);
+	expect(release().targetCommitish).toBe('main');
+	expect((await draft(await build('mac', 'abc', ['darwin-arm64']), 'abc', 'abc')).code).toBe(0);
+	expect(sums()).toEqual(packages('darwin-arm64', ...x64));
+
+	const later = await draft(await build('later', 'def', x64), 'def', 'abc');
+	expect(later.output).toContain(`v${version} is the tag of abc, these packages are of def. Build them from the tag`);
+	expect(later.code).not.toBe(0);
+	expect(sums()).toEqual(packages('darwin-arm64', ...x64));
+});
+
 test('a published release is never changed', async () => {
 	await draft(await build('artifacts', 'abc', x64), 'abc');
 	writeFileSync(join(dir, 'gh/release.json'), JSON.stringify({ ...release(), isDraft: false }));
@@ -128,7 +146,7 @@ test('an app of another commit does not get into the draft, and a new build repl
 
 test('a platform that lacks a package stops everything', async () => {
 	await build('artifacts', 'abc', x64);
-	rmSync(join(dir, 'artifacts/knoxcoder-rust-linux-x64', `KnoxCoder-${version}-linux-x64.rpm`));
+	rmSync(join(dir, 'artifacts/knoxcoder-linux-x64', `KnoxCoder-${version}-linux-x64.rpm`));
 	const incomplete = await draft('artifacts', 'abc');
 	expect(incomplete.output).toContain(`KnoxCoder-${version}-linux-x64.rpm is missing`);
 	expect(existsSync(join(dir, 'gh/release.json'))).toBe(false);

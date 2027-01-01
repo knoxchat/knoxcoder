@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeFeedEntries } from '../package/app-files.ts';
-import { changes, expected, platforms, prepare } from './prepare-release.ts';
+import { artifacts as artifactPrefix, changes, expected, platforms, prepare } from './prepare-release.ts';
 
 const product = { version: '1.151.0', knoxcoderVersion: '3.0.0', quality: 'stable', commit: 'abc', date: '2026-12-31T10:00:00.000Z', updateUrl: 'https://github.com/knoxchat/knoxcoder/releases' };
 const changelog = '# Changelog\n\n## [Unreleased]\n\n## [3.0.0] - 2027-01-02\n\n### Changed\n\n- **New.** In Rust.\n\n## [2.3.6] - 2026-12-29\n\n- Old.\n';
@@ -29,7 +29,7 @@ beforeEach(async () => {
 	dir = mkdtempSync(join(tmpdir(), 'release-test-'));
 	[artifacts, mac] = [join(dir, 'artifacts'), join(dir, 'target')];
 	for (const platform of platforms) {
-		const folder = platform === 'darwin-arm64' ? mac : join(artifacts, `knoxcoder-rust-${platform}-unsigned`);
+		const folder = platform === 'darwin-arm64' ? mac : join(artifacts, `knoxcoder-${platform}-unsigned`);
 		await write(folder, platform);
 	}
 });
@@ -82,10 +82,10 @@ test('a release has every file of 2.3.6 under its name', async () => {
 });
 
 test('packages that do not belong together are refused, all at once', async () => {
-	const linux = join(artifacts, 'knoxcoder-rust-linux-x64-unsigned');
+	const linux = join(artifacts, 'knoxcoder-linux-x64-unsigned');
 	rmSync(join(linux, 'KnoxCoder-3.0.0-linux-x64.rpm'));
 	writeFileSync(join(mac, 'KnoxCoder-3.0.0-darwin-arm64.zip'), 'signed again');
-	await write(join(artifacts, 'knoxcoder-rust-win32-arm64-unsigned'), 'win32-arm64', 'package', { ...product, commit: 'def' });
+	await write(join(artifacts, 'knoxcoder-win32-arm64-unsigned'), 'win32-arm64', 'package', { ...product, commit: 'def' });
 	const out = join(dir, 'out');
 	const problem = await prepare(out, [artifacts, mac], release).then(() => '', error => error.message as string);
 	expect(problem).toContain('KnoxCoder-3.0.0-linux-x64.rpm is missing');
@@ -107,6 +107,13 @@ test('without the signed app a release has no macOS package', async () => {
 test('a package that is there twice is refused', async () => {
 	await write(join(dir, 'older'), 'linux-x64', 'older');
 	expect(prepare(join(dir, 'out'), [artifacts, mac, join(dir, 'older')], release)).rejects.toThrow('KnoxCoder-3.0.0-linux-x64.deb is there more than once');
+});
+
+test('the artifacts of the workflow are found by their names', () => {
+	const workflow = readFileSync(join(import.meta.dir, '../../../.github/workflows/build-desktop.yml'), 'utf8');
+	const names = [...workflow.matchAll(/actions\/upload-artifact@[^]*?\n {10}name: (\S+)/g)].map(([, name]) => name);
+	expect(names.filter(name => name.startsWith(artifactPrefix)).map(name => name.split('-')[1])).toEqual(['linux', 'win32']);
+	expect(workflow).toContain(`pattern: ${artifactPrefix}*\n`);
 });
 
 test('the changelog has to be finished', () => {

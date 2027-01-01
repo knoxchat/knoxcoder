@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Collects what one release on GitHub needs, and refuses packages that do not belong together (docs/packaging.md "What a release needs"):
 //   port/tools/release/prepare-release.ts <out> <dir>...
-// The <dir>s hold the artifacts of one run of the workflow "Build desktop apps (Rust)", and what build_dmg.sh signed on a Mac.
+// The <dir>s hold the artifacts of one run of the workflow "Build desktop apps", and what build_dmg.sh signed on a Mac.
 // <out> gets the packages and the stable feed entries, SHA256SUMS, `pre-release/` with the entries of that channel, and beside it
 // `<out>.md`, the release notes: the version's section of CHANGELOG.md with the downloads and their sums. Publishes nothing: it prints
 // the commands that do. draft-release.ts does the same for a draft on GitHub, in two steps.
@@ -106,6 +106,9 @@ async function sha256(file: string) {
 	return hasher.digest('hex');
 }
 
+/** What the names of the artifacts with packages begin with in .github/workflows/build-desktop.yml. */
+export const artifacts = 'knoxcoder-';
+
 /** Every file under the folders by its name. */
 export function find(dirs: string[]): Map<string, string[]> {
 	const files = new Map<string, string[]>();
@@ -114,7 +117,7 @@ export function find(dirs: string[]): Map<string, string[]> {
 			const path = join(dir, entry.name);
 			if (entry.isDirectory()) {
 				// `native/target` holds the packages beside the folders of cargo: only artifacts are one level deeper.
-				if (depth === 0 && entry.name.startsWith('knoxcoder-rust-')) {
+				if (depth === 0 && entry.name.startsWith(artifacts)) {
 					walk(path, 1);
 				}
 			} else if (/^(KnoxCoder-|latest-)/.test(entry.name)) {

@@ -2,7 +2,7 @@
 // Puts the packages of one build into the draft release of their version on GitHub, and makes the draft when there is none
 // (docs/packaging.md "What a release needs"):
 //   port/tools/release/draft-release.ts <out> <dir>...
-// The workflow "Build desktop apps (Rust)" runs it with its artifacts. On the Mac that built and signed the app from the same commit,
+// The workflow "Build desktop apps" runs it with its artifacts. On the Mac that built and signed the app from the same commit,
 // `port/tools/release/draft-release.ts <new folder> native/target` adds that app. Either can be first: SHA256SUMS and the notes then
 // name the files of both. <out> is as prepare-release.ts leaves it. A person reads the draft and publishes it, never this script.
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -34,6 +34,15 @@ async function release(tag: string): Promise<Draft | undefined> {
 		throw new Error(`gh release view failed: ${answer.error}`);
 	}
 	return answer.ok ? JSON.parse(answer.text) : undefined;
+}
+
+/** The commit of `tag` on GitHub, when it was pushed before the packages were built. */
+async function taggedCommit(tag: string): Promise<string | undefined> {
+	const answer = await gh('api', `repos/knoxchat/knoxcoder/commits/refs/tags/${tag}`, '--jq', '.sha');
+	if (!answer.ok && !answer.error.includes('No commit found')) {
+		throw new Error(`gh api failed: ${answer.error}`);
+	}
+	return answer.ok ? answer.text.trim() : undefined;
 }
 
 /** The sums that the draft lists for files it has. */
@@ -75,9 +84,15 @@ const draft = await release(tag);
 if (draft && !draft.isDraft) {
 	throw new Error(`${tag} is published already: ${draft.url}. Raise knoxcoderVersion in port/product.json for another release.`);
 }
-const isSameBuild = draft?.targetCommitish === commit;
+const tagged = await taggedCommit(tag);
+if (tagged && tagged !== commit) {
+	throw new Error(`${tag} is the tag of ${tagged}, these packages are of ${commit}. Build them from the tag: on GitHub choose ${tag} under "Use workflow from", on a Mac \`git checkout ${tag}\`.`);
+}
+// For a tag that is there already GitHub does not use the target, and can name a branch instead.
+const builtFrom = draft && tagged && !/^[0-9a-f]{40}$/.test(draft.targetCommitish) ? tagged : draft?.targetCommitish;
+const isSameBuild = builtFrom === commit;
 if (draft && !isSameBuild && present.every(platform => platform.startsWith('darwin'))) {
-	throw new Error(`The draft of ${tag} was built from ${draft.targetCommitish}, this app from ${commit}. Check out that commit and build again.`);
+	throw new Error(`The draft of ${tag} was built from ${builtFrom}, this app from ${commit}. Check out that commit and build again.`);
 }
 const own = await prepare(out, dirs, { version, commit, without: platforms.filter(platform => !present.includes(platform)), changelog, isDraft: true });
 if (present.includes('darwin-arm64')) {
