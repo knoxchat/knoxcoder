@@ -33,7 +33,7 @@ Session share stays local; Knox does not upload transcripts. Knox itself emits n
 
 ## Repository
 
-KnoxCoder 3 is being rebuilt in Rust and is not released yet. The current release, 2.3, is built from [`knoxcoder/`](knoxcoder/README.md) and has its [own documents](knoxcoder/extensions/knox/docs/README.md).
+KnoxCoder 3 is written in Rust. 2.x, built on Electron, is in [`knoxcoder/`](knoxcoder/README.md) and gets no more releases.
 
 | Folder | Holds |
 |---|---|
@@ -44,8 +44,6 @@ KnoxCoder 3 is being rebuilt in Rust and is not released yet. The current releas
 
 ## Documentation
 
-Of version 3:
-
 * [Knox user guide](docs/knox/README.md)
 * [Privacy](docs/knox/privacy.md)
 * [Network](docs/knox/network.md)
@@ -53,9 +51,7 @@ Of version 3:
 * [Memory and checkpoints](docs/knox/memory-and-checkpoints.md), [recipes](docs/knox/recipes.md), [Department](docs/knox/department.md)
 * [Upgrade from 2.x](docs/knox/upgrade.md) and [known issues](docs/knox/known-issues.md)
 * [Packages, release and update](docs/packaging.md)
-
-Of the current release, 2.3: [its documents](knoxcoder/extensions/knox/docs/README.md).
-
+* [Documents of 2.3](knoxcoder/extensions/knox/docs/README.md)
 * [How to Contribute](https://github.com/knoxchat/knoxcoder)
 
 ## License

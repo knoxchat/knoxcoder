@@ -4654,7 +4654,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "knox_agent"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "knox_brain"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "aes-gcm",
  "aho-corasick",
@@ -4723,7 +4723,7 @@ dependencies = [
 
 [[package]]
 name = "knox_checkpoints"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -4746,7 +4746,7 @@ dependencies = [
 
 [[package]]
 name = "knox_config"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4769,7 +4769,7 @@ dependencies = [
 
 [[package]]
 name = "knox_core"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4793,7 +4793,7 @@ dependencies = [
 
 [[package]]
 name = "knox_eval"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4817,7 +4817,7 @@ dependencies = [
 
 [[package]]
 name = "knox_gallery"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "gpui",
@@ -4832,7 +4832,7 @@ dependencies = [
 
 [[package]]
 name = "knox_gui"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -4852,7 +4852,7 @@ dependencies = [
 
 [[package]]
 name = "knox_host"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -4882,7 +4882,7 @@ dependencies = [
 
 [[package]]
 name = "knox_llm"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -4912,7 +4912,7 @@ dependencies = [
 
 [[package]]
 name = "knox_org"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4943,7 +4943,7 @@ dependencies = [
 
 [[package]]
 name = "knox_shell"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "fancy-regex",
@@ -4961,7 +4961,7 @@ dependencies = [
 
 [[package]]
 name = "knox_tools"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4986,7 +4986,7 @@ dependencies = [
 
 [[package]]
 name = "knox_types"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5000,7 +5000,7 @@ dependencies = [
 
 [[package]]
 name = "knox_util"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5024,7 +5024,7 @@ dependencies = [
 
 [[package]]
 name = "knox_view"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "async-trait",

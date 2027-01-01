@@ -1,6 +1,6 @@
 # Upgrade from 2.x to 3
 
-KnoxCoder 3 is not released yet. The changes for users are in the [changelog](../../CHANGELOG.md). This page says what happens to your data.
+The changes for users are in the [changelog](../../CHANGELOG.md). This page says what happens to your data.
 
 ## Install
 

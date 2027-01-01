@@ -3,11 +3,13 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
-## [3.0.0] - not released yet
+## [3.0.0] - 2027-01-01
+
+KnoxCoder 3 is the same editor and the same agent, rewritten in Rust. 2.x updates to it by itself, and your settings, chats, memories and checkpoints stay as they are. Read [what changes when you upgrade](https://github.com/knoxchat/knoxcoder/blob/v3.0.0/docs/knox/upgrade.md) first if you use macOS 12, Linux packages, or remote tunnels, and the [known issues](https://github.com/knoxchat/knoxcoder/blob/v3.0.0/docs/knox/known-issues.md).
 
 ### Changed
 
-- **KnoxCoder 3 is built in Rust.** The editor no longer runs on Electron: it is based on [RSCode](https://github.com/rokartur/rscode), a Rust port of VS Code 1.151, and draws with GPUI. Knox is part of the editor instead of an extension. VS Code extensions still run, in a JavaScript extension host. The Electron edition moved to `knoxcoder/` and stays there until every part of it is in Rust.
+- **KnoxCoder 3 is built in Rust.** The editor no longer runs on Electron: it is based on [RSCode](https://github.com/rokartur/rscode), a Rust port of VS Code 1.151, and draws with GPUI. Knox is part of the editor instead of an extension. VS Code extensions still run, in a JavaScript extension host. The Electron edition is in `knoxcoder/` and gets no more releases: 2.3.6 is its last.
 - **Your data stays.** Settings, keybindings, sign-ins, chats, memories, recipes, checkpoints and the Department's records are read and written in the formats of 2.x.
 - **On a Mac, version 3 needs macOS 13.** 2.x installs it by itself like every update, also on macOS 12, where it does not start: set `update.mode` to `none` in 2.x if you stay there. The app has a new bundle id, `com.knoxcoder.knoxcoder`, which an updated 2.x gets with the update after this one. macOS then asks again for the permissions that you gave to 2.x.
 - **Every tool call goes through the permissions.** Subagents and the Department's seats ask, or are refused, by the same rules as the chat. Accept edits still asks before a command runs. A policy sees a tool's own name and the command line that is really run.

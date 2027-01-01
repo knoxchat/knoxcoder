@@ -134,3 +134,10 @@ async fn an_answer_that_breaks_off_is_a_connection_error() {
 }
 
 mod tls;
+
+/// `User-Agent: KnoxCoder/<version>` takes the version of this crate, which is raised with the app's.
+#[test]
+fn requests_name_the_version_of_the_app() {
+    let product: serde_json::Value = serde_json::from_str(include_str!("../../../../../port/product.json")).unwrap();
+    assert_eq!(super::KNOX_USER_AGENT, format!("KnoxCoder/{}", product["knoxcoderVersion"].as_str().unwrap()));
+}

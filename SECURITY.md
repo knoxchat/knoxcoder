@@ -11,17 +11,14 @@ Email **security@knoxstudio.ai** (or open a private advisory on
 
 | Version | Supported |
 |---|---|
-| 2.3.x | Yes |
-| 2.2.x | Security fixes only |
-| 2.1.x | Security fixes only |
-| 2.0.x | Security fixes only |
-| 1.138.x | No |
-| Older 1.x | No |
+| 3.0.x | Yes |
+| 2.x | No. 2.3.6 is the last version: update to 3 |
+| 1.x | No |
 
 Threat model and network destinations:
 
-- Version 3, not released yet: [threat model](docs/knox/threat-model.md), [network](docs/knox/network.md), [privacy](docs/knox/privacy.md)
-- Version 2.3: [threat model](knoxcoder/extensions/knox/docs/security/threat-model.md), [network](knoxcoder/extensions/knox/docs/network.md), [privacy](knoxcoder/extensions/knox/docs/privacy.md)
+- Version 3: [threat model](docs/knox/threat-model.md), [network](docs/knox/network.md), [privacy](docs/knox/privacy.md)
+- Version 2.3, no longer supported: [threat model](knoxcoder/extensions/knox/docs/security/threat-model.md), [network](knoxcoder/extensions/knox/docs/network.md), [privacy](knoxcoder/extensions/knox/docs/privacy.md)
 
 This repository includes Visual Studio Code source from Microsoft. Microsoft's
 own reporting process for *upstream* VS Code issues remains
