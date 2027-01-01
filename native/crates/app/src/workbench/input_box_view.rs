@@ -694,14 +694,14 @@ impl Workbench {
         self.input_view_mut(id).blink = Some(Self::caret_blink_task(self.input_focus(id).clone(), window, cx));
     }
 
-    /// Redraws every half of a caret's blink until the task is dropped. Without the `focus` there is no caret to redraw,
-    /// also not once the input's editor or view is closed; the focus can come back without a new task.
+    /// Redraws every half of a caret's blink until the task is dropped. Without the `focus` and in a window that is not
+    /// active there is no caret to redraw; the focus can come back without a new task.
     pub(super) fn caret_blink_task(focus: FocusHandle, window: &mut Window, cx: &mut Context<Self>) -> Task<()> {
         cx.spawn_in(window, async move |workbench, cx| {
             loop {
                 cx.background_executor().timer(Duration::from_millis(500)).await;
                 let blinked = workbench.update_in(cx, |_, window, cx| {
-                    if focus.is_focused(window) {
+                    if window.is_window_active() && focus.is_focused(window) {
                         cx.notify();
                     }
                 });
@@ -1072,6 +1072,7 @@ impl Workbench {
         let layout = view.text.clone();
         let focus = self.input_focus(id).clone();
         let workbench = cx.entity();
+        let in_screenshot = self.input_carets_hidden;
         div()
             .id(match id {
                 InputId::QuickInput => gpui::ElementId::from("quick-input-text"),
@@ -1126,6 +1127,8 @@ impl Workbench {
                 canvas(
                     move |bounds, window, _| (id == InputId::ScmInput).then(|| window.insert_hitbox(bounds, HitboxBehavior::Normal)),
                     move |bounds, wheel_hitbox, window, cx| {
+                        // A window that is not active has no caret, but a screenshot may be of one.
+                        let caret_on = caret_on && (in_screenshot || window.is_window_active());
                         let font: Font = window.text_style().font();
                         let font_size = window.text_style().font_size.to_pixels(window.rem_size());
                         let line_height = px(18.);

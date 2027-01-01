@@ -1,4 +1,5 @@
 use super::super::Workbench;
+use super::CURSOR_BLINK_INTERVAL;
 use gpui::{FontWeight, px, size};
 use std::path::Path;
 
@@ -463,6 +464,50 @@ fn the_resize_overlay_hides_half_a_second_after_the_resize(cx: &mut gpui::TestAp
     cx.executor().advance_clock(std::time::Duration::from_millis(200));
     cx.run_until_parked();
     assert!(cx.debug_bounds("terminal-resize-overlay").is_none());
+}
+
+/// xterm.js `CursorBlinkStateManager` pauses on blur, and its `isFocused` is false in a window that is not active.
+#[gpui::test]
+fn the_cursor_blinks_only_with_the_focus(cx: &mut gpui::TestAppContext) {
+    let (workbench, cx) = workbench_with_terminals(1, cx);
+    cx.update(|window, _| window.activate_window());
+    let focus_terminal = |cx: &mut gpui::VisualTestContext| {
+        workbench.update_in(cx, |workbench, window, cx| {
+            let id = workbench.terminal_view.active_instance_id().unwrap();
+            // As a program asks for a blinking bar.
+            workbench.terminal_view.instance_mut(id).unwrap().term.advance(b"\x1b[5 q");
+            window.focus(&workbench.terminal_view.focus, cx);
+            cx.notify();
+        });
+        cx.run_until_parked();
+    };
+    // Whether the cursor is hidden after each toggle; `None` is one that did not draw the terminal again.
+    let toggles = |cx: &mut gpui::VisualTestContext| {
+        // The toggle that finds out.
+        cx.executor().advance_clock(CURSOR_BLINK_INTERVAL);
+        cx.run_until_parked();
+        [(); 3].map(|()| {
+            cx.executor().advance_clock(CURSOR_BLINK_INTERVAL);
+            cx.run_until_parked();
+            workbench.read_with(cx, |workbench, _| workbench.terminal_view.cursor_blinking.then_some(workbench.terminal_view.cursor_blink_off))
+        })
+    };
+    let blinks = |toggles: [Option<bool>; 3]| toggles == [Some(true), Some(false), Some(true)] || toggles == [Some(false), Some(true), Some(false)];
+    focus_terminal(cx);
+    assert!(blinks(toggles(cx)));
+    workbench.update_in(cx, |workbench, window, cx| window.focus(&workbench.explorer.focus.clone(), cx));
+    assert_eq!(toggles(cx), [None; 3], "another view has the focus");
+
+    focus_terminal(cx);
+    assert!(blinks(toggles(cx)));
+    cx.deactivate_window();
+    assert_eq!(toggles(cx), [None; 3], "another window is active");
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    assert!(blinks(toggles(cx)));
+
+    workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command("workbench.action.togglePanel", vec![], window, cx)));
+    assert_eq!(toggles(cx), [None; 3], "the terminal is hidden");
 }
 
 /// terminalInstance.ts `attachCustomKeyEventHandler`: with Tab Focus Mode on, Tab is not passed to the terminal and

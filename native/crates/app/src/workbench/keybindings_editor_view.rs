@@ -1614,7 +1614,7 @@ impl Workbench {
         // keybindingWidgets.ts: the widget's KeybindingsSearchWidget is a centered native input, so its caret blinks
         // after the recorded keys.
         let since_moved = cx.background_executor().now().saturating_duration_since(define.caret_moved);
-        let caret_on = focused && self.native_caret_on(since_moved);
+        let caret_on = focused && window.is_window_active() && self.native_caret_on(since_moved);
         let foreground = self.foreground_or("input.foreground");
         let caret = div().debug_selector(|| "define-keybinding-caret".into()).w(px(1.)).h(px(17.)).when(caret_on, |caret| caret.bg(foreground));
         let input = div()

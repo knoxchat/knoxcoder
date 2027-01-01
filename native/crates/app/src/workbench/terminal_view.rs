@@ -121,7 +121,8 @@ pub struct TerminalView {
     /// The running `terminal.integrated.smoothScrolling` animations, one per instance.
     smooth_scrolling: HashMap<u32, TerminalSmoothScroll>,
     title_polling: bool,
-    /// The focused cursor blinks (`cursorBlinking` or a program's DECSCUSR) and is in its hidden phase.
+    /// A cursor that blinks (`cursorBlinking` or a program's DECSCUSR) drew with the focus since the last toggle, and is
+    /// in its hidden phase.
     cursor_blinking: bool,
     cursor_blink_off: bool,
     cursor_blink_running: bool,
@@ -1392,11 +1393,13 @@ impl Workbench {
                 cx.background_executor().timer(CURSOR_BLINK_INTERVAL).await;
                 let running = workbench.update(cx, |workbench, cx| {
                     let view = &mut workbench.terminal_view;
-                    view.cursor_blink_off = view.cursor_blinking && !view.cursor_blink_off;
+                    // Painting the focused cursor sets it again: one that lost the focus or its view draws no more frames.
+                    let blinking = std::mem::take(&mut view.cursor_blinking);
+                    view.cursor_blink_off = blinking && !view.cursor_blink_off;
                     view.cursor_blink_running = !view.instances.is_empty();
                     let running = view.cursor_blink_running;
                     // The focused terminal's cursor: the view that draws it.
-                    if view.cursor_blinking {
+                    if blinking {
                         match view.active_instance_id() {
                             Some(id) => workbench.notify_terminal_parts(id, cx),
                             None => cx.notify(),
@@ -2318,7 +2321,8 @@ impl Workbench {
         let colors = if self.terminal_view.editor_instances.contains(&id) { TerminalColors::in_editor(&self.theme) } else { TerminalColors::new(&self.theme) };
         let cursor_inactive_style = self.setting("terminal.integrated.cursorStyleInactive");
         let find_matches = if self.terminal_view.active_instance_id() == Some(id) { self.terminal_view.find.matches.clone() } else { Vec::new() };
-        let focused = self.terminal_view.focus.is_focused(window) && self.terminal_view.active_instance_id() == Some(id);
+        // CoreBrowserService.ts `isFocused`: not in a window that is not active.
+        let focused = window.is_window_active() && self.terminal_view.focus.is_focused(window) && self.terminal_view.active_instance_id() == Some(id);
         let detached = self.terminal_view.detached.iter().any(|instance| instance.id == id);
         // xterm `isCursorInitialized`: no cursor until the terminal was focused, typed into or switched screens.
         let cursor_initialized = self.terminal_view.instance_mut(id).is_some_and(|instance| {

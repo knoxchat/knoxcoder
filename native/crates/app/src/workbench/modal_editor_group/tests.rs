@@ -66,6 +66,7 @@ fn close_all_editors_closes_the_modal_part_and_the_window_rests(cx: &mut TestApp
         workbench.open_file(file.clone(), true, window, cx);
         workbench
     });
+    cx.update(|window, _| window.activate_window());
     let run = |command: &str, cx: &mut VisualTestContext| {
         workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command(command, vec![], window, cx)));
         cx.run_until_parked();
@@ -87,6 +88,9 @@ fn close_all_editors_closes_the_modal_part_and_the_window_rests(cx: &mut TestApp
     run("workbench.action.openGlobalKeybindings", cx);
     assert!(workbench.read_with(cx, |workbench, _| workbench.modal_group_open()));
     assert_eq!(blinks(cx), 4, "the search box has the focus");
+    cx.deactivate_window();
+    assert_eq!(blinks(cx), 0, "another window is active");
+    cx.update(|window, _| window.activate_window());
     workbench.update_in(cx, |workbench, window, cx| window.focus(&workbench.explorer.focus.clone(), cx));
     assert_eq!(blinks(cx), 0, "the search box has lost the focus");
 
