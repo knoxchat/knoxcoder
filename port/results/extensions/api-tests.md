@@ -1,5 +1,9 @@
 # vscode-api-tests on the port
 
+## KnoxCoder on Linux
+
+On 2027-01-01 at 25aee070, a debug build of KnoxCoder on Linux arm64 (Debian 13, Xvfb) reached all tests of both suites with the compiled extensions of VS Code 1.151.0. Workspace: 4 passed. Folder: 321 passed, 43 were pending and 24 failed. The 24 are in parts that KnoxCoder leaves out: the integrated browser, VS Code's chat and `env.remoteName`. Before that commit, a test of the folder suite could hang, because an edit of an extension was sent after its reply while the host was being called.
+
 ## Completion check, milestone 33
 
 On 2026-12-15 at 7f374f3c56c, the Studio ran `port/tools/extensions/api-tests` and `port/tools/checks/settings-check` against VS Code 1.151.0 (b0a88f1ae0e) using a prebuilt debug executable with screenshot support and the compiled 1.151.0 extensions. The unfiltered API folder suite reached all 413 tests in 117 s. 326 passed, 46 were pending and 41 failed. The failures match the earlier runs by name. Within the agreed scope, 323 passed, 27 were pending and none failed. All four workspace tests passed.
