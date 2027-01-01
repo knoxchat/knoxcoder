@@ -691,15 +691,21 @@ impl Workbench {
     /// The caret blinks while the input has focus; a key restarts the blink.
     pub(super) fn blink_caret(&mut self, id: InputId, window: &mut Window, cx: &mut Context<Self>) {
         self.input_view_mut(id).caret_moved = cx.background_executor().now();
-        self.input_view_mut(id).blink = Some(Self::caret_blink_task(window, cx));
+        self.input_view_mut(id).blink = Some(Self::caret_blink_task(self.input_focus(id).clone(), window, cx));
     }
 
-    /// Redraws every half of a caret's blink until the task is dropped.
-    pub(super) fn caret_blink_task(window: &mut Window, cx: &mut Context<Self>) -> Task<()> {
+    /// Redraws every half of a caret's blink until the task is dropped. Without the `focus` there is no caret to redraw,
+    /// also not once the input's editor or view is closed; the focus can come back without a new task.
+    pub(super) fn caret_blink_task(focus: FocusHandle, window: &mut Window, cx: &mut Context<Self>) -> Task<()> {
         cx.spawn_in(window, async move |workbench, cx| {
             loop {
                 cx.background_executor().timer(Duration::from_millis(500)).await;
-                if workbench.update(cx, |_, cx| cx.notify()).is_err() {
+                let blinked = workbench.update_in(cx, |_, window, cx| {
+                    if focus.is_focused(window) {
+                        cx.notify();
+                    }
+                });
+                if blinked.is_err() {
                     return;
                 }
             }

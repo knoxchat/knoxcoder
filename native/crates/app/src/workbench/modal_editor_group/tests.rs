@@ -1,7 +1,10 @@
+use std::cell::Cell;
 use std::path::Path;
+use std::rc::Rc;
+use std::time::Duration;
 
 use exthost::scan::scan_extension;
-use gpui::{TestAppContext, px};
+use gpui::{TestAppContext, VisualTestContext, px};
 
 use crate::editor::MODAL_GROUP;
 use crate::host_sync::HostSync;
@@ -43,6 +46,58 @@ fn keybindings_json_opens_in_the_modal_group_and_escape_closes_it(cx: &mut TestA
         assert_eq!(workbench.editors.id, 0);
         assert_eq!(workbench.editors.active().unwrap().document().path, file);
     });
+}
+
+/// editorActions.ts `groupsToClose` takes `getGroups`, which has the modal part's group, too. And once its search box is
+/// gone, or has lost the focus, nothing draws the window again.
+#[gpui::test]
+fn close_all_editors_closes_the_modal_part_and_the_window_rests(cx: &mut TestAppContext) {
+    let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
+    let themes = scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap();
+    let theme = load_theme(&[themes], "Dark Modern").unwrap();
+    let dir = std::env::temp_dir().join(format!("code-gpui-modal-group-all-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("a.txt");
+    std::fs::write(&file, "hello").unwrap();
+    let (workbench, cx) = cx.add_window_view(|window, cx| {
+        let mut workbench = Workbench::new(theme, app_root.clone(), None, Languages::new(&[]), crate::default_settings(), HostSync::new(std::sync::mpsc::channel().0), cx);
+        workbench.load_keybindings(crate::keybindings::default_keybindings(&[]), dir.join("keybindings.json"));
+        workbench.open_file(file.clone(), true, window, cx);
+        workbench
+    });
+    let run = |command: &str, cx: &mut VisualTestContext| {
+        workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command(command, vec![], window, cx)));
+        cx.run_until_parked();
+    };
+    let drawn = Rc::new(Cell::new(0));
+    let seen = drawn.clone();
+    cx.update(|_, cx| cx.observe(&workbench, move |_, _| seen.set(seen.get() + 1)).detach());
+    let blinks = |cx: &mut VisualTestContext| {
+        // What a command starts may take longer than the command.
+        cx.executor().advance_clock(Duration::from_secs(5));
+        cx.run_until_parked();
+        drawn.set(0);
+        for _ in 0..4 {
+            cx.executor().advance_clock(Duration::from_millis(500));
+            cx.run_until_parked();
+        }
+        drawn.take()
+    };
+    run("workbench.action.openGlobalKeybindings", cx);
+    assert!(workbench.read_with(cx, |workbench, _| workbench.modal_group_open()));
+    assert_eq!(blinks(cx), 4, "the search box has the focus");
+    workbench.update_in(cx, |workbench, window, cx| window.focus(&workbench.explorer.focus.clone(), cx));
+    assert_eq!(blinks(cx), 0, "the search box has lost the focus");
+
+    run("workbench.action.openGlobalKeybindings", cx);
+    run("workbench.action.closeAllEditors", cx);
+    workbench.read_with(cx, |workbench, _| {
+        assert!(!workbench.modal_group_open());
+        assert_eq!(workbench.editors.id, 0);
+        assert!(workbench.editors.editors.is_empty());
+    });
+    assert_eq!(blinks(cx), 0, "the search box is gone");
 }
 
 #[gpui::test]

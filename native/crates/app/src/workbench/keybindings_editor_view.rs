@@ -701,7 +701,7 @@ impl Workbench {
 
     /// `DefineKeybindingWidget.define`: the widget takes the focus and records until Enter, Escape or a blur.
     pub(super) fn show_define_widget(&mut self, row: Option<(Entry, bool)>, window: &mut Window, cx: &mut Context<Self>) {
-        let blink = Self::caret_blink_task(window, cx);
+        let blink = Self::caret_blink_task(self.keybindings_editor.define_focus.clone(), window, cx);
         let caret_moved = cx.background_executor().now();
         let editor = &mut self.keybindings_editor;
         editor.define = Some(Define { row, chords: Vec::new(), caret_moved, _blink: blink });
