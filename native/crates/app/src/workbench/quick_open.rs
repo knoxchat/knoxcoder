@@ -15,10 +15,9 @@ use storage::Storage;
 use super::Workbench;
 use super::quick_access::{Accept, Provider};
 use super::model_events::Cursor;
-use crate::editor::Reveal;
 use crate::anything_quick_access::{self, FileEntry, FilePick, TextRange};
-use crate::editor::{Position, Selection, VerticalReveal};
-use crate::editor_history::{EditorHistory, HISTORY_STORAGE_KEY};
+use crate::editor::{OpenEditor, Position, Reveal, Selection, VerticalReveal, on_disk};
+use crate::editor_history::{EditorHistory, HISTORY_STORAGE_KEY, Recent};
 use crate::fuzzy_scorer::{self, FuzzyScorerCache};
 use crate::quick_input::{Button, Entry, Item};
 
@@ -96,31 +95,45 @@ impl Workbench {
     /// storage writes synchronously and the app can exit without a shutdown phase.
     pub(super) fn record_editor_history(&mut self) {
         let Some(editor) = self.editors.active() else { return };
-        // shortcut: the history holds paths, so the Settings and Keyboard Shortcuts editors stay out; add them when
-        // it holds editor inputs (historyService.ts keeps any editor with a serializer).
-        if [super::modal_editor_group::PREFERENCES_EDITOR_SCHEME, super::knox::KNOX_SCHEME].contains(&editor.document().scheme.as_str()) {
-            return;
-        }
         // A notebook editor's history entry is its notebook (a cell model is what its code editor edits), a custom editor's
         // or media preview's the file it shows (historyService.ts keeps the editor input; customEditorInput.ts's resource is
-        // that file, not the webview panel's placeholder). shortcut: a custom editor of another scheme keeps its placeholder,
-        // and reopening an entry uses the file's default editor, so a custom editor picked with Reopen With reopens in the
-        // default one where upstream reopens the same editor; upgrade when the history holds editor inputs.
-        let path = match self.active_notebook_resource() {
-            Some((_, path)) => path,
-            None => self.webview_resource(&editor.document().path).unwrap_or_else(|| editor.document().path.clone()),
+        // that file, not the webview panel's placeholder). shortcut: reopening an entry uses the file's default editor, so a
+        // custom editor picked with Reopen With reopens in the default one where upstream reopens the same editor; upgrade
+        // when the history holds editor inputs.
+        let file = match self.active_notebook_resource() {
+            Some((scheme, path)) => on_disk(&scheme).then_some(path),
+            None => self.webview_resource(&editor.document().path).or_else(|| file_of(editor)),
         };
-        if self.quick_access.editor_history.entries.first() == Some(&path) || self.history_exclude_matcher()(&path, None) {
+        let tab = self.editors.active_tab().unwrap_or(editor);
+        let entry = file.or_else(|| file_of(tab)).map_or_else(|| Recent::Editor { scheme: tab.document().scheme.clone(), path: tab.document().path.clone() }, Recent::File);
+        if self.quick_access.editor_history.entries.first() == Some(&entry) || matches!(&entry, Recent::File(path) if self.history_exclude_matcher()(path, None)) {
             return;
         }
-        self.quick_access.editor_history.add(&path);
+        self.quick_access.editor_history.add(entry);
         self.save_editor_history();
     }
 
-    pub(super) fn remove_from_editor_history(&mut self, path: &Path) {
-        if self.quick_access.editor_history.remove(path) {
+    pub(super) fn remove_from_editor_history(&mut self, entry: &Recent) {
+        if self.quick_access.editor_history.remove(entry) {
             self.save_editor_history();
         }
+    }
+
+    /// The history as picks. An editor that is no file has its own name, and is there only while it is open: upstream
+    /// forgets it with its input (`updateHistoryOnEditorDispose`).
+    fn recent_picks(&self) -> Vec<FilePick> {
+        let pick = |path: &PathBuf| FilePick::new(path.clone(), self.workspace());
+        let picks = self.quick_access.editor_history.entries.iter().filter_map(|entry| match entry {
+            Recent::File(path) => Some(pick(path)),
+            Recent::Editor { scheme, path } => {
+                let groups = self.editors.group_ids_mru().into_iter().filter(|group| self.part_of_group(*group).is_some());
+                let shows = |editor: &&OpenEditor| (&editor.document().scheme, &editor.document().path) == (scheme, path);
+                let (group, editor) = groups.into_iter().find_map(|group| Some((group, self.editors.group_tabs(group).0.iter().find(shows)?)))?;
+                let description = self.untitled_description(editor).unwrap_or_default();
+                Some(FilePick { editor: Some((group, editor.model_id)), label: self.editor_name(editor), description, ..pick(path) })
+            }
+        });
+        picks.collect()
     }
 
     /// historyService.ts `clearRecentlyOpened`.
@@ -182,6 +195,7 @@ impl Workbench {
         let sort_by_recency = self.setting("search.quickOpen.history.filterSortOrder") == "recency";
         let workspace = self.workspace().cloned();
         let home = std::env::var("HOME").unwrap_or_default();
+        let recent = self.recent_picks();
         let state = self.quick_access.files.as_mut().expect("set above");
 
         let filter_with_range = anything_quick_access::extract_range_from_filter(original_filter, &["@"]);
@@ -194,7 +208,7 @@ impl Workbench {
         state.last_filter = Some(filter.clone());
 
         let query = fuzzy_scorer::prepare_query(&filter);
-        let history = anything_quick_access::editor_history_picks(&self.quick_access.editor_history.entries, &query, workspace.as_ref(), include_history, sort_by_recency, &mut state.scorer_cache);
+        let history = anything_quick_access::editor_history_picks(recent, &query, include_history, sort_by_recency, &mut state.scorer_cache);
         let history_paths: Vec<PathBuf> = history.iter().map(|pick| pick.path.clone()).collect();
         let files = match &state.files {
             _ if query.piece.normalized.is_empty() => Some(Vec::new()),
@@ -232,7 +246,10 @@ impl Workbench {
             entries.push(Entry::Separator(Some(crate::nls::localize_key(Some("vs/workbench/contrib/search/browser/anythingQuickAccess#recentlyOpenedSeparator"), "recently opened").into_owned())));
             for pick in &history {
                 entries.push(self.file_pick_entry(pick, accepts.len() as i64, true));
-                accepts.push(Accept::File { path: pick.path.clone() });
+                accepts.push(match pick.editor {
+                    Some((group, model_id)) => Accept::RecentEditor { group, model_id },
+                    None => Accept::File { path: pick.path.clone() },
+                });
             }
         }
         let loading = files.is_none();
@@ -254,9 +271,13 @@ impl Workbench {
     /// `createAnythingPick`: the file icon, the Open to the Side button, and for a history entry the remove button,
     /// kept visible as a dirty dot.
     fn file_pick_entry(&self, pick: &FilePick, handle: i64, in_history: bool) -> Entry {
+        let editor = pick.editor.and_then(|(group, model_id)| self.editors.group_tabs(group).0.iter().find(|editor| editor.model_id == model_id));
         let mut buttons = vec![self.open_to_side_button("vs/workbench/contrib/search/browser/anythingQuickAccess#openToSide", "vs/workbench/contrib/search/browser/anythingQuickAccess#openToBottom")];
         if in_history {
-            let dirty = self.editors.find("file", &pick.path).is_some_and(|index| self.editors.editors[index].is_dirty());
+            let dirty = match editor {
+                Some(editor) => self.editor_shows_dirty(editor),
+                None => self.editors.find("file", &pick.path).is_some_and(|index| self.editors.editors[index].is_dirty()),
+            };
             let codicon = if dirty { "circle-filled" } else { "close" };
             buttons.push(Button { handle: 1, codicon: Some(codicon.into()), tooltip: Some(crate::nls::localize_key(Some("vs/workbench/contrib/search/browser/anythingQuickAccess#closeEditor"), "Remove from Recently Opened").into_owned()), always_visible: dirty, ..Button::default() });
         }
@@ -264,7 +285,7 @@ impl Workbench {
             handle,
             label: pick.label.clone(),
             description: Some(pick.description.clone()).filter(|description| !description.is_empty()),
-            file_icon: Some(pick.path.clone()),
+            file_icon: editor.is_none_or(|editor| editor.document().scheme == "untitled").then(|| pick.path.clone()),
             buttons,
             label_highlights: pick.label_highlights.clone(),
             description_highlights: pick.description_highlights.clone(),
@@ -331,7 +352,7 @@ impl Workbench {
             .editors
             .editors
             .iter()
-            .map(|editor| editor.document().path.clone())
+            .filter_map(file_of)
             .filter(|path| !folders.iter().any(|folder| path.starts_with(folder)))
             .map(|path| FileEntry { relative_path: path.to_string_lossy().into_owned(), path })
             .collect();
@@ -446,6 +467,12 @@ impl Workbench {
         self.cursor_position_changed(Cursor { moved: true, source: "code.navigation", reveal: Reveal::Nothing }, cx);
         self.editor_scrolled(cx);
     }
+}
+
+/// The file on the disk that an editor shows.
+fn file_of(editor: &OpenEditor) -> Option<PathBuf> {
+    let document = editor.document();
+    on_disk(&document.scheme).then(|| document.path.clone())
 }
 
 #[cfg(test)]

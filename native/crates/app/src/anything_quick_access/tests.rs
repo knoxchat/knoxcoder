@@ -173,12 +173,13 @@ fn history_matches_labels_unless_the_query_has_a_path_separator() {
     let folder = Workspace::folder("/w".into());
     let workspace = Some(&folder);
     let mut cache = FuzzyScorerCache::new();
-    assert_eq!(editor_history_picks(&history, &prepare_query(""), workspace, true, false, &mut cache).len(), 2);
-    assert!(editor_history_picks(&history, &prepare_query("src"), workspace, true, false, &mut cache).is_empty());
-    let picks = editor_history_picks(&history, &prepare_query("src/ut"), workspace, true, false, &mut cache);
+    let history = || history.iter().map(|path| FilePick::new(path.clone(), workspace)).collect();
+    assert_eq!(editor_history_picks(history(), &prepare_query(""), true, false, &mut cache).len(), 2);
+    assert!(editor_history_picks(history(), &prepare_query("src"), true, false, &mut cache).is_empty());
+    let picks = editor_history_picks(history(), &prepare_query("src/ut"), true, false, &mut cache);
     assert_eq!(picks.iter().map(|pick| pick.label.as_str()).collect::<Vec<_>>(), ["util.ts"]);
-    assert!(editor_history_picks(&history, &prepare_query("u"), workspace, false, false, &mut cache).is_empty());
-    let picks = editor_history_picks(&history, &prepare_query("u"), workspace, true, false, &mut cache);
+    assert!(editor_history_picks(history(), &prepare_query("u"), false, false, &mut cache).is_empty());
+    let picks = editor_history_picks(history(), &prepare_query("u"), true, false, &mut cache);
     assert_eq!(picks.iter().map(|pick| pick.label.as_str()).collect::<Vec<_>>(), ["util.ts", "guide.md"]);
 }
 

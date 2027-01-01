@@ -495,7 +495,7 @@ fn without_a_folder_a_task_takes_the_first_folder_and_send_sequence_a_file_folde
 #[gpui::test]
 fn send_sequence_takes_the_nearest_folder_of_the_last_editor(cx: &mut TestAppContext) {
     let (dir, workbench, cx) = workbench_with_folders("nearest-root", &["folder", "folder/sub"], json!({}), cx);
-    workbench.update(cx, |workbench, _| workbench.quick_access.editor_history.entries.insert(0, dir.join("folder/sub/sub/marker.json")));
+    workbench.update(cx, |workbench, _| workbench.quick_access.editor_history.add(crate::editor_history::Recent::File(dir.join("folder/sub/sub/marker.json"))));
     assert_eq!(send_workspace_folder(&dir, &workbench, cx), dir.join("folder/sub").to_string_lossy());
     std::fs::remove_dir_all(dir).unwrap();
 }

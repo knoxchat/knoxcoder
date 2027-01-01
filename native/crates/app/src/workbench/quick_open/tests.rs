@@ -6,6 +6,7 @@ use config::workspace::Workspace;
 use gpui::TestAppContext;
 
 use crate::editor::{Position, Selection};
+use crate::editor_history::{HISTORY_STORAGE_KEY, Recent};
 use crate::host_sync::HostSync;
 use crate::languages::Languages;
 use crate::quick_input::Event;
@@ -250,12 +251,42 @@ fn a_late_file_result_leaves_the_command_picks_alone(cx: &mut TestAppContext) {
 fn the_active_pick_stays_active_when_the_same_filter_lists_it_elsewhere(cx: &mut TestAppContext) {
     let (workbench, cx, folder) = previous_editor_picker(cx);
     workbench.update_in(cx, |workbench, window, cx| {
-        workbench.quick_access.editor_history.add(&folder.join("README.md"));
+        workbench.quick_access.editor_history.add(Recent::File(folder.join("README.md")));
         let id = workbench.quick_inputs.current().unwrap().id;
         workbench.file_query_cache_progress(id, None, window, cx);
     });
     assert_eq!(workbench.read_with(cx, labels), ["--recently opened--README.md", "main.ts", "guide.md"]);
     assert_eq!(workbench.read_with(cx, focused_pick), (String::new(), "guide.md".to_string()));
+}
+
+/// historyService.ts: an editor that is no file is in the history by its name while it is open, and neither Save As
+/// nor the next start takes it for a file on the disk.
+#[gpui::test]
+fn an_editor_that_is_no_file_is_recent_only_while_it_is_open(cx: &mut TestAppContext) {
+    let (workbench, cx, folder) = previous_editor_picker(cx);
+    let run = |id: &str, cx: &mut gpui::VisualTestContext| {
+        workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command(id, Vec::new(), window, cx)));
+        cx.run_until_parked();
+    };
+    cx.simulate_keystrokes("escape");
+    run("workbench.action.files.newUntitledFile", cx);
+    cx.simulate_input("a note");
+    run("search.action.openNewEditor", cx);
+    run("workbench.action.quickOpen", cx);
+    assert_eq!(workbench.read_with(cx, labels), ["--recently opened--Search", "a note", "main.ts", "guide.md"]);
+    workbench.read_with(cx, |workbench, _| {
+        assert_eq!(workbench.default_file_path(), folder.join("src"), "Save As starts next to the last file");
+        let stored = workbench.workspace_storage.lock().unwrap().get(HISTORY_STORAGE_KEY).unwrap().to_owned();
+        assert_eq!(stored.matches("resource").count(), 2, "only files are kept: {stored}");
+    });
+
+    cx.simulate_input("note");
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    workbench.read_with(cx, |workbench, _| assert_eq!(workbench.editor_name(workbench.editors.active().unwrap()), "a note"));
+    run("workbench.action.revertAndCloseActiveEditor", cx);
+    run("workbench.action.quickOpen", cx);
+    assert_eq!(workbench.read_with(cx, labels), ["--recently opened--Search", "main.ts", "guide.md"]);
 }
 
 /// iconlabel.css: the description sits 0.5em of its 11.7px after the highlighted name's exact width.
@@ -293,7 +324,7 @@ fn a_media_preview_s_history_entry_is_the_file_it_shows(cx: &mut TestAppContext)
     cx.run_until_parked();
     workbench.read_with(cx, |workbench, _| {
         assert!(workbench.webview_panels.panels.iter().any(|panel| panel.media.is_some()), "the video opens in its preview");
-        assert_eq!(workbench.quick_access.editor_history.entries.first(), Some(&video));
+        assert_eq!(workbench.quick_access.editor_history.files().next(), Some(&video));
     });
     // Picking the entry in Quick Open opens the preview again, not the file in a text editor.
     workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command("workbench.action.closeActiveEditor", Vec::new(), window, cx)));

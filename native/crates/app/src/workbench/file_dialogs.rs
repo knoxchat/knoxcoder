@@ -41,7 +41,7 @@ impl Workbench {
     }
 
     fn last_active_file(&self) -> Option<PathBuf> {
-        self.quick_access.editor_history.entries.first().cloned()
+        self.quick_access.editor_history.files().next().cloned()
     }
 
     /// historyService.ts `getLastActiveWorkspaceRoot(Schemas.file)`: the one folder, or the nearest folder
@@ -51,7 +51,7 @@ impl Workbench {
         if let [folder] = workspace.folders.as_slice() {
             return folder.local_path().map(Path::to_path_buf);
         }
-        let in_folder = self.quick_access.editor_history.entries.iter().find_map(|entry| workspace.folder_of_resource("file", entry)?.local_path());
+        let in_folder = self.quick_access.editor_history.files().find_map(|entry| workspace.folder_of_resource("file", entry)?.local_path());
         in_folder.or_else(|| workspace.folders.iter().find_map(|folder| folder.local_path())).map(Path::to_path_buf)
     }
 

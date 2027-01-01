@@ -373,7 +373,7 @@ impl Workbench {
     fn show_local_history_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let mut rest = local_history::all_files(&self.history_home());
         let mut files = Vec::new();
-        for recent in &self.quick_access.editor_history.entries {
+        for recent in self.quick_access.editor_history.files() {
             if let Some(index) = rest.iter().position(|(scheme, file)| scheme == "file" && file == recent) {
                 files.push(rest.remove(index));
             }

@@ -14,7 +14,7 @@ use super::terminal_quick_access;
 use crate::command_palette::{self, CommandsHistory, MenuItem, PaletteEntry};
 use crate::commands::Outcome;
 use crate::editor::Position;
-use crate::editor_history::EditorHistory;
+use crate::editor_history::{EditorHistory, Recent};
 use crate::main_thread_quick_open::Owner;
 use crate::quick_input::{Button, Entry, Event, Item, Kind, QuickInput};
 
@@ -63,6 +63,8 @@ pub enum Accept {
     Terminal(u32),
     /// An `edt ` pick: the editor and its group.
     Editor { group: u32, model_id: u32 },
+    /// A pick of the editor history that is an open editor and no file.
+    RecentEditor { group: u32, model_id: u32 },
     Symbol(goto_symbol::SymbolTarget),
     /// A symbol of a custom editor's outline (customEditorOutline.ts).
     OutlineSymbol(super::custom_editor_outline::OutlineSymbolTarget),
@@ -500,7 +502,23 @@ impl Workbench {
                     return;
                 }
                 // `TriggerAction.REMOVE_ITEM` of "Remove from Recently Opened".
-                self.remove_from_editor_history(&path);
+                self.remove_from_editor_history(&Recent::File(path));
+                if let Some(input) = self.quick_inputs.get_mut(id) {
+                    input.remove_item(handle);
+                }
+            }
+            Event::TriggerItemButton(handle, button, _) if matches!(self.quick_access_pick(id, handle), Some(Accept::RecentEditor { .. })) => {
+                let Some(Accept::RecentEditor { group, model_id }) = self.quick_access_pick(id, handle) else { return };
+                if button == 0 {
+                    self.hide_quick_input_by_id(id, window, cx);
+                    self.accept_editor_pick(group, model_id, false, window, cx);
+                    drop(self.execute_command("workbench.action.splitEditor", Vec::new(), window, cx));
+                    return;
+                }
+                let editor = self.editors.group_tabs(group).0.iter().find(|editor| editor.model_id == model_id);
+                if let Some(entry) = editor.map(|editor| Recent::Editor { scheme: editor.document().scheme.clone(), path: editor.document().path.clone() }) {
+                    self.remove_from_editor_history(&entry);
+                }
                 if let Some(input) = self.quick_inputs.get_mut(id) {
                     input.remove_item(handle);
                 }
@@ -584,7 +602,7 @@ impl Workbench {
             Accept::Show { prefix, include_help } => return self.show_quick_access(prefix, true, include_help, window, cx),
             Accept::Position(position) => return self.go_to_location(position, in_background, false, window, cx),
             Accept::Terminal(terminal) => return self.accept_terminal_pick(terminal, in_background, window, cx),
-            Accept::Editor { group, model_id } => return self.accept_editor_pick(group, model_id, in_background, window, cx),
+            Accept::Editor { group, model_id } | Accept::RecentEditor { group, model_id } => return self.accept_editor_pick(group, model_id, in_background, window, cx),
             Accept::Symbol(target) => return self.go_to_symbol(&target, in_background, false, window, cx),
             // `outline.reveal(element.element, {}, false, false)`.
             Accept::OutlineSymbol(target) => return self.reveal_custom_outline_symbol(&target, false, false, window, cx),

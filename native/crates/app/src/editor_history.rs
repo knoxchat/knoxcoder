@@ -1,6 +1,6 @@
-//! The editor history of historyService.ts that Quick Open lists: files most recently active first, at most
-//! `MAX_HISTORY_ITEMS`, kept as `history.entries` in the workspace storage. Left out: editors without a file
-//! (the port has none) and updates on file moves and deletes.
+//! The editor history of historyService.ts that Quick Open lists: editors most recently active first, at most
+//! `MAX_HISTORY_ITEMS`. Its files are kept as `history.entries` in the workspace storage. Left out: updates on file
+//! moves and deletes.
 
 use std::path::{Path, PathBuf};
 
@@ -11,9 +11,17 @@ use crate::uri::Uri;
 const MAX_HISTORY_ITEMS: usize = 200;
 pub const HISTORY_STORAGE_KEY: &str = "history.entries";
 
+/// What `preferResourceEditorInput` makes of an editor.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Recent {
+    File(PathBuf),
+    /// An editor that is no file on the disk, such as an untitled one or a terminal: an entry only while it is open.
+    Editor { scheme: String, path: PathBuf },
+}
+
 #[derive(Default)]
 pub struct EditorHistory {
-    pub entries: Vec<PathBuf>,
+    pub entries: Vec<Recent>,
 }
 
 impl EditorHistory {
@@ -29,8 +37,8 @@ impl EditorHistory {
                 None => (resource["scheme"] == "file" && resource["path"].is_string()).then(|| PathBuf::from(crate::uri::json_fs_path(resource))),
             };
             let Some(path) = path else { continue };
-            if include(&path) && !history.entries.contains(&path) {
-                history.entries.push(path);
+            if include(&path) && !history.files().any(|file| *file == path) {
+                history.entries.push(Recent::File(path));
                 history.entries.truncate(MAX_HISTORY_ITEMS);
             }
         }
@@ -38,21 +46,28 @@ impl EditorHistory {
     }
 
     /// `handleActiveEditorChangeInHistory`: the active editor moves to the front.
-    pub fn add(&mut self, path: &Path) {
-        self.remove(path);
-        self.entries.insert(0, path.to_path_buf());
+    pub fn add(&mut self, entry: Recent) {
+        self.remove(&entry);
+        self.entries.insert(0, entry);
         self.entries.truncate(MAX_HISTORY_ITEMS);
     }
 
-    pub fn remove(&mut self, path: &Path) -> bool {
+    pub fn remove(&mut self, removed: &Recent) -> bool {
         let count = self.entries.len();
-        self.entries.retain(|entry| entry != path);
+        self.entries.retain(|entry| entry != removed);
         self.entries.len() != count
+    }
+
+    pub fn files(&self) -> impl Iterator<Item = &PathBuf> {
+        self.entries.iter().filter_map(|entry| match entry {
+            Recent::File(path) => Some(path),
+            Recent::Editor { .. } => None,
+        })
     }
 
     /// `saveState`: what `toUntyped` of a file editor gives, the resource as `URI.toString()`.
     pub fn serialize(&self) -> String {
-        let entries: Vec<Value> = self.entries.iter().map(|path| json!({ "editor": { "resource": file_uri_string(path), "forceFile": true, "options": { "override": "default" } } })).collect();
+        let entries: Vec<Value> = self.files().map(|path| json!({ "editor": { "resource": file_uri_string(path), "forceFile": true, "options": { "override": "default" } } })).collect();
         Value::Array(entries).to_string()
     }
 }
@@ -93,32 +108,37 @@ pub fn percent_decode(encoded: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    fn file(path: &str) -> Recent {
+        Recent::File(path.into())
+    }
+
     #[test]
     fn active_editors_move_to_the_front_and_the_history_keeps_200() {
         let mut history = EditorHistory::default();
         for index in 0..205 {
-            history.add(Path::new(&format!("/w/{index}.txt")));
+            history.add(file(&format!("/w/{index}.txt")));
         }
         assert_eq!(history.entries.len(), 200);
-        assert_eq!(history.entries[0], Path::new("/w/204.txt"));
-        history.add(Path::new("/w/100.txt"));
-        assert_eq!(history.entries[..2], [PathBuf::from("/w/100.txt"), PathBuf::from("/w/204.txt")]);
+        assert_eq!(history.entries[0], file("/w/204.txt"));
+        history.add(file("/w/100.txt"));
+        assert_eq!(history.entries[..2], [file("/w/100.txt"), file("/w/204.txt")]);
         assert_eq!(history.entries.len(), 200);
-        assert!(history.remove(Path::new("/w/100.txt")));
-        assert!(!history.remove(Path::new("/w/100.txt")));
+        assert!(history.remove(&file("/w/100.txt")));
+        assert!(!history.remove(&file("/w/100.txt")));
     }
 
     #[test]
     fn stored_entries_round_trip_without_excluded_ones() {
         let mut stored = EditorHistory::default();
-        stored.entries = vec![PathBuf::from("/w/a b.txt"), PathBuf::from("/w/ü.ts"), PathBuf::from("/w/excluded/x.ts")];
+        let untitled = Recent::Editor { scheme: "untitled".into(), path: "Untitled-1".into() };
+        stored.entries = vec![untitled, file("/w/a b.txt"), file("/w/ü.ts"), file("/w/excluded/x.ts")];
         let raw = stored.serialize();
         assert!(raw.contains("\"file:///w/a%20b.txt\""));
         assert!(raw.contains("\"file:///w/%C3%BC.ts\""));
         let history = EditorHistory::load(Some(&raw), |path| !path.starts_with("/w/excluded"));
-        assert_eq!(history.entries, [PathBuf::from("/w/a b.txt"), PathBuf::from("/w/ü.ts")]);
+        assert_eq!(history.entries, [file("/w/a b.txt"), file("/w/ü.ts")]);
         let legacy = r#"[{"editor":{"resource":{"scheme":"file","path":"/w/old.ts"}}},{"editor":{}},{"editor":{"resource":"untitled:Untitled-1"}}]"#;
-        assert_eq!(EditorHistory::load(Some(legacy), |_| true).entries, [PathBuf::from("/w/old.ts")]);
+        assert_eq!(EditorHistory::load(Some(legacy), |_| true).entries, [file("/w/old.ts")]);
         assert!(EditorHistory::load(Some("not json"), |_| true).entries.is_empty());
     }
 }

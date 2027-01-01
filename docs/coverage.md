@@ -34,7 +34,7 @@ Each part counts once, even when several issues describe its gaps.
 - `workbench/contrib/testing` · 1 gap · [#466](https://github.com/rokartur/rscode/issues/466)
 - `workbench/parts/views` · 1 gap · [#452](https://github.com/rokartur/rscode/issues/452)
 - `workbench/services/contextmenu` · 1 gap · [#716](https://github.com/rokartur/rscode/issues/716)
-- `workbench/services/history` · 1 gap · [#173](https://github.com/rokartur/rscode/issues/173)
+- `workbench/services/history` · 1 gap
 - `workbench/services/storage` · 1 gap · [#240](https://github.com/rokartur/rscode/issues/240)
 - `workbench/services/textfile` · 1 gap · [#719](https://github.com/rokartur/rscode/issues/719)
 

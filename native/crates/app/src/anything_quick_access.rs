@@ -63,6 +63,8 @@ pub fn extract_range_from_filter(filter: &str, unless: &[&str]) -> Option<(Strin
 #[derive(Clone, PartialEq, Debug)]
 pub struct FilePick {
     pub path: PathBuf,
+    /// The group and the model of an open editor that is no file (`isEditorInput`).
+    pub editor: Option<(u32, u32)>,
     pub label: String,
     /// `labelService.getUriLabel(dirname(resource), { relative: true })`; empty for a file at the workspace root.
     pub description: String,
@@ -74,7 +76,7 @@ impl FilePick {
     pub fn new(path: PathBuf, workspace: Option<&Workspace>) -> FilePick {
         let label = path.file_name().map_or_else(|| path.to_string_lossy().into_owned(), |name| name.to_string_lossy().into_owned());
         let description = path_label(path.parent().unwrap_or(&path), workspace);
-        FilePick { path, label, description, label_highlights: Vec::new(), description_highlights: Vec::new() }
+        FilePick { path, editor: None, label, description, label_highlights: Vec::new(), description_highlights: Vec::new() }
     }
 
     /// `quickPickItemScorerAccessor`, or the label only one editor history uses without path separators in the query.
@@ -89,8 +91,7 @@ impl FilePick {
 
 /// `getEditorHistoryPicks`: every entry without a query, else the ones that match, sorted by score unless
 /// `search.quickOpen.history.filterSortOrder` is `recency`.
-pub fn editor_history_picks(history: &[PathBuf], query: &PreparedQuery, workspace: Option<&Workspace>, include_history: bool, sort_by_recency: bool, cache: &mut FuzzyScorerCache) -> Vec<FilePick> {
-    let mut picks: Vec<FilePick> = history.iter().map(|path| FilePick::new(path.clone(), workspace)).collect();
+pub fn editor_history_picks(mut picks: Vec<FilePick>, query: &PreparedQuery, include_history: bool, sort_by_recency: bool, cache: &mut FuzzyScorerCache) -> Vec<FilePick> {
     if query.piece.normalized.is_empty() {
         return picks;
     }
