@@ -217,6 +217,7 @@ pub fn ticket_ids(text: &str) -> IndexSet<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session_list::when_local;
     use crate::text::assert_translated;
 
     fn budget(used: u64, allowance: Option<u64>) -> Budget {
@@ -252,7 +253,7 @@ mod tests {
         check("tokens", &|value| format_tokens(value as u64));
         check("cost", &format_cost);
         check("duration", &|value| format_duration(value as u64));
-        let time = js::parse_date("2026-01-05T09:03:00").unwrap();
+        let time = when_local("2026-01-05T09:03:00");
         assert_eq!((format_time(time).as_str(), format_time(0).as_str()), ("2026-01-05 09:03", ""));
     }
 

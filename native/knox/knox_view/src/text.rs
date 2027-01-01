@@ -105,6 +105,7 @@ pub(crate) fn assert_translated<'a>(keys: impl IntoIterator<Item = &'a str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session_list::when_local;
 
     #[test]
     fn a_text_follows_the_language() {
@@ -113,7 +114,7 @@ mod tests {
         assert!(text.show(Language::Chinese).contains("16"));
         assert_eq!(Text::from("disk full".to_string()).show(Language::Chinese), "disk full");
         assert_eq!(Text::line([Text::of("orgState_", "ready"), Text::of("orgState_", "lost")]).show(Language::Chinese), "就绪 · lost");
-        let noon = knox_util::js::parse_date("2026-01-05T12:00:00").unwrap();
+        let noon = when_local("2026-01-05T12:00:00");
         let show = |text: Text| Language::ALL.map(|language| text.show(language));
         assert_eq!(show(Text::Day(noon)), ["Jan 5, 2026", "2026年1月5日"]);
         assert_eq!(show(Text::Weekday(noon)), ["Monday, Jan 5", "1月5日星期一"]);

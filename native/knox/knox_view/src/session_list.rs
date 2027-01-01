@@ -54,6 +54,12 @@ pub(crate) fn local(time: i64) -> Option<NaiveDateTime> {
     Some(DateTime::from_timestamp_millis(time)?.with_timezone(&Local).naive_local())
 }
 
+/// When the user's clock shows `text`, as `2026-01-05T09:03:00`. For tests: they run in every time zone.
+#[cfg(test)]
+pub(crate) fn when_local(text: &str) -> i64 {
+    text.parse::<NaiveDateTime>().unwrap().and_local_timezone(Local).unwrap().timestamp_millis()
+}
+
 fn section(time: Option<i64>, now: i64) -> Section {
     let Some((time, now)) = time.and_then(local).zip(local(now)) else { return Section::Earlier };
     let since = |days| now.date().checked_sub_days(Days::new(days)).is_some_and(|day| time.date() >= day);

@@ -146,10 +146,11 @@ mod tests {
     use knox_types::protocol::host::TimelineBranch;
 
     use super::*;
+    use crate::session_list::when_local;
     use crate::text::assert_translated;
 
     fn node(id: &str, created: &str, kind: Kind) -> Node {
-        Node { kind, branch_id: Some("b2".into()), ..Node::new(id.into(), format!("About {id}"), created.into()) }
+        Node { kind, branch_id: Some("b2".into()), ..Node::new(id.into(), format!("About {id}"), js::iso_string(when_local(created))) }
     }
 
     fn view() -> TimelineView {
