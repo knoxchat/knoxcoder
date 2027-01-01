@@ -353,7 +353,11 @@ fn clean_models_follow_their_file_and_deleted_files_orphan_them(cx: &mut TestApp
     std::thread::sleep(Duration::from_millis(20));
     std::fs::write(&file, "two\nlines").unwrap();
     let changed = |kind| vec![Change { path: file.clone(), kind }];
-    workbench.update(cx, |workbench, cx| workbench.files_changed(changed(ChangeType::Updated), cx));
+    workbench.update(cx, |workbench, cx| {
+        workbench.editors.editors[0].preview = true;
+        workbench.files_changed(changed(ChangeType::Updated), cx);
+        assert!(workbench.editors.editors[0].preview, "only a dirty editor is pinned");
+    });
     assert_eq!(active_text(&workbench, cx), ("two\nlines".to_string(), false));
 
     // textFileEditorModelManager.ts: never reload dirty models.
@@ -371,6 +375,21 @@ fn clean_models_follow_their_file_and_deleted_files_orphan_them(cx: &mut TestApp
     std::fs::write(&file, "back").unwrap();
     workbench.update(cx, |workbench, cx| workbench.files_changed(changed(ChangeType::Added), cx));
     assert!(workbench.read_with(cx, |workbench, _| !workbench.text_files.orphaned.contains(&file)));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// editorGroupView.ts `onDidChangeEditorDirty`: each group pins its editor of the file.
+#[gpui::test]
+fn an_edit_pins_the_preview_editors_of_every_group(cx: &mut TestAppContext) {
+    let (dir, workbench, cx) = workbench_in("preview-groups", "{}", cx);
+    let file = dir.join("a.txt");
+    std::fs::write(&file, "one").unwrap();
+    open(&workbench, &file, cx);
+    run(&workbench, "workbench.action.splitEditor", Vec::new(), cx);
+    workbench.update(cx, |workbench, _| workbench.editors.all_tabs_mut().for_each(|editor| editor.preview = true));
+    type_text(&workbench, "x", cx);
+    let previews = workbench.update(cx, |workbench, _| workbench.editors.all_tabs_mut().map(|editor| editor.preview).collect::<Vec<_>>());
+    assert_eq!(previews, [false, false]);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

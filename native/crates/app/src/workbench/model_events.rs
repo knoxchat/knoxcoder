@@ -95,6 +95,9 @@ impl Workbench {
             return Some(true);
         };
         let shown = self.editors.active().is_some_and(|editor| Rc::ptr_eq(&editor.model, &change.model));
+        if !change.was_dirty {
+            self.pin_dirty_editors(&change);
+        }
         self.send_model_change(&change, shown, cursor.source);
         let search_view = self.model_listeners(&change, cx);
         if shown {
@@ -109,6 +112,13 @@ impl Workbench {
         self.host.send_model_change(&self.editors, editor, change);
         if shown {
             self.host.send_selection(self.editors.active().expect("shown"), source);
+        }
+    }
+
+    /// editorGroupView.ts `onDidChangeEditorDirty`: every group that shows the changed model pins its editor.
+    fn pin_dirty_editors(&mut self, change: &ContentChanged) {
+        for editor in self.editors.all_tabs_mut().filter(|editor| editor.preview && Rc::ptr_eq(&editor.model, &change.model)) {
+            editor.preview = !editor.is_dirty();
         }
     }
 

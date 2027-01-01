@@ -909,6 +909,7 @@ impl Workbench {
     /// host heard a change.
     pub(super) fn update_model(&mut self, scheme: &str, path: &Path, text: &str, clean: bool, cx: &mut Context<Self>) -> bool {
         let model = self.editors.model_mut(scheme, path).expect("the caller found the model");
+        let is_preview = model.preview;
         let (lines, eol) = crate::editor::split_lines(text);
         let new_eol = eol.unwrap_or(model.document().eol);
         let edit = compute_edits(&model.document().lines, &lines, new_eol);
@@ -923,6 +924,7 @@ impl Workbench {
         }
         if clean {
             model.mark_saved();
+            model.preview = is_preview;
         }
         let Some(change) = change.or(eol_change) else { return false };
         self.model_content_changed(Some(change), crate::workbench::model_events::Cursor::model_change(), cx);
