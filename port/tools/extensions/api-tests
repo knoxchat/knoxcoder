@@ -23,7 +23,7 @@ source port/tools/infra/gui-lock.sh
 rows=()
 run_suite() { # <suite> <folder or workspace file> <tests folder> <tests in the reference run>
   local log=$OUT/$1.log started=$SECONDS
-  SHELL=/bin/bash VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout "$SUITE_TIMEOUT" native/target/release/rscode "$2" \
+  SHELL=/bin/bash VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout "$SUITE_TIMEOUT" native/target/release/knoxcoder "$2" \
     --user-data-dir "$(mktemp -d)" --skip-welcome --disable-workspace-trust --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/out/$3" >"$log" 2>&1
   local code=$? seconds=$((SECONDS - started)) text run passing pending failing
   text=$(sed $'s/\x1b\\[[0-9;]*m//g' "$log")

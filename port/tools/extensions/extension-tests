@@ -43,7 +43,7 @@ else
   # configuration-editing's extensions.json cases expect js-debug, a product.json built-in a new mirror lacks.
   port/tools/build/fetch-builtin-extensions >/dev/null || exit 1
   source port/tools/infra/gui-lock.sh
-  SHELL=/bin/bash VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout 600 native/target/release/rscode "${args[@]}" >"$OUT/log" 2>&1
+  SHELL=/bin/bash VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout 600 native/target/release/knoxcoder "${args[@]}" >"$OUT/log" 2>&1
 fi
 code=$?
 sed $'s/\x1b\\[[0-9;]*m//g' "$OUT/log" | grep -E '^ *([0-9]+ (passing|pending|failing)|✔|[0-9]+\) )' | sed 's/^ *//' | sort -u

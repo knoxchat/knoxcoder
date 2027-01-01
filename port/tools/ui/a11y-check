@@ -25,7 +25,7 @@ cpSync('port/fixtures/workspace', folder, { recursive: true });
 const file = join(folder, 'notes.txt');
 const child = process.env.REF_APP
 	? Bun.spawn([join(ref, '.build/electron/Code - OSS.app/Contents/MacOS/Code - OSS'), ref, folder, file, ...referenceArgs, '--user-data-dir', referenceUserData('Default Dark Modern')], { env: { ...process.env, VSCODE_DEV: '1', NODE_ENV: 'development' }, stdout: 'ignore', stderr: 'ignore' })
-	: Bun.spawn(['native/target/release/rscode', folder, file, '--user-data-dir', portUserData()], { env: { ...process.env, VSCODE_GPUI_EXTENSIONS: join(ref, 'extensions') }, stdout: 'ignore', stderr: 'ignore' });
+	: Bun.spawn(['native/target/release/knoxcoder', folder, file, '--user-data-dir', portUserData()], { env: { ...process.env, VSCODE_GPUI_EXTENSIONS: join(ref, 'extensions') }, stdout: 'ignore', stderr: 'ignore' });
 try {
 	await Bun.sleep(process.env.REF_APP ? 12000 : 6000);
 	const { windows } = await cua('list_windows', { pid: child.pid });

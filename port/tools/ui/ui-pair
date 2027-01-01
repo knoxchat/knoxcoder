@@ -170,7 +170,7 @@ function copyUserTasks(userData: string) {
 }
 
 function startPort(paths: string[], userData: string) {
-	return Bun.spawn(['native/target/release/rscode', ...paths, ...(portLocale ? ['--locale', portLocale] : []), ...extraArgs, '--user-data-dir', userData, '--shared-data-dir', join(userData, 'shared'), '--theme', portTheme], {
+	return Bun.spawn(['native/target/release/knoxcoder', ...paths, ...(portLocale ? ['--locale', portLocale] : []), ...extraArgs, '--user-data-dir', userData, '--shared-data-dir', join(userData, 'shared'), '--theme', portTheme], {
 		env: { ...process.env, VSCODE_GPUI_EXTENSIONS: join(ref, 'extensions') },
 		stdout: 'ignore',
 		stderr: Bun.file(join(outDir, 'port.log')),

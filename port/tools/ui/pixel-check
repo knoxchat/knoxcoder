@@ -67,7 +67,7 @@ for window in ${WINDOWS:-empty folder file main multiroot folded find quickopen 
     [[ -n $settings ]] && port_settings="{\"workbench.startupEditor\":\"none\",\"workbench.tips.enabled\":false,${settings#\{}"
     mkdir -p "$user_data/User" && echo "$port_settings" >"$user_data/User/settings.json"
     VSCODE_GPUI_EXTENSIONS=${VSCODE_GPUI_EXTENSIONS:-$HOME/Developer/vscode-ref-1.151.0/extensions} \
-      capture "$dir/port-$theme.sample" native/target/release/rscode $folder $file --user-data-dir "$user_data" --disable-workspace-trust --theme "$theme_id" --screenshot "$dir/port-$theme.png" --screenshot-keys "$keys" 2>"$dir/port-$theme.log" || { echo "$window $theme: code-gpui failed with exit $? (124: hung 120 s, stacks in $dir/port-$theme.sample), see $dir/port-$theme.log"; exit 1; }
+      capture "$dir/port-$theme.sample" native/target/release/knoxcoder $folder $file --user-data-dir "$user_data" --disable-workspace-trust --theme "$theme_id" --screenshot "$dir/port-$theme.png" --screenshot-keys "$keys" 2>"$dir/port-$theme.log" || { echo "$window $theme: code-gpui failed with exit $? (124: hung 120 s, stacks in $dir/port-$theme.sample), see $dir/port-$theme.log"; exit 1; }
     counts=$(native/target/release/pixeldiff "$dir/reference/$theme.png" "$dir/port-$theme.png" "$dir/diff-$theme.png")
     echo "$window $theme $counts"
   done

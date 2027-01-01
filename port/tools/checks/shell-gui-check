@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ref = process.env.REF ?? join(process.env.HOME!, 'Developer/vscode-ref-1.151.0');
-const binary = resolve('native/target/release/rscode');
+const binary = resolve('native/target/release/knoxcoder');
 const scratch = mkdtempSync(join(tmpdir(), 'shell-gui-'));
 const env = { ...process.env, VSCODE_GPUI_EXTENSIONS: join(ref, 'extensions') };
 const failures: string[] = [];

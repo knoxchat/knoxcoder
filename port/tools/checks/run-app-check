@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../../.."
 mkdir -p port/results/raw
 source port/tools/infra/gui-lock.sh
 data_dir=$(mktemp -d)
-VSCODE_GPUI_EXTENSIONS=${VSCODE_GPUI_EXTENSIONS:-$HOME/Developer/vscode-ref-1.151.0/extensions} native/target/release/rscode --user-data-dir "$data_dir" "$@" &
+VSCODE_GPUI_EXTENSIONS=${VSCODE_GPUI_EXTENSIONS:-$HOME/Developer/vscode-ref-1.151.0/extensions} native/target/release/knoxcoder --user-data-dir "$data_dir" "$@" &
 pid=$!
 sleep "${SETTLE_SECONDS:-6}"
 ps -o pid,ppid,rss,command -g "$(ps -o pgid= -p "$pid" | tr -d ' ')" | cut -c1-160

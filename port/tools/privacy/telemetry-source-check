@@ -17,7 +17,7 @@ const endpoints = /[a-z0-9.-]*events\.data\.microsoft\.com|vortex\.data\.microso
 const extensionsDir = process.env.VSCODE_GPUI_EXTENSIONS ?? join(process.env.HOME!, 'Developer/vscode-ref-1.151.0/extensions');
 const builtins = [...shippedBuiltins(extensionsDir), ...portBuiltins(`${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`)];
 const packages = shippedPackages(builtins);
-const files = ['native/target/release/rscode', 'out-exthost/bootstrap-exthost.js', ...[...builtins, ...packages].flatMap(runtimeFiles)];
+const files = ['native/target/release/knoxcoder', 'out-exthost/bootstrap-exthost.js', ...[...builtins, ...packages].flatMap(runtimeFiles)];
 if (process.env.SELF_TEST) {
 	const { realpathSync, existsSync } = await import('node:fs');
 	for (const dir of builtins) {

@@ -60,7 +60,7 @@ port/tools/build/fetch-ghostty-zig-packages
 - A UI change comes with a side-by-side check against VS Code: `port/tools/ui/pixel-check` for still windows, `port/tools/ui/ui-pair` for states reached by clicks and keys.
 - An `unsafe` block has a `// SAFETY:` comment and its file a row in the inventory of [docs/memory-safety.md](docs/memory-safety.md). `cargo gc clippy --workspace --all-targets --locked -- -D warnings` fails without the comment, `bun port/tools/ci/docs-check.ts` without the row.
 - A change to a hot path comes with the numbers of its gate from before and after ([docs/performance.md](docs/performance.md)).
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org): `fix(titlebar): draw disabled Go Back in disabledForeground`.
+- The subject of a commit is one sentence that says what changes for the user or the code: `Close All Editors closes Settings and Keyboard Shortcuts, too.` The body says why, if the subject does not.
 - Markdown: one paragraph per source line, no hard wrapping. UI labels use title-style capitalization, as upstream's.
 
 ## License

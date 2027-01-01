@@ -58,7 +58,7 @@ A behavior has more than one way in. Before the report, go through the list and 
 
 1. The checks of [testing.md](testing.md), "Before a report or a commit".
 2. The ledger row, the gap entries and the documents change in the same commit as the code. After a rename or a move: `bun port/tools/ci/docs-check.ts`.
-3. Commit messages follow Conventional Commits, `type(scope): subject`, with the scopes of `git log --oneline -10`.
+3. The subject of a commit is one sentence, as `git log --oneline -10` shows them.
 4. Work goes to `main`. A worker's branch lands through `.agents/skills/port-crew/SKILL.md`.
 5. The report pairs each requirement with the command that proves it and its real result. A number in the report is measured after the last edit.
 

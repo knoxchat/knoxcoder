@@ -7,7 +7,7 @@ source port/tools/infra/gui-lock.sh
 dir=$(mktemp -d)
 mkdir -p "$dir/workspace" "$dir/user-data/User" && echo '{"workbench.startupEditor":"none"}' >"$dir/user-data/User/settings.json"
 tests=${TESTS:-$PWD/port/fixtures/extensions/user-data-fs-tests}
-timeout 120 native/target/release/rscode "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome \
+timeout 120 native/target/release/knoxcoder "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome \
   --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/log" 2>&1
 code=$?
 grep -E '^(ok|FAILED) ' "$dir/log" || tail -20 "$dir/log"

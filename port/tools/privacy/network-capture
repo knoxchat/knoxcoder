@@ -53,7 +53,7 @@ if [[ -n ${REF_APP:-} ]]; then
   app=("$REF/.build/electron/Code - OSS.app/Contents/MacOS/Code - OSS" "$REF")
   export VSCODE_DEV=1 NODE_ENV=development
 else
-  app=(native/target/release/rscode)
+  app=(native/target/release/knoxcoder)
 fi
 # shellcheck disable=SC2086
 traffic=$(VSCODE_GPUI_EXTENSIONS=$REF/extensions capture app "$DURATION" "${app[@]}" ${folder[@]+"${folder[@]}"} --user-data-dir "$OUT/user-data" ${ARGS:-})

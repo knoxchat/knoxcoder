@@ -1,5 +1,5 @@
 #!/bin/bash
-# Starts the packaged RSCode.app (port/tools/macos/package-app) from outside the checkout on a copy of
+# Starts the packaged KnoxCoder.app (port/tools/macos/package-app) from outside the checkout on a copy of
 # port/fixtures/workspace with notes.txt, without VSCODE_GPUI_EXTENSIONS, so every file comes from the bundle, and
 # checks the extension host started from the bundled bun and activated the eager built-ins (vscode.git needs a trusted
 # workspace, so trust is off as in port/tools/linux/smoke) and that README.md activates the markdown built-ins
@@ -10,13 +10,13 @@
 set -uo pipefail
 repo=$PWD
 source port/tools/lib/vscode-src.sh
-APP=${APP:-$PWD/native/target/RSCode.app}
+APP=${APP:-$PWD/native/target/KnoxCoder.app}
 source port/tools/infra/gui-lock.sh
 dir=$(mktemp -d)
 cp -R port/fixtures/workspace "$dir/workspace"
 mkdir -p "$dir/user-data/User" && echo '{"workbench.startupEditor":"none"}' >"$dir/user-data/User/settings.json"
 cd "$dir" || exit 1
-env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin "$APP/Contents/MacOS/rscode" "$dir/workspace" "$dir/workspace/notes.txt" "$dir/workspace/README.md" --user-data-dir "$dir/user-data" --disable-workspace-trust >"$dir/log" 2>&1 &
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin "$APP/Contents/MacOS/knoxcoder" "$dir/workspace" "$dir/workspace/notes.txt" "$dir/workspace/README.md" --user-data-dir "$dir/user-data" --disable-workspace-trust >"$dir/log" 2>&1 &
 pid=$!
 for _ in $(seq 40); do grep -q "eager extensions activated" "$dir/log" && break; sleep 1; done
 sleep 2
@@ -54,7 +54,7 @@ fixtures=$VSCODE_SRC/src/vs/workbench/services/textfile/test/node/encoding/fixtu
 cp "$fixtures/some.shiftjis.txt" "$fixtures/some.cp1252.txt" "$dir/workspace/"
 echo '{"workbench.startupEditor":"none","files.autoGuessEncoding":true}' >"$dir/user-data/User/settings.json"
 tests=$repo/port/fixtures/extensions/encoding-guess-tests
-env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin timeout 120 "$APP/Contents/MacOS/rscode" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome \
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin timeout 120 "$APP/Contents/MacOS/knoxcoder" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome \
   --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/guess-log" 2>&1
 guess=$?
 grep -E '^(ok|FAILED) ' "$dir/guess-log" || tail -20 "$dir/guess-log"
@@ -91,7 +91,7 @@ printf 'import * as widget from "./widget";\n\nwidget;\n' >"$dir/workspace/jsx/p
 echo '{"typescript.tsdk":"node_modules/typescript/lib"}' >"$dir/workspace/.vscode/settings.json"
 echo '{"workbench.startupEditor":"none","typescript.inlayHints.variableTypes.enabled":true}' >"$dir/user-data/User/settings.json"
 tests=$repo/port/fixtures/extensions/tsrs-tests
-env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin timeout 180 "$APP/Contents/MacOS/rscode" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome --disable-workspace-trust \
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin timeout 180 "$APP/Contents/MacOS/knoxcoder" "$dir/workspace" --user-data-dir "$dir/user-data" --skip-welcome --disable-workspace-trust \
   --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$dir/tsrs-log" 2>&1
 tsrs=$?
 grep '^tsrs check:' "$dir/tsrs-log"
@@ -117,7 +117,7 @@ done
 sqlite3 "$trust/shared/sharedStorage/state.vscdb" "PRAGMA user_version = 1; CREATE TABLE ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);
   INSERT INTO ItemTable VALUES ('content.trust.model.key', '{\"uriTrustInfo\":[{\"uri\":{\"\$mid\":1,\"path\":\"$trust/window\",\"scheme\":\"file\"},\"trusted\":true}]}');"
 # Extension tests keep trust in memory, so the fixture runs as a plain extension here and writes its result to a file.
-env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin TSRS_TRUST_RESULT="$dir/trust-result" "$APP/Contents/MacOS/rscode" "$trust/window/smoke.code-workspace" --user-data-dir "$dir/user-data" --shared-data-dir "$trust/shared" --skip-welcome \
+env -u VSCODE_GPUI_EXTENSIONS PATH=/usr/bin:/bin TSRS_TRUST_RESULT="$dir/trust-result" "$APP/Contents/MacOS/knoxcoder" "$trust/window/smoke.code-workspace" --user-data-dir "$dir/user-data" --shared-data-dir "$trust/shared" --skip-welcome \
   --extensionDevelopmentPath="$tests" >"$dir/trust-log" 2>&1 &
 pid=$!
 for _ in $(seq 180); do [[ -s "$dir/trust-result" ]] && break; sleep 1; done

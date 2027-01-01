@@ -11,7 +11,7 @@ tests=$PWD/port/fixtures/extensions/privacy-tests
 code=0
 for runtime in bun node; do
   flag=(); [[ $runtime == node ]] && flag=(--node)
-  VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout 120 native/target/release/rscode --user-data-dir "$out/user-data-$runtime" ${flag[@]+"${flag[@]}"} \
+  VSCODE_GPUI_EXTENSIONS=$REF/extensions timeout 120 native/target/release/knoxcoder --user-data-dir "$out/user-data-$runtime" ${flag[@]+"${flag[@]}"} \
     --extensionDevelopmentPath="$tests" --extensionTestsPath="$tests/tests" >"$out/$runtime.log" 2>&1 || code=1
   grep -E '^(ok|FAILED) ' "$out/$runtime.log" | sed "s/^/$runtime: /" || cat "$out/$runtime.log"
 done
