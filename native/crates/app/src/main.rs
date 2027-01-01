@@ -850,7 +850,7 @@ fn prepare_window(request: WindowRequest, cx: &mut App) -> anyhow::Result<(Prepa
 /// `getNewWindowState`, a restored window's size, place and mode (`ui`), the title bar and the frame. With whether it
 /// opens minimized and whether it uses simple full screen.
 fn window_options(prepared: &PreparedWindow, ui: Option<windows_state::UiState>, cx: &mut App) -> (WindowOptions, bool, bool) {
-    let PreparedWindow { workspace, backup_folder, user_data, settings, theme, window_decorations, extension_tests, .. } = prepared;
+    let PreparedWindow { workspace, backup_folder, user_data, settings, theme, window_decorations, extension_tests, screenshot, .. } = prepared;
     // Same size as the reference capture in port/tools/reference/ref-screenshot, so pixel diffs line up.
     let mut bounds = Bounds::centered(None, size(px(1024.), px(768.)), cx);
     // A half-point origin (an odd display height, e.g. 1650 px over screen sharing) makes the drawable 1 point taller.
@@ -860,15 +860,21 @@ fn window_options(prepared: &PreparedWindow, ui: Option<windows_state::UiState>,
     // Only a restored window of an exact restore asks for it; it must not take focus (windowImpl.ts `applyState`).
     let minimized = ui.is_some_and(|ui| ui.minimized);
     let ui = ui.or_else(|| windows_state::stored_ui_state(user_data, &location, open_windows.is_empty(), cx).filter(|_| !extension_tests));
+    let restored = windows_state::restored_bounds(None, cx);
     // windowsStateHandler.ts `doGetNewWindowState` for a window without a stored state: `window.newWindowDimensions`.
     let last_active = cx.window_stack().unwrap_or_else(|| cx.windows()).into_iter().find_map(|handle| handle.downcast::<Workbench>());
     let last_active_bounds = last_active.and_then(|handle| handle.update(cx, |_, window, _| full_screen::window_bounds(window)).ok());
-    let (default_bounds, simple_full_screen) = {
+    let (default_bounds, fills_screen, simple_full_screen) = {
         let settings = settings.lock().unwrap();
-        let setting = |key: &str| settings.get_value(Some(key), &Overrides::default());
+        let setting = |key: &str| match key {
+            "window.newWindowDimensions" if screenshot.is_some() => Some(json!("default")),
+            _ => settings.get_value(Some(key), &Overrides::default()),
+        };
         let simple = full_screen::uses_simple_full_screen(&setting("window.nativeFullScreen").unwrap_or_default(), &setting("window.nativeTabs").unwrap_or_default());
-        (windows_state::new_window_bounds(keybindings::OS, last_active_bounds, bounds, &open_windows, setting), simple)
+        let bounds = windows_state::new_window_bounds(keybindings::OS, last_active_bounds, bounds, restored, &open_windows, setting);
+        (bounds, matches!(bounds, WindowBounds::Maximized(_)), simple)
     };
+    let ui = ui.filter(|ui| !(fills_screen && ui.has_default_size()));
     // The workbench draws its own title bar, as the reference does with window.titleBarStyle custom (on Linux the
     // desktop draws it under `native`).
     let titlebar = TitlebarOptions { title: None, appears_transparent: true, traffic_light_position: Some(point(px(10.), px(10.))) };

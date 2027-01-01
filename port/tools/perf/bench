@@ -70,14 +70,15 @@ else
   done
   BENCH_TOOLS_DIR=$(cd "$(dirname "$0")" && pwd)
   export BENCH_TOOLS_DIR
-  [[ -n ${SETTINGS:-} ]] || SETTINGS='{"chat.disableAIFeatures":true}'
+  [[ -n ${SETTINGS:-} ]] || SETTINGS='{"chat.disableAIFeatures":true,"window.newWindowDimensions":"default"}'
   apps=('rscode="$RSCODE"'
     'vscode="$VSCODE" --disable-extension GitHub.copilot-chat'
     'zed="$BENCH_TOOLS_DIR/bench-zed" "$BENCH_DATA" "$FOLDER"'
     'winc="$BENCH_TOOLS_DIR/bench-winc" "$BENCH_DATA" "$FOLDER"'
     'wu="$BENCH_TOOLS_DIR/bench-wu" "$BENCH_DATA" "$FOLDER"')
 fi
-[[ -n ${SETTINGS:-} ]] || SETTINGS='{}'
+# Not the whole screen, so that the numbers of two displays can be compared.
+[[ -n ${SETTINGS:-} ]] || SETTINGS='{"window.newWindowDimensions":"default"}'
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"; [[ -n ${PORT_GUI_LOCK_HELD:-} ]] || rm -rf /tmp/port-gui.lock' EXIT
 for probe in bench-window bench-memory; do

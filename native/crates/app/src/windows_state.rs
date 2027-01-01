@@ -54,6 +54,17 @@ pub struct UiState {
     pub minimized: bool,
 }
 
+/// The size of a new window on every screen: of 2.x (window.ts `DEFAULT_EMPTY_WINDOW_SIZE`, `DEFAULT_WORKSPACE_WINDOW_SIZE`)
+/// and of this app under `window.newWindowDimensions` `default`.
+const DEFAULT_SIZES: [(f64, f64); 3] = [(1200., 800.), (1440., 900.), (1024., 768.)];
+
+impl UiState {
+    /// Nobody gave the window this size, so it may fill the screen as a new one does.
+    pub fn has_default_size(&self) -> bool {
+        self.mode == NORMAL && DEFAULT_SIZES.contains(&(self.width, self.height))
+    }
+}
+
 /// `IExactRestoreState`: the next start restores the windows exactly as they were, minimized ones minimized, after
 /// the app restarted while the user was away.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,11 +101,11 @@ pub fn stored_ui_state(user_data: &Path, window: &WindowState, first_window: boo
     last_closed.or(last_active).filter(|_| first_window).and_then(|last| last.ui)
 }
 
-/// windowsStateHandler.ts `doGetNewWindowState` for a window without a stored state.
-pub fn new_window_bounds(os: Os, last_active: Option<WindowBounds>, bounds: Bounds<Pixels>, open: &[Bounds<Pixels>], setting: impl Fn(&str) -> Option<Value>) -> WindowBounds {
+/// windowsStateHandler.ts `doGetNewWindowState` for a window without a stored state. The default is `maximized`, not
+/// upstream's `default` (port/notes.md "Window state"); `restored` is where such a window goes when it no longer fills the screen.
+pub fn new_window_bounds(os: Os, last_active: Option<WindowBounds>, bounds: Bounds<Pixels>, restored: Bounds<Pixels>, open: &[Bounds<Pixels>], setting: impl Fn(&str) -> Option<Value>) -> WindowBounds {
     let dimensions = setting("window.newWindowDimensions");
-    match (dimensions.as_ref().and_then(Value::as_str).unwrap_or("default"), last_active) {
-        ("maximized", _) => WindowBounds::Maximized(bounds),
+    match (dimensions.as_ref().and_then(Value::as_str).unwrap_or("maximized"), last_active) {
         ("fullscreen", _) => WindowBounds::Fullscreen(bounds),
         // windowsStateHandler.ts (vscode#19331): inherit only the mode of a full-screen window.
         ("inherit" | "offset", Some(WindowBounds::Fullscreen(_))) => WindowBounds::Fullscreen(bounds),
@@ -103,12 +114,20 @@ pub fn new_window_bounds(os: Os, last_active: Option<WindowBounds>, bounds: Boun
         ("offset", Some(inherited)) => inherited,
         // GPUI shows the NSWindow before handing it to the app. Request the new Space at creation and
         // keep the new window's own restore bounds. window.ts `useNativeFullScreen`: native tabs require it.
-        ("default", Some(WindowBounds::Fullscreen(_))) if os == Os::Macintosh
+        ("default" | "maximized", Some(WindowBounds::Fullscreen(_))) if os == Os::Macintosh
             && (setting("window.nativeFullScreen") != Some(Value::Bool(false)) || setting("window.nativeTabs") == Some(Value::Bool(true))) => {
             WindowBounds::Fullscreen(cascade(bounds, open))
         }
+        ("maximized", _) => WindowBounds::Maximized(restored),
         _ => WindowBounds::Windowed(cascade(bounds, open)),
     }
+}
+
+/// Most of the room that the display (the primary one without `display`) has for windows, in its center.
+pub fn restored_bounds(display: Option<DisplayId>, cx: &App) -> Bounds<Pixels> {
+    let room = display.and_then(|id| cx.find_display(id)).or_else(|| cx.primary_display()).map_or(gpui::DEFAULT_WINDOW_SIZE, |display| display.visible_bounds().size);
+    let bounds = Bounds::centered(display, size((room.width * 0.85).round(), (room.height * 0.85).round()), cx);
+    Bounds::new(point(bounds.origin.x.round(), bounds.origin.y.round()), bounds.size)
 }
 
 /// `ensureNoOverlap`: 30 points right and down until no open window shares the left or top edge.
@@ -231,7 +250,11 @@ pub fn window_bounds(ui: UiState, cx: &App) -> Option<(DisplayId, WindowBounds)>
     if !Bounds::new(point(px(0.), px(0.)), display.bounds().size).intersects(&bounds) {
         return None;
     }
+    let room = display.visible_bounds().size;
     let window_bounds = match ui.mode {
+        // macOS and Linux store the frame that fills the screen, on X11 without the title bar. NSWindow `zoom:` takes a window out of that
+        // frame again, and a window that is no longer maximized would hardly change.
+        MAXIMIZED if bounds.size.width >= room.width * 0.9 && bounds.size.height >= room.height * 0.9 => WindowBounds::Maximized(restored_bounds(Some(display.id()), cx)),
         MAXIMIZED => WindowBounds::Maximized(bounds),
         FULLSCREEN => WindowBounds::Fullscreen(bounds),
         _ => WindowBounds::Windowed(bounds),
@@ -367,15 +390,18 @@ mod tests {
         let bounds = Bounds::new(point(px(100.), px(50.)), size(px(1024.), px(768.)));
         let previous = Bounds::new(point(px(20.), px(40.)), size(px(800.), px(600.)));
         let fullscreen = Some(WindowBounds::Fullscreen(previous));
-        let new = |os, last, settings: Value| new_window_bounds(os, last, bounds, &[], |key| settings.get(key).cloned());
-        let windowed = WindowBounds::Windowed(bounds);
+        let restored = Bounds::new(point(px(90.), px(60.)), size(px(1020.), px(680.)));
+        let new = |os, last, settings: Value| new_window_bounds(os, last, bounds, restored, &[], |key| settings.get(key).cloned());
+        let filled = WindowBounds::Maximized(restored);
         assert_eq!(new(Os::Macintosh, fullscreen, json!({"window.newWindowDimensions": "default"})), WindowBounds::Fullscreen(bounds));
-        assert_eq!(new(Os::Macintosh, Some(WindowBounds::Windowed(previous)), json!({})), windowed);
-        assert_eq!(new(Os::Macintosh, None, json!({})), windowed);
-        assert_eq!(new(Os::Macintosh, fullscreen, json!({"window.nativeFullScreen": false})), windowed);
+        assert_eq!(new(Os::Macintosh, fullscreen, json!({})), WindowBounds::Fullscreen(bounds));
+        assert_eq!(new(Os::Macintosh, Some(WindowBounds::Windowed(previous)), json!({})), filled);
+        assert_eq!(new(Os::Macintosh, None, json!({})), filled);
+        assert_eq!(new(Os::Macintosh, None, json!({"window.newWindowDimensions": "default"})), WindowBounds::Windowed(bounds));
+        assert_eq!(new(Os::Macintosh, fullscreen, json!({"window.nativeFullScreen": false})), filled);
         assert_eq!(new(Os::Macintosh, fullscreen, json!({"window.nativeFullScreen": false, "window.nativeTabs": true})), WindowBounds::Fullscreen(bounds));
         for os in [Os::Linux, Os::Windows] {
-            assert_eq!(new(os, fullscreen, json!({})), windowed);
+            assert_eq!(new(os, fullscreen, json!({})), filled);
         }
     }
 
@@ -383,16 +409,39 @@ mod tests {
     fn explicit_new_window_dimensions_take_precedence_over_native_full_screen() {
         let bounds = Bounds::new(point(px(100.), px(50.)), size(px(1024.), px(768.)));
         let previous = Bounds::new(point(px(20.), px(40.)), size(px(800.), px(600.)));
-        let new = |dimensions: &str, last| new_window_bounds(Os::Macintosh, Some(last), bounds, &[], |key| {
+        let new = |dimensions: &str, last| new_window_bounds(Os::Macintosh, Some(last), bounds, bounds, &[], |key| {
             (key == "window.newWindowDimensions").then(|| json!(dimensions))
         });
         let fullscreen = WindowBounds::Fullscreen(previous);
-        assert_eq!(new("maximized", fullscreen), WindowBounds::Maximized(bounds));
+        assert_eq!(new("maximized", WindowBounds::Windowed(previous)), WindowBounds::Maximized(bounds));
         for dimensions in ["inherit", "offset"] {
             assert_eq!(new(dimensions, fullscreen), WindowBounds::Fullscreen(bounds));
             assert_eq!(new(dimensions, WindowBounds::Windowed(previous)), WindowBounds::Windowed(previous));
         }
         assert_eq!(new("fullscreen", WindowBounds::Windowed(previous)), WindowBounds::Fullscreen(bounds));
+    }
+
+    #[test]
+    fn only_a_window_whose_size_nobody_chose_has_a_default_size() {
+        let ui = UiState { mode: NORMAL, display: Some(1), x: 10., y: 20., width: 1440., height: 900., minimized: false };
+        assert!(ui.has_default_size());
+        assert!(!UiState { width: 1441., ..ui }.has_default_size());
+        assert!(!UiState { mode: MAXIMIZED, ..ui }.has_default_size());
+    }
+
+    /// The screen of GPUI's tests is 1920x1080.
+    #[gpui::test]
+    fn a_maximized_window_returns_to_a_part_of_its_screen(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            let display = cx.primary_display().unwrap();
+            let id = u64::from(display.id());
+            let part = Bounds::new(point(px(144.), px(81.)), size(px(1632.), px(918.)));
+            assert_eq!(restored_bounds(None, cx), part);
+            let maximized = |width: f64, height: f64| window_bounds(UiState { mode: MAXIMIZED, display: Some(id), x: 0., y: 0., width, height, minimized: false }, cx).unwrap().1;
+            assert_eq!(maximized(1920., 1080.), WindowBounds::Maximized(part));
+            assert_eq!(maximized(1920., 1061.), WindowBounds::Maximized(part), "without its title bar");
+            assert_eq!(maximized(800., 600.), WindowBounds::Maximized(Bounds::new(point(px(0.), px(0.)), size(px(800.), px(600.)))));
+        });
     }
 
     #[test]

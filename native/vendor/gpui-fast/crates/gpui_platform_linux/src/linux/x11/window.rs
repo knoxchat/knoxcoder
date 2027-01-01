@@ -284,6 +284,8 @@ pub(crate) struct X11WindowState {
     background_appearance: WindowBackgroundAppearance,
     maximized_vertical: bool,
     maximized_horizontal: bool,
+    /// Whether `map_window` was called. A window manager knows a window only from then on.
+    map_requested: bool,
     hidden: bool,
     active: bool,
     /// Owned by the client's `WindowRef`, which combines the mapped state with
@@ -868,6 +870,7 @@ impl X11WindowState {
                 fullscreen: false,
                 maximized_vertical: false,
                 maximized_horizontal: false,
+                map_requested: false,
                 hidden: false,
                 appearance,
                 handle,
@@ -1000,6 +1003,22 @@ impl X11Window {
         prop2: u32,
     ) -> anyhow::Result<()> {
         let state = self.0.state.borrow();
+        if !state.map_requested {
+            // The window manager reads the first state from the property when the window is mapped, and ignores messages about a window
+            // it does not know: a window that opens maximized or in full screen had its restored size instead.
+            let atoms: Vec<u32> = [prop1, prop2].into_iter().filter(|atom| *atom != u32::from(xproto::AtomEnum::NONE)).collect();
+            check_reply(
+                failure_context,
+                self.0.xcb.change_property32(
+                    xproto::PropMode::APPEND,
+                    self.0.x_window,
+                    state.atoms._NET_WM_STATE,
+                    xproto::AtomEnum::ATOM,
+                    &atoms,
+                ),
+            )?;
+            return Ok(());
+        }
         let message = ClientMessageEvent::new(
             32,
             self.0.x_window,
@@ -1679,6 +1698,7 @@ impl PlatformWindow for X11Window {
             || "X11 MapWindow failed.",
             self.0.xcb.map_window(self.0.x_window),
         )?;
+        self.0.state.borrow_mut().map_requested = true;
         Ok(())
     }
 

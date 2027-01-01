@@ -14,6 +14,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **Rules reach the model.** The instruction files of a project (`AGENTS.md`, rules) are in the prompt from the first message, and prompt caching works across the turns of a chat.
 - **An unattended run ends by itself** after 100 rounds, or after three in a row without progress.
 - **Pictures of web pages are not loaded** in the chat. The link stays.
+- **KnoxCoder fills the screen** when it opens, on every display. In 2.x a new window had the same size everywhere. A window that you resized comes back as you left it, and `window.newWindowDimensions` set to `default` opens new windows in the center of the screen again.
 - **Report Issue** opens the issue page in the browser with its text filled in, instead of a window of its own.
 - **Knox for other extensions.** Extensions can use Knox's models and tools through `vscode.lm`, under the names of VS Code and those of 2.x. You are asked before an extension uses a model, and *Manage Language Model Access...* changes the answer.
 - **Color themes** are Dark and Light, and those of the extensions that you install. 2.x also listed VS Code's others, such as Monokai, but went back to Dark or Light at the next start.
