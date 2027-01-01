@@ -372,10 +372,11 @@ async fn an_autonomous_run_uses_and_feeds_the_memory() {
 
 #[tokio::test]
 async fn closing_the_window_ends_a_run() {
+    let hang = if cfg!(windows) { "echo x>begun& ping -n 30 127.0.0.1 >nul" } else { "echo x > begun; exec sleep 30" };
     let world = World::new(
         Setup { memory: Some(Switches::default()), ..Default::default() },
         &["fake"],
-        in_turn([calls("c1", "builtin_run_terminal_command", json!({ "command": "sleep 30" }))]),
+        in_turn([calls("c1", "builtin_run_terminal_command", json!({ "command": hang }))]),
     )
     .await;
     let run = BrainRunAutonomousLoop {
@@ -387,7 +388,8 @@ async fn closing_the_window_ends_a_run() {
     let messenger = world.core.messenger.clone();
     let running = tokio::spawn(async move { messenger.request(run).await });
     let memory = world.memory.clone().unwrap();
-    until(|| memory.runs.status("s1").filter(|_| !world.requests("fake").is_empty())).await;
+    until(|| world.read("begun").filter(|text| text.ends_with('\n'))).await;
+    assert!(memory.runs.status("s1").is_some());
     let start = std::time::Instant::now();
     world.core.end().await;
     assert!(start.elapsed().as_secs() < 10);

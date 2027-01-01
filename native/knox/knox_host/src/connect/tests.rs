@@ -169,6 +169,16 @@ impl World {
     }
 }
 
+/// A command that says in the file `pid` that it runs, and then does not end.
+const WAITS: &str = if cfg!(windows) { "echo 1 > pid & ping -n 60 127.0.0.1 >nul" } else { "echo $$ > pid; exec sleep 60" };
+
+/// Whether the command of [`WAITS`] is left. Only Linux can tell.
+fn still_waits(pid: &Path) -> bool {
+    let stat = Path::new("/proc").join(fs::read_to_string(pid).unwrap().trim()).join("stat");
+    // A process that nobody has waited for yet is a zombie.
+    cfg!(target_os = "linux") && fs::read_to_string(stat).is_ok_and(|stat| !stat.contains(") Z "))
+}
+
 /// The agent reads, edits and asks git what changed, and the user takes the edit back.
 #[tokio::test]
 async fn an_edit_of_the_agent_is_in_the_diff_until_it_is_undone() {
@@ -238,16 +248,14 @@ async fn a_turn_from_the_chat_to_the_model_and_back() {
 
 #[tokio::test]
 async fn stop_in_the_chat_ends_the_command_and_the_turn() {
-    let world = World::new(vec![runs("c1", "echo $$ > pid; exec sleep 60")]).await;
+    let world = World::new(vec![runs("c1", WAITS)]).await;
     let chat = world.chat().await;
     chat.set_permission_mode(PermissionMode::FullAuto);
     chat.send_text("wait");
     let pid = world.dir.path().join("pid");
     eventually(|| fs::read_to_string(&pid).is_ok_and(|pid| pid.ends_with('\n'))).await;
     chat.cancel();
-    let stat = Path::new("/proc").join(fs::read_to_string(&pid).unwrap().trim()).join("stat");
-    // A process that nobody has waited for yet is a zombie.
-    eventually(|| fs::read_to_string(&stat).map_or(true, |stat| stat.contains(") Z "))).await;
+    eventually(|| !still_waits(&pid)).await;
     eventually(|| chat.store.read(|state| !state.chat.is_streaming)).await;
     let (status, _) = chat.store.read(|state| tool(&state.chat, "c1")).unwrap();
     assert!(!matches!(status, ToolStatus::Calling | ToolStatus::Generated), "{status:?}");

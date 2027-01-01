@@ -323,7 +323,7 @@ async fn the_log_has_the_hooks_of_this_window() {
 /// The window closes while the agent runs a command: what was answered before is there again, and the command is gone.
 #[tokio::test]
 async fn a_window_that_closes_in_a_turn_loses_no_answer() {
-    let world = World::of_chats(vec![says("Noted."), runs("c1", "echo $$ > pid; exec sleep 60"), says("With ship.sh.")], &[]).await;
+    let world = World::of_chats(vec![says("Noted."), runs("c1", WAITS), says("With ship.sh.")], &[]).await;
     let chat = world.chat().await;
     chat.set_permission_mode(PermissionMode::FullAuto);
     world.talk(&chat, DEPLOY, "Noted.").await;
@@ -331,9 +331,8 @@ async fn a_window_that_closes_in_a_turn_loses_no_answer() {
     chat.send_text("wait");
     let pid = world.dir.path().join("pid");
     eventually(|| fs::read_to_string(&pid).is_ok_and(|pid| pid.ends_with('\n'))).await;
-    let stat = Path::new("/proc").join(fs::read_to_string(&pid).unwrap().trim()).join("stat");
     let world = tokio::time::timeout(Duration::from_secs(10), world.restart()).await.expect("the window closes");
-    assert!(fs::read_to_string(&stat).map_or(true, |stat| stat.contains(") Z ")), "the command still runs");
+    assert!(!still_waits(&pid), "the command still runs");
 
     let chat = world.chat().await;
     chat.open_session(&session).await;
