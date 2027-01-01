@@ -215,7 +215,9 @@ pub fn checkpoint_before<'a>(events: &'a [Recorded], mark: i64, start: Option<&'
     fn id(event: &Recorded) -> Option<&str> {
         event.event.workspace_checkpoint_id.as_deref().filter(|id| !id.is_empty())
     }
-    let changes = |event: &Recorded| event.event.tool_name.as_deref().is_some_and(|tool| tool == RUN_COMMAND || writes_files(tool));
+    // The end of a background job has the name of the tool, too. The job may be one of an earlier turn.
+    let is_call = |event: &Recorded| !event.event.metadata.contains_key("jobId");
+    let changes = |event: &Recorded| is_call(event) && event.event.tool_name.as_deref().is_some_and(|tool| tool == RUN_COMMAND || writes_files(tool));
     let own: Vec<&Recorded> = if is_cut(events, mark) { Vec::new() } else { events.iter().filter(|event| event.episodic_id > mark).collect() };
     let first = own.iter().find(|event| id(event).is_some() || changes(event)).and_then(|event| id(event));
     first.or(start.filter(|id| !id.is_empty())).or_else(|| own.iter().find_map(|event| id(event)))
@@ -486,6 +488,10 @@ mod tests {
         // The first change has no checkpoint: a later one would leave it out.
         assert_eq!(after(&[at(None, edit(11, None)), at(Some("cp_later"), edit(12, passed()))]), "cp_start");
         assert_eq!(after(&[at(None, run(11, "npm run gen", None)), at(Some("cp_later"), edit(12, passed()))]), "cp_start");
+        // A job of the turn before ended.
+        let mut job = at(None, run(11, "", None));
+        job.event.metadata.insert("jobId".into(), json!("sh_1"));
+        assert_eq!(after(&[job, at(Some("cp_own"), edit(12, passed()))]), "cp_own");
     }
 
     #[test]
