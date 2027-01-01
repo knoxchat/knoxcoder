@@ -48,7 +48,7 @@ extensions/knox/src/core/tools/definitions/workspaceCheckpoint.ts	162		knox_tool
 extensions/knox/src/core/tools/definitions/writeFile.ts	43		knox_tools::tools::write_file	ported	
 extensions/knox/src/core/tools/editArgs.ts	123		knox_tools::args::edits	ported	
 extensions/knox/src/core/tools/fileEditCore.test.ts	85	7	knox_tools::edit::matching::tests	ported	
-extensions/knox/src/core/tools/fileEditCore.ts	574		knox_tools::edit, knox_tools::edit::matching	ported	Fixed: a tolerant match in a file that ends in a blank line without a newline; an old text of only spaces is not found instead of inserting at the start.
+extensions/knox/src/core/tools/fileEditCore.ts	574		knox_tools::edit, knox_tools::edit::matching	ported	Fixed: a tolerant match in a file that ends in a blank line without a newline; an old text of only spaces is not found instead of inserting at the start. Goes beyond 2.x: the edits that fit are written and the others named, and a place is also found when code is wrapped in another way, when lines that do not change are out of date (edit::drift) or when the text was escaped once too often. What 2.x could apply gives the same file.
 extensions/knox/src/core/tools/implementations/applyPatch.test.ts	165	7	knox_tools::tools::apply_patch::tests	ported	
 extensions/knox/src/core/tools/implementations/applyPatch.ts	290		knox_tools::tools::apply_patch, knox_tools::write	ported	Fixed: two operations on one file both count; a failed step undoes the written target of a rename too; the defaults for a new Cargo.toml count only when the file was not there.
 extensions/knox/src/core/tools/implementations/askUser.test.ts	83	5	knox_tools::tools::ask_user::tests	ported	

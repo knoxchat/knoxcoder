@@ -10,11 +10,13 @@ fn patched(content: &str, patch: &str, path: &str) -> Result<(String, Option<Str
     Ok((apply_hunks(content, hunks, path)?, move_to.clone()))
 }
 
-/// What `applyHunksToContent` and `formatUnifiedDiffPreview` of 2.x made of these patches.
+/// What `applyHunksToContent` and `formatUnifiedDiffPreview` of 2.x made of these patches. What it refused is refused for the same reason, or
+/// it is one of those whose place is found since.
 #[test]
 fn hunks_apply_as_in_2x() {
     let cases: Vec<(String, String, String, Value)> = serde_json::from_str(include_str!("../../../fixtures/patches.json")).unwrap();
     assert!(cases.len() >= 300);
+    let mut better = Vec::new();
     for (path, content, patch, expected) in cases {
         let actual = match patched(&content, &patch, &path) {
             Ok((after, move_to)) => {
@@ -23,8 +25,16 @@ fn hunks_apply_as_in_2x() {
             }
             Err(error) => json!({"error": error.to_string()}),
         };
+        if let Some(reason) = expected["error"].as_str().and_then(|error| error.split(". ").next()) {
+            match actual["error"].as_str() {
+                Some(error) => assert!(error.starts_with(reason), "{error}\n{expected}"),
+                None => better.push(format!("{path}:\n{content}\n{patch}\n=>{}\n<=\n", actual["after"].as_str().unwrap_or_default())),
+            }
+            continue;
+        }
         assert_eq!(actual, expected, "{path}:\n{content}\n{patch}");
     }
+    assert_eq!(better.len(), 8, "{}", better.join("\n"));
 }
 
 #[test]
@@ -89,7 +99,7 @@ fn a_hunk_that_fits_nowhere_or_twice() {
     };
     assert!(error("zzz\n", "foo").contains("did not match"));
     assert!(error("foo\nfoo\n", "foo").contains("matched 2 times"));
-    assert!(error("const a = 1;\nconst b = 2;\n", "const b = 99;").contains("Closest lines currently in the file:\n1: const a"));
+    assert!(error("const a = 1;\nconst b = 2;\n", "const b = 99;").contains("The closest text in the file now is:\n   1 | const a"));
 }
 
 /// 2.x put lines without CR into files with CRLF.

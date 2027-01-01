@@ -24,13 +24,15 @@ impl BuiltinTool for EditFile {
             titles: ["editFile", "wouldLikeToEditFile", "isEditingFile", "hasEditedFile"],
             readonly: false,
             group: BUILT_IN_GROUP,
-            description: r#"Surgically replace exact text in an existing file (Claude Edit / Pi edit / StrReplace semantics).
+            description: r#"Replace text in an existing file.
 
 Rules:
-- Read the file first. old_string/oldText should uniquely identify the edit.
-- Matching is against the original file. Trailing whitespace, smart quotes, unicode dashes, indent, and markdown line-wrapping mismatches are recovered when the block is still unique. oldText/old_str/search aliases and a line-array old_string are accepted. A truncated trailing edits[] entry is skipped.
-- If it matches 0 times the call fails. If it matches more than once the call fails unless replace_all is true.
-- Several disjoint replacements in one file: edits:[{old_string,new_string}]. Do not emit overlapping or nested edits; merge nearby changes into one edit.
+- Read the file first and copy old_string from it as it is now: the lines to change, and only as many around them as make the place unique (usually 1-5 lines in all).
+- Several changes in one file go into one call: edits:[{old_string,new_string}], each small and apart from the others. They are matched against the file as it was, then in order.
+- Each edit that matches is written, also when another one does not. The result names those that failed and shows what is really there: send only these again, with the exact text.
+- Differences in spacing, line wrapping, quotes and dashes are tolerated, and so are context lines that are out of date, while the place is unique. The lines that you change have to be right.
+- An edit that matches more than once fails unless replace_all is true.
+- The result has the changed lines with their line numbers, so the file does not have to be read again before the next edit.
 - Prefer this over rewriting the whole file or using the terminal (no cat/echo/heredoc writes).
 - For a new file or a full rewrite use builtin_write_file. For several files in one call use builtin_apply_patch."#.into(),
             parameters: json!({
@@ -49,7 +51,7 @@ Rules:
                     },
                     "edits": {
                         "type": "array",
-                        "description": "Several edits to one file, applied in order and atomically. Use instead of old_string/new_string.",
+                        "description": "Several edits to one file, applied in order. Use instead of old_string/new_string.",
                         "items": {
                             "type": "object",
                             "required": ["old_string", "new_string"],
@@ -110,10 +112,22 @@ Rules:
 
         let count = edited.replaced;
         let plural = if count == 1 { "" } else { "s" };
-        let of_edits = if edits.len() > 1 { format!(" in {} edits", edits.len()) } else { String::new() };
+        let (all, failed) = (edits.len(), edited.failed.len());
+        let of_edits = match failed {
+            0 if all > 1 => format!(" in {all} edits"),
+            0 => String::new(),
+            _ => format!(" in {} of {all} edits", all - failed),
+        };
+        let missing = match failed {
+            0 => String::new(),
+            _ => {
+                let (are, these) = if failed == 1 { ("1 edit is", "this one") } else { (&*format!("{failed} edits are"), "these") };
+                format!("\n{are} NOT in the file yet. All others are written: send only {these} again.\n{}\n", edited.failed.join("\n"))
+            }
+        };
         let stale = if is_stale { "\nWarning: this file changed on disk since you last read it. Re-read it to confirm the result." } else { "" };
-        let text = format!("Updated \"{path}\" ({count} replacement{plural}{of_edits}).{notes}{stale}\n{diff}\nPath: {uri}");
-        let mut items = vec![file_item(name, format!("Edited file: {path}"), text, &uri)];
+        let text = format!("Updated \"{path}\" ({count} replacement{plural}{of_edits}).{missing}{notes}{stale}\n{diff}\nPath: {uri}");
+        let mut items = vec![file_item(name, format!("Edited file: {path}{}", if failed > 0 { of_edits } else { String::new() }), text, &uri)];
         items.extend(warnings);
         Ok(items)
     }
@@ -138,18 +152,21 @@ mod tests {
         assert_eq!(result, "Updated \"src/a.ts\" (1 replacement).\n@@ line 2: -1 +1 @@\n-two\n+2\nPath: file:///ws/src/a.ts");
         let edits = json!({"filepath": "src/a.ts", "edits": [{"old_string": "one", "new_string": "1"}, {"old_string": "three", "new_string": "3"}]});
         let result = edit(&ide, edits).await.unwrap();
-        assert!(result.starts_with("Updated \"src/a.ts\" (2 replacements in 2 edits).\n@@ line 1: -3 +3 @@\n"), "{result}");
+        assert_eq!(
+            result,
+            "Updated \"src/a.ts\" (2 replacements in 2 edits).\n@@ line 1: -1 +1 @@\n-one\n+1\n@@ line 3: -1 +1 @@\n-three\n+3\nPath: file:///ws/src/a.ts"
+        );
         assert_eq!(ide.0.text(FILE).unwrap(), "1\n2\n3\n");
     }
 
     #[tokio::test]
-    async fn one_failure_leaves_the_file_as_it_was() {
+    async fn a_failure_leaves_the_file_as_it_was() {
         let ide = MemoryIde::with([(FILE, "a a\nb\n")]);
         for (args, message) in [
             (json!({"filepath": "src/a.ts", "old_string": "a", "new_string": "x"}), "matched 2 times"),
             (
-                json!({"filepath": "src/a.ts", "edits": [{"old_string": "b", "new_string": "c"}, {"old_string": "zz", "new_string": "c"}]}),
-                "Edit 2 of 2 failed (no changes written): ",
+                json!({"filepath": "src/a.ts", "edits": [{"old_string": "yy", "new_string": "c"}, {"old_string": "zz", "new_string": "c"}]}),
+                "2 of 2 edits failed (no changes written).\nEdit 1: ",
             ),
             (json!({"filepath": "src/none.ts", "old_string": "a", "new_string": "x"}), "does not exist"),
             (json!({"filepath": "src/a.ts"}), "old_string"),
@@ -158,6 +175,34 @@ mod tests {
             assert!(error.contains(message), "{error}");
         }
         assert!(ide.0.log().is_empty());
+    }
+
+    /// 2.x wrote none of them, and the model sent all of them again.
+    #[tokio::test]
+    async fn the_edits_that_fit_are_written_and_the_others_named() {
+        let text = "const a = 1;\nbutton.setAttribute(\"aria-label\", isHidden ? \"Hide\" : \"Show\");\nconst c = 3;\n";
+        let ide = MemoryIde::with([(FILE, text)]);
+        let edits = json!([
+            {"old_string": "const a = 1;", "new_string": "const a = 10;"},
+            {"old_string": "button.setAttribute(\"aria-label\", hidden ? \"Show\" : \"Hide\");", "new_string": "button.hide();"},
+            {"old_string": "const c = 3;", "new_string": "const c = 30;"},
+        ]);
+        let cx = context(ide.clone());
+        let item = run(&EditFile, json!({"filepath": "src/a.ts", "edits": edits}), &cx).await.unwrap().remove(0);
+        assert_eq!(item.description, "Edited file: src/a.ts in 2 of 3 edits");
+        let shown = "   1 | const a = 10;\n   2 | button.setAttribute(\"aria-label\", isHidden ? \"Hide\" : \"Show\");\n   3 | const c = 30;\n   4 | ";
+        let expected = format!(
+            "Updated \"src/a.ts\" (2 replacements in 2 of 3 edits).\n1 edit is NOT in the file yet. All others are written: send only this one again.\nEdit 2: old_string was not found in \"src/a.ts\". The closest text in the file now is:\n{shown}\nSend this edit again"
+        );
+        assert!(item.content.starts_with(&expected), "{}", item.content);
+        assert!(
+            item.content.ends_with(
+                "\n@@ line 1: -1 +1 @@\n-const a = 1;\n+const a = 10;\n@@ line 3: -1 +1 @@\n-const c = 3;\n+const c = 30;\nPath: file:///ws/src/a.ts"
+            ),
+            "{}",
+            item.content
+        );
+        assert_eq!(ide.0.text(FILE).unwrap(), text.replace("= 1;", "= 10;").replace("= 3;", "= 30;"));
     }
 
     #[tokio::test]

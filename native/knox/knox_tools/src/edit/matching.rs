@@ -4,6 +4,7 @@
 
 use knox_util::js;
 use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use unicode_normalization::UnicodeNormalization;
 
@@ -111,10 +112,46 @@ impl Collapsed {
         collapsed
     }
 
+    /// A text as its words and signs, for code that is spaced or wrapped in another way: space counts only between two words, and the
+    /// comma that formatters put after the last of several lines does not.
+    fn code(text: &str) -> Self {
+        let mut collapsed = Self { text: String::with_capacity(text.len()), origins: Vec::with_capacity(text.len()) };
+        let (mut gap, mut last) = (None, ' ');
+        for (at, c) in text.char_indices() {
+            if js::is_space(c) {
+                gap = Some(at);
+                continue;
+            }
+            let c = plain_char(c);
+            if let Some(space) = gap.take()
+                && is_word(last)
+                && is_word(c)
+            {
+                collapsed.push(' ', space);
+            }
+            if last == ',' && matches!(c, ')' | ']' | '}') {
+                collapsed.text.pop();
+                collapsed.origins.pop();
+            }
+            collapsed.push(c, at);
+            last = c;
+        }
+        collapsed
+    }
+
     fn push(&mut self, c: char, at: usize) {
         self.text.push(c);
         self.origins.resize(self.text.len(), at);
     }
+}
+
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '$')
+}
+
+/// A line by its words and signs: two lines with the same key are the same code.
+pub fn line_key(line: &str) -> String {
+    Collapsed::code(line).text
 }
 
 /// `findAllCollapsedWhitespaceSpans`: where `needle` is in `content` when wrapping and indentation do not count.
@@ -126,6 +163,52 @@ pub fn wrapped_spans(content: &str, needle: &str) -> Vec<Range<usize>> {
     let hay = Collapsed::new(content);
     let end_of_char = |at: usize| at + content[at..].chars().next().map_or(0, char::len_utf8);
     hay.text.match_indices(&needle).map(|(at, found)| hay.origins[at]..end_of_char(hay.origins[at + found.len() - 1])).collect()
+}
+
+/// Where `needle` is in `content` when it does not count how code is spaced and wrapped.
+pub fn code_spans(content: &str, needle: &str) -> Vec<Range<usize>> {
+    let needle = Collapsed::code(needle).text;
+    if js::len(&needle) < MIN_WRAPPED_LEN {
+        return Vec::new();
+    }
+    let hay = Collapsed::code(content);
+    let end_of_char = |at: usize| at + content[at..].chars().next().map_or(0, char::len_utf8);
+    // Not in the middle of a word.
+    let is_cut = |before: &str, after: &str| before.chars().next_back().is_some_and(is_word) && after.chars().next().is_some_and(is_word);
+    let places = hay.text.match_indices(&needle).map(|(at, found)| at..at + found.len());
+    places
+        .filter(|place| !is_cut(&hay.text[..place.start], &needle) && !is_cut(&needle, &hay.text[place.end..]))
+        .map(|place| hay.origins[place.start]..end_of_char(hay.origins[place.end - 1]))
+        .collect()
+}
+
+/// The place for `new` and its text, for an `old` that was found at `span` without the space around it: that space stays in the file, and
+/// the lines get the indentation that they have there.
+pub fn placed(content: &str, span: Range<usize>, old: &str, new: &str) -> (Range<usize>, String) {
+    let line_start = content[..span.start].rfind('\n').map_or(0, |at| at + 1);
+    let line_end = content[span.end..].find('\n').map_or(content.len(), |at| span.end + at + 1);
+    let before = &content[line_start..span.start];
+    let starts_line = js::trim(before).is_empty();
+    if js::trim(new).is_empty() {
+        let is_whole_line = starts_line && js::trim(&content[span.end..line_end]).is_empty();
+        return (if is_whole_line { line_start..line_end } else { span }, String::new());
+    }
+    let body = old.trim_start_matches(js::is_space);
+    let (lead, trail) = (&old[..old.len() - body.len()], &body[body.trim_end_matches(js::is_space).len()..]);
+    let mut text = new;
+    if !lead.is_empty() {
+        text = text.strip_prefix(lead).unwrap_or_else(|| text.trim_start_matches(js::is_space));
+    }
+    if !trail.is_empty() {
+        text = text.strip_suffix(trail).unwrap_or_else(|| text.trim_end_matches(js::is_space));
+    }
+    let model = indent(lead.rsplit('\n').next().unwrap_or_default());
+    if !starts_line || model == before {
+        return (span, text.into());
+    }
+    let (first, rest) = text.split_once('\n').map_or((text, None), |(first, rest)| (first, Some(rest)));
+    let rest = rest.into_iter().flat_map(|rest| rest.split('\n')).map(|line| format!("\n{}", reindent(line, model, before)));
+    (span, std::iter::once(first.to_string()).chain(rest).collect())
 }
 
 /// Why edits do not apply (`FileEditMatchError`).
@@ -240,49 +323,49 @@ fn overlay(original: &str, base: &str, replacements: &[Replacement]) -> String {
     result
 }
 
-fn squashed(text: &str) -> String {
-    text.split(js::is_space).filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
-}
-
-/// `findClosestLines`: up to three lines the first line of `needle` probably meant, with their numbers, so that the model sends the
-/// exact text next time.
-pub fn closest_lines(content: &str, needle: &str) -> Vec<String> {
-    const LIMIT: usize = 3;
-    let target = lines(needle).into_iter().map(squashed).find(|line| !line.is_empty()).unwrap_or_default();
-    if target.is_empty() {
-        return Vec::new();
+/// The part of the file that `needle` probably meant, with line numbers as in `builtin_read_file`, so that the model can send the exact text
+/// next time: where most of its words are, in about the same lines. A rare word counts more.
+pub fn closest_part(content: &str, needle: &str) -> Option<String> {
+    const MAX_LINES: usize = 24;
+    const MAX_LINE_LEN: usize = 600;
+    const AROUND: usize = 2;
+    let words = |line: &str| -> BTreeSet<String> { line.split(|c| !is_word(c)).filter(|word| js::len(word) > 1).map(str::to_lowercase).collect() };
+    let needle = lines(needle.trim_matches(['\n', '\r']));
+    let needle = &needle[..needle.len().min(MAX_LINES)];
+    // Each word with its lines in the needle and in the file.
+    let mut places: BTreeMap<String, (Vec<usize>, Vec<usize>)> = BTreeMap::new();
+    for (at, line) in needle.iter().enumerate() {
+        words(line).into_iter().for_each(|word| places.entry(word).or_default().0.push(at));
     }
-    let key_len = target.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-' | '"'))).unwrap_or(target.len());
-    let key = Some(&target[..key_len]).filter(|key| key.len() >= 3);
     let file = lines(content);
-    let (mut containing, mut same_key) = (Vec::new(), Vec::new());
-    for (index, line) in file.iter().enumerate() {
-        let squashed = squashed(line);
-        if squashed.contains(&target) {
-            containing.push(format!("{}: {line}", index + 1));
-        } else if key.is_some_and(|key| squashed.starts_with(key)) {
-            same_key.push(format!("{}: {line}", index + 1));
+    for (at, line) in file.iter().enumerate() {
+        for word in words(line) {
+            places.entry(word).and_modify(|(_, there)| there.push(at));
         }
     }
-    containing.append(&mut same_key);
-    if !containing.is_empty() {
-        containing.truncate(LIMIT);
-        return containing;
+    let mut all = 0.;
+    // By the line of the file where the needle would start.
+    let mut scores: BTreeMap<isize, f64> = BTreeMap::new();
+    for (asked, there) in places.values() {
+        let weight = 1. / (1 + there.len()) as f64;
+        all += weight * asked.len() as f64;
+        for (asked, there) in asked.iter().flat_map(|asked| there.iter().map(move |there| (*asked, *there))) {
+            *scores.entry(there as isize - asked as isize).or_default() += weight;
+        }
     }
-    let hay = Collapsed::new(content);
-    let needle = Collapsed::new(needle).text;
-    let words: Vec<&str> = needle.split(' ').filter(|word| !word.is_empty()).collect();
-    (3..=words.len().min(12))
-        .rev()
-        .map(|count| words[..count].join(" "))
-        .filter(|probe| js::len(probe) >= MIN_WRAPPED_LEN)
-        .find_map(|probe| hay.text.find(&probe))
-        .map(|at| {
-            let line = content[..hay.origins[at]].matches('\n').count();
-            format!("{}: {}", line + 1, file.get(line).copied().unwrap_or_default())
-        })
-        .into_iter()
-        .collect()
+    // A line more or less in between moves the rest.
+    let near = |at: isize| (-2..=2).map(|by| scores.get(&(at + by)).map_or(0., |score| score / (1 + by.abs()) as f64)).sum::<f64>();
+    let (at, score) = scores.keys().map(|at| (*at, near(*at))).reduce(|best, next| if next.1 > best.1 { next } else { best })?;
+    if score < all * 0.2 {
+        return None;
+    }
+    let start = at.max(0) as usize;
+    let end = file.len().min((at + needle.len() as isize).max(1) as usize + AROUND);
+    let shown = (start.saturating_sub(AROUND)..end).map(|at| {
+        let line = js::truncate(file[at], MAX_LINE_LEN);
+        format!("{:>4} | {line}{}", at + 1, if line.len() < file[at].len() { " … (the line goes on)" } else { "" })
+    });
+    Some(shown.collect::<Vec<_>>().join("\n"))
 }
 
 /// `findLineSequence`: where these lines start in the file. Exact places count first, then those that differ in trailing space, quotes
@@ -368,9 +451,38 @@ mod tests {
     }
 
     #[test]
-    fn the_closest_line_of_wrapped_text() {
-        let content = "The helper is spliced at `msgsCopy.splice(-1, 0, ...)` (`countTokens.ts:440-456`), then moved to the head.\n";
-        let closest = closest_lines(content, "spliced at `msgsCopy.splice(-1, 0, ...)` (`countTokens.ts:440-452`), then moves it to");
-        assert_eq!(closest, [format!("1: {}", content.trim_end())]);
+    fn code_may_be_spaced_and_wrapped_differently() {
+        let content = "f(  a,b );\n  button.setAttribute(\"aria-label\", isHidden ? \"Hide password\" : \"Show password\");\n";
+        let wrapped = "  button.setAttribute(\n    \"aria-label\",\n    isHidden ? \"Hide password\" : \"Show password\",\n  );";
+        let [span] = &code_spans(content, wrapped)[..] else { panic!("one place expected") };
+        assert!(content[span.clone()].starts_with("button.set") && content[span.clone()].ends_with("\");"));
+        assert_eq!(code_spans("let total = sum(a, b);", "let total=sum( a,b )").len(), 1);
+        assert!(code_spans("letter = sum(a, b);", "let ter = sum(a, b);").is_empty(), "space between words counts");
+        assert!(code_spans("subtotal = sum(a, b);", "total = sum(a,  b);").is_empty(), "no part of a word");
+        assert!(code_spans("f(a, b)", "f(a,b)").is_empty(), "too short");
+    }
+
+    #[test]
+    fn a_found_place_keeps_the_space_around_it() {
+        let content = "if (a) {\n\t\tsend( x,  y );\n}\n";
+        let span = content.find("send").unwrap()..content.find(" );").unwrap() + 3;
+        let (place, text) = placed(content, span.clone(), "    send(\n      x, y);", "    send(y);\n    done();");
+        assert_eq!((place, text.as_str()), (span.clone(), "send(y);\n\t\tdone();"));
+        let (place, text) = placed(content, span, "    send(\n      x, y);\n", "");
+        assert_eq!((&content[place], text.as_str()), ("\t\tsend( x,  y );\n", ""), "a deletion leaves no blank line");
+    }
+
+    #[test]
+    fn the_part_of_the_file_that_was_meant() {
+        let mut file: Vec<String> = (1..=40).map(|number| format!("const value{number} = read({number});")).collect();
+        file[20] = "  toggle.setAttribute(\"aria-label\", isHidden ? \"Hide\" : \"Show\");".into();
+        let part = closest_part(&file.join("\n"), "toggle.setAttribute(\"aria-label\", hidden ? \"Show\" : \"Hide\");").unwrap();
+        let shown: Vec<&str> = part.split('\n').collect();
+        assert_eq!((shown.len(), shown[0], shown[2]), (5, "  19 | const value19 = read(19);", format!("  21 | {}", file[20]).as_str()));
+        assert_eq!(closest_part("zzz\n", "foo bar"), None);
+        assert_eq!(closest_part("", "foo bar"), None);
+        let wrapped = "spliced at `msgsCopy.splice(-1, 0, ...)` (`countTokens.ts:440-452`), then moves\nit to";
+        let long = format!("The helper is spliced at `msgsCopy.splice(-1, 0, ...)`, then moved. {}", "More text. ".repeat(80));
+        assert!(closest_part(&format!("one\n{long}\n"), wrapped).unwrap().contains(" … (the line goes on)"));
     }
 }

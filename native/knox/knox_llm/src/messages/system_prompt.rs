@@ -16,7 +16,7 @@ const CORE_RULES: &str = "Rules:
 
 const EDITING: &str = "Editing (use tools, never the terminal):
 - Read a file before editing it.
-- builtin_edit_file for precise changes. old_string/oldText must uniquely match (replace_all to replace every occurrence). Several disjoint replacements in one file: edits:[{old_string,new_string}] matched against the original file — merge overlapping or nearby changes into one edit. Prefer a few complete edits over a long list that may be cut off.
+- builtin_edit_file for precise changes. Copy old_string from the file as it is now; its place must be unique (replace_all for every occurrence). Several changes in one file: one call with edits:[{old_string,new_string}], each small, not so many that the call is cut off. Edits that match are written even if another fails: resend only the failed ones.
 - builtin_write_file to create a file or rewrite it entirely. builtin_create_new_file is the same as write (existing files are overwritten).
 - builtin_delete_file to remove one workspace file (never a directory or secret file). Do not rm in the terminal.
 - builtin_apply_patch only when one call must change several files atomically (Codex *** Update File or a unified diff).
@@ -115,12 +115,17 @@ mod tests {
                 continue; // They have no drive. The tests of `uri::shown` have some.
             }
             let prompt = SystemPrompt { systems: options["systems"].as_bool().unwrap_or(true), tools: tools.as_deref(), roots: &roots }.build();
+            // Its rule for edits is another one: those that fit are written.
+            let rule = prompt.lines().find(|line| line.starts_with("- builtin_edit_file ")).unwrap_or_default();
+            let prompt = if rule.is_empty() { prompt.clone() } else { prompt.replace(rule, EDIT_RULE_OF_2X) };
             match case["prompt"].as_str() {
                 Some(expected) => assert_eq!(prompt, expected),
                 None => assert_eq!(knox_util::crypto::sha256_hex(prompt.as_bytes()), case["sha256"].as_str().unwrap(), "{options}"),
             }
         }
     }
+
+    const EDIT_RULE_OF_2X: &str = "- builtin_edit_file for precise changes. old_string/oldText must uniquely match (replace_all to replace every occurrence). Several disjoint replacements in one file: edits:[{old_string,new_string}] matched against the original file — merge overlapping or nearby changes into one edit. Prefer a few complete edits over a long list that may be cut off.";
 
     /// Its prefix stays in the cache of the provider, although it speaks of the plan.
     #[test]

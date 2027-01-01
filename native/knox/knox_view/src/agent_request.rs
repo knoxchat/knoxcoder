@@ -4,7 +4,9 @@
 use std::ops::Range;
 
 use knox_types::protocol::turn::{DoomLoopCall, TurnTool};
-use knox_types::{ChatHistoryItem, ChatMessage, ChatRole, ImageUrl, MessageContent, MessagePart, ThinkingMessage, ToolStatus};
+use knox_types::{
+    ChatHistoryItem, ChatMessage, ChatRole, ImageUrl, MessageContent, MessagePart, ThinkingMessage, ToolCallErrorCode, ToolStatus, classify_error,
+};
 use knox_util::js;
 use serde_json::Value;
 
@@ -43,7 +45,15 @@ pub fn failure_text(tool: &str, detail: &str, was_aborted: bool) -> String {
             "Tool call \"{tool}\" was interrupted before it finished (the user did not hit Stop):\n\n{detail}\n\nRetry the same tool or try an alternative approach."
         )
     } else {
-        format!("Tool call \"{tool}\" failed:\n\n{detail}\n\nPlease try an alternative approach or ask for further instructions.")
+        // What the call itself got wrong is to be put right; 2.x sent the model looking for another way.
+        let (code, _) = classify_error(detail);
+        let next = match code {
+            ToolCallErrorCode::InvalidArguments | ToolCallErrorCode::MissingRequiredParam | ToolCallErrorCode::ArgumentParseError => {
+                "Correct the call as described and send it again."
+            }
+            _ => "Please try an alternative approach or ask for further instructions.",
+        };
+        format!("Tool call \"{tool}\" failed:\n\n{detail}\n\n{next}")
     }
 }
 
@@ -348,6 +358,9 @@ mod tests {
     #[test]
     fn failures_tell_the_model_what_to_do() {
         assert!(failure_text("builtin_read_file", "boom", false).starts_with("Tool call \"builtin_read_file\" failed:\n\nboom\n\nPlease try"));
+        assert!(
+            failure_text("builtin_edit_file", "old_string was not found in \"a\".", false).ends_with("\n\nCorrect the call as described and send it again.")
+        );
         assert!(failure_text("builtin_read_file", "boom", true).contains("was interrupted"));
     }
 }

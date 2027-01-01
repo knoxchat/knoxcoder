@@ -2,7 +2,7 @@
 
 KnoxCoder moves from a VS Code fork with Electron to this Rust editor. Everything Knox owns is ported from TypeScript to the crates in this folder and to `crates/app`. VS Code extensions still run in the JavaScript extension host; Knox is not an extension any more.
 
-The TypeScript is in `knoxcoder/` at the root of the repository; paths such as `extensions/knox/src/core` and `src/vs/workbench/contrib/knox` in this file, in the ledgers and in comments are below that folder. It stays until its Rust version passes the ported tests. Do not delete or edit it before that: 2.3.x still ships from it.
+The TypeScript is in `knoxcoder/` at the root of the repository; paths such as `extensions/knox/src/core` and `src/vs/workbench/contrib/knox` in this file, in the ledgers and in comments are below that folder. It stays until its Rust version passes the ported tests: the port is compared with it. It gets no more releases, and no workflow builds or tests it.
 
 ## Crates
 

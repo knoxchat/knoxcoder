@@ -1,6 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Applying the hunks of a patch ([`knox_config::patch`]) to the text of a file (`core/tools/applyPatchFormat.ts`).
 
+use super::drift;
 use super::matching::{self, Mismatch, Plain, indent, is_crlf, line_sequence, reindent, to_crlf, to_lf};
 use anyhow::{Result, anyhow, bail};
 use knox_config::patch::{Hunk, LineKind, PatchOp};
@@ -132,9 +133,12 @@ fn apply_hunk(content: &str, hunk: &Hunk, path: &str) -> Result<String> {
             return Ok(text);
         }
     }
-    let needle: Vec<&str> = old.into_iter().filter(|line| !js::trim(line).is_empty()).collect();
-    let closest = matching::closest_lines(content, &needle.join("\n"));
-    let hint = if closest.is_empty() { String::new() } else { format!("\nClosest lines currently in the file:\n{}", closest.join("\n")) };
+    // A line break at the end of both, so that they are whole lines.
+    let [old, new] = [old, new].map(|lines| lines.iter().map(|line| format!("{line}\n")).collect::<String>());
+    if let Some(text) = drift::merge(content, &old, &new) {
+        return Ok(text);
+    }
+    let hint = matching::closest_part(content, &old).map_or_else(String::new, |part| format!("\nThe closest text in the file now is:\n{part}"));
     Err(anyhow!("Patch hunk did not match \"{path}\". Read the file and regenerate the hunk with exact context.{hint}"))
 }
 

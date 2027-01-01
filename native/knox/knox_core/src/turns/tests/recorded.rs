@@ -3,6 +3,7 @@
 //! events and the results of `runSharedChatTurn` over the 2.x core.
 
 use crate::testing::{Setup, World, answer, until};
+use knox_llm::messages::system_prompt::SystemPrompt;
 use knox_llm::testing::Reply;
 use knox_types::ChatMessage;
 use knox_types::protocol::core::BrainResolveAutonomousTool;
@@ -331,7 +332,10 @@ async fn turns_run_as_they_did_in_2_x() {
     let recorded = include_str!("../../../fixtures/turns.json");
     // Windows has no `sleep`.
     let recorded = if cfg!(windows) { recorded.replace("sleep 30", "ping -n 30 127.0.0.1 >nul") } else { recorded.into() };
-    let recorded: Recorded = serde_json::from_str(&recorded).unwrap();
+    let mut recorded: Recorded = serde_json::from_str(&recorded).unwrap();
+    // The prompt's rule for edits is another one than in 2.x.
+    let rule = |prompt: &str| prompt.lines().find(|line| line.starts_with("- builtin_edit_file ")).unwrap().to_string();
+    recorded.system = recorded.system.replace(&rule(&recorded.system), &rule(&SystemPrompt::default().build()));
     for scenario in recorded.turns {
         check(scenario, &recorded.system).await;
     }
