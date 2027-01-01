@@ -57,8 +57,7 @@ async function draft(name: string, commit: string) {
 	const out = join(dir, `out${runs++}`);
 	const child = Bun.spawn([process.execPath, join(import.meta.dir, 'draft-release.ts'), out, join(dir, name)], {
 		stdout: 'pipe', stderr: 'pipe',
-		// GITHUB_ACTIONS: it does not write nix/release.json.
-		env: { ...process.env, PATH: [join(dir, 'programs'), dirname(process.execPath), process.env.PATH].join(delimiter), COMMIT: commit, OUT: out, FAKE_GH: join(dir, 'gh'), GITHUB_ACTIONS: '1', GITHUB_STEP_SUMMARY: join(dir, 'summary') },
+		env: { ...process.env, PATH: [join(dir, 'programs'), dirname(process.execPath), process.env.PATH].join(delimiter), COMMIT: commit, OUT: out, FAKE_GH: join(dir, 'gh'), GITHUB_STEP_SUMMARY: join(dir, 'summary') },
 	});
 	const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 	return { code, output: stdout + stderr };

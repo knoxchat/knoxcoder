@@ -4,7 +4,7 @@
 // The <dir>s hold the artifacts of one run of the workflow "Build desktop apps (Rust)", and what build_dmg.sh signed on a Mac.
 // <out> gets the packages and the stable feed entries, SHA256SUMS, `pre-release/` with the entries of that channel, and beside it
 // `<out>.md`, the release notes: the version's section of CHANGELOG.md with the downloads and their sums. Publishes nothing: it prints
-// the commands that do. Also writes nix/release.json. draft-release.ts does the same for a draft on GitHub, in two steps.
+// the commands that do. draft-release.ts does the same for a draft on GitHub, in two steps.
 // WITHOUT=win32-arm64,... leaves out a platform that 3.x does not ship: an installed 2.x there finds no update.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -92,12 +92,6 @@ ${[...sums].map(([file, sum]) => `| \`${file}\` | \`${sum}\` |`).join('\n')}
 
 </details>
 `;
-}
-
-/** What flake.nix reads: the hashes of both archives for Linux. */
-export function nixRelease(version: string, arm64: string, x64: string): string {
-	const hash = (sum: string) => `sha256-${Buffer.from(sum, 'hex').toString('base64')}`;
-	return `${JSON.stringify({ hashes: { 'aarch64-linux': hash(arm64), 'x86_64-linux': hash(x64) }, version }, null, 2)}\n`;
 }
 
 async function sha256(file: string) {
@@ -205,14 +199,6 @@ export async function checkTicket(out: string, version: string) {
 	}
 }
 
-/** nix/release.json, when the release has both archives for Linux. */
-export function writeNix(version: string, sums: Map<string, string>) {
-	const archives = ['arm64', 'x64'].map(arch => sums.get(`KnoxCoder-${version}-linux-${arch}.tar.gz`));
-	if (archives.every(sum => sum !== undefined)) {
-		writeFileSync(join(root, 'nix/release.json'), nixRelease(version, archives[0]!, archives[1]!));
-	}
-}
-
 /** What this checkout would release. */
 export async function current() {
 	const { knoxcoderVersion: version } = JSON.parse(readFileSync(join(root, 'port/product.json'), 'utf8')) as { knoxcoderVersion: string };
@@ -232,8 +218,7 @@ if (import.meta.main) {
 	const { version, commit, changelog } = await current();
 	const sums = await prepare(out.replace(/\/+$/, ''), dirs, { version, commit, without, changelog });
 	await checkTicket(out, version);
-	writeNix(version, sums);
-	console.log(`${sums.size} packages, their feed entries and SHA256SUMS are in ${out}, the notes in ${out}.md. Commit nix/release.json when it changed. To publish:
+	console.log(`${sums.size} packages, their feed entries and SHA256SUMS are in ${out}, the notes in ${out}.md. To publish:
   gh release create v${version} --repo knoxchat/knoxcoder --draft --target ${commit} --title 'KnoxCoder ${version}' --notes-file ${out}.md ${out}/KnoxCoder-* ${out}/latest-* ${out}/SHA256SUMS
 Read the draft on GitHub and publish it as the latest release. Then, for who chose the pre-release channel (create that release once, as a pre-release):
   gh release upload pre-release --repo knoxchat/knoxcoder --clobber ${out}/pre-release/*`);

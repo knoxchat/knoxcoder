@@ -9,7 +9,6 @@
 /extensions/builtin/*/node_modules
 /node_modules
 /port/results/raw
-/result
 
 *.vsix
 

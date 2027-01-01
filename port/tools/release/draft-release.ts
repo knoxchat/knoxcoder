@@ -8,7 +8,7 @@
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { changes, checkTicket, current, expected, find, isDated, platforms, prepare, writeNix, writeSums } from './prepare-release.ts';
+import { changes, checkTicket, current, expected, find, isDated, platforms, prepare, writeSums } from './prepare-release.ts';
 
 const repo = ['--repo', 'knoxchat/knoxcoder'];
 
@@ -97,9 +97,6 @@ if (draft) {
 const { url, assets } = (await release(tag))!;
 const missing = platforms.filter(platform => expected(version, platform).packages.some(name => !sums.has(name)));
 const older = draft && !isSameBuild ? assets.map(asset => asset.name).filter(name => !names.includes(name)) : [];
-if (!process.env.GITHUB_ACTIONS) {
-	writeNix(version, sums);
-}
 const report = [
 	`The draft of KnoxCoder ${version} has ${sums.size} packages: ${url}`,
 	missing.includes('darwin-arm64') ? `The macOS app is missing. On a Mac, in a checkout of ${commit}: \`./build_dmg.sh\`, then \`port/tools/release/draft-release.ts <new folder> native/target\`.` : '',

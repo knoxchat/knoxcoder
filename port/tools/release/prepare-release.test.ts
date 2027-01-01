@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeFeedEntries } from '../package/app-files.ts';
-import { changes, expected, nixRelease, platforms, prepare } from './prepare-release.ts';
+import { changes, expected, platforms, prepare } from './prepare-release.ts';
 
 const product = { version: '1.151.0', knoxcoderVersion: '3.0.0', quality: 'stable', commit: 'abc', date: '2026-12-31T10:00:00.000Z', updateUrl: 'https://github.com/knoxchat/knoxcoder/releases' };
 const changelog = '# Changelog\n\n## [Unreleased]\n\n## [3.0.0] - 2027-01-02\n\n### Changed\n\n- **New.** In Rust.\n\n## [2.3.6] - 2026-12-29\n\n- Old.\n';
@@ -95,11 +95,4 @@ test('the changelog has to be finished', () => {
 	expect(changes(changelog, '2.3.6')).toBe('- Old.');
 	expect(() => changes(changelog, '3.0.1')).toThrow('no section');
 	expect(() => changes(changelog.replace('2027-01-02', 'not released yet'), '3.0.0')).toThrow('needs the date');
-});
-
-test('nix gets the hashes in its own form', () => {
-	const sum = createHash('sha256').update('x').digest();
-	expect(JSON.parse(nixRelease('3.0.0', sum.toString('hex'), '00'.repeat(32)))).toEqual({
-		hashes: { 'aarch64-linux': `sha256-${sum.toString('base64')}`, 'x86_64-linux': `sha256-${'A'.repeat(43)}=` }, version: '3.0.0',
-	});
 });
