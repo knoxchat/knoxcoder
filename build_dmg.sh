@@ -16,8 +16,9 @@
 #
 # Output, in native/target:
 #   KnoxCoder.app
-#   KnoxCoder-<version>-darwin-arm64.dmg    for people
-#   KnoxCoder-<version>-darwin-arm64.zip    for the updater, with latest-macos-arm64*.json
+#   KnoxCoder-darwin-arm64.dmg                       for people
+#   KnoxCoder-<version>-darwin-arm64.zip             for the updater, with latest-macos-arm64*.json
+#   KnoxCoder-<version>-darwin-arm64-from-2.x.zip    for the updater of 2.x, with latest-darwin-arm64.json
 # The log is .build/macos/logs/build_dmg.log.
 #
 set -euo pipefail
@@ -33,7 +34,7 @@ while [[ $# -gt 0 ]]; do
       APP_ZIP=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
       shift
       ;;
-    -h | --help) sed -n '3,23s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h | --help) sed -n '3,24s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -58,6 +59,7 @@ free_gb=$(($(df -k "$ROOT" | awk 'NR == 2 { print $4 }') / 1048576))
 VERSION=$(bun -p 'require("./port/product.json").knoxcoderVersion')$([[ ${PRERELEASE:-} != 1 ]] || echo -insider)
 NAME=KnoxCoder-$VERSION-darwin-arm64
 OUTPUT=$ROOT/native/target
+IMAGE=$OUTPUT/KnoxCoder-darwin-arm64.dmg
 if [[ $DMG_ONLY == true ]]; then
   # package-app writes a zip of this name again: it gets a copy.
   [[ -f $OUTPUT/$NAME.zip ]] || die "There is no packaged app at $OUTPUT/$NAME.zip"
@@ -88,24 +90,28 @@ REF=$VSCODE_SRC DMG=1 APP_ZIP=$APP_ZIP port/tools/macos/package-app || status=$?
 [[ $status == 0 || $status == 3 ]] || exit "$status"
 
 step "Check the disk image"
-hdiutil verify -quiet "$OUTPUT/$NAME.dmg"
+hdiutil verify -quiet "$IMAGE"
 volume=$(mktemp -d)
 trap 'hdiutil detach -quiet "$volume" 2>/dev/null || true; rmdir "$volume" 2>/dev/null || true' EXIT
-hdiutil attach -quiet -readonly -nobrowse -mountpoint "$volume" "$OUTPUT/$NAME.dmg"
+hdiutil attach -quiet -readonly -nobrowse -mountpoint "$volume" "$IMAGE"
 codesign --verify --deep --strict "$volume/KnoxCoder.app"
-if xcrun stapler validate -q "$OUTPUT/$NAME.dmg" 2>/dev/null; then
+if xcrun stapler validate -q "$IMAGE" 2>/dev/null; then
   xcrun stapler validate -q "$volume/KnoxCoder.app"
   notarized=yes
 else
   notarized=no
+fi
+if [[ ${IDENTITY:-} != - && ${PRERELEASE:-} != 1 ]]; then
+  step "Check the update of an installed 2.x"
+  port/tools/macos/check-upgrade.sh "$OUTPUT/$NAME-from-2.x.zip"
 fi
 
 cat <<EOF
 
 === Build complete ===
   App:        $OUTPUT/KnoxCoder.app
-  DMG:        $OUTPUT/$NAME.dmg
-  ZIP:        $OUTPUT/$NAME.zip
+  DMG:        $IMAGE
+  ZIP:        $OUTPUT/$NAME.zip (and $NAME-from-2.x.zip)
   Notarized:  $notarized
 
 Test it:      port/tools/macos/test.sh app

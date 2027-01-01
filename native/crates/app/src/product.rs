@@ -121,7 +121,7 @@ mod tests {
         assert_eq!(super::name_long(), "KnoxCoder");
         assert_eq!(super::name_short(), "KnoxCoder");
         assert_eq!(super::get("urlProtocol"), exthost::session::URL_PROTOCOL);
-        assert_eq!(super::get("darwinBundleIdentifier"), crate::policy::BUNDLE_IDENTIFIER);
+        assert_eq!(["darwinBundleIdentifier", "darwinBundleIdentifierOf2x"].map(super::get), crate::policy::BUNDLE_IDENTIFIERS);
         assert!(super::get("version").as_str().is_some_and(|version| version.starts_with("1.151")));
     }
 

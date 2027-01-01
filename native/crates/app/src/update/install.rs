@@ -90,20 +90,32 @@ fn sha256_file(path: &Path) -> anyhow::Result<String> {
 
 /// SQRLCodeSignature: the candidate must satisfy the installed bundle's designated requirement (Squirrel.Mac's
 /// check, which pins an Apple-issued certificate, the Team ID and the bundle id) and carry the same bundle id and
-/// Team ID. An installed bundle without a Team ID (ad-hoc signed) cannot vouch for any update.
+/// Team ID, except for `after_2x`. An installed bundle without a Team ID (ad-hoc signed) cannot vouch for any update.
 pub fn verify_signature(candidate: &Path, installed: &Path) -> anyhow::Result<()> {
     let (identifier, team) = signing_identity(installed)?;
     let Some(team) = team else {
         bail!("{} is not signed with a Developer ID, so an update cannot be verified", installed.display());
     };
     let (candidate_identifier, candidate_team) = signing_identity(candidate)?;
-    let requirement = designated_requirement(installed)?;
+    let (identifier, requirement) = after_2x(identifier, designated_requirement(installed)?, &candidate_identifier);
     run(Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict", "-R"]).arg(format!("={requirement}")).arg(candidate))
         .with_context(|| format!("The update's code signature is not valid or does not satisfy {requirement}"))?;
     if candidate_identifier != identifier || candidate_team.as_deref() != Some(team.as_str()) {
         bail!("The update is signed as {candidate_identifier} ({}), not as {identifier} ({team})", candidate_team.as_deref().unwrap_or("no Team ID"));
     }
     Ok(())
+}
+
+/// The app that 2.x installed has the bundle id of 2.x (port/tools/macos/package-app `packageFor2x`), and its next
+/// update is the app with this one's own: of the requirement only the id changes, and only from the one to the other.
+fn after_2x(identifier: String, requirement: String, candidate: &str) -> (String, String) {
+    let id = |key| crate::product::get(key).as_str().expect("product.json has both bundle ids");
+    let (old, own) = (id("darwinBundleIdentifierOf2x"), id("darwinBundleIdentifier"));
+    if identifier != old || candidate != own {
+        return (identifier, requirement);
+    }
+    let requirement = requirement.replacen(&format!("identifier \"{old}\""), &format!("identifier \"{own}\""), 1);
+    (own.to_owned(), requirement)
 }
 
 /// `Identifier` and `TeamIdentifier` of `codesign -dv` (none for "not set").

@@ -6,7 +6,9 @@ KnoxCoder 3 is not released yet. The changes for users are in the [changelog](..
 
 Install 3 over 2.x. [Packages](../packaging.md#upgrade-from-2x) has the steps for each system. macOS needs version 13 or later.
 
-**On a Mac, 2.x does not install version 3 by itself.** It offers the version and opens the download in your browser. Quit KnoxCoder, then move the new app into Applications and replace the old one. For macOS it is another app (`com.knoxcoder.knoxcoder`, before `com.knox.knoxcoder`): it asks again for permissions that you gave to 2.x, and a configuration profile of your company has to name the new id. Later versions install themselves again.
+**On a Mac, check your macOS before you restart to update.** 2.x installs version 3 by itself, also on macOS 12, where version 3 does not start. If you stay on macOS 12, set `update.mode` to `none` in 2.x.
+
+For macOS, version 3 is another app (`com.knoxcoder.knoxcoder`, before `com.knox.knoxcoder`). An updated 2.x keeps the old id until the update after that; with the disk image you have the new id at once. When the id changes, macOS asks again for permissions that you gave to 2.x. Policies that a configuration profile of your company sets for the old id still count, but a profile that grants permissions of macOS has to name the new id, too.
 
 Make a copy of `~/.knoxcoder` first if its chats and memories matter to you.
 

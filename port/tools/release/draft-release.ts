@@ -81,7 +81,7 @@ if (draft && !isSameBuild && present.every(platform => platform.startsWith('darw
 }
 const own = await prepare(out, dirs, { version, commit, without: platforms.filter(platform => !present.includes(platform)), changelog, isDraft: true });
 if (present.includes('darwin-arm64')) {
-	await checkTicket(out, version);
+	await checkTicket(out);
 }
 const sums = writeSums(out, version, changes(changelog, version, true), new Map([...draft && isSameBuild ? await sumsOf(tag, draft) : [], ...own]));
 const names = readdirSync(out, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name);

@@ -98,7 +98,7 @@ impl Workbench {
     pub(super) fn reload_policies(&mut self, cx: &mut Context<Self>) {
         let before = self.model_creation_options();
         let mut settings = self.settings.lock().unwrap();
-        let values = crate::policy::read_native_policies(&settings.registry, crate::policy::BUNDLE_IDENTIFIER);
+        let values = crate::policy::read_native_policies(&settings.registry, &crate::policy::BUNDLE_IDENTIFIERS);
         let change = settings.set_policy_values(values);
         drop(settings);
         if !change.is_empty() {

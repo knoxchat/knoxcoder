@@ -7,7 +7,7 @@
 // the commands that do. draft-release.ts does the same for a draft on GitHub, in two steps.
 // WITHOUT=win32-arm64,... leaves out a platform that 3.x does not ship: an installed 2.x there finds no update.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 const root = join(import.meta.dir, '../../..');
 const repository = 'https://github.com/knoxchat/knoxcoder';
@@ -22,12 +22,16 @@ export function expected(version: string, platform: string) {
 		return { packages: ['.deb', '.rpm', '.pacman', '.AppImage', '.AppImage.zsync', '.tar.gz'].map(end => name + end), feeds: { [platform]: `${name}.tar.gz` } };
 	}
 	if (system === 'darwin') {
-		// Not by the name that 2.x asks for: see docs/packaging.md "Update feed".
-		return { packages: [`${name}.dmg`, `${name}.zip`], feeds: { [`macos-${arch}`]: `${name}.zip` } };
+		// `darwin-<arch>` is the feed that 2.x asks for, which installs only an app with its own bundle id: see docs/packaging.md "Update feed".
+		const for2x = `${name}-from-2.x.zip`;
+		return { packages: [image, `${name}.zip`, for2x], feeds: { [`macos-${arch}`]: `${name}.zip`, [platform]: for2x } };
 	}
 	const [user, all, archive] = [`${name}-user-setup.exe`, `${name}-system-setup.exe`, `${name}.zip`];
 	return { packages: [user, all, archive], feeds: { [`win32-${arch}-user`]: user, [`win32-${arch}-system`]: all, [`win32-${arch}-archive`]: archive } };
 }
+
+/** The disk image, which has no version in its name, as in 2.x: links to the latest release lead to it. */
+export const image = 'KnoxCoder-darwin-arm64.dmg';
 
 export const platforms = ['darwin-arm64', 'win32-x64', 'win32-arm64', 'linux-x64', 'linux-arm64'];
 
@@ -61,7 +65,7 @@ export const isDated = (title: string) => /^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.
 
 export function notes(version: string, text: string, sums: Map<string, string>): string {
 	const rows = [
-		['macOS 13 or later', 'Apple Silicon', [`darwin-arm64.dmg`]],
+		['macOS 13 or later', 'Apple Silicon', [image]],
 		['Windows 10 or later, for you', 'x64', ['win32-x64-user-setup.exe']],
 		['Windows, for all users', 'x64', ['win32-x64-system-setup.exe']],
 		['Windows, without a setup', 'x64', ['win32-x64.zip']],
@@ -70,7 +74,7 @@ export function notes(version: string, text: string, sums: Map<string, string>):
 	] as [string, string, string[]][];
 	const kind = (file: string) => /-(user|system)-setup\.exe$/.exec(file)?.[1] ?? file.replace(/^.*?(\.(?:tar\.gz|\w+))$/, '$1').slice(1);
 	const table = rows.map(([system, arch, ends]) => {
-		const links = ends.map(end => `KnoxCoder-${version}-${end}`).filter(file => sums.has(file)).map(file => `[${kind(file)}](${repository}/releases/download/v${version}/${file})`);
+		const links = ends.map(end => end === image ? end : `KnoxCoder-${version}-${end}`).filter(file => sums.has(file)).map(file => `[${kind(file)}](${repository}/releases/download/v${version}/${file})`);
 		return links.length ? `| ${system} | ${arch} | ${links.join(' · ')} |` : undefined;
 	}).filter(Boolean);
 	return `${text}
@@ -81,7 +85,7 @@ export function notes(version: string, text: string, sums: Map<string, string>):
 |---|---|---|
 ${table.join('\n')}
 
-The setups for Windows are not signed yet, so Windows can warn of an unknown publisher: compare the sum of the file first.${sums.has(`KnoxCoder-${version}-darwin-arm64.dmg`) ? ' The macOS app is signed and notarized.' : ''}
+The setups for Windows are not signed yet, so Windows can warn of an unknown publisher: compare the sum of the file first.${sums.has(image) ? ' The macOS app is signed and notarized.' : ''}
 
 <details>
 <summary>SHA-256 sums</summary>
@@ -150,7 +154,7 @@ export async function prepare(out: string, dirs: string[], { version, commit, wi
 			}
 		}
 		for (const [target, file] of Object.entries(entries)) {
-			for (const name of [`latest-${target}.json`, `latest-${target}-prerelease.json`]) {
+			for (const name of [`latest-${target}.json`, ...target === platform && platform.startsWith('darwin') ? [] : [`latest-${target}-prerelease.json`]]) {
 				const path = one(name);
 				if (!path || !sums.has(file)) {
 					continue;
@@ -186,16 +190,16 @@ export function writeSums(out: string, version: string, text: string, sums: Map<
 }
 
 /** Refuses a disk image in `out` that is not notarized. Only a Mac can tell. */
-export async function checkTicket(out: string, version: string) {
-	const image = join(out, `KnoxCoder-${version}-darwin-arm64.dmg`);
-	if (process.platform !== 'darwin' || !existsSync(image)) {
+export async function checkTicket(out: string) {
+	const path = join(out, image);
+	if (process.platform !== 'darwin' || !existsSync(path)) {
 		console.log('Not checked, because this is no Mac: that the disk image is notarized.');
 		return;
 	}
-	const ticket = await Bun.$`xcrun stapler validate ${image}`.quiet().nothrow();
+	const ticket = await Bun.$`xcrun stapler validate ${path}`.quiet().nothrow();
 	if (ticket.exitCode !== 0) {
 		rmSync(out, { recursive: true });
-		throw new Error(`${basename(image)} is not notarized: ${ticket.stderr.toString().trim() || ticket.stdout.toString().trim()}`);
+		throw new Error(`${image} is not notarized: ${ticket.stderr.toString().trim() || ticket.stdout.toString().trim()}`);
 	}
 }
 
@@ -217,7 +221,7 @@ if (import.meta.main) {
 	const without = process.env.WITHOUT?.split(',').filter(Boolean);
 	const { version, commit, changelog } = await current();
 	const sums = await prepare(out.replace(/\/+$/, ''), dirs, { version, commit, without, changelog });
-	await checkTicket(out, version);
+	await checkTicket(out);
 	console.log(`${sums.size} packages, their feed entries and SHA256SUMS are in ${out}, the notes in ${out}.md. To publish:
   gh release create v${version} --repo knoxchat/knoxcoder --draft --target ${commit} --title 'KnoxCoder ${version}' --notes-file ${out}.md ${out}/KnoxCoder-* ${out}/latest-* ${out}/SHA256SUMS
 Read the draft on GitHub and publish it as the latest release. Then, for who chose the pre-release channel (create that release once, as a pre-release):

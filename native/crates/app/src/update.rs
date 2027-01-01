@@ -106,7 +106,7 @@ impl Build {
 /// repository's releases URL: `latest` is the newest release not marked pre-release (GitHub's `releases/latest`);
 /// `pre-release` is the asset every release also puts on the release tagged `pre-release`. Each `platform` (VS Code's
 /// target platform the app was built for, see `feed_platform`; on Windows also how it is installed) has its own feed,
-/// which KnoxCoder 2.x reads too, but not on macOS.
+/// which KnoxCoder 2.x reads too; on macOS it has one of its own.
 pub fn feed_url(update_url: &str, platform: &str, channel: &str) -> String {
     let update_url = update_url.trim_end_matches('/');
     match channel {
@@ -163,8 +163,8 @@ fn fetch_headers(url: &str) -> anyhow::Result<String> {
     Ok(String::from_utf8_lossy(&output).into_owned())
 }
 
-/// The target platform as the feeds name it. On macOS this app has another bundle id than 2.x, whose Squirrel.Mac would
-/// download the update every hour and refuse it: without a feed of its name 2.x opens the download in the browser.
+/// The target platform as the feeds name it. On macOS this app has another bundle id than 2.x, whose Squirrel.Mac takes
+/// only an app with its own: `darwin-<arch>`, the feed of 2.x, leads to such a package (port/tools/macos/package-app).
 fn feed_platform(target: &str) -> String {
     target.replacen("darwin-", "macos-", 1)
 }

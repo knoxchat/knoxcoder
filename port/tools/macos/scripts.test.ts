@@ -22,7 +22,7 @@ const program = (path: string, text = '') => file(path, `#!/bin/sh\necho "$(base
 
 beforeEach(() => {
 	rmSync(root, { recursive: true, force: true });
-	for (const script of ['build_dmg.sh', 'port/product.json', ...['lib', 'setup', 'test', 'debug'].map(name => `port/tools/macos/${name}.sh`)]) {
+	for (const script of ['build_dmg.sh', 'port/product.json', ...['lib', 'setup', 'test', 'debug', 'check-upgrade'].map(name => `port/tools/macos/${name}.sh`)]) {
 		cpSync(join(repo, script), join(tree, script));
 	}
 	for (const [name, text] of Object.entries({
@@ -36,14 +36,17 @@ beforeEach(() => {
 		bun: 'case $1 in --version) echo 1.4.5 ;; -p) echo 3.0.0 ;; port/tools/build/build-exthost) mkdir -p out-exthost; echo > out-exthost/bootstrap-exthost.js ;; esac',
 		git: 'case $1 in clone) for folder; do :; done; mkdir -p "$folder"; echo {} > "$folder/package.json" ;; rev-parse) echo abc1234 ;; --version) echo git version 2.50 ;; esac',
 		npx: 'case "$*" in *install) mkdir -p node_modules/@vscode/ripgrep-universal/bin/darwin-arm64; cp "$(command -v uname)" node_modules/@vscode/ripgrep-universal/bin/darwin-arm64/rg ;; esac',
-		hdiutil: '', codesign: '', ditto: '', lldb: '', plutil: 'case $2 in CFBundleIdentifier) echo com.knoxcoder.knoxcoder ;; *) echo knoxcoder ;; esac',
+		hdiutil: '', ditto: '', lldb: '', curl: '', shasum: 'echo "${SUM:-9cac0ca402f91f0b873188f38bf28df81aa2aa58a00874d1ab42a5d9a887312b}  $3"',
+		// Of a published 2.x, of an update for it, and of this app.
+		plutil: 'case "$2 $4" in "CFBundleIdentifier "*/old/*) echo com.knox.knoxcoder ;; "CFBundleIdentifier "*/new/*) echo ${NEW_ID:-com.knox.knoxcoder} ;; CFBundleIdentifier*) echo com.knoxcoder.knoxcoder ;; *) echo knoxcoder ;; esac',
+		codesign: 'case "$*" in "-d -r- "*) echo Executable >&2; echo "# designated => identifier \\"com.knox.knoxcoder\\" and its team" ;; *" -R "*) exit ${REFUSED:-0} ;; esac',
 	})) {
 		program(join(programs, name), text);
 	}
 	for (const tool of ['build/fetch-ghostty-zig-packages', 'build/fetch-builtin-extensions', 'build/build-exthost', 'linux/smoke']) {
 		program(join(tree, 'port/tools', tool));
 	}
-	program(join(tree, 'port/tools/macos/package-app'), 'echo > native/target/KnoxCoder-3.0.0-darwin-arm64.zip; exit ${PACKAGED:-0}');
+	program(join(tree, 'port/tools/macos/package-app'), 'for end in "" -from-2.x; do echo > native/target/KnoxCoder-3.0.0-darwin-arm64$end.zip; done; exit ${PACKAGED:-0}');
 	file(join(tree, 'port/patches/src-a.patch'));
 	for (const binary of ['debug', 'release']) {
 		program(join(tree, 'native/target', binary, 'knoxcoder'), 'echo "data $KNOX_GLOBAL_DIR"');
@@ -145,4 +148,23 @@ test('the disk image is signed with .env.signing, or for tests without it', asyn
 	expect((await run('build_dmg.sh', ['--skip-build'], { PACKAGED: '3' })).code).toBe(0);
 	expect((await run('build_dmg.sh', ['--skip-build'], { PACKAGED: '1' })).code).toBe(1);
 	expect((await run('build_dmg.sh', ['--app-zip', 'none.zip'])).code).toBe(2);
+});
+
+test('a signed build is refused when an installed 2.x would refuse it', async () => {
+	await setup();
+	const check = (calls: string[]) => calls.filter(call => call.startsWith('codesign') && call.includes(' -R '));
+	const signed = { IDENTITY: 'Developer ID Application: Test' };
+	expect(check((await run('build_dmg.sh', ['--skip-build', '--skip-sign'])).calls)).toEqual([]);
+	expect(check((await run('build_dmg.sh', ['--skip-build'], { ...signed, PRERELEASE: '1' })).calls)).toEqual([]);
+
+	expect(await run('build_dmg.sh', ['--skip-build'], { ...signed, SUM: 'another' })).toMatchObject({ code: 1, output: expect.stringContaining('not the published KnoxCoder 2.3.6') });
+	const good = await run('build_dmg.sh', ['--skip-build'], signed);
+	expect(good.output).toContain('KnoxCoder 2.3.6 accepts KnoxCoder-3.0.0-darwin-arm64-from-2.x.zip.');
+	expect([good.code, good.calls.filter(call => call.startsWith('curl')).length]).toEqual([0, 1]);
+	expect(check(good.calls)).toEqual([expect.stringContaining('-R =identifier "com.knox.knoxcoder" and its team ')]);
+
+	const again = await run('build_dmg.sh', ['--skip-build'], { ...signed, REFUSED: '3' });
+	expect(again).toMatchObject({ code: 1, output: expect.stringContaining('not signed by the team that signed 2.3.6') });
+	expect(again.calls.filter(call => call.startsWith('curl'))).toEqual([]);
+	expect(await run('build_dmg.sh', ['--skip-build'], { ...signed, NEW_ID: 'com.knoxcoder.knoxcoder' })).toMatchObject({ code: 1, output: expect.stringContaining('its bundle id is not com.knox.knoxcoder') });
 });

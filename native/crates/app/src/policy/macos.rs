@@ -4,7 +4,7 @@ use std::ffi::{CString, c_void};
 
 use serde_json::Value;
 
-use super::{BUNDLE_IDENTIFIER, Kind};
+use super::{BUNDLE_IDENTIFIERS, Kind};
 
 const UTF8: u32 = 0x0800_0100;
 const LONG_LONG: isize = 11;
@@ -83,7 +83,7 @@ pub fn watch_policy_changes(path: &str, on_change: impl Fn() + Send + 'static) {
         on_change();
     }
     let info: *mut Callback = Box::into_raw(Box::new(Box::new(on_change)));
-    let label = CString::new(format!("{BUNDLE_IDENTIFIER}.policy-watcher")).expect("no NUL");
+    let label = CString::new(format!("{}.policy-watcher", BUNDLE_IDENTIFIERS[0])).expect("no NUL");
     // SAFETY: the stream copies `paths` and the context; `info` is leaked, so it outlives the stream, which runs until the app quits.
     unsafe {
         let path = cf_string(path);

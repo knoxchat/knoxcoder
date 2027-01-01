@@ -11,9 +11,10 @@
 // DMG=1 also builds a Finder disk image for manual installs (requires uvx), signed and notarized as the app is.
 // Next to the app it writes the update zip and its feed entries (docs/packaging.md "Update feed"), per arch:
 //   KnoxCoder-<display version>-darwin-<arch>.zip and latest-macos-<arch>-prerelease.json, and latest-macos-<arch>.json unless PRERELEASE=1.
-// The bundle id and name are KnoxCoder 2.x's. Its updater (Squirrel.Mac) only accepts an app signed by the same team.
+// A stable build also gets what the updater of KnoxCoder 2.x installs, the same app with the bundle id of 2.x:
+//   KnoxCoder-<display version>-darwin-<arch>-from-2.x.zip and latest-darwin-<arch>.json.
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { buildProduct, copyAppFiles, displayVersion, rebuildNativeModule, writeFeedEntries } from '../package/app-files.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
 import { readSigningFile, shellQuote, signing } from './signing.ts';
@@ -189,7 +190,7 @@ if (!signingKeychain && process.env.STAGE_MACOS === '1') {
 // microphone and the camera without the device entitlements of build/azure-pipelines/darwin/app-entitlements.plist;
 // its `com.apple.security.automation.apple-events` stays out, the port drives no other app through Apple events.
 const entitlements = join(contents, '..', '..', 'knoxcoder.entitlements');
-writeFileSync(entitlements, `<?xml version="1.0" encoding="UTF-8"?>
+const entitlementsText = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>com.apple.security.cs.allow-jit</key><true/>
@@ -198,19 +199,23 @@ writeFileSync(entitlements, `<?xml version="1.0" encoding="UTF-8"?>
 <key>com.apple.security.device.audio-input</key><true/>
 <key>com.apple.security.device.camera</key><true/>
 </dict></plist>
-`);
+`;
 const binaries = machO.filter(file => file.startsWith(app));
 const timestamp = identity === '-' ? '--timestamp=none' : '--timestamp';
 const keychain = identity === '-' ? '' : `--keychain ${shellQuote(signingKeychain ?? join(process.env.HOME!, 'Library/Keychains/login.keychain-db'))}`;
 const sign = (paths: string[], withEntitlements: boolean) =>
 	`codesign --force ${timestamp} --options runtime ${keychain} --sign ${shellQuote(identity)} ${withEntitlements ? `--entitlements ${shellQuote(entitlements)}` : ''} ${paths.map(shellQuote).join(' ')}`;
 const commands = [...(binaries.length ? [sign(binaries, false)] : []), sign([join(contents, 'Resources/bun')], true), sign([out], true)];
-const signed = await run('sign', commands);
-rmSync(entitlements);
-if (signed.exitCode !== 0) {
-	console.log(`codesign failed: ${signed.stderr.toString().trim()}`);
-	process.exit(1);
+async function signAll(name: string, commands: string[]) {
+	writeFileSync(entitlements, entitlementsText);
+	const signed = await run(name, commands);
+	rmSync(entitlements);
+	if (signed.exitCode !== 0) {
+		console.log(`codesign failed: ${signed.stderr.toString().trim()}`);
+		process.exit(1);
+	}
 }
+await signAll('sign', commands);
 
 if (notarize) {
 	const zip = `${out}.zip`;
@@ -225,15 +230,12 @@ console.log(`${out}: ${binaries.length + 2} signatures as ${identity}, codesign 
 console.log(verify.stderr.toString().trim());
 if (verify.exitCode === 0) {
 	const zip = join(dirname(out), `KnoxCoder-${displayVersion(product)}-${platform}-${arch}.zip`);
-	rmSync(zip, { force: true });
-	// Without --norsrc --noextattr ditto stores each file's xattrs as `._` files inside the app; unzippers other than
-	// Archive Utility write them out and break the seal: "KnoxCoder is damaged" (RSCode issue 29).
-	await Bun.$`ditto -c -k --norsrc --noextattr --keepParent ${out} ${zip}`;
-	if ((await Bun.$`zipinfo -1 ${zip}`.text()).split('\n').some((entry) => entry.split('/').at(-1)!.startsWith('._'))) {
-		throw new Error(`${zip} holds AppleDouble ._ files`);
-	}
+	// Without the version, as in 2.x: releases/latest/download/KnoxCoder-darwin-arm64.dmg is always the newest.
+	const dmg = join(dirname(out), `KnoxCoder-${platform}-${arch}.dmg`);
+	const zipFor2x = zip.replace(/\.zip$/, '-from-2.x.zip');
+	[dmg, zipFor2x].forEach(file => rmSync(file, { force: true }));
+	await makeZip(out, zip);
 	if (process.env.DMG === '1') {
-		const dmg = zip.replace(/\.zip$/, '.dmg');
 		await Bun.$`uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D app=${out} KnoxCoder ${dmg}`;
 		if (identity !== '-') {
 			const image = await run('sign-image', [`codesign --force --timestamp ${keychain} --sign ${shellQuote(identity)} ${shellQuote(dmg)}`]);
@@ -246,6 +248,10 @@ if (verify.exitCode === 0) {
 		}
 	}
 	await writeFeedEntries(zip, product, `macos-${arch}`);
+	if (product.quality === 'stable') {
+		await packageFor2x(zipFor2x);
+		await writeFeedEntries(zipFor2x, product, `${platform}-${arch}`);
+	}
 }
 if (signingKeychain) {
 	// Hosted images can disable assessments globally. Check distribution policy and the ticket explicitly.
@@ -271,6 +277,38 @@ if (status !== 'assessments enabled') {
 const assessment = await Bun.$`spctl -a -vv ${out}`.nothrow();
 console.log(`spctl -a: exit ${assessment.exitCode}: ${assessment.stderr.toString().trim()}`);
 process.exit(verify.exitCode || assessment.exitCode);
+
+async function makeZip(bundle: string, zip: string) {
+	rmSync(zip, { force: true });
+	// Without --norsrc --noextattr ditto stores each file's xattrs as `._` files inside the app; unzippers other than
+	// Archive Utility write them out and break the seal: "KnoxCoder is damaged" (RSCode issue 29).
+	await Bun.$`ditto -c -k --norsrc --noextattr --keepParent ${bundle} ${zip}`;
+	if ((await Bun.$`zipinfo -1 ${zip}`.text()).split('\n').some((entry) => entry.split('/').at(-1)!.startsWith('._'))) {
+		throw new Error(`${zip} holds AppleDouble ._ files`);
+	}
+}
+
+// The app for the updater of 2.x, Squirrel.Mac, which installs only an app with the bundle id that it has itself, signed by
+// the same team (SQRLUpdater.m `updateBundleMatchingCurrentApplicationFromDirectory`). Only the id differs: what is inside is
+// signed already. The app's own updater then goes on to the other id (update/install.rs `after_2x`).
+async function packageFor2x(zip: string) {
+	const folder = join(dirname(out), 'from-2.x');
+	const copy = join(folder, basename(out));
+	const id = product.darwinBundleIdentifierOf2x;
+	rmSync(folder, { recursive: true, force: true });
+	mkdirSync(folder, { recursive: true });
+	await Bun.$`ditto ${out} ${copy}`;
+	// The notary's ticket for the app with the other id.
+	rmSync(join(copy, 'Contents/CodeResources'), { force: true });
+	await Bun.$`plutil -replace CFBundleIdentifier -string ${id} ${join(copy, 'Contents/Info.plist')}`;
+	await signAll('sign-for-2.x', [sign([copy], true)]);
+	if (notarize && !await notarizeAndStaple(`${copy}.zip`, copy, [`ditto -c -k --keepParent ${shellQuote(copy)} ${shellQuote(`${copy}.zip`)}`])) {
+		process.exit(1);
+	}
+	await Bun.$`codesign --verify --deep --strict -R ${`=identifier "${id}"`} ${copy}`;
+	await makeZip(copy, zip);
+	rmSync(folder, { recursive: true });
+}
 
 // Bun of the host's version for another arch, from its GitHub release; the baseline x64 build runs without AVX2
 // (Intel Macs before Haswell, Rosetta before macOS 15).

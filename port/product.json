@@ -5,6 +5,7 @@
 	"dataFolderName": ".knoxcoder",
 	"sharedDataFolderName": ".knoxcoder-shared",
 	"darwinBundleIdentifier": "com.knoxcoder.knoxcoder",
+	"darwinBundleIdentifierOf2x": "com.knox.knoxcoder",
 	"linuxDesktopName": "knoxcoder",
 	"linuxIconName": "knoxcoder",
 	"urlProtocol": "knoxcoder",

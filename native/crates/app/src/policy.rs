@@ -20,14 +20,15 @@ mod windows;
 #[cfg(target_os = "windows")]
 pub use windows::{WATCHED_PATH, watch_policy_changes};
 
-/// product.json `darwinBundleIdentifier`.
-pub const BUNDLE_IDENTIFIER: &str = "com.knoxcoder.knoxcoder";
+/// product.json `darwinBundleIdentifier` and `darwinBundleIdentifierOf2x`: a 2.x updates itself to this app, and the
+/// policies that a company set for 2.x still count. Where both have one, this app's counts.
+pub const BUNDLE_IDENTIFIERS: [&str; 2] = ["com.knoxcoder.knoxcoder", "com.knox.knoxcoder"];
 
 /// `createWatcher(productName, policyDefinitions)`'s first update: the value of every policy the registry
 /// defines, read as the type `PolicyConfiguration.toPolicyDefinitionType` gives its setting.
 /// filePolicyService.ts on Linux reads any JSON value under a defined policy name: no bundle id, no type check.
-#[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(unused_variables, reason = "only macOS reads the application's bundle id"))]
-pub fn read_native_policies(registry: &Registry, application: &str) -> PolicyValues {
+#[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(unused_variables, reason = "only macOS reads by bundle id"))]
+pub fn read_native_policies(registry: &Registry, applications: &[&str]) -> PolicyValues {
     #[cfg(target_os = "linux")]
     let file = linux::read_policy_file(std::path::Path::new(WATCHED_PATH));
     let mut values = PolicyValues::new();
@@ -38,7 +39,7 @@ pub fn read_native_policies(registry: &Registry, application: &str) -> PolicyVal
         #[cfg(target_os = "linux")]
         let value = file.get(&name).cloned();
         #[cfg(target_os = "macos")]
-        let value = macos::read_preference(application, &name, kind);
+        let value = applications.iter().find_map(|application| macos::read_preference(application, &name, kind));
         #[cfg(target_os = "windows")]
         let value = windows::read_policy(&name, kind);
         if let Some(value) = value {

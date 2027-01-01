@@ -79,7 +79,7 @@ fn verify_signature(settings: &serde_json::Value) -> bool {
 /// them through its policy service.
 fn stores(settings: &serde_json::Value) -> Stores {
     let registry = config::registry::Registry::core();
-    let policy = config::policy::policy_model(&registry, &crate::policy::read_native_policies(&registry, crate::policy::BUNDLE_IDENTIFIER));
+    let policy = config::policy::policy_model(&registry, &crate::policy::read_native_policies(&registry, &crate::policy::BUNDLE_IDENTIFIERS));
     stores_of(settings, &registry, &policy)
 }
 

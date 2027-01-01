@@ -6,6 +6,7 @@ use serde_json::json;
 use super::{read_native_policies, watch_policy_changes};
 
 const DOMAIN: &str = "com.knoxcoder.knoxcoder.policy-tests";
+const DOMAIN_OF_2X: &str = "com.knox.knoxcoder.policy-tests";
 
 fn defaults(args: &[&str]) {
     assert!(Command::new("defaults").args(args).status().unwrap().success(), "defaults {args:?}");
@@ -24,6 +25,7 @@ fn policies_read_from_the_bundle_preferences_by_their_setting_type() {
             "policy.object": { "type": "object", "default": {}, "policy": policy("PolicyObject") },
             "policy.mismatch": { "type": "boolean", "default": true, "policy": policy("PolicyMismatch") },
             "policy.unset": { "type": "string", "default": "", "policy": policy("PolicyUnset") },
+            "policy.old": { "type": "string", "default": "", "policy": policy("PolicyOf2x") },
         } } } }),
     );
     defaults(&["write", DOMAIN, "PolicyString", "-string", "managed"]);
@@ -31,13 +33,16 @@ fn policies_read_from_the_bundle_preferences_by_their_setting_type() {
     defaults(&["write", DOMAIN, "PolicyBoolean", "-bool", "false"]);
     defaults(&["write", DOMAIN, "PolicyObject", "-string", r#"{"a": true}"#]);
     defaults(&["write", DOMAIN, "PolicyMismatch", "-string", "yes"]);
+    defaults(&["write", DOMAIN_OF_2X, "PolicyString", "-string", "older"]);
+    defaults(&["write", DOMAIN_OF_2X, "PolicyOf2x", "-string", "still counts"]);
 
-    let values = read_native_policies(&registry, DOMAIN);
+    let values = read_native_policies(&registry, &[DOMAIN, DOMAIN_OF_2X]);
     defaults(&["delete", DOMAIN]);
+    defaults(&["delete", DOMAIN_OF_2X]);
 
     assert_eq!(
         serde_json::to_value(&values).unwrap(),
-        json!({ "PolicyBoolean": false, "PolicyNumber": 42, "PolicyObject": r#"{"a": true}"#, "PolicyString": "managed" })
+        json!({ "PolicyBoolean": false, "PolicyNumber": 42, "PolicyObject": r#"{"a": true}"#, "PolicyOf2x": "still counts", "PolicyString": "managed" })
     );
 }
 

@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       arm64:
-        description: Also build Linux arm64 (ubuntu-24.04-arm) and Windows arm64 (windows-11-arm)
+        description: Also build Linux arm64 and Windows arm64. A release without them leaves every 2.x there without an update
         type: boolean
-        default: false
+        default: true
       publish_release:
         description: Attach the packages to a draft GitHub release for the current version (implies all platforms)
         type: boolean

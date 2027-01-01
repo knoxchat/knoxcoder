@@ -13,7 +13,8 @@ KnoxCoder 2.x is the Electron app in `knoxcoder/`. A package of this app has 2.x
 | Debian | `KnoxCoder-<version>-linux-<arch>.deb`, package `knoxcoder` | `/usr/share/knoxcoder`, command `/usr/bin/knoxcoder` |
 | RPM | `KnoxCoder-<version>-linux-<arch>.rpm`, package `knoxcoder` | The same |
 | Arch Linux | `KnoxCoder-<version>-linux-<arch>.pacman`, package `knoxcoder` | The same (2.x had no such package) |
-| macOS | `KnoxCoder-<version>-darwin-<arch>.zip` for updates and `.dmg`, bundle id `com.knoxcoder.knoxcoder` | `/Applications/KnoxCoder.app` |
+| macOS | `KnoxCoder-darwin-<arch>.dmg`, and `KnoxCoder-<version>-darwin-<arch>.zip` for updates, bundle id `com.knoxcoder.knoxcoder` | `/Applications/KnoxCoder.app` |
+| macOS, the update of 2.x | `KnoxCoder-<version>-darwin-<arch>-from-2.x.zip`, the same app with the bundle id `com.knox.knoxcoder` | The same |
 | Windows user setup | `KnoxCoder-<version>-win32-<arch>-user-setup.exe` | `%LOCALAPPDATA%\Programs\KnoxCoder` |
 | Windows system setup | `KnoxCoder-<version>-win32-<arch>-system-setup.exe` | `%ProgramFiles%\KnoxCoder` |
 | Windows archive | `KnoxCoder-<version>-win32-<arch>.zip` | Where the user unpacks it |
@@ -28,7 +29,8 @@ The version is `knoxcoderVersion` of `port/product.json`, three numbers, with `-
 | `port/tools/package/app-files.ts` | The app folder, the same on every OS: `buildProduct`, `copyAppFiles`, `rebuildNativeModule`, `displayVersion`, `writeFeedEntries`. |
 | `port/tools/package/shipped-files.ts` | Which built-in extensions and packages ship. `port/tools/privacy/telemetry-source-check` reads the same list, so the check covers what ships. |
 | `build_dmg.sh` | macOS, on a Mac: the release build, then `port/tools/macos/package-app` with the disk image, then the checks of the image. It has the name and the options of 2.x's. |
-| `port/tools/macos/package-app` | macOS: the bundle around the app folder, Info.plist, the icon, signing, notarization, the update zip, the feed entries. |
+| `port/tools/macos/package-app` | macOS: the bundle around the app folder, Info.plist, the icon, signing, notarization, the update zip, the one for 2.x, the feed entries. |
+| `port/tools/macos/check-upgrade.sh` | macOS: whether the published 2.3.6 would accept the update for 2.x. `build_dmg.sh` runs it after a signed build. |
 | `port/tools/windows/package-windows`, `port/tools/windows/user-setup`, `port/tools/windows/code.iss` | Windows: the app folder and its `.zip`, then the user and the system setup (Inno Setup), the feed entries. |
 | `port/tools/linux/package-linux` | Linux: the archive folder, the `.tar.gz`, the AppImage and its `.zsync` (`port/tools/linux/appimage`), the `.deb` (`port/tools/linux/deb`), the `.rpm` (`port/tools/linux/rpm`), the `.pacman` (`port/tools/linux/pacman`), the feed entries. |
 | `app/src/update.rs` | The update service: states, schedule, the feed check, the download. |
@@ -111,7 +113,7 @@ What must pass before the installed app is replaced, in order:
 1. The bundle and its parent folder are writable and the app is not translocated (`app/src/update/install.rs::check_writable`), before the feed is read.
 2. The feed entry is newer than the running build and has a SHA-256 hash, and its URL is https, or http on a loopback host (`app/src/update.rs::parse_feed`).
 3. The downloaded zip has that hash, and holds exactly one `.app` (`app/src/update/install.rs::verify_download`).
-4. The bundle's signature is valid and satisfies the installed bundle's designated requirement, with the same identifier and Team ID (`verify_signature`).
+4. The bundle's signature is valid and satisfies the installed bundle's designated requirement, with the same identifier and Team ID (`verify_signature`). One identifier may change: 2.x's to this app's (`after_2x`).
 5. After the app quit, the helper checks 4 again on the staged bundle, then swaps (`app/src/update/install.rs::apply_update`).
 
 **Invariant:** trust comes from the installed app's own signature, not from the feed. The feed and the hash in it are served from the same place as the zip, so the hash proves only that the download is whole. Step 4 is what stops a foreign build, and it must stay a check against the installed bundle.
@@ -128,18 +130,18 @@ The helper is the app's own executable: `app/src/main.rs` hands `app/src/update/
 
 ## Update feed
 
-An installed 2.x and this app read the same files from the releases of `updateUrl`, except on macOS. `port/tools/package/app-files.ts::writeFeedEntries` writes them beside each package, and `port/tools/package/feed.test.ts` reads them with 2.x's own code (`src/vs/platform/update/common/githubReleaseUpdate.ts` in the root of the repository).
+An installed 2.x and this app read the same files from the releases of `updateUrl`, except on macOS. A release has every file name of 2.3.6 (`port/tools/release/prepare-release.test.ts`). `port/tools/package/app-files.ts::writeFeedEntries` writes the entries beside each package, and `port/tools/package/feed.test.ts` reads them with 2.x's own code (`src/vs/platform/update/common/githubReleaseUpdate.ts` in `knoxcoder/`).
 
 | File | Release it is uploaded to | Read by |
 |---|---|---|
-| `latest-<target>.json` | The release itself, which has to be GitHub's latest: the address is `<updateUrl>/latest/download/latest-<target>.json` | 2.x (not on macOS), and this app on the `latest` channel |
+| `latest-<target>.json` | The release itself, which has to be GitHub's latest: the address is `<updateUrl>/latest/download/latest-<target>.json` | 2.x, and this app on the `latest` channel |
 | `latest-<target>-prerelease.json` | The release with the fixed tag `pre-release` | This app on the `pre-release` channel |
 
-The targets are `linux-<arch>`, `macos-<arch>`, and on Windows `win32-<arch>-user`, `win32-<arch>-system` and `win32-<arch>-archive`, each with its own setup or archive. An entry has `url`, `name`, `version` (the commit), `productVersion` (KnoxCoder's version), `sha256hash`, `timestamp`, `notes` and `pub_date`. A stable build writes both files, a pre-release only the second.
+The targets are `linux-<arch>`, `macos-<arch>` for this app and `darwin-<arch>` for 2.x, and on Windows `win32-<arch>-user`, `win32-<arch>-system` and `win32-<arch>-archive`, each with its own setup or archive. An entry has `url`, `name`, `version` (the commit), `productVersion` (KnoxCoder's version), `sha256hash`, `timestamp`, `notes` and `pub_date`. A stable build writes both files, a pre-release only the second. `darwin-<arch>` has only the first.
 
 **Invariant:** `timestamp` is the build's `date` in `product.json`. The app takes an entry of its own version with a later time for an update. 2.x's `scripts/ci/generate-update-metadata.mjs` writes the time at which it runs, so it is not to be used for these packages.
 
-**Invariant:** no release of this app has a `latest-darwin-<arch>.json`, the name that 2.x asks for on macOS. 2.x has the bundle id `com.knox.knoxcoder` and this app `com.knoxcoder.knoxcoder`, and Squirrel.Mac refuses an app with another id. With that file 2.x would download the zip every hour, refuse it and say nothing. Without it, 2.x looks at the packages of GitHub's latest release, offers the version, and its download opens the zip in the browser. `app/src/update.rs::feed_platform` is the name on the app's side, `port/tools/release/prepare-release.ts::expected` on the release's.
+**Invariant:** on macOS `latest-darwin-<arch>.json`, the name that 2.x asks for, names the package for 2.x and never the app itself. 2.x has the bundle id `com.knox.knoxcoder` and this app `com.knoxcoder.knoxcoder`, and Squirrel.Mac installs only an app with the id and the team of the installed one. An app that it refuses it downloads again every hour, and says nothing. `port/tools/macos/package-app` (`packageFor2x`) makes that package from the signed app: only the id differs, in Info.plist and in the signature. It runs as the app does and reads the feed `macos-<arch>` like every 3.x (`app/src/update.rs::feed_platform`), so its next update is the app with the other id. Every release needs the package for as long as someone may still have a 2.x. `port/tools/release/prepare-release.ts::expected` has the names.
 
 **Trap:** GitHub has one latest release for the whole repository. Once 3.0.0 is it, a later 2.3.x must not be marked as latest, or every 3.x stops finding its feed. A release that lacks the package of one system leaves the 2.x there without a feed file; it then looks for an asset with 2.x's name and finds none.
 
@@ -151,7 +153,7 @@ The user's data is not touched: settings, extensions and Knox's data are in fold
 |---|---|
 | Debian, RPM | Install the new package. It is the same package with a higher version. 2.x's updater only opens the download of the `.tar.gz`, as it did before. |
 | Archive, Windows `.zip` | 2.x opens the download. The user unpacks it in place of the old folder. |
-| macOS | By hand, once: 2.x offers the version and opens the download of the `.zip`. The user quits KnoxCoder and moves the new app into Applications, over the old one. The bundle id is another one (see "Update feed"), so macOS asks again for its permissions and for the keychain, and a configuration profile for `com.knox.knoxcoder` has to name `com.knoxcoder.knoxcoder`. On a macOS before 13 the new app does not start. |
+| macOS | 2.x downloads the package for 2.x and installs it; Restart to Update applies it. That app still has the bundle id of 2.x, so macOS keeps its permissions. With the next update the id becomes `com.knoxcoder.knoxcoder` (see "Update feed"): macOS then asks again for its permissions and for the keychain. The app goes on reading a configuration profile for `com.knox.knoxcoder` (`app/src/policy.rs::BUNDLE_IDENTIFIERS`), but a profile that grants permissions of macOS has to name the new id, too. Who installs the `.dmg` over 2.x has the new id at once. Squirrel.Mac does not look at `LSMinimumSystemVersion`, so a 2.x on macOS 12 also gets the update, and macOS 12 does not start it. |
 | Windows, user setup | 2.x downloads the setup and starts it in the background; Restart to Update applies it. |
 | Windows, system setup | 2.x downloads the setup and starts it when the user restarts to update; Windows asks for an administrator. |
 
@@ -177,8 +179,8 @@ For store distribution, register the Snap name and obtain classic approval befor
 Only a person publishes a release. The workflow and the Mac put their packages into a draft, as in 2.x.
 
 1. Raise `knoxcoderVersion` in `port/product.json`, give the version's section in `CHANGELOG.md` its date (`## [3.0.0] - YYYY-MM-DD`), and push. The section is the text of the release notes, so it starts with what matters most to someone who upgrades.
-2. On GitHub: Actions, "Build desktop apps (Rust)" (`desktop-rust.yml` in `.github/workflows`), Run workflow, with `publish_release` and, for the ARM64 packages, `arm64` ticked. It starts only by hand. It builds and tests the packages for Linux and Windows, and when all of them are good its last job makes the draft `v<version>` with the packages, their feed entries, `SHA256SUMS` and the notes. Without `publish_release` the packages are only artifacts of the run, for 14 days.
-3. Build and sign the macOS app on a Mac with a GUI session, in a checkout of the same commit with `.env.signing` in its root: `port/tools/macos/setup.sh`, `port/tools/macos/test.sh`, then `./build_dmg.sh` and `port/tools/macos/test.sh app`, which starts the packaged app. The signed packages are then in `native/target`.
+2. On GitHub: Actions, "Build desktop apps (Rust)" (`desktop-rust.yml` in `.github/workflows`), Run workflow, with `publish_release` ticked. `arm64` is ticked already: without it, 2.x on Arm finds no update. It starts only by hand. It builds and tests the packages for Linux and Windows, and when all of them are good its last job makes the draft `v<version>` with the packages, their feed entries, `SHA256SUMS` and the notes. Without `publish_release` the packages are only artifacts of the run, for 14 days.
+3. Build and sign the macOS app on a Mac with a GUI session, in a checkout of the same commit with `.env.signing` in its root: `port/tools/macos/setup.sh`, `port/tools/macos/test.sh`, then `./build_dmg.sh` and `port/tools/macos/test.sh app`, which starts the packaged app. `build_dmg.sh` also checks that the published 2.3.6 accepts the update, and fails when it would not. The signed packages are then in `native/target`.
 4. On the Mac, `port/tools/release/draft-release.ts <new folder> native/target` adds the app to the draft, and its files to `SHA256SUMS` and the notes. It needs `gh` with a sign-in (`brew install gh`, `gh auth login`). It refuses an app that is not notarized or was built from another commit than the draft. Steps 2 and 3 can be done in any order. It writes the notes anew, so edit them on GitHub after this step.
 5. Read the draft on GitHub, and publish it as the latest release.
 6. For who chose the pre-release channel, upload that channel's feed entries to the release `pre-release`: those of the artifact `feeds-of-the-pre-release-channel`, and of `<new folder>/pre-release` on the Mac.

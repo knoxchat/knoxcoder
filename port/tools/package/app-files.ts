@@ -337,7 +337,8 @@ export type FeedProduct = { version: string; knoxcoderVersion: string; commit: s
 
 // The archive's update feed entry (docs/packaging.md "Update feed"), written next to `archive`: latest-<target>.json,
 // the name and the fields that KnoxCoder 2.x reads too. `target` is VS Code's target platform, with 2.x's `-user`,
-// `-system` or `-archive` after it on Windows. The archive goes on the release tagged TAG (default v<display version>).
+// `-system` or `-archive` after it on Windows. On macOS `macos-<arch>` is this app's and `darwin-<arch>` is 2.x's, which has
+// no pre-release channel. The archive goes on the release tagged TAG (default v<display version>).
 export async function writeFeedEntries(archive: string, product: FeedProduct, target: string) {
 	const dir = dirname(archive);
 	const prerelease = product.quality !== 'stable';
@@ -357,7 +358,7 @@ export async function writeFeedEntries(archive: string, product: FeedProduct, ta
 	};
 	const latestFeed = `latest-${target}.json`;
 	const preReleaseFeed = `latest-${target}-prerelease.json`;
-	const feeds = prerelease ? [preReleaseFeed] : [latestFeed, preReleaseFeed];
+	const feeds = target.startsWith('darwin-') ? [latestFeed] : prerelease ? [preReleaseFeed] : [latestFeed, preReleaseFeed];
 	// A pre-release leaves no stable entry of an earlier run behind.
 	rmSync(join(dir, latestFeed), { force: true });
 	for (const feed of feeds) {

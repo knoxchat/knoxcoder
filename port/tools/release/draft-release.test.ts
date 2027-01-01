@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { writeFeedEntries } from '../package/app-files.ts';
-import { expected } from './prepare-release.ts';
+import { expected, image } from './prepare-release.ts';
 
 const product = JSON.parse(readFileSync(join(import.meta.dir, '../../product.json'), 'utf8'));
 const version: string = product.knoxcoderVersion;
@@ -74,7 +74,6 @@ function sums() {
 const packages = (...platforms: string[]) => platforms.flatMap(platform => expected(version, platform).packages).sort();
 
 const x64 = ['linux-x64', 'win32-x64'];
-const image = `KnoxCoder-${version}-darwin-arm64.dmg`;
 
 test('the workflow makes the draft, and the Mac adds its app', async () => {
 	const first = await draft(await build('artifacts', 'abc', x64), 'abc');
@@ -89,7 +88,7 @@ test('the workflow makes the draft, and the Mac adds its app', async () => {
 	const second = await draft(await build('mac', 'abc', ['darwin-arm64']), 'abc');
 	expect(second.code).toBe(0);
 	expect(second.output).not.toContain('macOS app is missing');
-	expect(assets()).toEqual(expect.arrayContaining([image, 'latest-macos-arm64.json', 'latest-linux-x64.json']));
+	expect(assets()).toEqual(expect.arrayContaining([image, 'latest-darwin-arm64.json', 'latest-macos-arm64.json', 'latest-linux-x64.json']));
 	expect(sums()).toEqual(packages('darwin-arm64', ...x64));
 	for (const text of [image, `KnoxCoder-${version}-linux-x64.deb`, 'signed and notarized']) {
 		expect(release().notes).toContain(text);

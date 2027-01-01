@@ -74,6 +74,17 @@ fn the_relaunched_executable_is_the_updated_bundles() {
 }
 
 #[test]
+fn only_the_bundle_id_of_2x_may_change_and_only_to_this_apps() {
+    let requirement = |id: &str| format!("identifier \"{id}\" and anchor apple generic and certificate leaf[subject.OU] = TEAM");
+    let (old, own, other) = ("com.knox.knoxcoder", "com.knoxcoder.knoxcoder", "com.example.app");
+    let wanted = |installed: &str, candidate: &str| after_2x(installed.into(), requirement(installed), candidate);
+    assert_eq!(wanted(old, own), (own.to_owned(), requirement(own)));
+    for (installed, candidate) in [(own, own), (old, old), (own, old), (old, other), (other, own)] {
+        assert_eq!(wanted(installed, candidate), (installed.to_owned(), requirement(installed)), "{installed} to {candidate}");
+    }
+}
+
+#[test]
 fn the_sha256_matches_shasum() {
     let dir = scratch("sha");
     std::fs::write(dir.join("file"), b"abc").unwrap();

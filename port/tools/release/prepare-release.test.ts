@@ -14,6 +14,16 @@ let dir: string;
 let artifacts: string;
 let mac: string;
 
+/** What v2.3.6 has on GitHub: links, scripts and the updater of an installed 2.x know these names. */
+const namesOf2x = [
+	'KnoxCoder-2.3.6-darwin-arm64.zip', 'KnoxCoder-darwin-arm64.dmg', 'latest-darwin-arm64.json', 'SHA256SUMS',
+	...['arm64', 'x64'].flatMap(arch => [
+		...['deb', 'rpm', 'tar.gz'].map(end => `KnoxCoder-2.3.6-linux-${arch}.${end}`), `latest-linux-${arch}.json`,
+		...['-system-setup.exe', '-user-setup.exe', '.zip'].map(end => `KnoxCoder-2.3.6-win32-${arch}${end}`),
+		...['archive', 'system', 'user'].map(target => `latest-win32-${arch}-${target}.json`),
+	]),
+];
+
 /** The folders as `gh run download` leaves them, and one with what the signing Mac made. */
 beforeEach(async () => {
 	dir = mkdtempSync(join(tmpdir(), 'release-test-'));
@@ -39,12 +49,12 @@ test('a release holds every package, one feed entry for each target, the sums an
 	await prepare(out, [artifacts, mac], release);
 	const files = readdirSync(out);
 	expect(files.filter(name => name.startsWith('latest-')).sort()).toEqual([
-		'latest-linux-arm64.json', 'latest-linux-x64.json', 'latest-macos-arm64.json',
+		'latest-darwin-arm64.json', 'latest-linux-arm64.json', 'latest-linux-x64.json', 'latest-macos-arm64.json',
 		...['arm64', 'x64'].flatMap(arch => ['archive', 'system', 'user'].map(target => `latest-win32-${arch}-${target}.json`)),
 	]);
 	expect(readdirSync(join(out, 'pre-release'))).toHaveLength(9);
 	const packages = files.filter(name => name.startsWith('KnoxCoder-'));
-	expect(packages).toHaveLength(20);
+	expect(packages).toHaveLength(21);
 	const sums = readFileSync(join(out, 'SHA256SUMS'), 'utf8').trimEnd().split('\n').map(line => line.split('  '));
 	expect(sums.map(([, name]) => name)).toEqual(packages.sort());
 	const archive = 'KnoxCoder-3.0.0-darwin-arm64.zip';
@@ -54,13 +64,21 @@ test('a release holds every package, one feed entry for each target, the sums an
 	const notes = readFileSync(`${out}.md`, 'utf8');
 	expect(notes).toStartWith('### Changed\n\n- **New.** In Rust.\n\n## Download\n');
 	expect(notes).not.toContain('Old.');
-	for (const name of packages.filter(name => !name.endsWith('.zsync') && name !== archive)) {
+	// The archives for macOS are for the updaters.
+	for (const name of packages.filter(name => !name.endsWith('.zsync') && !/darwin.*\.zip$/.test(name))) {
 		expect(notes).toContain(`(https://github.com/knoxchat/knoxcoder/releases/download/v3.0.0/${name})`);
 	}
 	expect(notes).toContain('| Linux | x64 | [deb](');
 	expect(notes).toContain('[tar.gz](');
 	expect(notes).toContain('| Windows, for all users | x64 | [system](');
-	expect(notes.match(/^\| `KnoxCoder-/gm)).toHaveLength(20);
+	expect(notes.match(/^\| `KnoxCoder-/gm)).toHaveLength(21);
+});
+
+test('a release has every file of 2.3.6 under its name', async () => {
+	const out = join(dir, 'v3.0.0');
+	await prepare(out, [artifacts, mac], release);
+	expect(namesOf2x).toHaveLength(24);
+	expect(readdirSync(out)).toEqual(expect.arrayContaining(namesOf2x.map(name => name.replace('2.3.6', '3.0.0'))));
 });
 
 test('packages that do not belong together are refused, all at once', async () => {
@@ -79,7 +97,7 @@ test('packages that do not belong together are refused, all at once', async () =
 
 test('without the signed app a release has no macOS package', async () => {
 	const problem = await prepare(join(dir, 'out'), [artifacts], release).then(() => '', error => error.message as string);
-	expect(problem).toContain('KnoxCoder-3.0.0-darwin-arm64.dmg is missing');
+	expect(problem).toContain('KnoxCoder-darwin-arm64.dmg is missing');
 	const sums = await prepare(join(dir, 'out'), [artifacts], { ...release, without: ['darwin-arm64', 'win32-arm64'] });
 	expect(sums.size).toBe(15);
 	expect(readFileSync(join(dir, 'out.md'), 'utf8')).not.toContain('Apple Silicon');
