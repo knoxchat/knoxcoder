@@ -84,7 +84,7 @@ impl Workbench {
         let (main_thread_sender, main_thread_requests) = unbounded::<HostRequest>();
         let user = self.extensions_viewlet.user.as_ref().expect("the user extensions are set at startup").clone_for_profile();
         let extensions = WindowExtensions { builtins: self.extensions_viewlet.builtins.clone(), user, running: self.extensions.clone(), proposed_api: self.proposed_api.clone() };
-        let main_thread = WorkbenchMainThread { events: request_sender, requests: main_thread_sender, messages, waiting: Vec::new(), content_providers: Default::default(), native_texts: self.host.native_texts.clone(), extensions };
+        let main_thread = WorkbenchMainThread::new(request_sender, main_thread_sender, messages, self.host.native_texts.clone(), extensions);
         let window_state = WindowState {
             launch,
             app_root: self.app_root.clone(),
@@ -253,11 +253,11 @@ fn run_extension_host(
             })
         }
     });
-    let workbench_requests = main_thread.events.clone();
+    let workbench_requests = main_thread.events();
     session.forward(main_thread_commands::path, move |request| {
         let _ = workbench_requests.unbounded_send(HostEvent::Request(request));
     }, workbench_replies);
-    session.main_thread = Some(Box::new(main_thread));
+    main_thread.attach(&mut session);
     session.notify("ExtHostStatusBar", "$acceptStaticEntries", vec![json!(main_thread_status_bar::static_entry_dtos(&extensions))]);
     perf::mark("code/willStartExtensionHost");
     session.start(&extensions, workspace.as_ref().map(|workspace| workspace_data(&init, workspace)))?;

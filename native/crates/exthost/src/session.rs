@@ -15,7 +15,7 @@ use config::workspace::{Workspace, WorkspaceFolder};
 use serde_json::{Value, json};
 
 use crate::console::format_console_entry;
-use crate::main_thread::{self, MainThread, PathOf, Waiting};
+use crate::main_thread::{self, MainThread, PathOf, SendQueued, Waiting};
 use crate::main_thread_configuration::MainThreadConfiguration;
 use crate::main_thread_files::MainThreadFiles;
 use crate::main_thread_workspace::{MainThreadWorkspace, Outgoing};
@@ -272,6 +272,7 @@ pub struct Session {
     forward: Option<Forward>,
     /// The workbench's handler for the MainThread* requests it answers while the session thread waits.
     pub main_thread: Option<Box<dyn MainThread>>,
+    pub send_queued: Option<SendQueued>,
     waiting: Waiting,
 }
 
@@ -317,6 +318,7 @@ impl Session {
             workspace_trusted: true,
             forward: None,
             main_thread: None,
+            send_queued: None,
             waiting: Waiting::default(),
         }
     }
@@ -626,6 +628,7 @@ impl Session {
             } else if !answered.is_empty() {
                 self.flush_main_thread();
             }
+            let has_answers = !answered.is_empty();
             for (req, result) in answered {
                 if !asks.contains(&req) {
                     self.reply(req, result);
@@ -636,6 +639,10 @@ impl Session {
                     Err(error) => CallResult::Err(Some(error)),
                 };
                 self.results.insert(req, result);
+            }
+            // The caller looks before it waits: this was its answer, or its answer came while the flush called the host.
+            if has_answers {
+                return Ok(self.extension_tests_running());
             }
             // Held answers go out on a later pump, which no message wakes.
             if self.forward.as_ref().is_some_and(|forward| !forward.held.is_empty()) {
@@ -801,6 +808,12 @@ impl Session {
     /// Sends what the workbench queued for the host; host requests arriving meanwhile wait, as in `serve`.
     pub fn flush_main_thread(&mut self) {
         if self.waiting.busy {
+            // The running flush may wait for this request: a save, for the edit of a listener. Its changes reach the
+            // host before its reply all the same.
+            if let Some(mut send) = self.send_queued.take() {
+                send(self);
+                self.send_queued = Some(send);
+            }
             return;
         }
         if let Some(mut main_thread) = self.main_thread.take() {
@@ -1105,6 +1118,36 @@ mod tests {
         let (done, answer) = std::sync::mpsc::channel();
         std::thread::spawn(move || done.send(session.ask_workbench("workbench", "debugMemory", Vec::new())).unwrap());
         assert_eq!(answer.recv_timeout(std::time::Duration::from_secs(5)).expect("ask_workbench hung"), Some(Ok(json!("answered"))));
+    }
+
+    /// The answer of a request can come while the request's own pump sends the workbench's queue, whose work calls the
+    /// host, too. The request then ends at once, not with the next message.
+    #[test]
+    fn a_request_sees_the_answer_that_came_during_a_flush() {
+        struct CallsOnFlush;
+        impl MainThread for CallsOnFlush {
+            fn handle(&mut self, _: &mut Session, _: &str, _: &str, _: &[Arg]) -> Option<Result<Reply, Value>> {
+                None
+            }
+            fn flush(&mut self, session: &mut Session) {
+                session.request("ExtHostFileSystem", "$stat", Vec::new(), Some(Duration::from_secs(5))).unwrap();
+            }
+        }
+
+        let (host, mut peer) = ExtensionHost::silent(crate::Inbox::default());
+        let mut session = Session::new(host);
+        let (replies, workbench_replies) = std::sync::mpsc::channel();
+        session.forward(|_, _| None, |_| {}, workbench_replies);
+        session.main_thread = Some(Box::new(CallsOnFlush));
+        replies.send((7, Ok(Value::Null))).unwrap();
+        for (id, req) in [(1, session.next_req + 1), (2, session.next_req + 2)] {
+            let mut bytes = Vec::new();
+            crate::frame::encode_frame(&crate::frame::Frame { kind: crate::frame::FrameType::Regular, id, ack: 0, data: rpc::encode(&Message::ReplyOk { req, value: Reply::Empty }) }, &mut bytes);
+            std::io::Write::write_all(&mut peer, &bytes).unwrap();
+        }
+        let started = Instant::now();
+        session.request("ExtHostFileSystem", "$readFile", Vec::new(), Some(Duration::from_secs(10))).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 
     // Issue 116: the reply to every model change the workbench sent stayed in `results`.

@@ -38,6 +38,9 @@ pub trait MainThread: Send {
     }
 }
 
+/// Sends what the workbench queued for the host while the [`MainThread`] is busy, up to what only that can do.
+pub type SendQueued = Box<dyn FnMut(&mut Session) + Send>;
+
 /// Host requests that arrived while the main thread handler was calling the host; served once it returns.
 #[derive(Default)]
 pub(crate) struct Waiting {

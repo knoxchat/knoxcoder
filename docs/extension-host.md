@@ -57,7 +57,7 @@ A method of a proxy `route` claims whole and that has no arm answers `Unknown me
 
 On the way back, `app/src/main_thread.rs::WorkbenchMainThread::flush` queues each `onCommand:` activation result behind the host's earlier `$registerCommand` calls. The window processes both in order in `app/src/workbench/extension_host_restart.rs::serve_host_requests`. This lets `app/src/commands.rs::Workbench::execute_command` find a handler registered during activation, as in upstream `commandService.ts`. If the host restarts meanwhile, the pending invocation cannot run a replacement handler.
 
-Everything goes into one queue. The session thread sends the queue in order, and it sends what is queued before it sends a reply to the host (`exthost/src/session.rs::flush_main_thread`).
+Everything goes into one queue. The session thread sends the queue in order, and it sends what is queued before it sends a reply to the host (`exthost/src/session.rs::flush_main_thread`). Some of what is queued is work that calls the host itself and waits, such as a read through an extension's file system. A request that arrives meanwhile sends the messages up to the next such work before its reply (`app/src/main_thread.rs::HostQueue`), and nothing while the running extensions change.
 
 **Invariant:** one queue, one order. The host must see "document opened" before a request about that document, and an edit before the reply that depends on it. A second channel to the host breaks this.
 

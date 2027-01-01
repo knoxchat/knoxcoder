@@ -2,6 +2,7 @@
 //! thread while the session thread waits, and what the workbench queued for the host goes out before the reply.
 
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use base64::Engine;
@@ -47,16 +48,12 @@ pub struct PendingCall {
 }
 
 pub struct WorkbenchMainThread {
-    pub events: UnboundedSender<HostEvent>,
-    pub requests: UnboundedSender<HostRequest>,
-    pub messages: Receiver<HostMessage>,
-    /// Host calls the workbench made with `HostSync::call`, waiting for their answer, and whether a dropped receiver
-    /// still has to cancel the request.
-    pub waiting: Vec<PendingCall>,
-    pub content_providers: ContentProviders,
+    requests: UnboundedSender<HostRequest>,
+    queue: HostQueue,
+    content_providers: ContentProviders,
     /// The documents whose texts Knox has, which no extension gives.
-    pub native_texts: crate::native_providers::TextProviders,
-    pub extensions: WindowExtensions,
+    native_texts: crate::native_providers::TextProviders,
+    extensions: WindowExtensions,
 }
 
 impl MainThread for WorkbenchMainThread {
@@ -145,64 +142,104 @@ impl MainThread for WorkbenchMainThread {
     }
 
     fn polls(&self) -> bool {
-        self.waiting.iter().any(|call| call.cancellable)
+        self.queue.lock().waiting.iter().any(|call| call.cancellable)
     }
 
     fn flush(&mut self, session: &mut Session) {
-        for message in self.messages.try_iter() {
-            if let Some(work) = message.files {
-                work.run(&mut Providers { session: &mut *session });
-                continue;
-            }
-            if let Some((job, reply)) = message.extensions {
-                let _ = reply.send(self.extensions.run(session, job).map_err(|error| format!("{error:#}")));
-                continue;
-            }
-            if (message.proxy, message.method) == ("workbench", "stopExtensionHost") {
-                session.host.terminate();
-                continue;
-            }
-            if (message.proxy, message.method) == ("workbench", "setWorkspaceFolders") {
-                if let Some(workspace) = session.workspace.as_mut() {
-                    workspace.set_folders(message.args.iter().filter_map(exthost::session::folder_of_data).collect());
-                }
-                continue;
-            }
-            if (message.proxy, message.method) == ("workbench", "resolveTextContent") {
-                let content = self.resolve_text_content(session, &message.args[0]);
-                drop(message.reply.expect("resolveTextContent waits for its answer").send(content));
-                continue;
-            }
-            if std::env::var_os("EXTHOST_TRACE").is_some() {
-                eprintln!("main> {}.{} {}", message.proxy, message.method, Value::Array(message.args.clone()));
-            }
-            let command_activation = (message.proxy, message.method) == ("ExtHostExtensionService", "$activateByEvent")
-                && message.args.first().and_then(Value::as_str).is_some_and(|event| event.starts_with("onCommand:"));
-            let req = if message.cancellable {
-                session.notify_cancellable(message.proxy, message.method, message.args)
-            } else {
-                let mut args: Vec<Arg> = message.args.into_iter().map(Arg::from_value).collect();
-                // extHostWebview.ts `$onMessage` reads its last argument as a SerializableObjectWithBuffers of VSBuffers,
-                // which the workbench passes as base64 strings.
-                if (message.proxy, message.method) == ("ExtHostWebviews", "$onMessage") && let Some(Arg::Json(encoded)) = args.pop() {
-                    let buffers: Vec<Vec<u8>> = encoded.as_array().into_iter().flatten().map(|text| STANDARD.decode(text.as_str().unwrap_or_default()).unwrap_or_default()).collect();
-                    let json = (0..buffers.len()).map(|index| json!({ "$$ref$$": index })).collect();
-                    args.push(Arg::JsonWithBuffers { json, buffers });
-                }
-                // webviewViewPane.ts passes the title it was never given as `undefined`, which the view's getter returns.
-                if (message.proxy, message.method) == ("ExtHostWebviewViews", "$resolveWebviewView") && matches!(args.get(2), Some(Arg::Json(Value::Null))) {
-                    args[2] = Arg::Undefined;
-                }
-                match TOKEN_METHODS.contains(&(message.proxy, message.method)) {
-                    true => session.send_cancellable_request(message.proxy, message.method, args),
-                    false => session.send_request(message.proxy, message.method, args),
-                }
-            };
-            match message.reply {
-                Some(reply) => self.waiting.push(PendingCall { req, cancellable: message.cancellable, command_activation, reply }),
-                None => session.forget_result(req),
-            }
+        while let Some(work) = self.queue.send(session) {
+            self.run(session, work);
         }
+        self.queue.lock().pass_answers(session);
+    }
+}
+
+/// What the workbench queued for the host. The session also sends it while the [`WorkbenchMainThread`] is busy.
+#[derive(Clone)]
+struct HostQueue(Arc<Mutex<Queued>>);
+
+struct Queued {
+    messages: Receiver<HostMessage>,
+    /// Work that was next while the main thread was busy: it and what follows wait.
+    work: Option<HostMessage>,
+    /// Nothing goes out: the host gets other extensions.
+    held: bool,
+    /// Host calls the workbench made with `HostSync::call`, waiting for their answer, and whether a dropped receiver
+    /// still has to cancel the request.
+    waiting: Vec<PendingCall>,
+    events: UnboundedSender<HostEvent>,
+}
+
+impl HostQueue {
+    fn lock(&self) -> MutexGuard<'_, Queued> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Sends the messages up to one that is work for the session thread, which it returns.
+    fn send(&self, session: &mut Session) -> Option<HostMessage> {
+        let mut queued = self.lock();
+        while let Some(message) = queued.work.take().or_else(|| queued.messages.try_recv().ok()) {
+            if message.files.is_some() || message.extensions.is_some() || (message.proxy, message.method) == ("workbench", "resolveTextContent") {
+                return Some(message);
+            }
+            queued.send(session, message);
+        }
+        None
+    }
+
+    /// `send` while the main thread is busy, which does the work afterwards.
+    fn send_before_work(&self, session: &mut Session) {
+        if !self.lock().held {
+            let work = self.send(session);
+            self.lock().work = work;
+        }
+    }
+}
+
+impl Queued {
+    fn send(&mut self, session: &mut Session, message: HostMessage) {
+        if (message.proxy, message.method) == ("workbench", "stopExtensionHost") {
+            session.host.terminate();
+            return;
+        }
+        if (message.proxy, message.method) == ("workbench", "setWorkspaceFolders") {
+            if let Some(workspace) = session.workspace.as_mut() {
+                workspace.set_folders(message.args.iter().filter_map(exthost::session::folder_of_data).collect());
+            }
+            return;
+        }
+        if std::env::var_os("EXTHOST_TRACE").is_some() {
+            eprintln!("main> {}.{} {}", message.proxy, message.method, Value::Array(message.args.clone()));
+        }
+        let command_activation = (message.proxy, message.method) == ("ExtHostExtensionService", "$activateByEvent")
+            && message.args.first().and_then(Value::as_str).is_some_and(|event| event.starts_with("onCommand:"));
+        let req = if message.cancellable {
+            session.notify_cancellable(message.proxy, message.method, message.args)
+        } else {
+            let mut args: Vec<Arg> = message.args.into_iter().map(Arg::from_value).collect();
+            // extHostWebview.ts `$onMessage` reads its last argument as a SerializableObjectWithBuffers of VSBuffers,
+            // which the workbench passes as base64 strings.
+            if (message.proxy, message.method) == ("ExtHostWebviews", "$onMessage") && let Some(Arg::Json(encoded)) = args.pop() {
+                let buffers: Vec<Vec<u8>> = encoded.as_array().into_iter().flatten().map(|text| STANDARD.decode(text.as_str().unwrap_or_default()).unwrap_or_default()).collect();
+                let json = (0..buffers.len()).map(|index| json!({ "$$ref$$": index })).collect();
+                args.push(Arg::JsonWithBuffers { json, buffers });
+            }
+            // webviewViewPane.ts passes the title it was never given as `undefined`, which the view's getter returns.
+            if (message.proxy, message.method) == ("ExtHostWebviewViews", "$resolveWebviewView") && matches!(args.get(2), Some(Arg::Json(Value::Null))) {
+                args[2] = Arg::Undefined;
+            }
+            match TOKEN_METHODS.contains(&(message.proxy, message.method)) {
+                true => session.send_cancellable_request(message.proxy, message.method, args),
+                false => session.send_request(message.proxy, message.method, args),
+            }
+        };
+        match message.reply {
+            Some(reply) => self.waiting.push(PendingCall { req, cancellable: message.cancellable, command_activation, reply }),
+            None => session.forget_result(req),
+        }
+    }
+
+    /// Gives the workbench the answers that came, and cancels what it waits for no more.
+    fn pass_answers(&mut self, session: &mut Session) {
         let mut still_waiting = Vec::new();
         for mut call in self.waiting.drain(..) {
             match session.take_result(call.req) {
@@ -224,6 +261,38 @@ impl MainThread for WorkbenchMainThread {
 }
 
 impl WorkbenchMainThread {
+    pub fn new(events: UnboundedSender<HostEvent>, requests: UnboundedSender<HostRequest>, messages: Receiver<HostMessage>, native_texts: crate::native_providers::TextProviders, extensions: WindowExtensions) -> Self {
+        let queue = HostQueue(Arc::new(Mutex::new(Queued { messages, work: None, held: false, waiting: Vec::new(), events })));
+        Self { requests, queue, content_providers: Default::default(), native_texts, extensions }
+    }
+
+    /// Where the host's requests and the end of activations go.
+    pub fn events(&self) -> UnboundedSender<HostEvent> {
+        self.queue.lock().events.clone()
+    }
+
+    /// Makes it the main thread of `session`.
+    pub fn attach(self, session: &mut Session) {
+        let queue = self.queue.clone();
+        session.send_queued = Some(Box::new(move |session| queue.send_before_work(session)));
+        session.main_thread = Some(Box::new(self));
+    }
+
+    /// Work that [`HostQueue::send`] leaves to the main thread.
+    fn run(&mut self, session: &mut Session, message: HostMessage) {
+        if let Some(work) = message.files {
+            work.run(&mut Providers { session });
+        } else if let Some((job, reply)) = message.extensions {
+            self.queue.lock().held = true;
+            let result = self.extensions.run(session, job);
+            self.queue.lock().held = false;
+            let _ = reply.send(result.map_err(|error| format!("{error:#}")));
+        } else {
+            let content = self.resolve_text_content(session, &message.args[0]);
+            drop(message.reply.expect("resolveTextContent waits for its answer").send(content));
+        }
+    }
+
     /// Runs one request on the GPUI thread and waits for its answer.
     fn ask(&self, proxy: &'static str, method: &str, args: Vec<Value>) -> Result<Value, Value> {
         let (reply, receiver) = channel();
