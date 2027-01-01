@@ -55,10 +55,6 @@ function check(tag) {
 		}
 		const product = JSON.parse(read('product.json'));
 		if (product.quality !== 'stable') { problems.push(`product.json quality is "${product.quality}", expected "stable"`); }
-		const ci = read('.github/workflows/knox-ci.yml', repository);
-		if (/^\s*continue-on-error:\s*true/m.test(ci)) {
-			console.warn('  WARN .github/workflows/knox-ci.yml still has continue-on-error: true (GUI job does not gate packaging)');
-		}
 		const security = read('SECURITY.md');
 		if (!security.includes(version.replace(/\.\d+$/, '.x'))) {
 			problems.push(`SECURITY.md supported-versions table does not mention ${version.replace(/\.\d+$/, '.x')}`);

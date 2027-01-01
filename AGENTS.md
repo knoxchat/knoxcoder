@@ -9,7 +9,7 @@ KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes
 | `extensions/builtin` | data and VS Code extensions that ship with the editor; `knox` holds only commands, settings and keybindings |
 | `docs/knox` | the documents of Knox for users and security reviewers. Each sentence is true of the Rust code: change them with it |
 | `port`, `docs` | tools, ledger, notes and documents of the editor's port. `port/rscode` keeps RSCode's license and notice, which every package has to carry |
-| `knoxcoder` | KnoxCoder 2.x, the Electron edition in TypeScript: what the port is compared with, and the source of 2.3.x fixes. It has its own `AGENTS.md`. A part is deleted once its Rust version passes the ported tests |
+| `knoxcoder` | KnoxCoder 2.x, the Electron edition in TypeScript: what the port is compared with. It gets no more releases, and no workflow builds or tests it. It has its own `AGENTS.md`. A part is deleted once its Rust version passes the ported tests |
 
 `CHANGELOG.md` in the root is the changelog of both. 3.0.0 is released when no behavior of Knox in 2.x is missing.
 

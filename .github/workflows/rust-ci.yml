@@ -1,8 +1,8 @@
 name: Rust CI
 
 # KnoxCoder 3 on Linux and Windows: lints, and the tests of Knox (native/knox) and of the editor (native/crates).
-# macOS is not here, as in 2.x: port/tools/macos/test.sh runs the same tests on a Mac.
-# Packages, their upgrades and the start of a packaged app are in desktop-rust.yml. The Electron edition has knox-ci.yml and pre-commit.yml.
+# macOS is not here: port/tools/macos/test.sh runs the same tests on a Mac.
+# Packages, their upgrades and the start of a packaged app are in build-desktop.yml.
 on:
   push:
     branches: [main]

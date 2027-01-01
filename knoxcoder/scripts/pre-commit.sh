@@ -551,9 +551,8 @@ else
 	skip_step "full gulp compile + tsec" "use --full to enable"
 fi
 
-# Same glob as .github/workflows/knox-ci.yml "Knox GUI tests".
 KNOX_GUI_TEST_GLOB='vs/workbench/contrib/knox/**/*.test.js'
-KNOX_GUI_CHANGED='^src/vs/workbench/contrib/knox/|^extensions/knox/|^\.github/workflows/knox-ci\.yml$'
+KNOX_GUI_CHANGED='^src/vs/workbench/contrib/knox/|^extensions/knox/'
 
 knox_gui_out_stale() {
 	local sentinel="$ROOT/out/vs/workbench/contrib/knox/browser/knoxGuiParity.test.js"

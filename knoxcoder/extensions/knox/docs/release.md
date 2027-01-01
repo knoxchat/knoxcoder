@@ -68,9 +68,9 @@ sudo rpm -Uvh KnoxCoder-2.0.0-*.rpm
 
 ## GitHub auto-update
 
-Clients poll `https://github.com/knoxchat/knoxcoder/releases/latest/download/latest-<platform>-<arch>[-<target>].json` (no API token). That JSON’s `productVersion` is compared with the running app; `url` is the package that **Download Update** fetches; Windows checks `sha256hash`. `/releases/latest` is the API fallback when the JSON is missing. The **Update feeds** workflow (`scripts/ci/check-update-feeds.mjs`) re-checks those URLs against `github.com/knoxchat/knoxcoder` and refuses `update.code.visualstudio.com` / `microsoft/vscode`.
+Clients poll `https://github.com/knoxchat/knoxcoder/releases/latest/download/latest-<platform>-<arch>[-<target>].json` (no API token). That JSON’s `productVersion` is compared with the running app; `url` is the package that **Download Update** fetches; Windows checks `sha256hash`. `/releases/latest` is the API fallback when the JSON is missing. `scripts/ci/check-update-feeds.mjs` re-checks those URLs against `github.com/knoxchat/knoxcoder` and refuses `update.code.visualstudio.com` / `microsoft/vscode`.
 
-`scripts/ci/generate-update-metadata.mjs` always stamps download URLs with `v<package.json version>` (never `v{run}-build.{attempt}`). After tagging `v2.3.6`, run **Build desktop apps** by hand (Actions → Run workflow, tick `publish_release`). Tagging does not start a build. The draft attaches to `v2.3.6` even if you selected `main` as the workflow ref:
+`scripts/ci/generate-update-metadata.mjs` always stamps download URLs with `v<package.json version>` (never `v{run}-build.{attempt}`). 2.3.6 was built with the workflow **Build desktop apps** of its tag; that workflow builds KnoxCoder 3 now, and GitHub Actions has nothing of 2.x any more. The draft attached to `v2.3.6` even if you selected `main` as the workflow ref:
 
 1. Confirm the draft Release contains installers, `SHA256SUMS`, and the `latest-*.json` files, and that each JSON `url` is under `/releases/download/v2.3.6/`.
 2. Publish the Release (not draft, not prerelease) so `latest` points at `2.3.6`.

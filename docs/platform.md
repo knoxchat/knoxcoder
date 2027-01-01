@@ -80,4 +80,4 @@ Run each from the checkout root. The macOS commands build on the Studio through 
 - Windows compiles: `port/tools/build/windows-build 'cargo gc xwin check -p app -p exthost --all-targets --target x86_64-pc-windows-msvc'`. This is a compile check only; nothing runs.
 - The SAFETY gate per OS: the three commands of [memory-safety.md](memory-safety.md), "The checks".
 - CI, after the push. `.github/workflows/rust-ci.yml` runs on each push to `main` and each pull request that touches the Rust edition: clippy and the tests of every crate, on Linux x64 (under `xvfb-run`) and on Windows x64. It runs nothing on macOS: `port/tools/macos/test.sh` does that on a Mac.
-- `.github/workflows/desktop-rust.yml`, started by hand, builds the packages for Linux and Windows and starts the packaged apps.
+- `.github/workflows/build-desktop.yml`, started by hand, builds the packages for Linux and Windows and starts the packaged apps.

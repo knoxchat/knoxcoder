@@ -1,40 +1,31 @@
-# Cross-platform desktop builds for KnoxCoder 2.x (the Electron edition in knoxcoder/): Linux (tar.gz, deb, rpm) and Windows (zip, system + user installers).
+# Builds and tests the packages of KnoxCoder on Linux and Windows. macOS is not built here: a Mac builds, signs and notarizes it with
+# ./build_dmg.sh.
 #
-# Every format wraps the same application tree, so building all of them roughly triples the size of
-# the uploaded artifacts. Manual runs therefore build only the tar.gz (Linux) and zip (Windows) unless
-# "all_packages" is ticked. "publish_release" and "all_packages" always build every format.
-#
-# macOS is intentionally NOT built here. It is built and signed locally with ./build_dmg.sh.
-#
-# Triggers
-#   - Manual only (Actions -> "Build desktop apps (2.x)" -> Run workflow). Tick "arm64" to also build
-#     the arm64 targets. Tag pushes and branch pushes do not start this workflow.
-#
-# The gulp tasks below are the same ones the local macOS build uses (`vscode-<platform>-<arch>-min`);
-# output lands in ../VSCode-<platform>-<arch> next to knoxcoder/, exactly like build_dmg.sh expects.
-# After packaging, scripts/ci/mix-in-cli.sh builds the Rust tunnel CLI (knoxcoder-tunnel)
-# into that tree so Linux deb/rpm dependency generation and Windows installers include it.
-#
-# Install speed: .npmrc forces native addons to build from source for Electron (Node
-# prebuilds are the wrong ABI). Windows arm64 then spends most of `npm ci` in MSVC.
-# The compiled node_modules tree is cached per OS/arch/lockfile so a lockfile hit
-# skips that compile; Windows also turns off Defender realtime scanning for the job.
+# Manual only (Actions -> "Build desktop apps" -> Run workflow): no push and no tag starts it. The packages and their update feed
+# entries are artifacts of the run, unsigned on Windows. "publish_release" also puts them into a draft release of the current version,
+# to which a Mac adds its app (port/tools/release/draft-release.ts). Only a person publishes the draft.
+# docs/packaging.md describes the packages, the feed and the release.
 
-name: Build desktop apps (2.x)
+name: Build desktop apps
 
 on:
   workflow_dispatch:
     inputs:
       arm64:
-        description: 'Also build Linux arm64 (ubuntu-22.04-arm) and Windows arm64 (windows-11-arm)'
+        description: Also build Linux arm64 and Windows arm64. A release without them leaves these computers without an update
         type: boolean
-        default: false
+        default: true
       publish_release:
-        description: Attach the artifacts to a draft GitHub release for the current version (implies all_packages)
+        description: Attach the packages to a draft GitHub release for the current version (implies all platforms)
         type: boolean
         default: false
-      all_packages:
-        description: Also build Linux deb/rpm and the Windows system/user installers (roughly triples artifact size)
+      platforms:
+        description: Systems to build for
+        type: choice
+        options: [all, linux, windows]
+        default: all
+      prerelease:
+        description: An Insiders build (version <knoxcoderVersion>-insider), not for a draft release
         type: boolean
         default: false
 
@@ -45,404 +36,195 @@ concurrency:
   group: build-desktop-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 env:
-  # Lets the builtin-extension and sysroot downloads avoid anonymous GitHub API rate limits.
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  npm_config_fund: 'false'
-  npm_config_audit: 'false'
-  # build/lib/getVersion.ts reads .git next to package.json, and that folder is not the root of the repository.
-  BUILD_SOURCEVERSION: ${{ github.sha }}
-  # 'true' for release-style runs (publish_release, all_packages); otherwise only tar.gz / zip are built.
-  FULL_PACKAGES: ${{ inputs.publish_release || inputs.all_packages }}
+  PRERELEASE: ${{ inputs.prerelease && '1' || '' }}
+  # The packages are stripped, so the release profile's debug info is not built.
+  CARGO_PROFILE_RELEASE_DEBUG: 'false'
 
 jobs:
-  matrix:
-    name: Plan build matrix
-    runs-on: ubuntu-latest
-    outputs:
-      linux: ${{ steps.plan.outputs.linux }}
-      windows: ${{ steps.plan.outputs.windows }}
+  scripts:
+    name: Packaging scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - id: plan
-        env:
-          ARM64: ${{ inputs.arm64 }}
-        run: |
-          linux='[{"arch":"x64","runner":"ubuntu-22.04"}'
-          windows='[{"arch":"x64","runner":"windows-2022"}'
-          if [ "$ARM64" = "true" ]; then
-            linux="$linux"',{"arch":"arm64","runner":"ubuntu-22.04-arm"}'
-            windows="$windows"',{"arch":"arm64","runner":"windows-11-arm"}'
-          fi
-          echo "linux=$linux]" >> "$GITHUB_OUTPUT"
-          echo "windows=$windows]" >> "$GITHUB_OUTPUT"
+      - name: A draft release is of the version, not of an Insiders build
+        if: inputs.publish_release && inputs.prerelease
+        run: echo '::error::Tick publish_release or prerelease, not both.' && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm zstd squashfs-tools zsync desktop-file-utils appstream
+      - run: bun test port/tools/package port/tools/linux port/tools/windows port/tools/release port/tools/ci
+      - run: port/tools/ci/check-licenses
 
   linux:
-    name: Linux ${{ matrix.arch }}
-    needs: [matrix]
+    name: Linux ${{ matrix.arch }} (${{ matrix.format }})
+    if: inputs.publish_release || inputs.platforms != 'windows'
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.matrix.outputs.linux) }}
-    # ubuntu-22.04 (glibc 2.35) keeps the binaries runnable on a wider range of distributions than a newer image would.
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
-    defaults:
-      run:
-        working-directory: knoxcoder
+        arch: ${{ fromJSON(inputs.arm64 && '["x64","arm64"]' || '["x64"]') }}
+        format: [linux, appimage]
+        include:
+          # The binary needs the glibc it was linked with: 24.04's 2.39 for the packages, Jammy's for the AppImage.
+          - format: linux
+            ubuntu: ubuntu-24.04
+          - format: appimage
+            ubuntu: ubuntu-22.04
+    runs-on: ${{ matrix.ubuntu }}${{ matrix.arch == 'arm64' && '-arm' || '' }}
+    timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: knoxcoder/.nvmrc
-          cache: npm
-          cache-dependency-path: knoxcoder/package-lock.json
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config python3 python-is-python3 \
-            libx11-dev libxkbfile-dev libsecret-1-dev libkrb5-dev libgbm1 libgtk-3-0 \
-            libdbus-1-dev fakeroot dpkg-dev rpm
-
-      # Electron 43 / Node 24 headers do not compile with GCC 11 (ubuntu-22.04 default).
-      # The ubuntu-toolchain-r/test PPA is too flaky (Launchpad 503s) and also upgrades
-      # libstdc++ (unsafe for shipped 22.04 binaries). Clang 15 is preinstalled on the
-      # runner and accepts the same headers.
-      - name: Use Clang 15 for native modules
-        run: |
-          if ! command -v clang++-15 >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends clang-15
-          fi
-          clang++-15 --version
-          echo "CC=clang-15" >> "$GITHUB_ENV"
-          echo "CXX=clang++-15" >> "$GITHUB_ENV"
-
-      - name: Install Rust
-        run: |
-          if command -v cargo >/dev/null 2>&1; then
-            cargo --version
-            exit 0
-          fi
-          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-
-      - name: Cache Cargo
-        uses: actions/cache@v6
+          persist-credentials: false
+      - uses: ./.github/actions/setup
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            knoxcoder/cli/target
-          key: ${{ runner.os }}-${{ matrix.arch }}-cli-${{ hashFiles('knoxcoder/cli/Cargo.lock') }}
-
-      - name: Cache compiled node_modules
-        id: compiled-deps
-        uses: ./knoxcoder/.github/actions/cache-compiled-deps
-        with:
-          key-prefix: ${{ runner.os }}-${{ matrix.arch }}
-
-      - name: Install dependencies
-        if: steps.compiled-deps.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Build app
-        run: npm run gulp vscode-linux-${{ matrix.arch }}-min
-
-      - name: Mix in tunnel CLI
+          save-rust-cache: 'false'
+      - name: Grammars
+        run: bun port/tools/package/knox-grammars.ts
+      - name: Packaging tools
+        run: >-
+          sudo apt-get install -y --no-install-recommends squashfs-tools zsync zstd patchelf glib-networking libglib2.0-bin
+          gsettings-desktop-schemas dpkg-dev rpm desktop-file-utils
+      # The fat LTO link of `app` outgrows the runner's 16 GB.
+      - name: Swap
+        run: |
+          sudo swapoff -a
+          sudo fallocate -l 16G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
+      - name: Build
+        working-directory: native
+        run: cargo build --release -p app --locked ${{ matrix.format == 'appimage' && '--features storage/bundled-sqlite' || '' }}
+      - name: Package
+        run: port/tools/linux/package-linux
         env:
-          VSCODE_ARCH: ${{ matrix.arch }}
-          VSCODE_PLATFORM: linux
-        run: bash scripts/ci/mix-in-cli.sh
-
-      - name: Package tar.gz
+          LINUX_FORMAT: ${{ matrix.format }}
+      - name: Start the packaged app
+        if: matrix.format == 'linux'
+        run: APP=$PWD/native/target/KnoxCoder-linux-${{ matrix.arch }}/knoxcoder port/tools/linux/smoke
+      - name: Install and remove the .deb and the .rpm
+        if: matrix.format == 'linux'
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          mkdir -p dist
-          tar -czf "dist/KnoxCoder-${VERSION}-linux-${{ matrix.arch }}.tar.gz" -C .. "VSCode-linux-${{ matrix.arch }}"
-
-      - name: Package deb
-        if: ${{ env.FULL_PACKAGES == 'true' }}
-        run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          npm run gulp vscode-linux-${{ matrix.arch }}-prepare-deb
-          npm run gulp vscode-linux-${{ matrix.arch }}-build-deb
-          deb="$(find .build/linux/deb -name '*.deb' | head -n 1)"
-          test -n "$deb"
-          cp "$deb" "dist/KnoxCoder-${VERSION}-linux-${{ matrix.arch }}.deb"
-
-      - name: Package rpm
-        if: ${{ env.FULL_PACKAGES == 'true' }}
-        run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          npm run gulp vscode-linux-${{ matrix.arch }}-prepare-rpm
-          npm run gulp vscode-linux-${{ matrix.arch }}-build-rpm
-          rpm_file="$(find .build/linux/rpm -name '*.rpm' | head -n 1)"
-          test -n "$rpm_file"
-          cp "$rpm_file" "dist/KnoxCoder-${VERSION}-linux-${{ matrix.arch }}.rpm"
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+          sudo apt-get install -y ./native/target/KnoxCoder-*-linux-${{ matrix.arch }}.deb
+          [[ -z $(dpkg --verify knoxcoder) ]] && /usr/bin/knoxcoder --version
+          sudo apt-get purge -y knoxcoder
+          # Ubuntu's own packages are not in the database of rpm.
+          sudo rpm -i --nodeps native/target/KnoxCoder-*-linux-${{ matrix.arch }}.rpm
+          rpm -V --nodeps knoxcoder && /usr/bin/knoxcoder --version
+          sudo rpm -e --nodeps knoxcoder
+      - name: Test the AppImage offline on Jammy without system WebKitGTK
+        if: matrix.format == 'appimage'
+        run: port/tools/linux/test-appimage native/target/KnoxCoder-*-linux-${{ matrix.arch }}.AppImage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: knoxcoder-linux-${{ matrix.arch }}
-          path: knoxcoder/dist/*
-          if-no-files-found: ignore
-          retention-days: 14
-          # tar.gz / deb / rpm / zip / exe are already compressed; re-deflating them only burns CI time.
+          name: knoxcoder-linux-${{ matrix.arch }}-${{ matrix.format }}
           compression-level: 0
+          retention-days: 14
+          path: |
+            native/target/KnoxCoder-*-linux-${{ matrix.arch }}.*
+            native/target/latest-linux-${{ matrix.arch }}*.json
+          if-no-files-found: error
 
   windows:
     name: Windows ${{ matrix.arch }}
-    needs: [matrix]
+    if: inputs.publish_release || inputs.platforms != 'linux'
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.matrix.outputs.windows) }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 150
-    defaults:
-      run:
-        working-directory: knoxcoder
-        shell: pwsh
+        arch: ${{ fromJSON(inputs.arm64 && '["x64","arm64"]' || '["x64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2022' }}
+    timeout-minutes: 240
+    env:
+      # MSBuild and Inno Setup stop at paths of 260 characters, and this tree is deep in the checkout.
+      VSCODE_SRC: C:/vs
+      CARGO_TARGET_DIR: C:/kt
+      DISPOSABLE: '1'
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      # CRLF breaks port/patches, the fixtures and a script hash of the webview page.
+      - run: git config --global core.autocrlf false && git config --global core.eol lf && git config --global core.longpaths true
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: knoxcoder/.nvmrc
-          cache: npm
-          cache-dependency-path: knoxcoder/package-lock.json
-
-      # Defender realtime scanning of node-gyp output is most of why Windows
-      # arm64 `npm ci` sits at 30+ minutes. GitHub-hosted runners are admin.
-      - name: Disable Windows Defender realtime scanning
-        run: |
-          try {
-            Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction Stop
-            Add-MpPreference -ExclusionPath $pwd.Path
-            Add-MpPreference -ExclusionPath "$env:LOCALAPPDATA\npm-cache"
-            Add-MpPreference -ExclusionPath $env:TEMP
-            Write-Host 'Windows Defender realtime scanning disabled for this job'
-          } catch {
-            Write-Host "Could not change Defender settings: $_"
-          }
-
-      - name: Add Windows SDK signtool to PATH
-        run: |
-          $archDir = if ('${{ matrix.arch }}' -eq 'arm64') { 'arm64' } else { 'x64' }
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\${archDir}\signtool.exe" -ErrorAction SilentlyContinue |
-            Sort-Object FullName -Descending |
-            Select-Object -First 1
-          if (-not $signtool) {
-            Write-Host "signtool.exe not found; gulp will skip Authenticode stripping"
-            return
-          }
-          Add-Content -Path $env:GITHUB_PATH -Value $signtool.Directory.FullName
-          Write-Host "Using signtool at $($signtool.FullName)"
-
-      - name: Install Rust
-        run: |
-          if (Get-Command cargo -ErrorAction SilentlyContinue) {
-            cargo --version
-            return
-          }
-          $ProgressPreference = 'SilentlyContinue'
-          $hostTriple = if ('${{ matrix.arch }}' -eq 'arm64') { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
-          $url = "https://static.rust-lang.org/rustup/dist/$hostTriple/rustup-init.exe"
-          $installer = Join-Path $env:TEMP 'rustup-init.exe'
-          Invoke-WebRequest -Uri $url -OutFile $installer
-          & $installer -y --profile minimal --default-toolchain stable --default-host $hostTriple
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.cargo\bin"
-
-      - name: Cache Cargo
-        uses: actions/cache@v6
+          persist-credentials: false
+      - uses: ./.github/actions/setup
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            knoxcoder/cli/target
-          key: ${{ runner.os }}-${{ matrix.arch }}-cli-${{ hashFiles('knoxcoder/cli/Cargo.lock') }}
-
-      - name: Cache compiled node_modules
-        id: compiled-deps
-        uses: ./knoxcoder/.github/actions/cache-compiled-deps
-        with:
-          key-prefix: ${{ runner.os }}-${{ matrix.arch }}
-
-      - name: Disable Spectre mitigation for native modules
-        if: matrix.arch == 'arm64' && steps.compiled-deps.outputs.cache-hit != 'true'
+          save-rust-cache: 'false'
+      - name: Grammars
+        run: bun port/tools/package/knox-grammars.ts
+      - name: Build
+        working-directory: native
+        run: cargo build --release -p app --locked
+      - name: Package
+        run: bun port/tools/windows/package-windows
+      - name: Start the packaged app
+        run: APP=C:/kt/KnoxCoder-win32-${{ matrix.arch }}/KnoxCoder.exe port/tools/linux/smoke
+      - name: Build the setups
         run: |
-          # windows-11-arm ships VS 18. Native modules set SpectreMitigation=Spectre
-          # in binding.gyp. The toolset MSBuild then picks (v143 / 14.44) has no
-          # lib\spectre\arm64, so the linker fails with LNK1181 delayimp.lib.
-          # Directory.Build.targets is imported after the vcxproj, so it can both
-          # clear SpectreMitigation (silences MSB8040) and prepend the plain
-          # MSVC lib folder that actually contains delayimp.lib.
-          $xml = @'
-          <Project>
-            <PropertyGroup>
-              <SpectreMitigation>false</SpectreMitigation>
-            </PropertyGroup>
-            <ItemDefinitionGroup>
-              <Link>
-                <AdditionalLibraryDirectories>$(VCToolsInstallDir)lib\$(PlatformTarget);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-              </Link>
-            </ItemDefinitionGroup>
-          </Project>
-          '@
-          $xml = ($xml -split "`n" | ForEach-Object { $_.TrimStart() }) -join "`n"
-          $workspaceTargets = Join-Path $pwd 'Directory.Build.targets'
-          $workspaceProps = Join-Path $pwd 'Directory.Build.props'
-          $propsPath = Join-Path $env:RUNNER_TEMP 'DisableSpectre.props'
-          [System.IO.File]::WriteAllText($workspaceTargets, $xml)
-          [System.IO.File]::WriteAllText($workspaceProps, $xml)
-          [System.IO.File]::WriteAllText($propsPath, $xml)
-          Add-Content -Path $env:GITHUB_ENV -Value "ForceImportBeforeCppTargets=$propsPath"
-          Add-Content -Path $env:GITHUB_ENV -Value "ForceImportAfterCppProps=$propsPath"
-          Write-Host "Wrote $workspaceTargets"
-          Write-Host "Wrote $workspaceProps"
-          Write-Host "ForceImportBeforeCppTargets=$propsPath"
-
-      - name: Install dependencies
-        if: steps.compiled-deps.outputs.cache-hit != 'true'
-        env:
-          GYP_MSVS_VERSION: '2022'
-        run: |
-          # windows-11-arm currently ships Visual Studio 18. node-gyp 11 only
-          # maps VS 15/16/17, so import vcvars and report VSCMD_VER as 17.0.
-          # preinstall.ts also only looks for a 2019/2022 folder unless
-          # vs2022_install points at the VS 18 install.
-          if ('${{ matrix.arch }}' -eq 'arm64') {
-            $vcvars = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio\18\*\VC\Auxiliary\Build\vcvarsall.bat' -ErrorAction SilentlyContinue |
-              Select-Object -First 1
-            if (-not $vcvars) {
-              $vcvars = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio\*\*\VC\Auxiliary\Build\vcvarsall.bat' -ErrorAction SilentlyContinue |
-                Select-Object -First 1
-            }
-            if (-not $vcvars) {
-              throw 'vcvarsall.bat not found; cannot compile native modules on this runner'
-            }
-            $vsInstall = $vcvars.Directory.Parent.Parent.Parent.FullName
-            Write-Host "Importing $($vcvars.FullName) arm64"
-            Write-Host "vs2022_install=$vsInstall"
-            $setup = Join-Path $env:TEMP 'knox-vcvars.cmd'
-            @(
-              '@echo off',
-              "call `"$($vcvars.FullName)`" arm64",
-              'set'
-            ) | Set-Content -Path $setup
-            & cmd.exe /c $setup | ForEach-Object {
-              if ($_ -match '^([^=]+)=(.*)$') {
-                [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
-              }
-            }
-            $env:VSCMD_VER = '17.0'
-            $env:GYP_MSVS_VERSION = '2022'
-            $env:vs2022_install = $vsInstall
-            Add-Content -Path $env:GITHUB_ENV -Value "vs2022_install=$vsInstall"
-            Add-Content -Path $env:GITHUB_ENV -Value "GYP_MSVS_VERSION=2022"
-            Add-Content -Path $env:GITHUB_ENV -Value "VSCMD_VER=17.0"
-          }
-          npm ci
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Build app
-        run: |
-          npm run gulp vscode-win32-${{ matrix.arch }}-min
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run gulp vscode-win32-${{ matrix.arch }}-inno-updater
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Mix in tunnel CLI
-        shell: bash
-        env:
-          VSCODE_ARCH: ${{ matrix.arch }}
-          VSCODE_PLATFORM: win32
-        run: bash scripts/ci/mix-in-cli.sh
-
-      - name: PE machine types (packaged terminal / conpty)
-        run: |
-          $appDir = Join-Path (Split-Path -Parent $PWD.Path) "VSCode-win32-${{ matrix.arch }}"
-          node scripts/ci/windows-terminal-spawn.mjs --app-dir $appDir --arch ${{ matrix.arch }}
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Package zip
-        run: |
-          $version = node -p "require('./package.json').version"
-          New-Item -ItemType Directory -Force dist | Out-Null
-          $source = Join-Path (Split-Path -Parent $PWD.Path) "VSCode-win32-${{ matrix.arch }}"
-          7z a -tzip -mx=5 "dist/KnoxCoder-$version-win32-${{ matrix.arch }}.zip" "$source\*"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Build installers
-        if: ${{ env.FULL_PACKAGES == 'true' }}
-        run: |
-          $version = node -p "require('./package.json').version"
-          foreach ($target in 'system', 'user') {
-            npm run gulp vscode-win32-${{ matrix.arch }}-$target-setup
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $installer = Get-ChildItem ".build/win32-${{ matrix.arch }}/$target-setup" -Filter *.exe | Select-Object -First 1
-            if (-not $installer) { throw "No $target installer produced" }
-            Copy-Item $installer.FullName "dist/KnoxCoder-$version-win32-${{ matrix.arch }}-$target-setup.exe"
-          }
-
-      - uses: actions/upload-artifact@v7
+          if ! command -v iscc > /dev/null; then
+            [[ -x "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]] || choco install innosetup -y --no-progress > /dev/null
+            PATH="/c/Program Files (x86)/Inno Setup 6:$PATH"
+            echo 'C:\Program Files (x86)\Inno Setup 6' >> "$GITHUB_PATH"
+          fi
+          bun port/tools/windows/user-setup
+          bun port/tools/windows/user-setup system
+      # The checks run after a failed one too: one run shows every failure.
+      - name: Install and remove both setups side by side
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./port/tools/windows/test-setups.ps1 -Arch ${{ matrix.arch }}
+      - name: Update the app from a local feed
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        shell: pwsh
+        run: ./port/tools/windows/test-update.ps1 -Arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: knoxcoder-windows-${{ matrix.arch }}
-          path: knoxcoder/dist/*
-          if-no-files-found: ignore
-          retention-days: 14
-          # tar.gz / deb / rpm / zip / exe are already compressed; re-deflating them only burns CI time.
+          name: knoxcoder-win32-${{ matrix.arch }}-unsigned
           compression-level: 0
+          retention-days: 14
+          path: |
+            C:/kt/KnoxCoder-*-win32-${{ matrix.arch }}.zip
+            C:/kt/KnoxCoder-*-win32-${{ matrix.arch }}-*-setup.exe
+            C:/kt/latest-win32-${{ matrix.arch }}-*.json
+          if-no-files-found: error
 
   release:
     name: Draft release
-    needs: [linux, windows]
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release
-    runs-on: ubuntu-latest
+    needs: [scripts, linux, windows]
+    if: inputs.publish_release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       contents: write
-    defaults:
-      run:
-        working-directory: knoxcoder
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: knoxcoder-*
-          path: knoxcoder/release
-          merge-multiple: true
-
-      - name: List release files
-        run: ls -lh release
-
-      - name: Generate KnoxCoder update metadata
-        id: meta
-        run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          TAG="v$VERSION"
-          if [[ "${{ github.ref }}" == refs/tags/v* && "${{ github.ref_name }}" != "$TAG" ]]; then
-            echo "Workflow ref ${{ github.ref_name }} does not match package.json version $VERSION"
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          node scripts/ci/generate-update-metadata.mjs \
-            --assets-dir release \
-            --out-dir release \
-            --version "$VERSION" \
-            --tag "$TAG" \
-            --commit "${{ github.sha }}"
-
-      - uses: softprops/action-gh-release@v2
+          path: ${{ runner.temp }}/artifacts
+      - name: Draft release
+        run: port/tools/release/draft-release.ts "$RUNNER_TEMP/release" "$RUNNER_TEMP/artifacts"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # They go to the release `pre-release`, which people read at once: by hand, after the draft is published.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: KnoxCoder ${{ steps.meta.outputs.version }}
-          draft: true
-          files: knoxcoder/release/*
-          fail_on_unmatched_files: true
+          name: feeds-of-the-pre-release-channel
+          path: ${{ runner.temp }}/release/pre-release/*.json
+          if-no-files-found: error
+          retention-days: 14
