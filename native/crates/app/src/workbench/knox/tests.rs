@@ -83,8 +83,9 @@ fn open_with<'a>(name: &str, folder: Option<&str>, starts: bool, cx: &'a mut gpu
         editor
     });
     cx.update(|window, _| window.activate_window());
-    cx.run_until_parked();
-    (Fixture { dir, workbench, editor: Arc::new(editor) }, cx)
+    let fixture = Fixture { dir, workbench, editor: Arc::new(editor) };
+    fixture.settle(cx);
+    (fixture, cx)
 }
 
 impl Fixture {
@@ -105,6 +106,27 @@ impl Fixture {
         user(cx);
         cx.run_until_parked();
         futures::FutureExt::now_or_never(answer).expect("the window answers").unwrap()
+    }
+
+    /// The window has done all jobs that Knox has for it so far. `run_until_parked` alone can return before: while a thread
+    /// of Knox is waking the window, a job of the test wakes nobody, and is done a little later.
+    fn settle(&self, cx: &mut gpui::VisualTestContext) {
+        cx.run_until_parked();
+        let (done, is_done) = std::sync::mpsc::channel();
+        self.workbench.read_with(cx, |workbench, _| {
+            workbench.knox.do_later(move |_, _, _| {
+                let _ = done.send(());
+            });
+        });
+        for _ in 0..2000 {
+            cx.run_until_parked();
+            // Without Knox there is no queue, and `done` is gone.
+            if is_done.try_recv() != Err(std::sync::mpsc::TryRecvError::Empty) {
+                return cx.run_until_parked();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("the window does not do the jobs of Knox");
     }
 
     /// Waits for what also depends on Knox's own threads, up to two seconds.

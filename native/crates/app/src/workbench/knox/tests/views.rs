@@ -38,12 +38,12 @@ fn a_page_has_a_view_for_as_long_as_its_tab(cx: &mut TestAppContext) {
     assert!(fixture.view(cx, None).is_some() && fixture.view(cx, Some(Page::Memory)).is_none());
     assert!(cx.debug_bounds("knox-chat").is_some());
     fixture.run(cx, "workbench.action.knox.openMemory");
-    cx.run_until_parked();
+    fixture.settle(cx);
     let memory = fixture.view(cx, Some(Page::Memory)).unwrap();
     assert_eq!(memory.read_with(cx, |view, _| view.controller().store.read(|state| state.locked_route)), Some(Page::Memory.route()));
     assert!(cx.update(|window, cx| memory.focus_handle(cx).is_focused(window)));
     fixture.run(cx, "workbench.action.knox.openMemory");
-    cx.run_until_parked();
+    fixture.settle(cx);
     assert_eq!(fixture.view(cx, Some(Page::Memory)).unwrap(), memory, "it is one tab with one view");
 
     fixture.run(cx, "workbench.action.closeActiveEditor");
@@ -58,7 +58,7 @@ fn the_graph_opens_on_a_checkpoint(cx: &mut TestAppContext) {
     let (fixture, cx) = open("graph", cx);
     let args = vec![json!({ "checkpointId": "c-2" })];
     fixture.workbench.update_in(cx, |workbench, window, cx| drop(workbench.execute_command("workbench.action.knox.openCheckpointGraph", args, window, cx)));
-    cx.run_until_parked();
+    fixture.settle(cx);
     let graph = fixture.view(cx, Some(Page::CheckpointGraph)).unwrap();
     assert_eq!(graph.read_with(cx, |view, _| view.controller().store.read(|state| state.checkpoints.selected.clone())).as_deref(), Some("c-2"));
 }
@@ -219,7 +219,7 @@ fn the_views_follow_the_theme_and_the_language(cx: &mut TestAppContext) {
         workbench.theme.kind = ThemeKind::Light;
         workbench.knox_look_changed();
     });
-    cx.run_until_parked();
+    fixture.settle(cx);
     assert_eq!(looks.borrow().last(), Some(&(knox_gui::look::Kind::Light, Language::English)));
     fixture.run(cx, TOGGLE_LANGUAGE);
     for _ in 0..500 {
