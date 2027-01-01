@@ -218,6 +218,11 @@ fn knox_opens_edits_and_saves_files_in_the_window(cx: &mut gpui::TestAppContext)
     assert_eq!(std::fs::read_to_string(fixture.dir.join("a.txt")).unwrap(), "one\n2\n");
     let uri = a.clone();
     assert_eq!(fixture.ask(cx, |editor| async move { editor.document_text(&uri).await }).as_deref(), Some("one\n2\n"));
+    // Deleted outside, and then written again as the tab still shows it.
+    std::fs::remove_file(fixture.dir.join("a.txt")).unwrap();
+    let uri = a.clone();
+    assert!(fixture.ask(cx, |editor| async move { editor.write_document(&uri, "one\n2\n").await }));
+    assert_eq!(std::fs::read_to_string(fixture.dir.join("a.txt")).unwrap(), "one\n2\n");
     let closed = fixture.file("closed.txt", "c");
     assert!(!fixture.ask(cx, |editor| async move { editor.write_document(&closed, "d").await }));
 

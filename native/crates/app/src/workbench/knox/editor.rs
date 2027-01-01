@@ -43,6 +43,7 @@ use crate::workbench::quick_access::workspace_symbols;
 use crate::workbench::auto_save::SaveReason;
 use crate::workbench::bulk_text_edits::CHANGED_MEANWHILE;
 use crate::workbench::rename;
+use crate::workbench::text_files::SaveOptions;
 
 /// `knoxVirtualDocumentScheme`: read-only texts without a file.
 pub(in crate::workbench) const VIRTUAL_SCHEME: &str = "knoxchat";
@@ -440,7 +441,9 @@ impl Editor for WorkbenchEditor {
                 if text_of(&model.document()) != contents {
                     workbench.update_model(scheme, &path, &contents, false, cx);
                 }
-                Some(workbench.save_model(scheme.to_owned(), path, SaveReason::Explicit, cx))
+                // Also without a change: the file may be gone, or another than the buffer knows so far.
+                let options = SaveOptions { force: true, ..SaveOptions::default() };
+                Some(workbench.save_model_with(scheme.to_owned(), path, SaveReason::Explicit, options, cx))
             })
             .await?;
         let Some(saved) = saved else { return Ok(false) };
