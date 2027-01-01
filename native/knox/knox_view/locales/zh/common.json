@@ -1307,6 +1307,7 @@
 	"checkpointGraph.renameBranchTitle": "重命名分支",
 	"checkpointGraph.addTagTitle": "添加标签",
 	"checkpointGraph.deleteTagTitle": "删除标签",
+	"checkpointGraph.deleteBranchTitle": "删除分支",
 	"checkpointGraph.deleteTagBody": "从此检查点移除标签 {{tag}}？",
 	"checkpointGraph.whatIfBranch": "方案试探分支 {{branch}}。撤销会恢复到重放前的检查点。",
 	"checkpointGraph.hoverCurrent": "当前检查点，位于 {{branch}}",

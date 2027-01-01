@@ -105,8 +105,11 @@ pub enum Prompt {
         id: String,
         tag: String,
     },
-    /// Files in conflict, or why it did not work.
-    Notice(Vec<String>),
+    /// Files in conflict, or why it did not work. 2.x has the title of conflicts for both.
+    Notice {
+        title: &'static str,
+        lines: Vec<String>,
+    },
 }
 
 impl Prompt {
@@ -120,7 +123,7 @@ impl Prompt {
             Self::RenameBranch { .. } => "checkpointGraph.renameBranchTitle",
             Self::AddTag { .. } => "checkpointGraph.addTagTitle",
             Self::DeleteTag { .. } => "checkpointGraph.deleteTagTitle",
-            Self::Notice(_) => "checkpointGraph.conflictsTitle",
+            Self::Notice { title, .. } => *title,
         }
     }
 
@@ -131,7 +134,7 @@ impl Prompt {
             Self::ResetFile { path, .. } => Text::with("checkpointGraph.resetFileBody", &[("path", path)]),
             Self::ResetWorkingTree { .. } => Text::key("checkpointGraph.resetWorkingTreeBody"),
             Self::DeleteTag { tag, .. } => Text::with("checkpointGraph.deleteTagBody", &[("tag", tag)]),
-            Self::CreateBranch { .. } | Self::RenameBranch { .. } | Self::AddTag { .. } | Self::Notice(_) => return None,
+            Self::CreateBranch { .. } | Self::RenameBranch { .. } | Self::AddTag { .. } | Self::Notice { .. } => return None,
         })
     }
 
@@ -146,7 +149,7 @@ impl Prompt {
             Self::RenameBranch { .. } => "checkpointGraph.menu.renameBranch",
             Self::AddTag { .. } => "checkpointGraph.menu.addTag",
             Self::DeleteTag { .. } => "checkpointGraph.menu.deleteTag",
-            Self::Notice(_) => return None,
+            Self::Notice { .. } => return None,
         })
     }
 
@@ -372,12 +375,12 @@ mod tests {
             Prompt::RenameBranch { id: id(), name: id() },
             Prompt::AddTag { id: id() },
             Prompt::DeleteTag { id: id(), tag: "v1".into() },
-            Prompt::Notice(vec!["x.ts".into()]),
+            Prompt::Notice { title: "checkpointGraph.conflictsTitle", lines: vec!["x.ts".into()] },
         ];
         assert_translated(prompts.iter().flat_map(|prompt| [Some(prompt.title_key()), prompt.confirm_key()]).flatten());
         for prompt in &prompts {
             let shown = prompt.body().map(|body| body.show(knox_util::i18n::Language::English));
-            assert_eq!(shown.is_none(), prompt.has_input() || matches!(prompt, Prompt::Notice(_)), "a question says what happens");
+            assert_eq!(shown.is_none(), prompt.has_input() || matches!(prompt, Prompt::Notice { .. }), "a question says what happens");
             assert!(shown.is_none_or(|text| !text.contains("{{") && !text.starts_with("checkpointGraph.")));
         }
     }

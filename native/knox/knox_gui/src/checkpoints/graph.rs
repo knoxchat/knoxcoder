@@ -261,11 +261,11 @@ impl Checkpoints {
         if let Some(body) = prompt.body() {
             card = card.child(note(ui, "prompt-body", show(ui, &body)).text_size(px(12.)));
         }
-        if let Prompt::Notice(paths) = prompt {
-            let paths = paths.iter().enumerate().map(|(index, path)| {
+        if let Prompt::Notice { lines, .. } = prompt {
+            let lines = lines.iter().enumerate().map(|(index, path)| {
                 div().said(("conflict", index), path.clone()).font(ui.code_font.clone()).text_size(px(12.)).child(SharedString::from(path.clone()))
             });
-            card = card.child(scrolls(ui, "conflicts").max_h(px(160.)).children(paths));
+            card = card.child(scrolls(ui, "conflicts").max_h(px(160.)).children(lines));
         }
         if prompt.has_input() {
             let field = self.fields.show(ui, FieldId::Prompt, title, &graph.prompt_value, window, cx);

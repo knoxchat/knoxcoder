@@ -16,14 +16,24 @@ use crate::checkpoints::graph_view::{Compare, CompareKey, Compared, GraphAction,
 use crate::checkpoints::{Tab, WORKING_TREE};
 
 /// Why something was not done: what the host says, or the files in conflict.
-fn reasons(success: bool, message: Option<String>, conflicts: Vec<CheckpointConflict>) -> Vec<String> {
+enum Reasons {
+    Message(String),
+    Conflicts(Vec<String>),
+}
+
+fn reasons(success: bool, message: Option<String>, conflicts: Vec<CheckpointConflict>) -> Option<Reasons> {
     if success {
-        return Vec::new();
+        return None;
     }
     match message.map(|message| js::trim(&message).to_string()).filter(|message| !message.is_empty()) {
-        Some(message) => message.lines().map(String::from).collect(),
-        None => conflicts.into_iter().map(|conflict| conflict.path).filter(|path| !path.is_empty()).collect(),
+        Some(message) => Some(Reasons::Message(message)),
+        None => in_conflict(conflicts),
     }
+}
+
+fn in_conflict(conflicts: Vec<CheckpointConflict>) -> Option<Reasons> {
+    let paths: Vec<_> = conflicts.into_iter().map(|conflict| conflict.path).filter(|path| !path.is_empty()).collect();
+    (!paths.is_empty()).then_some(Reasons::Conflicts(paths))
 }
 
 impl Controller {
@@ -39,33 +49,38 @@ impl Controller {
         self.store.update(|state| state.checkpoints.graph.is_busy = false);
     }
 
-    /// Changes the checkpoints, and tells why it did not work. A request that failed is not sent again: it may have done
-    /// a part of its work.
-    async fn change_checkpoints<R: Request>(self: &Arc<Self>, request: R, reasons: impl FnOnce(R::Response) -> Vec<String>) {
+    /// Changes the checkpoints, and tells under `title` why it did not work. A request that failed is not sent again: it
+    /// may have done a part of its work.
+    async fn change_checkpoints<R: Request>(self: &Arc<Self>, title: &'static str, request: R, reasons: impl FnOnce(R::Response) -> Option<Reasons>) {
         let reasons = self.ask(request).await.map_or_else(
             |error| {
                 LOG.warn(format!("{}: {error:#}", R::NAME));
-                vec![message(&error)]
+                Some(Reasons::Message(message(&error)))
             },
             reasons,
         );
-        if !reasons.is_empty() {
+        if let Some(reasons) = reasons {
+            let (title, lines) = match reasons {
+                Reasons::Message(message) => (title, message.lines().map(String::from).collect()),
+                Reasons::Conflicts(paths) => ("checkpointGraph.conflictsTitle", paths),
+            };
             if self.store.read(|state| state.checkpoints.tab == Tab::Graph) {
-                self.store.update(|state| state.checkpoints.graph.prompt = Some(Prompt::Notice(reasons)));
+                self.store.update(|state| state.checkpoints.graph.prompt = Some(Prompt::Notice { title, lines }));
             } else {
-                self.toast(ToastType::Error, reasons.join("\n"));
+                self.toast(ToastType::Error, lines.join("\n"));
             }
         }
         self.load_checkpoints().await;
     }
 
     pub async fn switch_checkpoint_branch(self: &Arc<Self>, id: &str) {
-        self.change_checkpoints(SwitchCheckpointBranch { branch_id: id.into() }, |answer| reasons(answer.success, answer.message, Vec::new())).await;
+        let request = SwitchCheckpointBranch { branch_id: id.into() };
+        self.change_checkpoints("checkpointGraph.menu.switchBranch", request, |answer| reasons(answer.success, answer.message, Vec::new())).await;
     }
 
     pub(super) async fn create_checkpoint_branch(self: &Arc<Self>, name: String, base: String) {
         let request = CreateCheckpointBranch { name, base_checkpoint_id: base, description: None };
-        self.change_checkpoints(request, |answer| reasons(answer.success, answer.message, Vec::new())).await;
+        self.change_checkpoints("checkpointGraph.createBranchTitle", request, |answer| reasons(answer.success, answer.message, Vec::new())).await;
     }
 
     /// The user confirmed it already.
@@ -247,13 +262,15 @@ impl Controller {
         self.close_graph_menu();
         match action {
             MenuAction::CreateCheckpoint => self.run_graph_action(GraphAction::CreateCheckpoint).await,
-            MenuAction::Checkout(id) => self.change_checkpoints(CheckoutCheckpoint { checkpoint_id: id }, switched).await,
-            MenuAction::CherryPick(id) => self.change_checkpoints(CherryPickCheckpoint { checkpoint_id: id }, picked).await,
-            MenuAction::Revert(id) => self.change_checkpoints(RevertCheckpoint { checkpoint_id: id }, picked).await,
+            MenuAction::Checkout(id) => self.change_checkpoints("checkpointGraph.menu.checkout", CheckoutCheckpoint { checkpoint_id: id }, switched).await,
+            MenuAction::CherryPick(id) => self.change_checkpoints("checkpointGraph.menu.cherryPick", CherryPickCheckpoint { checkpoint_id: id }, picked).await,
+            MenuAction::Revert(id) => self.change_checkpoints("checkpointGraph.menu.revert", RevertCheckpoint { checkpoint_id: id }, picked).await,
             MenuAction::Restore { id, rewinds_memory } => self.open_restore_preview(&id, rewinds_memory).await,
             MenuAction::Pin { id, is_pinned } => self.pin_checkpoint(&id, is_pinned).await,
             MenuAction::SwitchBranch(id) => self.switch_checkpoint_branch(&id).await,
-            MenuAction::DeleteBranch(id) => self.change_checkpoints(DeleteCheckpointBranch { branch_id: id }, plain_reasons).await,
+            MenuAction::DeleteBranch(id) => {
+                self.change_checkpoints("checkpointGraph.deleteBranchTitle", DeleteCheckpointBranch { branch_id: id }, plain_reasons).await
+            }
             MenuAction::Filter(filter) => self.filter_graph_branches(filter).await,
             MenuAction::ToggleColumn(column) => self.change_graph_ui(|ui| {
                 if ui.is_hidden(column) {
@@ -297,8 +314,9 @@ impl Controller {
             (graph.prompt.take(), js::trim(&std::mem::take(&mut graph.prompt_value)).to_string())
         });
         let Some(prompt) = prompt.filter(|prompt| !prompt.has_input() || !value.is_empty()) else { return };
+        let title = prompt.title_key();
         match prompt {
-            Prompt::Notice(_) => {}
+            Prompt::Notice { .. } => {}
             Prompt::Delete { id } => {
                 self.change_graph_page(|graph| _ = graph.open.take_if(|open| *open == id));
                 self.delete_checkpoints(vec![id]).await;
@@ -306,21 +324,18 @@ impl Controller {
             Prompt::CreateBranch { base } => self.create_checkpoint_branch(value, base).await,
             Prompt::Merge { source, target } => {
                 let request = MergeCheckpointBranches { source_branch_id: source, target_branch_id: target };
-                self.change_checkpoints(request, |answer| {
-                    let conflicts = answer.conflicts.into_iter().map(|conflict| conflict.path).filter(|path| !path.is_empty()).collect::<Vec<_>>();
-                    if conflicts.is_empty() { reasons(answer.success, answer.message, Vec::new()) } else { conflicts }
-                })
-                .await;
+                self.change_checkpoints(title, request, |answer| in_conflict(answer.conflicts).or_else(|| reasons(answer.success, answer.message, Vec::new())))
+                    .await;
             }
             Prompt::ResetFile { id, path } => self.post(RestoreCheckpointFiles { checkpoint_id: id, relative_paths: vec![path] }),
             Prompt::ResetWorkingTree { id } => self.restore_checkpoint(&id, false),
-            Prompt::RenameBranch { id, .. } => self.change_checkpoints(RenameCheckpointBranch { branch_id: id, name: value }, plain_reasons).await,
-            Prompt::AddTag { id } => self.change_checkpoints(SetCheckpointTag { checkpoint_id: id, tag: value, present: true }, plain_reasons).await,
-            Prompt::DeleteTag { id, tag } => self.change_checkpoints(SetCheckpointTag { checkpoint_id: id, tag, present: false }, plain_reasons).await,
+            Prompt::RenameBranch { id, .. } => self.change_checkpoints(title, RenameCheckpointBranch { branch_id: id, name: value }, plain_reasons).await,
+            Prompt::AddTag { id } => self.change_checkpoints(title, SetCheckpointTag { checkpoint_id: id, tag: value, present: true }, plain_reasons).await,
+            Prompt::DeleteTag { id, tag } => self.change_checkpoints(title, SetCheckpointTag { checkpoint_id: id, tag, present: false }, plain_reasons).await,
         }
     }
 }
 
-fn plain_reasons(answer: SuccessMessage) -> Vec<String> {
+fn plain_reasons(answer: SuccessMessage) -> Option<Reasons> {
     reasons(answer.success, answer.message, Vec::new())
 }

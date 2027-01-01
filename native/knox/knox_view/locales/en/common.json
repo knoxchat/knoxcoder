@@ -1296,6 +1296,7 @@
 	"checkpointGraph.renameBranchTitle": "Rename branch",
 	"checkpointGraph.addTagTitle": "Add tag",
 	"checkpointGraph.deleteTagTitle": "Delete tag",
+	"checkpointGraph.deleteBranchTitle": "Delete branch",
 	"checkpointGraph.deleteTagBody": "Remove the tag {{tag}} from this checkpoint?",
 	"checkpointGraph.whatIfBranch": "Recipe what-if branch {{branch}}. Undo restores the pre-replay checkpoint.",
 	"checkpointGraph.hoverCurrent": "Current checkpoint on {{branch}}",

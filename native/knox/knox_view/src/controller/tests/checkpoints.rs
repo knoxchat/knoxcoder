@@ -370,7 +370,10 @@ async fn the_graph_asks_before_it_changes_something() {
     view.set_prompt_value("v1");
     view.confirm_graph_prompt().await;
     assert_eq!(window.sent("setCheckpointTag"), [json!({ "checkpointId": "cp-0", "tag": "v1", "present": true })]);
-    assert_eq!(view.checkpoints(|it| it.graph.prompt.clone()), Some(Prompt::Notice(vec!["The tag exists.".into()])));
+    assert_eq!(
+        view.checkpoints(|it| it.graph.prompt.clone()),
+        Some(Prompt::Notice { title: "checkpointGraph.addTagTitle", lines: vec!["The tag exists.".into()] })
+    );
     view.confirm_graph_prompt().await;
 
     view.run_graph_menu(MenuAction::Ask(Prompt::RenameBranch { id: "main".into(), name: "main".into() })).await;
@@ -387,7 +390,7 @@ async fn a_merge_with_conflicts_can_be_continued() {
     view.run_graph_menu(MenuAction::Ask(Prompt::Merge { source: "other".into(), target: "main".into() })).await;
     view.confirm_graph_prompt().await;
     assert_eq!(window.sent("mergeCheckpointBranches"), [json!({ "sourceBranchId": "other", "targetBranchId": "main" })]);
-    assert_eq!(view.checkpoints(|it| it.graph.prompt.clone()), Some(Prompt::Notice(vec!["a.ts".into()])));
+    assert_eq!(view.checkpoints(|it| it.graph.prompt.clone()), Some(Prompt::Notice { title: "checkpointGraph.conflictsTitle", lines: vec!["a.ts".into()] }));
     assert_eq!(view.checkpoints(|it| it.graph.progress.merge.clone()).unwrap().conflicts, ["a.ts"]);
 
     window.reply("runCheckpointGraphAction", json!(true));
