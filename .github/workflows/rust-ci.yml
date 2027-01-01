@@ -142,7 +142,8 @@ jobs:
           exe=; screen=
           case "$RUNNER_OS" in
             Windows) exe=.exe ;;
-            Linux) screen='xvfb-run -a' ;;
+            # Far from UTC, which the other systems here have: a test that takes its own time zone for UTC fails here, not on a user's Mac.
+            Linux) screen='xvfb-run -a'; export TZ=Pacific/Kiritimati ;;
           esac
           export KNOX_REQUIRE_TEST_RG=1 KNOX_TEST_RG="$GITHUB_WORKSPACE/upstream/node_modules/@vscode/ripgrep-universal/bin/$SYSTEM/rg$exe"
           chmod +x "$KNOX_TEST_RG"
