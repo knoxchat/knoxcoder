@@ -561,7 +561,7 @@ impl Workbench {
             }
             return Outcome::done();
         };
-        if !self.groups_in_grid_order().contains(&group) {
+        if !self.groups_including_modal().any(|open| open == group) {
             return self.close_all_in_groups(groups, keep, exclude_sticky, window, cx);
         }
         self.focus_group(group, window, cx);
