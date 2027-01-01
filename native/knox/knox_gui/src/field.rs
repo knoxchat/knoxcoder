@@ -115,6 +115,7 @@ pub struct TextField {
     /// Where Up and Down go on, when a shorter row lies between.
     column: Option<Pixels>,
     is_selecting: bool,
+    has_focus: bool,
     shows_caret: bool,
     blink: Option<Task<()>>,
     /// When the last composition of an input method ended, in milliseconds.
@@ -154,6 +155,7 @@ impl TextField {
     pub fn new(options: FieldOptions, style: FieldStyle, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle().tab_stop(true);
         let focused = cx.on_focus(&focus, window, |field, _, cx| {
+            field.has_focus = true;
             field.show_caret(cx);
             let own = cx.weak_entity();
             cx.set_global(LastFocused(Some(own)));
@@ -161,7 +163,7 @@ impl TextField {
             cx.emit(FieldEvent::Focused);
         });
         let blurred = cx.on_blur(&focus, window, |field, _, cx| {
-            (field.blink, field.is_selecting) = (None, false);
+            (field.has_focus, field.blink, field.is_selecting) = (false, None, false);
             field.end_composition(cx);
             cx.emit(FieldEvent::Blurred);
             cx.notify();
@@ -183,6 +185,7 @@ impl TextField {
             column: None,
             is_selecting: false,
             shows_caret: false,
+            has_focus: false,
             blink: None,
             composed_at: None,
             _focus_changes: [focused, blurred],
@@ -285,22 +288,24 @@ impl TextField {
         self.moved(cx);
     }
 
-    /// The caret shows now and blinks from here.
+    /// The caret shows now and blinks from here, as long as the field has the focus.
     fn show_caret(&mut self, cx: &mut Context<Self>) {
         self.shows_caret = true;
         self.layout.borrow_mut().reveals_caret = true;
-        self.blink = Some(cx.spawn(async move |field, cx| {
-            loop {
-                cx.background_executor().timer(BLINK).await;
-                let blinked = field.update(cx, |field, cx| {
-                    field.shows_caret = !field.shows_caret;
-                    cx.notify();
-                });
-                if blinked.is_err() {
-                    return;
+        self.blink = self.has_focus.then(|| {
+            cx.spawn(async move |field, cx| {
+                loop {
+                    cx.background_executor().timer(BLINK).await;
+                    let blinked = field.update(cx, |field, cx| {
+                        field.shows_caret = !field.shows_caret;
+                        cx.notify();
+                    });
+                    if blinked.is_err() {
+                        return;
+                    }
                 }
-            }
-        }));
+            })
+        });
         cx.notify();
     }
 

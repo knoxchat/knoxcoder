@@ -255,3 +255,30 @@ fn a_composition_that_is_cut_short_stays_in_the_text(cx: &mut TestAppContext) {
     let is_composing = cx.update(|_, cx| field.read(cx).is_composing());
     assert_eq!((text(&field, cx).as_str(), is_composing), ("ninini", false));
 }
+
+#[gpui::test]
+fn the_caret_blinks_only_with_the_focus(cx: &mut TestAppContext) {
+    let (field, _, cx) = open(cx, FieldOptions::line("Name"), "one");
+    // Only an active window tells of the focus.
+    cx.update(|window, _| window.activate_window());
+    let drawn = Rc::new(RefCell::new(0));
+    let seen = drawn.clone();
+    cx.update(|_, cx| cx.observe(&field, move |_, _| *seen.borrow_mut() += 1).detach());
+    let blinks = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        drawn.replace(0);
+        for _ in 0..4 {
+            cx.executor().advance_clock(BLINK);
+            cx.run_until_parked();
+        }
+        drawn.replace(0)
+    };
+    assert_eq!(blinks(cx), 4);
+    cx.update(|window, cx| window.blur(cx));
+    assert_eq!(blinks(cx), 0);
+    // Changed by something else than the keyboard, such as a click on a suggestion.
+    field.update(cx, |field, cx| field.select_all(cx));
+    assert_eq!(blinks(cx), 0, "a field without the focus draws the window again and again");
+    cx.update(|window, cx| window.focus(&field.focus_handle(cx), cx));
+    assert_eq!(blinks(cx), 4);
+}
