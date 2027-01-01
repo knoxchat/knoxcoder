@@ -8,7 +8,7 @@ Run commands from the checkout root. Open a script for its arguments and environ
 | --- | --- |
 | Prepare the build | [Extension host](build/build-exthost), [built-in extensions](build/fetch-builtin-extensions), [Ghostty Zig packages](build/fetch-ghostty-zig-packages) |
 | Build for another OS | [Linux container](build/linux-build), [run directly on the Studio](linux/run), [Windows cross-build](build/windows-build) |
-| Manage the Studio | [Run a command](infra/studio), [clean mirrors](infra/studio-clean), [create a VM](infra/gui-vm), [allocate a desktop](infra/gui-lane), [limit concurrent builds](infra/build-slot) |
+| Manage the Studio | [Run a command](infra/studio), [allocate a desktop](infra/gui-lane), [limit concurrent builds](infra/build-slot) |
 | Test the app | [Rust tests](checks/cargo-test), [window startup](checks/run-app-check), [packaged app](checks/app-smoke), [Linux and Windows smoke test](linux/smoke) |
 | Check system integration | [Shell](checks/shell-check), [relaunch and GUI](checks/shell-gui-check), [settings](checks/settings-check), [user data](checks/user-data-fs-check) |
 | Check extensions | [Upstream API suites](extensions/api-tests), [built-in suites](extensions/extension-tests), [VSIX install and removal](extensions/extensions-check), [webviews](extensions/webview-check), [EditContext](extensions/edit-context-check) |
