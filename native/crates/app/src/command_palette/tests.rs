@@ -1,7 +1,7 @@
 use super::*;
 
 fn command(id: &str, label: &str, category: Option<&str>) -> CommandPick {
-    CommandPick { id: id.into(), label: label.into(), category: category.map(Into::into), description: None }
+    CommandPick { id: id.into(), label: label.into(), alias: None, category: category.map(Into::into), description: None }
 }
 
 fn commands() -> Vec<CommandPick> {
@@ -321,7 +321,7 @@ fn a_language_pack_fills_the_arguments_of_formatted_titles() {
 #[test]
 #[ignore]
 fn command_palette_keystroke_time() {
-    let commands: Vec<CommandPick> = menu(&[]).iter().map(|item| CommandPick { id: item.id.clone(), label: strip_icons(&item.label()), category: item.category.clone(), description: item.description.clone() }).collect();
+    let commands: Vec<CommandPick> = menu(&[]).iter().map(|item| CommandPick { id: item.id.clone(), label: strip_icons(&item.label()), alias: item.alias.clone(), category: item.category.clone(), description: item.description.clone() }).collect();
     let history = CommandsHistory::new(DEFAULT_HISTORY_LENGTH);
     let mut tf_idf = CommandsTfIdf::default();
     let query = "toggle word wrap";
@@ -371,10 +371,41 @@ fn translated_command_tooltips_keep_the_original_only_in_search() {
         "vs/workbench/browser/parts/panel/panelActions": { "openAndClosePanel": "Pokaż lub ukryj panel" }
     }));
     let item = menu(&[]).into_iter().find(|item| item.id == "workbench.action.togglePanel").unwrap();
-    let pick = CommandPick { id: item.id.clone(), label: item.label(), category: item.category, description: item.description };
+    let pick = CommandPick { id: item.id.clone(), label: item.label(), alias: None, category: item.category, description: item.description };
     assert!(tf_idf_chunk(&pick).ends_with("Pokaż lub ukryj panel (Open/Show and Close/Hide Panel)"));
     let entries = command_picks(&[pick], "", &CommandsHistory::new(DEFAULT_HISTORY_LENGTH), &mut CommandsTfIdf::default());
     assert!(matches!(&entries[0], PaletteEntry::Pick(pick) if pick.tooltip.as_deref() == Some("Pokaż lub ukryj panel")));
+}
+
+/// commandsQuickAccess.ts `commandAlias` and `showAlias`: a translated command is found by its English name too, which its
+/// row shows below the label.
+#[test]
+fn a_translated_command_is_found_by_its_english_name() {
+    let _pack = crate::nls::test_pack::set(serde_json::json!({
+        "vs/platform/action/common/actionCommonCategories": { "view": "查看" },
+        "vs/editor/contrib/folding/browser/folding": { "unfoldAction.label": "展开" }
+    }));
+    let menu = menu(&[extension(serde_json::json!({ "contributes": { "commands": [
+        { "command": "ext.create", "title": { "value": "创建检查点", "original": "Create Checkpoint" }, "category": { "value": "Ext 检查点", "original": "Ext Checkpoints" } },
+        { "command": "ext.pause", "title": { "value": "暂停", "original": "Pause" }, "category": "Ext" },
+        { "command": "ext.plain", "title": "Plain", "category": { "value": "Ext 检查点", "original": "Ext Checkpoints" } }
+    ] } }))]);
+    let alias = |id: &str| menu.iter().find(|item| item.id == id).unwrap().alias.as_deref();
+    assert_eq!((alias("ext.create"), alias("ext.pause"), alias("ext.plain")), (Some("Ext Checkpoints: Create Checkpoint"), Some("Ext: Pause"), None));
+    assert_eq!(alias("workbench.action.togglePanel"), Some("View: Toggle Panel Visibility"), "a category alone may be translated");
+
+    let commands = enabled_commands(&menu, &std::collections::HashMap::new(), &Commands::default());
+    let found = |filter: &str| {
+        let entries = command_picks(&commands, filter, &CommandsHistory::new(DEFAULT_HISTORY_LENGTH), &mut CommandsTfIdf::default());
+        let PaletteEntry::Pick(pick) = &entries[0] else { panic!("a pick") };
+        (pick.label.clone(), pick.detail.clone().unwrap_or_default(), pick.label_highlights.len(), pick.detail_highlights.len())
+    };
+    let row = |label_highlights, detail_highlights| ("Ext 检查点: 创建检查点".to_owned(), "Ext Checkpoints: Create Checkpoint".to_owned(), label_highlights, detail_highlights);
+    assert_eq!(found("create checkpoint"), row(0, 1));
+    assert_eq!(found("创建"), row(1, 0));
+
+    let unfold = editor_action_picks(&std::collections::HashMap::from([("foldingEnabled".to_string(), Value::Bool(true))])).into_iter().find(|pick| pick.id == "editor.unfold").unwrap();
+    assert_eq!((unfold.label.as_str(), unfold.alias.as_deref()), ("展开", Some("Unfold")));
 }
 
 #[test]

@@ -24,8 +24,10 @@ pub(crate) const SHOW_UPDATE_MODAL: &str = "update.showUpdateModal";
 const SKIPPED_VERSION_KEY: &str = "update/modal/skippedVersion";
 
 /// The palette's text for `SHOW_UPDATE_MODAL`.
+pub(crate) const COMMAND_TITLE: &str = "Show Available Update";
+
 pub(crate) fn command_title() -> String {
-    text("showUpdateModal", "Show Available Update")
+    text("showUpdateModal", COMMAND_TITLE)
 }
 
 fn text(key: &str, english: &str) -> String {

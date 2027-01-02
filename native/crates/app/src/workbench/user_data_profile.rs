@@ -459,19 +459,25 @@ const IMPORT_SETTINGS_COMMAND: &str = "workbench.action.importSettings";
 
 /// The settings import (port feature, Artur) in the Command Palette.
 fn import_settings_palette_item() -> PaletteItem {
-    PaletteItem { id: IMPORT_SETTINGS_COMMAND.into(), title: "Import from VS Code (Stable or Insiders), Cursor or VSCodium...".into(), category: Some(crate::nls::localize_key(Some("vs/platform/action/common/actionCommonCategories#preferences"), "Preferences").into_owned()), description: None, when: None, precondition: None, source: None }
+    let title = "Import from VS Code (Stable or Insiders), Cursor or VSCodium...";
+    let item = PaletteItem { id: IMPORT_SETTINGS_COMMAND.into(), title: title.into(), category: Some(crate::nls::localize_key(Some("vs/platform/action/common/actionCommonCategories#preferences"), "Preferences").into_owned()), alias: None, description: None, when: None, precondition: None, source: None };
+    item.named_in_english(title, Some("Preferences"))
 }
 
 /// `registerNewWindowAction`'s Command Palette item: "Open {name} Profile".
 fn open_profile_palette_items(profiles: &[Profile]) -> Vec<PaletteItem> {
-    let item = |profile: &Profile| PaletteItem {
-        id: open_profile_command(&profile.name),
-        title: crate::nls::localize_args("vs/workbench/contrib/userDataProfile/browser/userDataProfile#open", "Open {0} Profile", &[&profile.name]),
-        category: Some(crate::nls::localize_key(Some("vs/workbench/services/userDataProfile/common/userDataProfile#profiles"), "Profiles").into_owned()),
-        description: None,
-        when: None,
-        precondition: Expr::deserialize("hasProfiles"),
-        source: None,
+    let item = |profile: &Profile| {
+        let item = PaletteItem {
+            id: open_profile_command(&profile.name),
+            title: crate::nls::localize_args("vs/workbench/contrib/userDataProfile/browser/userDataProfile#open", "Open {0} Profile", &[&profile.name]),
+            category: Some(crate::nls::localize_key(Some("vs/workbench/services/userDataProfile/common/userDataProfile#profiles"), "Profiles").into_owned()),
+            alias: None,
+            description: None,
+            when: None,
+            precondition: Expr::deserialize("hasProfiles"),
+            source: None,
+        };
+        item.named_in_english(&format!("Open {} Profile", profile.name), Some("Profiles"))
     };
     profiles.iter().map(item).collect()
 }

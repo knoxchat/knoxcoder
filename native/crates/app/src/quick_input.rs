@@ -118,6 +118,7 @@ pub struct Item {
     /// `highlights`: matches a picker computed itself, kept while the list does not filter.
     pub label_highlights: Matches,
     pub description_highlights: Matches,
+    pub detail_highlights: Matches,
     /// iconlabel.css `.strikethrough`: the label and description struck through.
     pub strikethrough: bool,
     /// iconlabel.css `.italic`: the label and description in italics.
@@ -151,6 +152,7 @@ impl Default for Item {
             keybinding: Vec::new(),
             label_highlights: Vec::new(),
             description_highlights: Vec::new(),
+            detail_highlights: Vec::new(),
             strikethrough: false,
             italic: false,
             icon_color: None,
@@ -734,7 +736,7 @@ impl QuickInput {
                     hidden: false,
                     label_highlights: item.label_highlights.clone(),
                     description_highlights: item.description_highlights.clone(),
-                    detail_highlights: vec![],
+                    detail_highlights: item.detail_highlights.clone(),
                     checked: false,
                 }),
             }

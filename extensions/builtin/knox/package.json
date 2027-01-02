@@ -46,42 +46,42 @@
 				"knoxchat.showInlineTip": {
 					"type": "boolean",
 					"default": true,
-					"description": "Show inline suggestions for Knox shortcuts (e.g., \"Cmd/Ctrl L to add code to chat, Cmd/Ctrl I to edit code\")"
+					"description": "%config.knoxchat.showInlineTip%"
 				},
 				"knoxchat.enableInlineCompletions": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Use the configured Knox model for ghost-text inline completions (separate from chat). Off by default."
+					"markdownDescription": "%config.knoxchat.enableInlineCompletions%"
 				},
 				"knoxchat.inlineCompletionModel": {
 					"type": "string",
 					"default": "",
-					"markdownDescription": "Model title to use for inline completions, e.g. a small fast model. Empty = the edit model, then the chat model."
+					"markdownDescription": "%config.knoxchat.inlineCompletionModel%"
 				},
 				"knoxchat.disableQuickFix": {
 					"type": "boolean",
 					"default": false,
-					"description": "Disable quick fix functionality"
+					"description": "%config.knoxchat.disableQuickFix%"
 				},
 				"knoxchat.enableQuickActions": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Enable quick actions functionality"
+					"markdownDescription": "%config.knoxchat.enableQuickActions%"
 				},
 				"knoxchat.editAssist.codeLens": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Show Knox CodeLens on empty files, stub functions, TODO comments and error diagnostics. Each one runs a reviewable edit (the same path as `Cmd+I`). No completion model is used."
+					"markdownDescription": "%config.knoxchat.editAssist.codeLens%"
 				},
 				"knoxchat.editAssist.nextEdit": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "After you accept an assist edit, offer to look for one related edit in the same file. It appears as a reviewable diff and never runs while you type."
+					"markdownDescription": "%config.knoxchat.editAssist.nextEdit%"
 				},
 				"knoxchat.enablePostEditVerification": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "After mutating tool calls (create/edit/generate tests), automatically check diagnostics and attempt LLM fixes. Applies to both chat and agent mode. Ignored when `knoxchat.verifyCommand` is set or `knoxchat.agentProfile` is `systems` / `rust` (compile oracle)."
+					"markdownDescription": "%config.knoxchat.enablePostEditVerification%"
 				},
 				"knoxchat.agentProfile": {
 					"type": "string",
@@ -92,12 +92,12 @@
 						"auto"
 					],
 					"default": "default",
-					"markdownDescription": "Agent loop profile. `default`: unlimited tool rounds, LSP verify. `systems`: unlimited rounds, doom-loop 5, post-edit `make` oracle (kernel/QEMU). `rust`: unlimited rounds, doom-loop 4, `cargo check --workspace --all-targets`. `auto`: systems on Kconfig+arch / QEMU meson+target, rust on a root Cargo.toml. Stop a run with Cancel."
+					"markdownDescription": "%config.knoxchat.agentProfile%"
 				},
 				"knoxchat.jev.enabled": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Enable harness judgments (System One Decisions models): skill hints, passage/tool gates, citation checks, and `auto` profile confirm. Uses your KnoxStudio or OpenRouter API key (OAuth session or yaml). Optional `jev.apiKey` override. KnoxStudio calls https://api.knoxos.com/v1/systemone; OpenRouter calls https://openrouter.ai/api/v1/systemone. Pick the Decisions model with `knoxchat.jev.model` (TypeSafe Jev or Gemini Decision 1). Fail-open to current heuristics. Agent always uses the model you pick in chat. What is sent, cut to a limited length and with known secrets blanked: your message and attached images, short recent turns, names and descriptions of skills, the answer, up to three places of files or tool results that the answer quotes, tool arguments and output when the agent repeats itself, and old messages when a conversation is shortened. YAML `jev.enabled` overrides this."
+					"markdownDescription": "%config.knoxchat.jev.enabled%"
 				},
 				"knoxchat.jev.model": {
 					"type": "string",
@@ -110,37 +110,37 @@
 						"Gemini Decision 1"
 					],
 					"enumDescriptions": [
-						"TypeSafe Jev on Knox Chat or OpenRouter",
-						"Google Gemini Decision 1 on OpenRouter System One"
+						"%config.knoxchat.jev.model.jev%",
+						"%config.knoxchat.jev.model.google/gemini-decision-1%"
 					],
 					"default": "jev",
-					"markdownDescription": "Decisions model for harness judgments. `jev` is TypeSafe Jev on Knox Chat (`jev-1.13.0`) or OpenRouter (`typesafe/jev-1.14`). `google/gemini-decision-1` is Google Gemini Decision 1 on OpenRouter System One (text, images, audio, video, and documents). YAML `jev.model` overrides this."
+					"markdownDescription": "%config.knoxchat.jev.model%"
 				},
 				"knoxchat.jev.showStatusBar": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Show a status bar indicator when harness judgments are enabled. Hidden while the Knox Settings toggle (or YAML `jev.enabled`) is off. Click the indicator to open the judgments log. The chip names the live Decisions model (Jev or Gemini). Calls can hold text of your files, with known secrets blanked: `#knoxchat.jev.enabled#` lists what is sent. Each call has a hard time limit (2 s for the check of an answer and of repeated steps, 8 s for others) and a circuit breaker (3 consecutive failures skip judgments for 5 minutes)."
+					"markdownDescription": "%config.knoxchat.jev.showStatusBar%"
 				},
 				"knoxchat.memoryBrain.maxBytes": {
 					"type": "number",
 					"default": 1073741824,
 					"minimum": 0,
-					"markdownDescription": "Cap on Memory Brain `brain.sqlite` (plus WAL) in bytes. Default 1 GiB. Oldest tombstoned rows are reclaimed when the cap is exceeded; live curated facts are kept. `0` disables. Environment variable `KNOX_BRAIN_MAX_BYTES` overrides this. Enforced on open and on each consolidation tick."
+					"markdownDescription": "%config.knoxchat.memoryBrain.maxBytes%"
 				},
 				"knoxchat.memoryBrain.enabled": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Global switch for Memory Brain. Off skips retrieval, auto-consolidation, and new writes. Existing `brain.sqlite` is left on disk. `KNOX_BRAIN_ENABLED=0` overrides this."
+					"markdownDescription": "%config.knoxchat.memoryBrain.enabled%"
 				},
 				"knoxchat.memoryBrain.workspaceEnabled": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Per-workspace Memory Brain. Off for this folder only (workspace setting). Use this to opt a repo out of local memory."
+					"markdownDescription": "%config.knoxchat.memoryBrain.workspaceEnabled%"
 				},
 				"knoxchat.recipes.enabled": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Experimental. Let Memory Brain capture verified work (a build, test, or LSP check passed after the edit) as local recipes. Recipes reference checkpoint blobs and never leave this machine unless you share a bundle. Off by default."
+					"markdownDescription": "%config.knoxchat.recipes.enabled%"
 				},
 				"knoxchat.recipes.autoReplay": {
 					"type": "string",
@@ -151,18 +151,18 @@
 						"adapt"
 					],
 					"enumDescriptions": [
-						"Never replay a recipe.",
-						"Show the exact diff and ask before replaying a verified recipe. Close matches may be adapted, still with a preview.",
-						"Replay a byte-identical verified recipe without asking. Parameterized, merged, or adapted work still asks first. A pre-replay checkpoint is always taken.",
-						"Like Automatic, and also plan a small patch when the match is close or files drifted. Adapted work always shows a preview; extra files need approval."
+						"%config.knoxchat.recipes.autoReplay.off%",
+						"%config.knoxchat.recipes.autoReplay.ask%",
+						"%config.knoxchat.recipes.autoReplay.exact%",
+						"%config.knoxchat.recipes.autoReplay.adapt%"
 					],
 					"default": "off",
-					"markdownDescription": "How a matching verified recipe is reused instead of generating the same code again. Requires `knoxchat.recipes.enabled`. Replay goes through normal permissions, command guard, and review mode, and is rolled back automatically if verification fails. Parameterized, merged, and adapted replays always ask first."
+					"markdownDescription": "%config.knoxchat.recipes.autoReplay%"
 				},
 				"knoxchat.selfImprove.enabled": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Experimental. Let Knox analyze its own memory and checkpoint history to propose memory fixes and skills. Proposals need your approval. Nothing is posted to the network automatically."
+					"markdownDescription": "%config.knoxchat.selfImprove.enabled%"
 				},
 				"knoxchat.org.enabled": {
 					"type": "boolean",
@@ -170,7 +170,7 @@
 					"tags": [
 						"experimental"
 					],
-					"markdownDescription": "Experimental. Run Knox as a Department: standing roles (engineers, reviewers, QA, release) work through tickets, code review by a different seat, and a merge queue that re-verifies your tree. Small requests still run as a single agent. Org state stays on this machine under `~/.knoxcoder/org/` and `.knoxcoder/org/`. Off by default."
+					"markdownDescription": "%config.knoxchat.org.enabled%"
 				},
 				"knoxchat.org.preset": {
 					"type": "string",
@@ -182,14 +182,14 @@
 						"rust"
 					],
 					"enumDescriptions": [
-						"Pick from the workspace: kernel or QEMU trees use Systems, a root Cargo.toml uses Rust, everything else uses Standard.",
-						"Four seats: head of engineering, one engineer, one reviewer, release.",
-						"Product manager, architect, engineering manager, tech lead, engineers, QA, release, plus on-demand security, SRE, and docs.",
-						"Standard plus a bring-up engineer and a bisect specialist for kernel and firmware work.",
-						"Standard with a Rust reviewer, a borrow-checker specialist, and an API steward."
+						"%config.knoxchat.org.preset.auto%",
+						"%config.knoxchat.org.preset.solo%",
+						"%config.knoxchat.org.preset.standard%",
+						"%config.knoxchat.org.preset.systems%",
+						"%config.knoxchat.org.preset.rust%"
 					],
 					"default": "auto",
-					"markdownDescription": "Org preset used when the workspace has no `.knoxcoder/org/org.yaml`. Requires `#knoxchat.org.enabled#`."
+					"markdownDescription": "%config.knoxchat.org.preset%"
 				},
 				"knoxchat.org.gitHosted": {
 					"type": "boolean",
@@ -197,7 +197,7 @@
 					"tags": [
 						"experimental"
 					],
-					"markdownDescription": "Experimental. Mirror reviewed Department change requests to GitHub pull requests with `git` and `gh`. Every push is a decision in the CEO inbox; nothing is pushed until you approve it. Only the change's own patch is pushed, on a branch from the remote's base. Requires `#knoxchat.org.enabled#`."
+					"markdownDescription": "%config.knoxchat.org.gitHosted%"
 				},
 				"knoxchat.org.recipeReplay": {
 					"type": "boolean",
@@ -205,7 +205,7 @@
 					"tags": [
 						"experimental"
 					],
-					"markdownDescription": "Experimental. When a Department ticket repeats work that was verified before, write the verified result into the ticket's own copy of the code before any engineer session. Review, QA, security, and the merge queue run as usual. Requires `#knoxchat.org.enabled#`."
+					"markdownDescription": "%config.knoxchat.org.recipeReplay%"
 				},
 				"knoxchat.networkMode": {
 					"type": "string",
@@ -215,7 +215,7 @@
 						"allowlist"
 					],
 					"default": "allow",
-					"markdownDescription": "Network policy for `builtin_fetch_url`, `@url`, `@http`, `/http`, `@google`, `@greptile`, `@discord`, and `@issue`. `deny` blocks them all, those on this computer too; `allowlist` restricts them to `#knoxchat.networkAllowlist#`, also after a redirect. It does not cover models, model lists, judgments, sign-in, databases, commands in a terminal, or the editor itself. `KNOX_NETWORK_MODE` overrides this."
+					"markdownDescription": "%config.knoxchat.networkMode%"
 				},
 				"knoxchat.networkAllowlist": {
 					"type": "array",
@@ -223,7 +223,7 @@
 						"type": "string"
 					},
 					"default": [],
-					"markdownDescription": "Hostnames allowed when `knoxchat.networkMode` is `allowlist` (exact, such as `localhost`, or `*.suffix`). `KNOX_NETWORK_ALLOWLIST` is a comma-separated override."
+					"markdownDescription": "%config.knoxchat.networkAllowlist%"
 				},
 				"knoxchat.compatInstructions": {
 					"type": "array",
@@ -235,22 +235,22 @@
 						]
 					},
 					"default": [],
-					"markdownDescription": "Opt-in extra project instructions: `cursor` loads `.cursor/rules` and `.cursorrules`; `copilot` loads `.github/copilot-instructions.md`. They sit below `AGENTS.md`. `KNOX_COMPAT_INSTRUCTIONS=cursor,copilot` overrides this."
+					"markdownDescription": "%config.knoxchat.compatInstructions%"
 				},
 				"knoxchat.fallbackModel": {
 					"type": "string",
 					"default": "",
-					"markdownDescription": "Optional model title to switch to when the main model keeps failing with transient errors (429, 5xx, network) during a native chat turn. Empty = never switch."
+					"markdownDescription": "%config.knoxchat.fallbackModel%"
 				},
 				"knoxchat.deferTools": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Send only the core tools each turn and let the agent load the rest (memory, git, systems, and so on) through `builtin_tool_search`. Cuts tool-schema tokens by more than half (live eval: 51k vs 122k prompt tokens per task, same pass rate)."
+					"markdownDescription": "%config.knoxchat.deferTools%"
 				},
 				"knoxchat.enableCompositeTools": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Expose heuristic composite_* tools on the agent catalog and in `builtin_tool_search`. Off by default: they are not offered to the model."
+					"markdownDescription": "%config.knoxchat.enableCompositeTools%"
 				},
 				"knoxchat.permissionDefault": {
 					"type": "string",
@@ -258,7 +258,7 @@
 						"auto",
 						"edits"
 					],
-					"markdownDescription": "New-session permission when this folder has no saved bar choice. Unset or `auto`: Auto (YOLO). `edits`: auto-approve file edits and ask for the terminal. Saved permission-bar modes still win. Checkpoints can restore the tree after Auto runs. Legacy `ask` is treated as Auto."
+					"markdownDescription": "%config.knoxchat.permissionDefault%"
 				},
 				"knoxchat.trustedGitRemotes": {
 					"type": "array",
@@ -266,13 +266,13 @@
 						"type": "string"
 					},
 					"default": [],
-					"deprecationMessage": "Removed. New sessions start in Auto; use the permission bar or knoxchat.permissionDefault. Checkpoints are the rollback path.",
-					"markdownDeprecationMessage": "Removed. New sessions start in Auto; use the permission bar or `knoxchat.permissionDefault`. Checkpoints are the rollback path. This key is ignored."
+					"deprecationMessage": "%config.knoxchat.trustedGitRemotes.deprecated%",
+					"markdownDeprecationMessage": "%config.knoxchat.trustedGitRemotes.markdownDeprecated%"
 				},
 				"knoxchat.verifyCommand": {
 					"type": "string",
 					"default": "",
-					"markdownDescription": "Incremental build to run after Agent file edits (compile oracle). Example: `make -j8` or `cargo check --workspace --all-targets`. When set, LSP post-edit verification is skipped. Empty = LSP diagnostics (default for TS/JS)."
+					"markdownDescription": "%config.knoxchat.verifyCommand%"
 				},
 				"knoxchat.verifyMode": {
 					"type": "string",
@@ -282,84 +282,84 @@
 						"off"
 					],
 					"default": "diagnostics",
-					"markdownDescription": "Post-edit oracle: `diagnostics` (LSP), `command` (`knoxchat.verifyCommand` / make), or `off`. A non-empty verifyCommand selects `command`."
+					"markdownDescription": "%config.knoxchat.verifyMode%"
 				},
 				"knoxchat.verifyMaxIterations": {
 					"type": "number",
 					"default": 8,
 					"minimum": 1,
 					"maximum": 20,
-					"markdownDescription": "Skip further auto-builds after this many identical compiler error signatures (circuit breaker)."
+					"markdownDescription": "%config.knoxchat.verifyMaxIterations%"
 				},
 				"knoxchat.enableShadowPreview": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Before applying a chat edit to an existing non-empty file, show a side-by-side shadow diff. Accept continues the normal vertical-diff apply path; Reject discards the proposal. Files over 4000 lines skip shadow unless `knoxchat.shadowPreviewLargeFiles` is true."
+					"markdownDescription": "%config.knoxchat.enableShadowPreview%"
 				},
 				"knoxchat.shadowPreviewLargeFiles": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Allow shadow preview on files larger than 4000 lines. Default off so 10k-line C files use the vertical diff / apply_patch preview instead."
+					"markdownDescription": "%config.knoxchat.shadowPreviewLargeFiles%"
 				},
 				"knoxchat.sandbox": {
 					"type": "boolean",
 					"default": false,
-					"deprecationMessage": "Removed in 2.0.0. OS command sandbox is gone; shell uses command guard and permission prompts. This key is ignored.",
-					"markdownDeprecationMessage": "Removed in 2.0.0. OS command sandbox (`sandbox-exec` / `bwrap`) is gone; shell uses command guard and permission prompts. This key is ignored."
+					"deprecationMessage": "%config.knoxchat.sandbox.deprecated%",
+					"markdownDeprecationMessage": "%config.knoxchat.sandbox.markdownDeprecated%"
 				},
 				"knoxchat.sharedLoop": {
 					"type": "boolean",
 					"default": true,
-					"deprecationMessage": "Removed in 2.0.0. Agent chat always uses the shared agent loop. This key is ignored.",
-					"markdownDeprecationMessage": "Removed in 2.0.0. Agent chat always uses the shared agent loop. This key is ignored."
+					"deprecationMessage": "%config.knoxchat.sharedLoop.deprecated%",
+					"markdownDeprecationMessage": "%config.knoxchat.sharedLoop.markdownDeprecated%"
 				},
 				"knox.checkpoints.maxCheckpoints": {
 					"type": "number",
 					"default": 1000,
 					"minimum": 1,
 					"maximum": 10000,
-					"description": "Maximum number of checkpoints"
+					"description": "%config.knox.checkpoints.maxCheckpoints%"
 				},
 				"knox.checkpoints.retentionDays": {
 					"type": "number",
 					"default": 7,
 					"minimum": 1,
 					"maximum": 365,
-					"description": "Checkpoint retention days"
+					"description": "%config.knox.checkpoints.retentionDays%"
 				},
 				"knox.checkpoints.maxStorageBytes": {
 					"type": "number",
 					"default": 1000000000,
 					"minimum": 1048576,
-					"description": "Maximum disk usage for checkpoint blobs and manifests (bytes). Oldest unpinned checkpoints are folded and deleted when the cap is exceeded."
+					"description": "%config.knox.checkpoints.maxStorageBytes%"
 				},
 				"knox.checkpoints.maxFilesPerCheckpoint": {
 					"type": "number",
 					"default": 10000,
 					"minimum": 1,
 					"maximum": 100000,
-					"description": "Warn when a checkpoint captures more files than this. Files are never silently dropped — truncation would make restore incomplete."
+					"description": "%config.knox.checkpoints.maxFilesPerCheckpoint%"
 				},
 				"knox.checkpoints.maxFileSizeBytes": {
 					"type": "number",
 					"default": 5242880,
 					"minimum": 1024,
-					"description": "Maximum size of a single file captured in snapshots (bytes)"
+					"description": "%config.knox.checkpoints.maxFileSizeBytes%"
 				},
 				"knox.checkpoints.captureBinaryFiles": {
 					"type": "boolean",
 					"default": true,
-					"description": "Snapshot binary files (images, fonts, PDFs, …) as base64 so they can be restored and compared"
+					"description": "%config.knox.checkpoints.captureBinaryFiles%"
 				},
 				"knox.checkpoints.enableCompression": {
 					"type": "boolean",
 					"default": true,
-					"description": "Gzip checkpoint file blobs larger than 4KB. Restore always round-trips the original bytes."
+					"description": "%config.knox.checkpoints.enableCompression%"
 				},
 				"knox.checkpoints.encryptAtRest": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Encrypt checkpoint blob files on disk with AES-GCM. The key is stored in the OS keychain (VS Code Secret Storage), never in the workspace. Manifests still list file paths. Compression comes before encryption."
+					"markdownDescription": "%config.knox.checkpoints.encryptAtRest%"
 				},
 				"knox.checkpoints.trackedExtensions": {
 					"type": "array",
@@ -391,159 +391,159 @@
 						"md",
 						"txt"
 					],
-					"description": "File types that checkpoints take although they leave them out by default, such as archives and logs"
+					"description": "%config.knox.checkpoints.trackedExtensions%"
 				},
 				"knox.checkpoints.autoCleanup": {
 					"type": "boolean",
 					"default": true,
-					"description": "Automatically clean up old checkpoints"
+					"description": "%config.knox.checkpoints.autoCleanup%"
 				},
 				"knox.checkpoints.cleanupIntervalHours": {
 					"type": "number",
 					"default": 24,
 					"minimum": 1,
 					"maximum": 8760,
-					"description": "Cleanup interval (hours)"
+					"description": "%config.knox.checkpoints.cleanupIntervalHours%"
 				},
 				"knox.checkpoints.enableAutoCheckpoints": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Create a checkpoint after AI conversation turns when workspace files changed. Default is **true**. Independent of time/file-threshold auto-checkpoints (`knox.checkpoints.auto.enabled`)."
+					"markdownDescription": "%config.knox.checkpoints.enableAutoCheckpoints%"
 				},
 				"knox.checkpoints.autoStashOnCheckout": {
 					"type": "boolean",
 					"default": true,
-					"markdownDescription": "Before switching a checkpoint branch or checking out a node, stash dirty files then restore the target. If disabled, Knox refuses the switch when the working tree differs from the current head."
+					"markdownDescription": "%config.knox.checkpoints.autoStashOnCheckout%"
 				},
 				"knox.checkpoints.auto.enabled": {
 					"type": "boolean",
 					"default": true,
-					"description": "Enable time- and file-threshold automatic checkpoints"
+					"description": "%config.knox.checkpoints.auto.enabled%"
 				},
 				"knox.checkpoints.auto.minIntervalMs": {
 					"type": "number",
 					"default": 60000,
 					"minimum": 1000,
-					"description": "Minimum interval between automatic checkpoints (milliseconds)"
+					"description": "%config.knox.checkpoints.auto.minIntervalMs%"
 				},
 				"knox.checkpoints.auto.maxIntervalMs": {
 					"type": "number",
 					"default": 300000,
 					"minimum": 1000,
-					"description": "Force an automatic checkpoint after this interval when files have changed (milliseconds)"
+					"description": "%config.knox.checkpoints.auto.maxIntervalMs%"
 				},
 				"knox.checkpoints.auto.fileChangeThreshold": {
 					"type": "number",
 					"default": 5,
 					"minimum": 1,
-					"description": "Create an automatic checkpoint after this many file changes"
+					"description": "%config.knox.checkpoints.auto.fileChangeThreshold%"
 				},
 				"knox.checkpoints.auto.checkpointBeforeRisky": {
 					"type": "boolean",
 					"default": true,
-					"description": "Create an automatic checkpoint before mutating/risky tool operations"
+					"description": "%config.knox.checkpoints.auto.checkpointBeforeRisky%"
 				},
 				"knox.checkpoints.auto.maxUndoStack": {
 					"type": "number",
 					"default": 50,
 					"minimum": 1,
 					"maximum": 500,
-					"description": "Maximum automatic-checkpoint undo stack size"
+					"description": "%config.knox.checkpoints.auto.maxUndoStack%"
 				},
 				"knox.checkpoints.auto.showNotifications": {
 					"type": "boolean",
 					"default": false,
-					"description": "Show a notification when an automatic checkpoint is created"
+					"description": "%config.knox.checkpoints.auto.showNotifications%"
 				},
 				"knox.checkpoints.auto.debounceMs": {
 					"type": "number",
 					"default": 3000,
 					"minimum": 100,
-					"description": "Debounce file-change events before evaluating automatic checkpoints (milliseconds)"
+					"description": "%config.knox.checkpoints.auto.debounceMs%"
 				},
 				"knox.checkpoints.smart.enabled": {
 					"type": "boolean",
 					"default": true,
-					"description": "Enable the smart AI-session checkpoint tracker"
+					"description": "%config.knox.checkpoints.smart.enabled%"
 				},
 				"knox.checkpoints.smart.agentModeOnly": {
 					"type": "boolean",
 					"default": true,
-					"deprecationMessage": "Unused. The tracker only runs while the agent works. This key is ignored.",
-					"description": "Only track AI-session files while Agent mode is active"
+					"deprecationMessage": "%config.knox.checkpoints.smart.agentModeOnly.deprecated%",
+					"description": "%config.knox.checkpoints.smart.agentModeOnly%"
 				},
 				"knox.checkpoints.smart.maxTrackedFiles": {
 					"type": "number",
 					"default": 100,
 					"minimum": 1,
-					"deprecationMessage": "Unused. This key is ignored.",
-					"description": "Maximum files tracked in a smart AI session"
+					"deprecationMessage": "%config.knox.checkpoints.smart.maxTrackedFiles.deprecated%",
+					"description": "%config.knox.checkpoints.smart.maxTrackedFiles%"
 				},
 				"knox.checkpoints.smart.maxMemoryUsageMB": {
 					"type": "number",
 					"default": 50,
 					"minimum": 1,
-					"deprecationMessage": "Unused. This key is ignored.",
-					"description": "Memory budget for smart AI-session tracking (MB)"
+					"deprecationMessage": "%config.knox.checkpoints.smart.maxMemoryUsageMB.deprecated%",
+					"description": "%config.knox.checkpoints.smart.maxMemoryUsageMB%"
 				},
 				"knox.checkpoints.smart.maxCheckpoints": {
 					"type": "number",
 					"default": 50,
 					"minimum": 1,
-					"deprecationMessage": "Unused. Smart create defers to engine retention (knox.checkpoints.maxCheckpoints, default 1000) and pins. This key is ignored.",
-					"markdownDeprecationMessage": "Unused. Smart create defers to engine retention (`knox.checkpoints.maxCheckpoints`, default 1000) and pins. This key is ignored."
+					"deprecationMessage": "%config.knox.checkpoints.smart.maxCheckpoints.deprecated%",
+					"markdownDeprecationMessage": "%config.knox.checkpoints.smart.maxCheckpoints.markdownDeprecated%"
 				},
 				"knox.checkpoints.smart.maxFileSizeKB": {
 					"type": "number",
 					"default": 5120,
 					"minimum": 1,
-					"description": "Skip files larger than this when tracking AI-session files (KB). Default matches engine maxFileSizeBytes (5 MB). Oversized files are logged with a skip reason."
+					"description": "%config.knox.checkpoints.smart.maxFileSizeKB%"
 				},
 				"knox.checkpoints.smart.verboseLogging": {
 					"type": "boolean",
 					"default": false,
-					"deprecationMessage": "Unused. This key is ignored.",
-					"description": "Verbose logging for smart AI-session checkpoints"
+					"deprecationMessage": "%config.knox.checkpoints.smart.verboseLogging.deprecated%",
+					"description": "%config.knox.checkpoints.smart.verboseLogging%"
 				},
 				"knox.checkpoints.smart.enableMetrics": {
 					"type": "boolean",
 					"default": true,
-					"description": "Record AI-session file, line, and rollback metrics on the Checkpoints dashboard"
+					"description": "%config.knox.checkpoints.smart.enableMetrics%"
 				},
 				"knox.checkpoints.inlineDiff.enabled": {
 					"type": "boolean",
 					"default": false,
-					"description": "Show gutter and inline decorations comparing the open editor to a checkpoint (last checkpoint, or one picked via Show Inline Diff)"
+					"description": "%config.knox.checkpoints.inlineDiff.enabled%"
 				},
 				"knox.checkpoints.inlineDiff.showLineDecorations": {
 					"type": "boolean",
 					"default": true,
-					"description": "Highlight changed lines when inline checkpoint diff is enabled"
+					"description": "%config.knox.checkpoints.inlineDiff.showLineDecorations%"
 				},
 				"knox.checkpoints.inlineDiff.showGutterIcons": {
 					"type": "boolean",
 					"default": true,
-					"description": "Show gutter icons for checkpoint diffs"
+					"description": "%config.knox.checkpoints.inlineDiff.showGutterIcons%"
 				},
 				"knox.checkpoints.inlineDiff.showHoverPreviews": {
 					"type": "boolean",
 					"default": true,
-					"description": "Show hover previews of original checkpoint content"
+					"description": "%config.knox.checkpoints.inlineDiff.showHoverPreviews%"
 				},
 				"knox.checkpoints.inlineDiff.showCodeLens": {
 					"type": "boolean",
 					"default": true,
-					"description": "Show CodeLens actions for checkpoint inline diffs"
+					"description": "%config.knox.checkpoints.inlineDiff.showCodeLens%"
 				},
 				"knox.checkpoints.inlineDiff.highlightWordChanges": {
 					"type": "boolean",
 					"default": true,
-					"description": "Highlight word-level changes inside modified lines"
+					"description": "%config.knox.checkpoints.inlineDiff.highlightWordChanges%"
 				},
 				"knox.checkpoints.blame": {
 					"type": "boolean",
 					"default": true,
-					"description": "Show checkpoint line blame in the editor when the checkpoint graph is open, or after Blame File"
+					"description": "%config.knox.checkpoints.blame%"
 				}
 			}
 		},
@@ -551,741 +551,741 @@
 			{
 				"command": "knoxchat.applyCodeFromChat",
 				"category": "Knox",
-				"title": "Apply Code from Chat",
+				"title": "%command.knoxchat.applyCodeFromChat%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.acceptDiff",
 				"category": "Knox",
-				"title": "Accept Diff",
+				"title": "%command.knoxchat.acceptDiff%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.rejectDiff",
 				"category": "Knox",
-				"title": "Reject Diff",
+				"title": "%command.knoxchat.rejectDiff%",
 				"group": "Knox",
 				"icon": "media/stop.png"
 			},
 			{
 				"command": "knoxchat.acceptVerticalDiffBlock",
 				"category": "Knox",
-				"title": "Accept Vertical Diff Block",
+				"title": "%command.knoxchat.acceptVerticalDiffBlock%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.rejectVerticalDiffBlock",
 				"category": "Knox",
-				"title": "Reject Vertical Diff Block",
+				"title": "%command.knoxchat.rejectVerticalDiffBlock%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.batch.show",
 				"category": "Knox",
-				"title": "Batch Diff",
+				"title": "%command.knox.batch.show%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.batch.acceptAll",
 				"category": "Knox",
-				"title": "Accept All Pending Diffs",
+				"title": "%command.knox.batch.acceptAll%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.batch.rejectAll",
 				"category": "Knox",
-				"title": "Reject All Pending Diffs",
+				"title": "%command.knox.batch.rejectAll%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.batch.acceptSelected",
 				"category": "Knox",
-				"title": "Accept Selected Diffs",
+				"title": "%command.knox.batch.acceptSelected%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.batch.rejectSelected",
 				"category": "Knox",
-				"title": "Reject Selected Diffs",
+				"title": "%command.knox.batch.rejectSelected%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.focusEdit",
 				"category": "Knox",
-				"title": "Generate Code",
+				"title": "%command.knoxchat.focusEdit%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.focusKnoxInput",
 				"category": "Knox",
-				"title": "Add as Context and Clear Chat",
+				"title": "%command.knoxchat.focusKnoxInput%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.focusKnoxInputWithoutClear",
 				"category": "Knox",
-				"title": "Add as Context",
+				"title": "%command.knoxchat.focusKnoxInputWithoutClear%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.debugTerminal",
 				"category": "Knox",
-				"title": "Debug Terminal",
+				"title": "%command.knoxchat.debugTerminal%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.exitEditMode",
 				"category": "Knox",
-				"title": "Exit Edit Mode",
+				"title": "%command.knoxchat.exitEditMode%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.openConfigPage",
 				"category": "Knox",
-				"title": "Settings",
+				"title": "%command.knoxchat.openConfigPage%",
 				"icon": "media/config.png",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.selectFilesAsContext",
 				"category": "Knox",
-				"title": "Select Files as Context",
+				"title": "%command.knoxchat.selectFilesAsContext%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.newSession",
 				"category": "Knox",
-				"title": "New Conversation",
+				"title": "%command.knoxchat.newSession%",
 				"icon": "media/add.png",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.viewHistory",
 				"category": "Knox",
-				"title": "View History",
+				"title": "%command.knoxchat.viewHistory%",
 				"icon": "media/history.png",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.viewRestore",
 				"category": "Knox",
-				"title": "View Checkpoints",
+				"title": "%command.knoxchat.viewRestore%",
 				"icon": "media/restore.png",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.viewMemory",
 				"category": "Knox",
-				"title": "View Memory",
+				"title": "%command.knoxchat.viewMemory%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.showJevLog",
 				"category": "Knox",
-				"title": "Show Judgments Log"
+				"title": "%command.knoxchat.showJevLog%"
 			},
 			{
 				"command": "knoxchat.showInlineCompletionStats",
 				"category": "Knox",
-				"title": "Show Inline Completion Stats"
+				"title": "%command.knoxchat.showInlineCompletionStats%"
 			},
 			{
 				"command": "knoxchat.showHooksLog",
 				"category": "Knox",
-				"title": "Show Hooks Log"
+				"title": "%command.knoxchat.showHooksLog%"
 			},
 			{
 				"command": "knoxchat.viewLogs",
 				"category": "Knox",
-				"title": "View Logs",
+				"title": "%command.knoxchat.viewLogs%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.navigateTo",
 				"category": "Knox",
-				"title": "Navigate to a Path",
+				"title": "%command.knoxchat.navigateTo%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.writeCommentsForCode",
 				"category": "Knox",
-				"title": "Write Comments",
+				"title": "%command.knoxchat.writeCommentsForCode%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.writeDocstringForCode",
 				"category": "Knox",
-				"title": "Write Docstring",
+				"title": "%command.knoxchat.writeDocstringForCode%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.fixCode",
 				"category": "Knox",
-				"title": "Fix Code",
+				"title": "%command.knoxchat.fixCode%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.optimizeCode",
 				"category": "Knox",
-				"title": "Optimize Code",
+				"title": "%command.knoxchat.optimizeCode%",
 				"group": "Knox"
 			},
 			{
 				"command": "knoxchat.fixGrammar",
 				"category": "Knox",
-				"title": "Fix Grammar / Spelling",
+				"title": "%command.knoxchat.fixGrammar%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.toggleAgentMode",
 				"category": "Knox",
-				"title": "Toggle Assistant Mode",
+				"title": "%command.knox.toggleAgentMode%",
 				"group": "Knox",
 				"icon": "media/agent.png"
 			},
 			{
 				"command": "knox.undoLastOperation",
 				"category": "Knox",
-				"title": "Undo Last Assistant Operation",
+				"title": "%command.knox.undoLastOperation%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.redoLastOperation",
 				"category": "Knox",
-				"title": "Redo Last Undone Assistant Operation",
+				"title": "%command.knox.redoLastOperation%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.enhancedUndo",
 				"category": "Knox",
-				"title": "Enhanced Undo (Assistant File Change)",
+				"title": "%command.knox.enhancedUndo%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.enhancedRedo",
 				"category": "Knox",
-				"title": "Enhanced Redo (Assistant File Change)",
+				"title": "%command.knox.enhancedRedo%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.showOperationHistory",
 				"category": "Knox",
-				"title": "Show Assistant Operation History",
+				"title": "%command.knox.showOperationHistory%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.clearOperationHistory",
 				"category": "Knox",
-				"title": "Clear Assistant Operation History",
+				"title": "%command.knox.clearOperationHistory%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.applyShadowChanges",
 				"category": "Knox",
-				"title": "Accept Shadow Preview Changes",
+				"title": "%command.knox.applyShadowChanges%",
 				"group": "Knox",
 				"enablement": "knox.shadowDiffVisible"
 			},
 			{
 				"command": "knox.acceptShadowChanges",
 				"category": "Knox",
-				"title": "Accept Shadow Preview (Current File)",
+				"title": "%command.knox.acceptShadowChanges%",
 				"group": "Knox",
 				"enablement": "knox.shadowDiffVisible"
 			},
 			{
 				"command": "knox.rejectShadowChanges",
 				"category": "Knox",
-				"title": "Reject Shadow Preview Changes",
+				"title": "%command.knox.rejectShadowChanges%",
 				"group": "Knox",
 				"enablement": "knox.shadowDiffVisible"
 			},
 			{
 				"command": "knox.showDiffView",
 				"category": "Knox",
-				"title": "Show Shadow Preview Diff",
+				"title": "%command.knox.showDiffView%",
 				"group": "Knox",
 				"enablement": "knox.shadowDiffVisible"
 			},
 			{
 				"command": "knox.checkDiagnostics",
 				"category": "Knox",
-				"title": "Check Code Issues",
+				"title": "%command.knox.checkDiagnostics%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.fixDiagnostics",
 				"category": "Knox",
-				"title": "Fix Code Issues",
+				"title": "%command.knox.fixDiagnostics%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.analyzeDebugSession",
 				"category": "Knox",
-				"title": "Analyze Debug Session",
+				"title": "%command.knox.analyzeDebugSession%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.suggestFixForError",
 				"category": "Knox",
-				"title": "Suggest Fix for Debug Error",
+				"title": "%command.knox.suggestFixForError%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.addIntelligentBreakpoint",
 				"category": "Knox",
-				"title": "Add Intelligent Breakpoint",
+				"title": "%command.knox.addIntelligentBreakpoint%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.captureScreenshot",
 				"category": "Knox",
-				"title": "Capture Screenshot",
+				"title": "%command.knox.captureScreenshot%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.renameSymbol",
 				"category": "Knox",
-				"title": "Rename Symbol",
+				"title": "%command.knox.renameSymbol%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.extractMethod",
 				"category": "Knox",
-				"title": "Extract Method",
+				"title": "%command.knox.extractMethod%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.moveFile",
 				"category": "Knox",
-				"title": "Move File",
+				"title": "%command.knox.moveFile%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.extractInterface",
 				"category": "Knox",
-				"title": "Extract Interface",
+				"title": "%command.knox.extractInterface%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.create",
-				"category": "Knox Checkpoints",
-				"title": "Create Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.create%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.view",
-				"category": "Knox Checkpoints",
-				"title": "View Checkpoint Graph",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.view%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.list",
-				"category": "Knox Checkpoints",
-				"title": "Show Checkpoints",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.list%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.restore",
-				"category": "Knox Checkpoints",
-				"title": "Restore Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.restore%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.fileHistory",
-				"category": "Knox Checkpoints",
-				"title": "Show File History",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.fileHistory%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.blame",
-				"category": "Knox Checkpoints",
-				"title": "Blame File",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.blame%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.hideBlame",
-				"category": "Knox Checkpoints",
-				"title": "Hide Blame",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.hideBlame%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.materializeWorktree",
-				"category": "Knox Checkpoints",
-				"title": "Open Checkpoint in Worktree",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.materializeWorktree%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.removeWorktree",
-				"category": "Knox Checkpoints",
-				"title": "Remove Checkpoint Worktree",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.removeWorktree%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.bisectStart",
-				"category": "Knox Checkpoints",
-				"title": "Bisect Start",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.bisectStart%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.bisectGood",
-				"category": "Knox Checkpoints",
-				"title": "Bisect Good",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.bisectGood%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.bisectBad",
-				"category": "Knox Checkpoints",
-				"title": "Bisect Bad",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.bisectBad%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.bisectSkip",
-				"category": "Knox Checkpoints",
-				"title": "Bisect Skip",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.bisectSkip%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.bisectReset",
-				"category": "Knox Checkpoints",
-				"title": "Bisect Reset",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.bisectReset%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.exportPatch",
-				"category": "Knox Checkpoints",
-				"title": "Export Checkpoint Patch",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.exportPatch%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.applyPatch",
-				"category": "Knox Checkpoints",
-				"title": "Apply Checkpoint Patch",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.applyPatch%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.showInlineDiff",
-				"category": "Knox Checkpoints",
-				"title": "Show Inline Diff",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.showInlineDiff%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.hideDiff",
-				"category": "Knox Checkpoints",
-				"title": "Hide Inline Diff",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.hideDiff%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.analyze",
-				"category": "Knox Checkpoints",
-				"title": "Analyze Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.analyze%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.stats",
-				"category": "Knox Checkpoints",
-				"title": "Show Statistics",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.stats%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.export",
-				"category": "Knox Checkpoints",
-				"title": "Export Checkpoints",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.export%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.share",
-				"category": "Knox Checkpoints",
-				"title": "Share Checkpoints",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.share%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.import",
-				"category": "Knox Checkpoints",
-				"title": "Import Checkpoints",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.import%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.cleanup",
-				"category": "Knox Checkpoints",
-				"title": "Clean Up Old Checkpoints",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.cleanup%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.undo",
-				"category": "Knox Checkpoints",
-				"title": "Undo Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.undo%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.redo",
-				"category": "Knox Checkpoints",
-				"title": "Redo Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.redo%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.toggleAuto",
-				"category": "Knox Checkpoints",
-				"title": "Toggle Auto Checkpoints",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.toggleAuto%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.showUndoHistory",
-				"category": "Knox Checkpoints",
-				"title": "Show Undo History",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.showUndoHistory%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.createBranch",
-				"category": "Knox Checkpoints",
-				"title": "Create Checkpoint Branch",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.createBranch%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.switchBranch",
-				"category": "Knox Checkpoints",
-				"title": "Switch Checkpoint Branch",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.switchBranch%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.checkout",
-				"category": "Knox Checkpoints",
-				"title": "Check Out Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.checkout%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.mergeBranch",
-				"category": "Knox Checkpoints",
-				"title": "Merge Checkpoint Branch",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.mergeBranch%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.mergeContinue",
-				"category": "Knox Checkpoints",
-				"title": "Continue Merge",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.mergeContinue%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.mergeAbort",
-				"category": "Knox Checkpoints",
-				"title": "Abort Merge",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.mergeAbort%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.deleteBranch",
-				"category": "Knox Checkpoints",
-				"title": "Delete Checkpoint Branch",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.deleteBranch%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.stash",
-				"category": "Knox Checkpoints",
-				"title": "Stash Working Tree",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.stash%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.stashPop",
-				"category": "Knox Checkpoints",
-				"title": "Pop Stash",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.stashPop%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.stashList",
-				"category": "Knox Checkpoints",
-				"title": "Show Stash",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.stashList%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.cherryPick",
-				"category": "Knox Checkpoints",
-				"title": "Cherry-pick Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.cherryPick%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.revert",
-				"category": "Knox Checkpoints",
-				"title": "Revert Checkpoint",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.revert%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.health",
-				"category": "Knox Checkpoints",
-				"title": "Health Check",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.health%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.runRecovery",
-				"category": "Knox Checkpoints",
-				"title": "Run Recovery",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.runRecovery%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.showConfiguration",
-				"category": "Knox Checkpoints",
-				"title": "Show Configuration",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.showConfiguration%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.createKnoxIgnore",
-				"category": "Knox Checkpoints",
-				"title": "Create global .knoxignore",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.createKnoxIgnore%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.configureScanDepth",
-				"category": "Knox Checkpoints",
-				"title": "Configure Scan Depth",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.configureScanDepth%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.configureMaxFileSize",
-				"category": "Knox Checkpoints",
-				"title": "Configure Max File Size",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.configureMaxFileSize%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.showScanMetrics",
-				"category": "Knox Checkpoints",
-				"title": "Show Scan Metrics",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.showScanMetrics%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.checkpoints.resetConfiguration",
-				"category": "Knox Checkpoints",
-				"title": "Reset Configuration",
+				"category": "%category.checkpoints%",
+				"title": "%command.knox.checkpoints.resetConfiguration%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.openSettings",
 				"category": "Knox",
-				"title": "Open Knox Settings",
+				"title": "%command.knox.openSettings%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.team.export",
 				"category": "Knox",
-				"title": "Export Team Bundle",
+				"title": "%command.knox.team.export%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.team.import",
 				"category": "Knox",
-				"title": "Import Team Bundle",
+				"title": "%command.knox.team.import%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.pause",
 				"category": "Knox",
-				"title": "Pause Department",
+				"title": "%command.knox.org.pause%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.continue",
 				"category": "Knox",
-				"title": "Continue Department Work",
+				"title": "%command.knox.org.continue%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.setGoal",
 				"category": "Knox",
-				"title": "Set Department Goal (roadmap)",
+				"title": "%command.knox.org.setGoal%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.buildFromPrd",
 				"category": "Knox",
-				"title": "Build from PRD (Department)",
+				"title": "%command.knox.org.buildFromPrd%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.whyFile",
 				"category": "Knox",
-				"title": "Why Is This Here? (Department history of this file)",
+				"title": "%command.knox.org.whyFile%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.undoEpic",
 				"category": "Knox",
-				"title": "Undo Department Epic",
+				"title": "%command.knox.org.undoEpic%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.org.standDown",
 				"category": "Knox",
-				"title": "Stand Down Department (discard in-flight work)",
+				"title": "%command.knox.org.standDown%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.agents.create",
 				"category": "Knox",
-				"title": "Create Custom Agent",
+				"title": "%command.knox.agents.create%",
 				"icon": "$(add)",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.agents.list",
 				"category": "Knox",
-				"title": "List Custom Agents",
+				"title": "%command.knox.agents.list%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.session.importTranscript",
 				"category": "Knox",
-				"title": "Import Session Transcript",
+				"title": "%command.knox.session.importTranscript%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.session.copyShareLink",
 				"category": "Knox",
-				"title": "Copy Session Share Link",
+				"title": "%command.knox.session.copyShareLink%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.hooks.test",
 				"category": "Knox",
-				"title": "Test Hook",
+				"title": "%command.knox.hooks.test%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.rules.review",
 				"category": "Knox",
-				"title": "Review Allow Rules of This Project",
+				"title": "%command.knox.rules.review%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.memoryBrain.export",
 				"category": "Knox",
-				"title": "Export Memory Brain",
+				"title": "%command.knox.memoryBrain.export%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.memoryBrain.wipe",
 				"category": "Knox",
-				"title": "Wipe Memory Brain",
+				"title": "%command.knox.memoryBrain.wipe%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.bg.start",
 				"category": "Knox",
-				"title": "Background Agents: Start",
+				"title": "%command.knox.bg.start%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.bg.list",
 				"category": "Knox",
-				"title": "Background Agents: List",
+				"title": "%command.knox.bg.list%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.bg.merge",
 				"category": "Knox",
-				"title": "Background Agents: Merge",
+				"title": "%command.knox.bg.merge%",
 				"group": "Knox"
 			},
 			{
 				"command": "knox.bg.discard",
 				"category": "Knox",
-				"title": "Background Agents: Discard",
+				"title": "%command.knox.bg.discard%",
 				"group": "Knox"
 			}
 		],

@@ -107,14 +107,35 @@ mod tests {
 
     #[test]
     fn every_text_has_both_languages() {
+        const NAMES: &str = include_str!("../../../../extensions/builtin/knox/package.nls.json");
         assert_eq!(super::TEXTS.untranslated(), Vec::<&str>::new());
         assert_eq!(super::TEXTS.t("ide.showLog"), "Show Log");
         // The names of the commands and settings.
         let names = Dictionary::new(
-            &[include_str!("../../../../extensions/builtin/knox/package.nls.json")],
+            &[NAMES],
             &[include_str!("../../../../extensions/builtin/knox/package.nls.zh-cn.json")],
         );
         assert_eq!(names.untranslated(), Vec::<&str>::new());
+
+        // A name or a description in the manifest itself has one language only.
+        fn plain<'a>(value: &'a serde_json::Value, name: &str, found: &mut Vec<&'a str>) {
+            match value {
+                serde_json::Value::String(text) => {
+                    let shown = matches!(name, "title" | "category" | "label") || name.to_lowercase().ends_with("description") || name.to_lowercase().ends_with("message") || matches!(name, "enumDescriptions" | "markdownEnumDescriptions" | "enumItemLabels");
+                    let key = text.strip_prefix('%').and_then(|text| text.strip_suffix('%'));
+                    if shown && text != "Knox" && !key.is_some_and(|key| NAMES.contains(&format!("\"{key}\":"))) {
+                        found.push(text);
+                    }
+                }
+                serde_json::Value::Array(items) => items.iter().for_each(|item| plain(item, name, found)),
+                serde_json::Value::Object(fields) => fields.iter().for_each(|(name, field)| plain(field, name, found)),
+                _ => {}
+            }
+        }
+        let manifest = serde_json::from_str(include_str!("../../../../extensions/builtin/knox/package.json")).unwrap();
+        let mut found = Vec::new();
+        plain(&manifest, "", &mut found);
+        assert_eq!(found, Vec::<&str>::new());
     }
 
     /// Every `.rs` file below a folder that is not a test, with its text.

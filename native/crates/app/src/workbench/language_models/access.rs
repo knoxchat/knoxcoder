@@ -21,8 +21,10 @@ pub(in crate::workbench) const PREFIX: &str = "__";
 /// The name of Knox in the question.
 pub(super) const KNOX_LABEL: &str = "Knox";
 
+pub const COMMAND_TITLE: &str = "Manage Language Model Access...";
+
 pub fn command_title() -> String {
-    localize_key(Some("vs/workbench/contrib/chat/browser/actions/chatLanguageModelActions#manageLanguageModelAuthentication"), "Manage Language Model Access...").into_owned()
+    localize_key(Some("vs/workbench/contrib/chat/browser/actions/chatLanguageModelActions#manageLanguageModelAuthentication"), COMMAND_TITLE).into_owned()
 }
 
 /// An extension whose models others may only use when the user has allowed it.

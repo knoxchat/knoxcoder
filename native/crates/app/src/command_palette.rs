@@ -22,13 +22,14 @@ const TFIDF_MAX_RESULTS: usize = 5;
 /// `CommandsHistory.DEFAULT_COMMANDS_HISTORY_LENGTH`.
 pub const DEFAULT_HISTORY_LENGTH: usize = 50;
 
-/// An enabled command of `MenuId.CommandPalette`. The alias (`title.original`) equals the label in English,
-/// the only language here, so it is left out.
+/// An enabled command of `MenuId.CommandPalette`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandPick {
     pub id: String,
     /// "Category: Title", or the title alone.
     pub label: String,
+    /// `commandAlias`, the label in English. `None` where it is the label itself.
+    pub alias: Option<Box<str>>,
     pub category: Option<String>,
     /// `metadata.description`, which the TF-IDF match reads with the label.
     pub description: Option<CommandDescription>,
@@ -54,6 +55,9 @@ pub struct Pick {
     /// The command id, when another pick has the same label.
     pub description: Option<String>,
     pub label_highlights: Matches,
+    /// The alias, which upstream shows below the label in every language but English (`showAlias`).
+    pub detail: Option<String>,
+    pub detail_highlights: Matches,
     pub recently_used: bool,
     /// commandsQuickAccess.ts `toCommandPick`: `commandDescription.value` as the row's hover.
     pub tooltip: Option<String>,
@@ -145,6 +149,7 @@ impl CommandsHistory {
 struct Candidate<'a> {
     command: &'a CommandPick,
     label_highlights: Matches,
+    alias_highlights: Matches,
     tf_idf_score: Option<f64>,
 }
 
@@ -152,14 +157,16 @@ pub fn command_picks(commands: &[CommandPick], filter: &str, history: &CommandsH
     let mut tf_idf_scores = None;
     let mut candidates = Vec::new();
     for command in commands {
-        if let Some(label_highlights) = word_filter(filter, &command.label) {
-            candidates.push(Candidate { command, label_highlights, tf_idf_score: None });
+        let label_highlights = word_filter(filter, &command.label);
+        let alias_highlights = command.alias.as_ref().and_then(|alias| word_filter(filter, alias));
+        if label_highlights.is_some() || alias_highlights.is_some() {
+            candidates.push(Candidate { command, label_highlights: label_highlights.unwrap_or_default(), alias_highlights: alias_highlights.unwrap_or_default(), tf_idf_score: None });
         } else if filter == command.id {
-            candidates.push(Candidate { command, label_highlights: Vec::new(), tf_idf_score: None });
+            candidates.push(Candidate { command, label_highlights: Vec::new(), alias_highlights: Vec::new(), tf_idf_score: None });
         } else if filter.encode_utf16().count() >= 3 {
             let scores = tf_idf_scores.get_or_insert_with(|| tf_idf.scores(commands, filter));
             if let Some(score) = scores.iter().find(|score| score.key == command.id) {
-                candidates.push(Candidate { command, label_highlights: Vec::new(), tf_idf_score: Some(score.score) });
+                candidates.push(Candidate { command, label_highlights: Vec::new(), alias_highlights: Vec::new(), tf_idf_score: Some(score.score) });
             }
         }
     }
@@ -190,6 +197,8 @@ pub fn command_picks(commands: &[CommandPick], filter: &str, history: &CommandsH
             label: label.clone(),
             description: duplicate.then(|| candidate.command.id.clone()),
             label_highlights: candidate.label_highlights.clone(),
+            detail: candidate.command.alias.as_deref().map(str::to_owned),
+            detail_highlights: candidate.alias_highlights.clone(),
             recently_used,
             tooltip: candidate.command.description.as_ref().map(|description| description.value.to_string()),
         }));
@@ -203,6 +212,8 @@ pub struct MenuItem {
     pub id: String,
     pub title: String,
     pub category: Option<String>,
+    /// The label in English, where the title or the category is translated (`named_in_english`).
+    pub alias: Option<Box<str>>,
     /// `metadata.description`: the localized value and its English original for TF-IDF.
     pub description: Option<CommandDescription>,
     pub when: Option<Expr>,
@@ -228,6 +239,17 @@ impl MenuItem {
             Some(category) if !category.is_empty() => crate::nls::localize_args("vs/workbench/contrib/quickaccess/browser/commandsQuickAccess#commandWithCategory", "{0}: {1}", &[category, &self.title]),
             _ => self.title.clone(),
         }
+    }
+
+    /// `getGlobalCommandPicks`: the alias of `ILocalizedString.original`, the English title and category.
+    pub fn named_in_english(mut self, title: &str, category: Option<&str>) -> MenuItem {
+        if self.title != title || self.category.as_deref() != category {
+            self.alias = Some(match category {
+                Some(category) if !category.is_empty() => format!("{category}: {title}").into(),
+                _ => title.into(),
+            });
+        }
+        self
     }
 }
 
@@ -285,36 +307,40 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
         .as_array()
         .expect("an array")
         .iter()
-        .map(|item| MenuItem {
-            id: text(&item["id"]).expect("an id"),
-            title: item["title"].as_str().map(|title| palette_text(item["id"].as_str().unwrap_or_default(), item["titleKey"].as_str(), title).into_owned()).unwrap_or_default(),
-            category: text(&item["category"]).map(|category| crate::nls::localize_key(item["categoryKey"].as_str(), &category).into_owned()),
-            description: item["description"].as_str().map(|original| CommandDescription {
-                value: palette_text(item["id"].as_str().unwrap_or_default(), item["descriptionKey"].as_str(), original),
-                original,
-            }),
-            when: item["when"].as_str().and_then(Expr::deserialize),
-            precondition: item["precondition"].as_str().and_then(Expr::deserialize),
-            source: None,
+        .map(|item| {
+            let command = MenuItem {
+                id: text(&item["id"]).expect("an id"),
+                title: item["title"].as_str().map(|title| palette_text(item["id"].as_str().unwrap_or_default(), item["titleKey"].as_str(), title).into_owned()).unwrap_or_default(),
+                category: text(&item["category"]).map(|category| crate::nls::localize_key(item["categoryKey"].as_str(), &category).into_owned()),
+                description: item["description"].as_str().map(|original| CommandDescription {
+                    value: palette_text(item["id"].as_str().unwrap_or_default(), item["descriptionKey"].as_str(), original),
+                    original,
+                }),
+                when: item["when"].as_str().and_then(Expr::deserialize),
+                precondition: item["precondition"].as_str().and_then(Expr::deserialize),
+                source: None,
+                alias: None,
+            };
+            command.named_in_english(item["title"].as_str().unwrap_or_default(), item["category"].as_str())
         })
         .collect();
     // update.contribution.ts `ShowReleaseNotesAction` (f1), registered only with product.json `releaseNotesUrl`, which the reference has not.
     if crate::product::get("releaseNotesUrl").is_string() {
         let category = Some(crate::product::name_short().to_owned());
-        items.push(MenuItem { id: "update.showCurrentReleaseNotes".into(), title: crate::nls::localize_key(Some("vs/workbench/contrib/update/browser/update.contribution#showReleaseNotes"), "Show Release Notes").into_owned(), category, description: None, when: None, precondition: None, source: None });
+        items.push(MenuItem { id: "update.showCurrentReleaseNotes".into(), title: crate::nls::localize_key(Some("vs/workbench/contrib/update/browser/update.contribution#showReleaseNotes"), "Show Release Notes").into_owned(), category: category.clone(), alias: None, description: None, when: None, precondition: None, source: None }.named_in_english("Show Release Notes", category.as_deref()));
     }
     // KnoxCoder's updateModal.ts.
     let category = Some(crate::product::name_short().to_owned());
-    items.push(MenuItem { id: crate::workbench::update_modal::SHOW_UPDATE_MODAL.into(), title: crate::workbench::update_modal::command_title(), category, description: None, when: None, precondition: None, source: None });
+    items.push(MenuItem { id: crate::workbench::update_modal::SHOW_UPDATE_MODAL.into(), title: crate::workbench::update_modal::command_title(), category: category.clone(), alias: None, description: None, when: None, precondition: None, source: None }.named_in_english(crate::workbench::update_modal::COMMAND_TITLE, category.as_deref()));
     for (id, category, title) in crate::workbench::knox::PALETTE_COMMANDS {
         let when = if id == crate::workbench::knox::TOGGLE_COLOR_THEME { None } else { Expr::deserialize("knoxEnabled") };
-        items.push(MenuItem { id: id.into(), title: crate::workbench::knox::text(id, title).into_owned(), category: category.map(str::to_owned), description: None, when, precondition: None, source: None });
+        items.push(MenuItem { id: id.into(), title: crate::workbench::knox::text(id, title).into_owned(), category: category.map(str::to_owned), alias: None, description: None, when, precondition: None, source: None }.named_in_english(title, category));
     }
     // chatLanguageModelActions.ts: upstream has it only with its chat.
     let category = Some(crate::nls::localize_key(Some("vs/workbench/contrib/chat/browser/actions/chatActions#chat.category"), "Chat").into_owned());
-    items.push(MenuItem { id: crate::workbench::language_models::access::MANAGE_ACCESS.into(), title: crate::workbench::language_models::access::command_title(), category, description: None, when: None, precondition: None, source: None });
+    items.push(MenuItem { id: crate::workbench::language_models::access::MANAGE_ACCESS.into(), title: crate::workbench::language_models::access::command_title(), category, alias: None, description: None, when: None, precondition: None, source: None }.named_in_english(crate::workbench::language_models::access::COMMAND_TITLE, Some("Chat")));
     items.extend(crate::workbench::authentication::palette_commands());
-    items.push(MenuItem { id: crate::workbench::manage_stores::MANAGE_STORES.into(), title: "Manage Stores...".into(), category: Some(crate::nls::localize_key(Some("vs/workbench/contrib/extensions/common/extensions#extensions"), "Extensions").into_owned()), description: None, when: None, precondition: None, source: None });
+    items.push(MenuItem { id: crate::workbench::manage_stores::MANAGE_STORES.into(), title: "Manage Stores...".into(), category: Some(crate::nls::localize_key(Some("vs/workbench/contrib/extensions/common/extensions#extensions"), "Extensions").into_owned()), alias: None, description: None, when: None, precondition: None, source: None }.named_in_english("Manage Stores...", Some("Extensions")));
     // layoutActions.ts `ToggleMenubarAction` (f1), registered on Windows and Linux only, so the reference's dump, made on
     // macOS, has no item for it.
     #[cfg(not(target_os = "macos"))]
@@ -322,12 +348,13 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
         id: crate::menus::TOGGLE_MENU_BAR.into(),
         title: crate::nls::localize_key(Some("vs/workbench/browser/actions/layoutActions#toggleMenuBar"), "Toggle Menu Bar").into_owned(),
         category: Some(crate::nls::localize_key(Some("vs/platform/action/common/actionCommonCategories#view"), "View").into_owned()),
+        alias: None,
         description: None,
         when: Expr::deserialize("!isSessionsWindow"),
         precondition: Expr::deserialize("!isSessionsWindow"),
         source: None,
-    });
-    items.push(MenuItem { id: crate::workbench::add_gitignore::ADD_GITIGNORE.into(), title: "Add Gitignore".into(), category: None, description: None, when: None, precondition: None, source: None });
+    }.named_in_english("Toggle Menu Bar", Some("View")));
+    items.push(MenuItem { id: crate::workbench::add_gitignore::ADD_GITIGNORE.into(), title: "Add Gitignore".into(), category: None, alias: None, description: None, when: None, precondition: None, source: None });
     // terminal.clipboard.contribution.ts `terminalAvailableWhenClause`, the precondition and so the f1 item's `when`.
     #[cfg(target_os = "linux")]
     let available = "terminalHasBeenCreated || terminalProcessSupported";
@@ -336,11 +363,12 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
         id: PASTE_SELECTION.into(),
         title: crate::nls::localize_key(Some("vs/workbench/contrib/terminalContrib/clipboard/browser/terminal.clipboard.contribution#workbench.action.terminal.pasteSelection"), "Paste Selection into Active Terminal").into_owned(),
         category: Some(crate::nls::localize_key(Some("vs/workbench/contrib/terminal/common/terminalStrings#terminalCategory"), "Terminal").into_owned()),
+        alias: None,
         description: None,
         when: Expr::deserialize(available),
         precondition: Expr::deserialize(available),
         source: None,
-    });
+    }.named_in_english("Paste Selection into Active Terminal", Some("Terminal")));
     append_extensions(&mut items, extensions);
     items
 }
@@ -393,14 +421,23 @@ pub fn contributed_commands(extension: &ScannedExtension) -> Vec<MenuItem> {
             continue;
         }
         let (Some(id), Some(title)) = (command["command"].as_str(), localized(&command["title"])) else { unreachable!("validate_command checked both") };
-        items.push(MenuItem {
+        let item = MenuItem {
             id: id.to_string(),
             title,
             category: localized(&command["category"]),
+            alias: None,
             description: None,
             when: None,
             precondition: command["enablement"].as_str().and_then(Expr::deserialize),
             source: Some(ExtensionSource::of(extension)),
+        };
+        // A title that is a string has no alias, also where its category has one.
+        items.push(match command["title"]["original"].as_str() {
+            Some(title) => {
+                let category = command["category"]["original"].as_str().map(str::to_owned).or_else(|| item.category.clone());
+                item.named_in_english(title, category.as_deref())
+            }
+            None => item,
         });
     }
     items
@@ -454,7 +491,7 @@ pub fn enabled_commands(menu: &[MenuItem], context: &dyn Context, commands: &Com
         if (item.source.is_none() && commands.get(&item.id).is_none()) || !holds(&item.when) || !holds(&item.precondition) {
             continue;
         }
-        picks.push(CommandPick { id: item.id.clone(), label: strip_icons(&item.label()), category: item.category.clone(), description: item.description.clone() });
+        picks.push(CommandPick { id: item.id.clone(), label: strip_icons(&item.label()), alias: item.alias.clone(), category: item.category.clone(), description: item.description.clone() });
     }
     picks
 }
@@ -605,8 +642,9 @@ pub fn editor_action_picks(context: &dyn Context) -> Vec<CommandPick> {
     let mut picks = Vec::new();
     for (id, label, key, precondition) in EDITOR_ACTIONS {
         if precondition.and_then(Expr::deserialize).is_none_or(|expr| expr.evaluate(context)) {
+            let alias = label;
             let label = crate::nls::localize_formatted(Some(key), label).into_owned();
-            picks.push(CommandPick { id: id.to_string(), label, category: None, description: None });
+            picks.push(CommandPick { id: id.to_string(), alias: (label != *alias).then(|| (*alias).into()), label, category: None, description: None });
         }
     }
     picks
@@ -699,14 +737,16 @@ impl CommandsTfIdf {
     }
 }
 
-/// `getTfIdfChunk`: the label, then the description when it is not the label.
+/// `getTfIdfChunk`: the label, its alias, then the description when it is not the label.
 fn tf_idf_chunk(command: &CommandPick) -> String {
-    match &command.description {
-        Some(CommandDescription { value, original }) if *value != command.label => {
-            if value == original { format!("{} - {value}", command.label) } else { format!("{} - {value} ({original})", command.label) }
-        }
-        _ => command.label.clone(),
+    let mut chunk = command.label.clone();
+    if let Some(alias) = &command.alias {
+        chunk += &format!(" - {alias}");
     }
+    if let Some(CommandDescription { value, original }) = command.description.as_ref().filter(|description| description.value != command.label) {
+        chunk += &if value == original { format!(" - {value}") } else { format!(" - {value} ({original})") };
+    }
+    chunk
 }
 
 /// TF-IDF matches last, then most recently used, then not Developer commands, then by label.

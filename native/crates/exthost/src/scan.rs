@@ -5,7 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
+
+use crate::language_packs::Messages;
 
 #[derive(Clone, Debug)]
 pub struct ScannedExtension {
@@ -97,7 +99,7 @@ fn scan_extension_uncached(folder: &Path, is_builtin: bool) -> anyhow::Result<Sc
     let name = manifest["name"].as_str().ok_or_else(|| anyhow::anyhow!("{} has no name", folder.display()))?;
     let id = format!("{publisher}.{name}");
     if let Some(messages) = crate::language_packs::localized_messages(folder, &id, crate::language_packs::nls()) {
-        replace_nls_placeholders(&mut manifest, &messages);
+        replace_nls_placeholders(&mut manifest, &messages, false);
     }
 
     let object = manifest.as_object_mut().expect("package.json is an object");
@@ -133,38 +135,66 @@ pub fn file_uri(path: &Path) -> Value {
     json!({ "$mid": 1, "scheme": "file", "authority": "", "path": path.to_string_lossy(), "query": "", "fragment": "" })
 }
 
-/// Replaces string values of the form `%key%` with the message from package.nls.json,
-/// which is either a string or `{ "message": string, "comment": [...] }`.
-fn replace_nls_placeholders(value: &mut Value, messages: &Map<String, Value>) {
+/// extensionNls.ts `replaceNLStrings`: every string `%key%` becomes its message. The `title` and `category` of a command
+/// become `{ value, original }` where the translation differs, so that the Command Palette finds both.
+fn replace_nls_placeholders(value: &mut Value, messages: &Messages, in_commands: bool) {
     match value {
         Value::String(text) => {
-            if let Some(key) = text.strip_prefix('%').and_then(|rest| rest.strip_suffix('%')) {
-                let message = match messages.get(key) {
-                    Some(Value::String(message)) => Some(message.clone()),
-                    Some(Value::Object(entry)) => entry.get("message").and_then(Value::as_str).map(str::to_owned),
-                    _ => None,
-                };
-                if let Some(message) = message {
-                    *text = message;
+            if let Some(message) = nls_key(text).and_then(|key| messages.get(key)) {
+                *text = message.to_owned();
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|item| replace_nls_placeholders(item, messages, in_commands)),
+        Value::Object(fields) => {
+            for (name, field) in fields {
+                let both = if in_commands && matches!(name.as_str(), "title" | "category") { field.as_str().and_then(nls_key).and_then(|key| messages.translated(key)) } else { None };
+                match both {
+                    Some((value, original)) => *field = json!({ "value": value, "original": original }),
+                    None => replace_nls_placeholders(field, messages, in_commands || name == "commands"),
                 }
             }
         }
-        Value::Array(items) => items.iter_mut().for_each(|item| replace_nls_placeholders(item, messages)),
-        Value::Object(fields) => fields.values_mut().for_each(|field| replace_nls_placeholders(field, messages)),
         _ => {}
     }
+}
+
+fn nls_key(text: &str) -> Option<&str> {
+    text.strip_prefix('%').and_then(|rest| rest.strip_suffix('%'))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Map;
 
     #[test]
     fn replaces_string_and_object_messages() {
-        let messages = json!({ "a": "Alpha", "b": { "message": "Beta", "comment": ["x"] } });
+        let messages = Messages { defaults: map(json!({ "a": "Alpha", "b": { "message": "Beta", "comment": ["x"] } })), localized: Map::new() };
         let mut manifest = json!({ "displayName": "%a%", "contributes": { "commands": [{ "title": "%b%" }, { "title": "%missing%" }] } });
-        replace_nls_placeholders(&mut manifest, messages.as_object().unwrap());
+        replace_nls_placeholders(&mut manifest, &messages, false);
         assert_eq!(manifest, json!({ "displayName": "Alpha", "contributes": { "commands": [{ "title": "Beta" }, { "title": "%missing%" }] } }));
+    }
+
+    /// extensionNls.test.ts: "creates localized string for title and category of a command".
+    #[test]
+    fn a_translated_command_keeps_its_english_name() {
+        let messages = Messages { defaults: map(json!({ "a": "Alpha", "b": "Beta", "c": "Same" })), localized: map(json!({ "a": "Α", "c": "Same" })) };
+        let mut manifest = json!({ "displayName": "%a%", "contributes": {
+            "commands": [{ "title": "%a%", "category": "%b%", "shortTitle": "%a%" }, { "title": "%c%" }],
+            "views": [{ "title": "%a%" }]
+        } });
+        replace_nls_placeholders(&mut manifest, &messages, false);
+        assert_eq!(
+            manifest,
+            json!({ "displayName": "Α", "contributes": {
+                "commands": [{ "title": { "value": "Α", "original": "Alpha" }, "category": "Beta", "shortTitle": "Α" }, { "title": "Same" }],
+                "views": [{ "title": "Α" }]
+            } })
+        );
+    }
+
+    fn map(value: Value) -> Map<String, Value> {
+        value.as_object().unwrap().clone()
     }
 
     #[test]

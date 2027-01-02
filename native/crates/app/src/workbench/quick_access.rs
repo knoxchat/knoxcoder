@@ -457,6 +457,8 @@ impl Workbench {
                 buttons,
                 keybinding: keybinding.map(|item| item.keybinding.iter().map(|chord| chord.key_caps()).collect()).unwrap_or_default(),
                 label_highlights: pick.label_highlights,
+                detail: pick.detail,
+                detail_highlights: pick.detail_highlights,
                 tooltip: pick.tooltip,
                 ..Item::default()
             }));

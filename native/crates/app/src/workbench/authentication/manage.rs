@@ -35,14 +35,18 @@ fn text_with(file: &str, key: &str, default: &'static str, args: &[&str]) -> Str
 
 /// The items of the Command Palette.
 pub fn palette_commands() -> Vec<MenuItem> {
-    let item = |id: &str, file: &str, key: &str, title: &'static str| MenuItem {
-        id: id.into(),
-        title: text(file, key, title),
-        category: Some(text(file, "accounts", "Accounts")),
-        description: None,
-        when: None,
-        precondition: None,
-        source: None,
+    let item = |id: &str, file: &str, key: &str, title: &'static str| {
+        let item = MenuItem {
+            id: id.into(),
+            title: text(file, key, title),
+            category: Some(text(file, "accounts", "Accounts")),
+            alias: None,
+            description: None,
+            when: None,
+            precondition: None,
+            source: None,
+        };
+        item.named_in_english(title, Some("Accounts"))
     };
     vec![
         item(MANAGE_ACCOUNTS, ACCOUNTS, "manageAccounts", "Manage Accounts"),
