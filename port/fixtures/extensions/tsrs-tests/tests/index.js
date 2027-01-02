@@ -155,7 +155,18 @@ exports.run = async () => {
 	}
 	ran('restart and reload');
 
-	// The old protocol is still available to extensions. Requesting it releases the LSP server.
+	// tsrs has no refactorings. Asking for some releases the LSP server.
+	const smoke = await open('tsrs-smoke.ts');
+	smoke.selection = new vscode.Selection(0, 13, 0, 20);
+	const refactorings = async () => (await vscode.commands.executeCommand('vscode.executeCodeActionProvider', uri, smoke.selection, 'refactor.extract')).map(action => action.title);
+	const [more] = await vscode.commands.executeCommand('vscode.executeCodeActionProvider', uri, smoke.selection, 'refactor.extract');
+	assert.equal(more?.title, 'More Refactorings...');
+	noTsserver('listing the refactorings');
+	await vscode.commands.executeCommand(more.command.command, ...more.command.arguments);
+	await until('Extract from tsserver', async () => (await refactorings()).some(title => title.startsWith('Extract to')));
+	ran('refactorings');
+
+	// The old protocol is available to extensions, too.
 	const info = await vscode.commands.executeCommand('typescript.tsserverRequest', 'quickinfo', { file: uri, line: 2, offset: 2 });
 	assert(info?.body?.displayString?.includes('word'), JSON.stringify(info));
 	await until('tsrs to stop after tsserver took over', () => !tsrs().length, 40);

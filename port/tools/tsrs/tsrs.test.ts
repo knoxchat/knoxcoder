@@ -19,6 +19,18 @@ test('the bundled tsrs is the default unless the window needs tsserver', () => {
 	}
 });
 
+test('a setting that only tsserver reads selects it', () => {
+	for (const [key, standard, other] of [
+		['js/ts.hover.maximumLength', 500, 2000],
+		['typescript.suggest.completeFunctionCalls', false, true],
+		['javascript.suggest.names', true, false],
+		['typescript.preferences.includePackageJsonAutoImports', 'auto', 'off'],
+	] as const) {
+		expect(useTsrs(settings({ [key]: standard }), [])).toBe(true);
+		expect(useTsrs(settings({ [key]: other }), [])).toBe(false);
+	}
+});
+
 test('MDX is mapped by the files of the MDX extension, and by none when it is disabled', () => {
 	expect(mdxContributions(undefined)).toEqual([]);
 	const [{ inferredProjectContribution: { manifest, options } }] = mdxContributions({ id: 'unifiedjs.vscode-mdx', extensionPath: '/mdx' });

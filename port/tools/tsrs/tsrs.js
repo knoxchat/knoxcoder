@@ -55,8 +55,24 @@ function workspaceRemovedOption(folderPaths, read) {
 }
 exports.workspaceRemovedOption = workspaceRemovedOption;
 
+// What tsrs does not read, with the value for which both services do the same.
+const ignoredSettings = {
+	'hover.maximumLength': 500,
+	'preferences.includePackageJsonAutoImports': 'auto',
+	'preferences.renameMatchingJsxTags': true,
+	'suggest.completeFunctionCalls': false,
+	'suggest.enabled': true,
+	'suggest.names': true,
+	'suggest.paths': true,
+	'suggestionActions.enabled': true,
+};
+function usesIgnoredSetting(config) {
+	return Object.entries(ignoredSettings).some(([name, standard]) => ['js/ts', 'typescript', 'javascript']
+		.some(section => (config.get(`${section}.${name}`) ?? standard) !== standard));
+}
+
 function useTsrs(config, plugins, useWorkspaceSdk) {
-	return config.get('js/ts.experimental.useTsrs', true) && !plugins.length
+	return config.get('js/ts.experimental.useTsrs', true) && !plugins.length && !usesIgnoredSetting(config)
 		&& !['js/ts.tsserver.node.path', 'typescript.tsserver.nodePath'].some(key => config.get(key))
 		&& !['js/ts.tsdk.path', 'typescript.tsdk'].some(key => selectsSdk(config.inspect(key), useWorkspaceSdk));
 }
@@ -85,6 +101,40 @@ exports.mdxContributions = mdxContributions;
 // tsserver's versionManager.ts reads a workspace SDK only after the user picked "Use Workspace Version".
 function selectsSdk(setting, useWorkspaceSdk) {
 	return !!setting?.globalValue || useWorkspaceSdk && !!(setting?.workspaceValue || setting?.workspaceFolderValue);
+}
+
+// tsrs has no refactorings (extract, inline, move to a file). When the user asks for some, the window goes to tsserver, which has them,
+// and the list opens again with them. The light bulb does not offer that, because it would show at every selection.
+function registerRefactorings(vscode, tsserver) {
+	const command = '_typescript.tsrs.refactor';
+	const title = vscode.env.language.startsWith('zh') ? '更多重构...' : 'More Refactorings...';
+	const { Refactor } = vscode.CodeActionKind;
+	const provider = {
+		provideCodeActions(document, range, context) {
+			if (context.triggerKind !== vscode.CodeActionTriggerKind.Invoke || context.only && !Refactor.contains(context.only)) return undefined;
+			const action = new vscode.CodeAction(title, context.only ?? Refactor);
+			// A keybinding may take the preferred one only.
+			action.isPreferred = !!context.only;
+			action.command = { command, title, arguments: [document.uri, range, action.kind.value] };
+			return [action];
+		},
+	};
+	const languages = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact'];
+	const selector = languages.flatMap(language => ['file', 'untitled'].map(scheme => ({ language, scheme })));
+	return vscode.Disposable.from(
+		vscode.languages.registerCodeActionsProvider(selector, provider, { providedCodeActionKinds: [Refactor] }),
+		vscode.commands.registerCommand(command, async (uri, { start, end }, kind) => {
+			const client = tsserver();
+			await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title }, async () => {
+				await client.onReady(() => { });
+				const file = client.toOpenTsFilePath(await vscode.workspace.openTextDocument(uri));
+				const range = { startLine: start.line + 1, startOffset: start.character + 1, endLine: end.line + 1, endOffset: end.character + 1 };
+				// It answers once the project is loaded.
+				if (file) await client.execute('getApplicableRefactors', { file, ...range, triggerReason: 'invoked' }, new vscode.CancellationTokenSource().token);
+			});
+			await vscode.commands.executeCommand('editor.action.refactor', { kind });
+		}),
+	);
 }
 
 let parserWarned = false;
@@ -169,7 +219,7 @@ exports.create = function ({ pluginManager, lazyClientHost, workspaceState }) {
 	}
 	const activation = new Lazy(async () => {
 		if (disposed) return;
-		if (keepsTsserver(rootPaths())) {
+		if (usesIgnoredSetting(vscode.workspace.getConfiguration()) || keepsTsserver(rootPaths())) {
 			void lazyClientHost.value;
 			return;
 		}
@@ -225,7 +275,9 @@ exports.create = function ({ pluginManager, lazyClientHost, workspaceState }) {
 		}),
 		vscode.workspace.onDidChangeConfiguration(event => {
 			if (client && event.affectsConfiguration('js/ts.contentMappers.enabled')) void restart();
+			if (activation.hasValue && usesIgnoredSetting(vscode.workspace.getConfiguration())) void lazyClientHost.value;
 		}),
+		registerRefactorings(vscode, () => lazyClientHost.value.serviceClient),
 		vscode.workspace.onDidOpenTextDocument(startForMdx),
 	);
 	vscode.workspace.textDocuments.forEach(startForMdx);
