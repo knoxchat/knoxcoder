@@ -261,6 +261,12 @@ fn the_globe_restarts_the_editor_and_knox_in_the_other_language(cx: &mut TestApp
     press(1, cx);
     assert_eq!((argv.exists(), language(cx), cx.did_quit()), (false, "en", false), "Cancel changes nothing");
     press(0, cx);
+    // The app quits once Knox has stored its state, which it does on its own threads.
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while !cx.did_quit() && std::time::Instant::now() < deadline {
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(10));
+    }
     let locale = crate::nls::user_locale(None, &argv);
     assert_eq!((locale.as_str(), language(cx), cx.did_quit()), ("zh-cn", "zh", true));
     cx.quit();
