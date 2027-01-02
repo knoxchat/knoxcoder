@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What kind of turn the user's message starts (`core/jev/turn.ts`, and what `core/llm/streamChat.ts` did with it).
+//! What kind of turn the user's message starts.
 
 use super::answer::Answers;
 use super::config::{Runtime, is_gemini};

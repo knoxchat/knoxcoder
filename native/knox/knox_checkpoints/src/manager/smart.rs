@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Sessions of an AI that another part of the editor runs: a checkpoint at the end, one between when wanted, and the numbers
-//! of the session for the dashboard (`SmartCheckpointManager.ts`, CP-35).
+//! of the session for the dashboard (CP-35).
 
 use super::{CheckpointManager, SessionMetrics};
 use crate::TEXTS;

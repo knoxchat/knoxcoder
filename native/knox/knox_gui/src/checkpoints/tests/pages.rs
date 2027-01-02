@@ -139,7 +139,7 @@ fn the_dashboard_has_cards_charts_restorations_and_sessions(cx: &mut TestAppCont
     assert_eq!(sessions.iter().filter(|node| node.role == "Group" && node.label.starts_with("session-")).count(), 5);
 }
 
-/// The names that a screen reader needs (`knoxGuiA11y.test.ts`): each control on each page has one.
+/// The names that a screen reader needs: each control on each page has one.
 #[gpui::test]
 fn every_control_of_every_page_has_a_name(cx: &mut TestAppContext) {
     let mut stage = open(cx, 3);

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! How the text in an editor differs from a checkpoint, line by line and word by word (CP-29, `inlineDiffLines.ts`).
+//! How the text in an editor differs from a checkpoint, line by line and word by word (CP-29).
 
 use knox_util::line_diff::{self, Hunk};
 use regex::Regex;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Screens the user's message and the answer (`core/jev/guardrail.ts`). It only warns: what a tool may touch is decided by the
+//! Screens the user's message and the answer. It only warns: what a tool may touch is decided by the
 //! policy, and work on exploits inside the user's repository is ordinary work.
 
 use super::answer::Answers;

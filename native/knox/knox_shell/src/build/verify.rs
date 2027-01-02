@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The build that checks an edit (HL-07, RL-03, `verifyCommand.ts`): which command it is, what it must never do, and
+//! The build that checks an edit (HL-07, RL-03): which command it is, what it must never do, and
 //! when to stop repeating it.
 
 use super::cargo::{

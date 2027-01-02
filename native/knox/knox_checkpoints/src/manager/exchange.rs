@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Checkpoints as files: patches, exports and shared bundles with their dialogs (`shareCommands.ts` and the export half of
-//! `graphMessages.ts`).
+//! Checkpoints as files: patches, exports and shared bundles with their dialogs.
 
 use super::pages::{Pages, small, text};
 use crate::TEXTS;

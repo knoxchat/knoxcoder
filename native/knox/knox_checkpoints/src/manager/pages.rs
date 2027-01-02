@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the chat, the checkpoint list and the graph ask for, one method for each request of `knox_types::protocol::host`
-//! (`graphMessages.ts`, `graphShell.ts`, the chat integration of `commands.ts`).
+//! What the chat, the checkpoint list and the graph ask for, one method for each request of `knox_types::protocol::host`.
 //!
 //! Everything that goes wrong is in the answer. The pages hear of changes through [`crate::events::Event`].
 

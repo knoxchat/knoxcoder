@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@http`: items from a server of the user's own (`HttpContextProvider.ts`).
+//! `@http`: items from a server of the user's own.
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
 use crate::context::web::{self, Reach};

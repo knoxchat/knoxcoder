@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reads the numbers of the reports from a brain on disk (`attributionLoad.ts`, `recipeHealthLoad.ts`). The file is opened to
+//! Reads the numbers of the reports from a brain on disk. The file is opened to
 //! read only: it may belong to a running editor, also to one of another version, and a report changes nothing.
 
 use super::health::{Audit, RecipeHealth, Tally};

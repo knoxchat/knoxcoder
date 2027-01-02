@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What memory does in every turn of a chat (`MemoryPipeline.ts`, MEM-31).
+//! What memory does in every turn of a chat (MEM-31).
 //!
 //! Before the model is called: S, T, A, P, H, B_g, B_s ([`before`]). S takes the message in, T, A and P turn the working memory to it, H
 //! searches, B_g picks procedures and B_s writes the block of the prompt. After the answer: what it stated is learned ([`after`]).

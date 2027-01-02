@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_exact_search` (`implementations/exactSearch.ts`): text in files, with ripgrep.
+//! `builtin_exact_search`: text in files, with ripgrep.
 
 use crate::context::ToolContext;
 use crate::ripgrep::{self, Mode, NO_MATCHES, Summary, TRUNCATION_HINT, UNLIMITED};

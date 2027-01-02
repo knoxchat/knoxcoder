@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One way to cut long output, with the same limits and hints in every tool (K-033, `core/tools/truncateOutput.ts`).
+//! One way to cut long output, with the same limits and hints in every tool (K-033).
 
 use knox_util::js;
 use std::borrow::Cow;

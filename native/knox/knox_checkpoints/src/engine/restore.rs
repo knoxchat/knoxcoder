@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Puts the files of a checkpoint back into the workspace (`restore.ts`). These are files of the user, so:
+//! Puts the files of a checkpoint back into the workspace. These are files of the user, so:
 //!
 //! - a checkpoint of the current files is made first, and without it nothing is restored;
 //! - nothing is written unless every blob is there and intact;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The tickets by their state, with a lane for each team (`gui/widget/org/board.ts`, ORG-041).
+//! The tickets by their state, with a lane for each team (ORG-041).
 
 use std::sync::Arc;
 

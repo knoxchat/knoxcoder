@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From a row of SQLite to its struct (`mappers.ts`).
+//! From a row of SQLite to its struct.
 //!
 //! SQLite columns take any type, and 2.x wrote what JavaScript had. A number reads from a number or its text, and NULL is
 //! the empty value where the struct has no `Option`: one odd row must not hide the others.

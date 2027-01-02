@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Errors of compilers, linkers, build systems, test runners and boots, from the text they print
-//! (`parseDiagnostics.ts`).
+//! Errors of compilers, linkers, build systems, test runners and boots, from the text they print.
 //!
 //! The doom loop compares [`diagnostic_signature`]: the same `make` with a new gcc error is not stuck. The build check
 //! (HL-07) shows the model [`format_build_diagnostics`] instead of 200 KB of `CC` lines. A kernel panic and a failed

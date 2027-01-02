@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@file`: a file, or the names in a folder (MN-01, MN-12, `FileFolderContextProvider.ts`).
+//! `@file`: a file, or the names in a folder (MN-01, MN-12).
 
 use super::{ContextProvider, ProviderContext, describe, with_file};
 use anyhow::Result;

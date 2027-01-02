@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Knox in one window (`host/extension/VsCodeExtension.ts`, `VsCodeMessenger.ts`): its config, and the answers to what the
+//! Knox in one window: its config, and the answers to what the
 //! chat and the pages ask the editor.
 
 use crate::accounts::{Accounts, GlobalState};

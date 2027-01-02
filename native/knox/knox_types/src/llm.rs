@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A language model as the agent, memory and tools call it (`ILLM` in `core/index.d.ts`). `knox_llm` implements it.
+//! A language model as the agent, memory and tools call it. `knox_llm` implements it.
 
 use crate::{CacheBehavior, CancellationToken, ChatMessage, CompletionOptions, ModelCapability, ModelDescription, PromptLog, RequestOptions};
 use anyhow::Result;

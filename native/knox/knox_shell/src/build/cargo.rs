@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Commands of cargo, and what they say about an edit (RL-41 to RL-47, `rustVerify.ts` and the cargo half of
-//! `verifyCommand.ts`).
+//! Commands of cargo, and what they say about an edit (RL-41 to RL-47).
 //!
 //! After an edit `cargo check` runs first; when it is green, fmt and clippy follow. Tests and miri only run when they
 //! are asked for.

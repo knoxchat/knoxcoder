@@ -158,8 +158,8 @@ pub trait Host: Send + Sync {
     /// A turn of a session has its checkpoint now.
     fn attach_turn(&self, _session_id: &str, _checkpoint_id: &str) {}
 
-    /// Called after a restore that the user or the agent asked for. The app tells its pages, Memory Brain and the recipes
-    /// (`notifyRestore.ts`), and rewinds the memory when that is wanted.
+    /// Called after a restore that the user or the agent asked for. The app tells its pages, Memory Brain and the recipes, and
+    /// rewinds the memory when that is wanted.
     async fn checkpoint_restored(&self, _restored: &RestoredCheckpoint) -> MemoryRewind {
         MemoryRewind::default()
     }

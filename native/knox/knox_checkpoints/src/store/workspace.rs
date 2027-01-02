@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which store belongs to a workspace folder (`workspaceStore.ts`): `workspaces/<key>`, the key being the start of the
+//! Which store belongs to a workspace folder: `workspaces/<key>`, the key being the start of the
 //! SHA-256 of the canonical path.
 
 use crate::node_path::{NATIVE, Style};
@@ -88,7 +88,7 @@ mod tests {
         }
     }
 
-    /// From `workspaceStore.ts` with the `path` and `url` of Node for Windows.
+    /// Recorded from 2.x with the `path` and `url` of Node for Windows.
     #[test]
     fn keys_are_those_of_2x_on_windows() {
         for (path, folder, key) in [

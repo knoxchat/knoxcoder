@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Security Officer reads a change that a [rule](crate::security) flagged (`stages/security.ts`, ORG-100). Code says what the answer
+//! The Security Officer reads a change that a [rule](crate::security) flagged (ORG-100). Code says what the answer
 //! means: any critical or high finding blocks, whatever the seat said, and a block without a finding is no verdict. New dependencies bring
 //! the findings of the code about their licenses and advisories (ORG-101).
 //!

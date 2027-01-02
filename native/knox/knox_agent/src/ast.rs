@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Syntax trees of source files (`core/util/treeSitter.ts`, `core/util/ast.ts`).
+//! Syntax trees of source files.
 //!
 //! The grammars are the files `tree-sitter-<language>.wasm` in a folder that the caller names. Loading one compiles it, which
 //! takes up to seconds without the module cache of [`treesitter::set_module_cache_directory`], so all of this belongs on a

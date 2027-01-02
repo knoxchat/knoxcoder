@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_edit_file` (`implementations/editFile.ts`). [`crate::edit`] finds and replaces the text.
+//! `builtin_edit_file`. [`crate::edit`] finds and replaces the text.
 
 use crate::args::edits;
 use crate::context::{CallOptions, ToolContext};

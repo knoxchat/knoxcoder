@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Runs many tickets at once (`dispatcher.ts`, ORG-060). Code decides what runs next, and no model is asked.
+//! Runs many tickets at once (ORG-060). Code decides what runs next, and no model is asked.
 //!
 //! * Each ticket has its own lane, at most as many as there may be checkouts. The most urgent one goes first, then the one that most others
 //!   wait for, then the oldest. A ticket waits until its dependencies have landed, and it is not started when one of them stopped.

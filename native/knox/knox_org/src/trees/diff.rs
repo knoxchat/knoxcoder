@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The change of a checkpoint tree as text (`treeDiff.ts`, ORG-189): a unified diff with `diff --git` headers, which reviews, security
+//! The change of a checkpoint tree as text (ORG-189): a unified diff with `diff --git` headers, which reviews, security
 //! rules and hashes read like one of git. A file that is no text is there with the hashes of its bytes, so the hash of the change still
 //! covers it. The hash also is what a review is about, so the text is that of 2.x to the byte.
 

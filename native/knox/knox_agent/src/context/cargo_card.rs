@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the card of a Cargo project says about its versions (RL-25, RL-30, `context/cargoCard.ts`): the ones in the lock file, never
+//! What the card of a Cargo project says about its versions (RL-25, RL-30): the ones in the lock file, never
 //! the ranges in Cargo.toml.
 
 use knox_shell::build::pinned_crates::resolve_pinned_crates;

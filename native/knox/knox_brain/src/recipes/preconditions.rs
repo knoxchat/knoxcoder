@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-22: whether the workspace is in a state in which a recipe still makes sense (`preconditions.ts`).
+//! MC-22: whether the workspace is in a state in which a recipe still makes sense.
 //!
 //! A replay is refused with a reason for each check that fails, not guessed at. A check reads the manifests at the root and
 //! the paths that the recipe names, each once; it never walks the tree (MC-84).

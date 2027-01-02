@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox's checkpoints show in the window (2.x: `host/checkpoints/BlameDecorator.ts` and `InlineDiffDecorator.ts`):
+//! What Knox's checkpoints show in the window:
 //! marks in the text with signs in the margin, and edits of a document. And what the checkpoints hear of the window: its
 //! folders, files and documents. `knox_host::checkpoints` decides what is marked and when.
 
@@ -23,7 +23,7 @@ use crate::workbench::bulk_text_edits::document_end;
 use crate::workbench::host_requests::uri_parts;
 use crate::workbench::model_events::Cursor;
 
-/// `StatusBarAlignment.Right` with the priority of `memory/statusBar.ts`.
+/// `StatusBarAlignment.Right`, and the priority of 2.x.
 const JUDGMENTS_ENTRY: &str = "knox.jev";
 const JUDGMENTS_PRIORITY: f64 = 52.;
 
@@ -210,7 +210,7 @@ impl Workbench {
         true
     }
 
-    /// The entry of the judgments (`memory/statusBar.ts`).
+    /// The entry of the judgments.
     pub(super) fn show_judgments_entry(&mut self, item: Option<StatusItem>, cx: &mut Context<Self>) {
         if self.knox.judgments != item {
             self.knox.judgments = item;

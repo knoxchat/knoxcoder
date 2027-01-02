@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which memories helped (`attribution.ts`, MEM-17, MEM-19, MEM-39).
+//! Which memories helped (MEM-17, MEM-19, MEM-39).
 //!
 //! A memory that an answer cites is credited when the turn worked: h goes up and FSRS makes it more stable. It is charged when the turn
 //! failed or the next message corrects it. When nobody says how a turn went, the next message decides: one that does not object accepts

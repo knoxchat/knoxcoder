@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! An epic becomes tickets (`rituals/planning.ts`, ORG-025). The Product Manager writes them, the Engineering Manager gives each an estimate
+//! An epic becomes tickets (ORG-025). The Product Manager writes them, the Engineering Manager gives each an estimate
 //! and an engineer, and code files them. A ticket depends only on earlier ones, so there is no cycle. Code gives the risk, which is never
 //! lower than that of the epic, and one of L3 needs a design before anybody starts.
 

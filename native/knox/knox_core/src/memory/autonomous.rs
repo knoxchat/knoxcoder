@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/autonomous` in a window (`core/core/brainLoop.ts`): what [`knox_agent::autonomous`] needs of the config, the tools and the memory.
+//! `/autonomous` in a window: what [`knox_agent::autonomous`] needs of the config, the tools and the memory.
 
 use super::WindowMemory;
 use crate::tools::ToolCallRequest;

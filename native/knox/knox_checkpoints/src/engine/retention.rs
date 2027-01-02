@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Deletes checkpoints: the ones that the user names, and the oldest ones when there are too many or they take too much
-//! room (`retention.ts`). A checkpoint holds only what changed, so the next one takes over its files first.
+//! room. A checkpoint holds only what changed, so the next one takes over its files first.
 
 use super::branch::{by_creation, predecessor, successors};
 use super::format::file_size;

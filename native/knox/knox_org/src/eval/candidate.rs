@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A charter on trial runs the bench before the CEO is asked to staff it (`candidateBench.eval.ts`, ORG-142 and ORG-144).
+//! A charter on trial runs the bench before the CEO is asked to staff it (ORG-142 and ORG-144).
 //!
 //! `KNOX_ORG_WORKSPACE=<repo> KNOX_ORG_CANDIDATE=<name> cargo test -p knox_org --lib -- --ignored --nocapture candidate_bench`
 //!

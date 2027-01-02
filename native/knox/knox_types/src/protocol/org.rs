@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Knox Department as its view sees it (`protocol/org.ts`, ORG-040). The UI only reads: a CEO action goes back to the
+//! The Knox Department as its view sees it (ORG-040). The UI only reads: a CEO action goes back to the
 //! core as an [`OrgCeoAction`], and the same workflow guards a seat has decide it (contract I-2).
 
 use crate::checkpoint::data;

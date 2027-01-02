@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tool cards, permissions and plan mode (`gui/controller/tools.ts`).
+//! Tool cards, permissions and plan mode.
 
 use std::sync::Arc;
 

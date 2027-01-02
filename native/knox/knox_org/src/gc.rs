@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the Department can throw away without losing evidence (`gc.ts`, ORG-123): the checkouts of finished tickets, rounds and patches
+//! What the Department can throw away without losing evidence (ORG-123): the checkouts of finished tickets, rounds and patches
 //! that nothing needs, and free pages of the store. The current head of every change request stays, and so does every event.
 
 use crate::department::Department;

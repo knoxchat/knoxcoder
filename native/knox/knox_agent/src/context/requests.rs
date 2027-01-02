@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the UI asks for the messages `context/…` (`core/core/context.ts`). The handler has the providers of the loaded config
+//! What the UI asks for the messages `context/…`. The handler has the providers of the loaded config
 //! ([`super::providers::of_config`]) and those that extensions have added ([`super::providers::Added`]). `context/getSymbolsForFiles` is
 //! [`crate::ast::symbols_of_files`].
 

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The [`Ide`] of the app (`host/VsCodeIde.ts`, `host/util/ideUtils.ts`, `host/util/lsp.ts`).
+//! The [`Ide`] of the app.
 
 use crate::editor::{Editor, ShowDocument};
 use crate::secrets::SecretStorage;

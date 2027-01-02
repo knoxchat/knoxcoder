@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Makes checkpoints (`create.ts`).
+//! Makes checkpoints.
 
 use super::filter::CaptureFilter;
 use super::format::local_now;

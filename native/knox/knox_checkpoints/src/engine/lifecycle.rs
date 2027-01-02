@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Numbers about a store (`lifecycle.ts`; its list and its question are in [`crate::manager`]).
+//! Numbers about a store (the list of stores and the question are in [`crate::manager`]).
 
 use super::Engine;
 use crate::store::blobs;

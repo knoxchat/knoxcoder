@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The seats by team, with what each of them does (`gui/widget/org/chart.ts`, ORG-042).
+//! The seats by team, with what each of them does (ORG-042).
 
 use gpui::{Div, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, div, px};
 use knox_view::org::chart::{Chart, Seat, Team};

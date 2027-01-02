@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One Department over several repositories (`multiRepo.ts`, ORG-141). The first folder of the workspace is the primary repo, which has the
+//! One Department over several repositories (ORG-141). The first folder of the workspace is the primary repo, which has the
 //! store and the settings; the others have an id. A ticket names its repo, and its scope, checkout, queue and landings are those of that repo.
 //!
 //! Tickets that must land together are in [`landing::linked`](crate::landing::linked).

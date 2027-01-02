@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The checkpoints that the Department still needs (`checkpointPins.ts`, ORG-181): those that undo a landing on record, or a landing or
+//! The checkpoints that the Department still needs (ORG-181): those that undo a landing on record, or a landing or
 //! revert in progress. The host gives them to the retention of checkpoints.
 //!
 //! They come from the folders on the disk, so they hold while the Department is off. A file that cannot be read is an error, and the

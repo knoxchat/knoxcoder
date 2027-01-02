@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files at a checkpoint, from the changes of the checkpoints before it (`checkpointReplay.ts`).
+//! The files at a checkpoint, from the changes of the checkpoints before it.
 
 use super::Engine;
 use super::branch::lineage;

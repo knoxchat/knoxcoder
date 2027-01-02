@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The codebase card (HL-28, RL-09, P1.1, `context/codebaseCard.ts`): a few lines about the project for the first turn, so that the model
+//! The codebase card (HL-28, RL-09, P1.1): a few lines about the project for the first turn, so that the model
 //! builds and searches it as people do. It never contains a `.config` or a lock file as such.
 
 use super::cargo_card::{msrv_line, pinned_crates_line, toolchain_channel};

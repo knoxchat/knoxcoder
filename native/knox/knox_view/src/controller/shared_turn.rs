@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A turn on the agent's loop (K-010, `gui/controller/sharedTurn.ts`). The host runs it to its end and reports what
+//! A turn on the agent's loop (K-010). The host runs it to its end and reports what
 //! happens; here that becomes text and tool cards. A permission card answers the loop, as with `/autonomous`.
 
 use std::sync::Arc;

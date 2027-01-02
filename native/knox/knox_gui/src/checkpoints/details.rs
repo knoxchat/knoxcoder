@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Everything about one checkpoint: what it is, the files that it holds, and how they differ from others (`checkpointDetails.ts`).
+//! Everything about one checkpoint: what it is, the files that it holds, and how they differ from others.
 
 use std::cell::Cell;
 use std::collections::HashMap;

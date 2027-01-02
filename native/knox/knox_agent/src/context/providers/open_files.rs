@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@open`: the open files, or only the pinned ones (`OpenFilesContextProvider.ts`).
+//! `@open`: the open files, or only the pinned ones.
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden, with_file};
 use crate::context::visible::Visibility;

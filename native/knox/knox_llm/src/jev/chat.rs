@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A chat request with a look at its answer (the second half of `core/llm/streamChat.ts`).
+//! A chat request with a look at its answer.
 
 use super::{Jev, Judgment, LOG, prompt_log};
 use anyhow::Result;

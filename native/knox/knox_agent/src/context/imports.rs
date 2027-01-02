@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files that a file imports, and what those import (`context/dependencyGraph.ts`), found by the text of the import lines. Only the
+//! The files that a file imports, and what those import, found by the text of the import lines. Only the
 //! folders that an import points to are listed.
 
 use super::visible::is_inside;

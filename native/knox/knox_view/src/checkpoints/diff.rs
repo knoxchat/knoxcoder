@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What differs between two checkpoints (`diff.ts`): the files with their counts, and the lines of one file with the words
+//! What differs between two checkpoints: the files with their counts, and the lines of one file with the words
 //! that changed. Both are computed once, when the answer or the file is new.
 
 use std::collections::{HashMap, HashSet};

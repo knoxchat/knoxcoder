@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One child agent from its task to its result (`runSubagent.ts`).
+//! One child agent from its task to its result.
 
 use super::agents::CustomAgent;
 use super::profile::Profile;

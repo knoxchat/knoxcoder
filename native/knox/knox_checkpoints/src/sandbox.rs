@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Where a path of a checkpoint may lead: only below the workspace folder (`checkpointPath.ts`). Manifests, bundles and
+//! Where a path of a checkpoint may lead: only below the workspace folder. Manifests, bundles and
 //! pages name paths, so every read and write of a workspace file goes through [`resolve`].
 
 use crate::node_path::{NATIVE, Style};

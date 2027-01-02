@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Families: variants of one procedure that differ by the values of slots (Button, Card) or by the bytes (`family.ts`).
+//! Families: variants of one procedure that differ by the values of slots (Button, Card) or by the bytes.
 //!
 //! The id of a recipe is a hash of its snapshot. The id of its family is one of the request, the slots and the paths without
 //! their values, so matching and promotion look at the family, and a replay takes one variant.

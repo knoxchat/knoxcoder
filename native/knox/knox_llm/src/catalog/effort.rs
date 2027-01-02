@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reasoning effort: what the picker offers for a model, and how the choice goes into a request
-//! (`core/llm/reasoningEffortConfig.ts`, `reasoningEffortParams.ts`).
+//! Reasoning effort: what the picker offers for a model, and how the choice goes into a request.
 
 use super::{Catalogs, ModelMetadata};
 use crate::http::truthy;

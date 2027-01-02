@@ -102,7 +102,7 @@ async fn forward(mut pipe: impl AsyncRead + Unpin, stream: Stream, events: mpsc:
     }
 }
 
-/// Runs `command` in a pseudo terminal of 80 by 24, in a login shell (`nativePty.ts`).
+/// Runs `command` in a pseudo terminal of 80 by 24, in a login shell.
 pub(super) fn in_pty(command: &str, cwd: &str) -> Result<Spawned> {
     // `portable-pty` would silently run it in the home folder.
     ensure!(Path::new(cwd).is_dir(), "{cwd} is not a folder");

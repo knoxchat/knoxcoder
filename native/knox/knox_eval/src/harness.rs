@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Runs one message of a user through the whole agent and collects the result (`eval/harness.ts`).
+//! Runs one message of a user through the whole agent and collects the result.
 
 use crate::commands::{self, Commands};
 use crate::rust_metrics::RustMetrics;

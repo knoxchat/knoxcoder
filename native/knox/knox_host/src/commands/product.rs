@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Commands of the palette for what else has only a page or a file (`knoxProductCommands.ts`): settings, team bundles, hooks, the
+//! Commands of the palette for what else has only a page or a file: settings, team bundles, hooks, the
 //! Department, the Memory Brain and background agents.
 
 use super::folder;

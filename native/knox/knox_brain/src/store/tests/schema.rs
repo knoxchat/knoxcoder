@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The schema of today (`schema.theorem.test.ts`, `recipeSchema.test.ts`, `recipeRollback.test.ts`). That older ones become
+//! The schema of today. That older ones become
 //! it is in `migration.rs`.
 
 use crate::store::Db;

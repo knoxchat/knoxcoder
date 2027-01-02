@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a landing owes the Memory Brain and the recipes, and what its undo takes back (`work.ts` and `workReconcile.ts`, ORG-183 to
-//! ORG-186; `docs/knox/department-contract.md`, I-13).
+//! What a landing owes the Memory Brain and the recipes, and what its undo takes back (ORG-183 to ORG-186;
+//! `docs/knox/department-contract.md`, I-13).
 //!
 //! Every step has an effect only once and is kept with the landing, so the next run finishes what a crash cut short. None of it is a
 //! gate (contract I-14): when the Brain fails, steps stay open and no ticket stops.

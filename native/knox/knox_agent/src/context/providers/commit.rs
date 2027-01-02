@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@commit`: a commit, or the last ones, with their patches (`GitCommitContextProvider.ts`).
+//! `@commit`: a commit, or the last ones, with their patches.
 
 use super::{ContextProvider, Params, ProviderContext, describe, first_folder};
 use anyhow::Result;

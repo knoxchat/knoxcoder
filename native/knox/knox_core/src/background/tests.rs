@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Jobs on real repositories, whose model is a server on this machine (`background.test.ts`, `backgroundRun.test.ts`).
+//! Jobs on real repositories, whose model is a server on this machine.
 
 use super::*;
 use crate::testing::{Setup, World, calls, in_turn, says, until};

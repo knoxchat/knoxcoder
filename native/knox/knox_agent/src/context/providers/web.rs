@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@web`: a search for the whole message (`WebContextProvider.ts`). 2.x asked an address of Knox that was none, so it always failed.
+//! `@web`: a search for the whole message. 2.x asked an address of Knox that was none, so it always failed.
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
 use anyhow::Result;

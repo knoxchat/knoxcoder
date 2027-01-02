@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The sessions and the undo stack of a workspace, which outlive a reload (CP-31, `durableState.ts`).
+//! The sessions and the undo stack of a workspace, which outlive a reload (CP-31).
 
 use super::atomic;
 use crate::json;

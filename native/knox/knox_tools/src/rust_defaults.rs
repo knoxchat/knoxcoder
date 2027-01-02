@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a new Cargo crate gets, whatever year the model remembers (`core/context/rustDefaults.ts`). Existing crates follow
+//! What a new Cargo crate gets, whatever year the model remembers. Existing crates follow
 //! their own `rust-toolchain.toml` and edition.
 
 use knox_util::js;

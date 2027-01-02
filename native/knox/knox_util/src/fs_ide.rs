@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! An [`Ide`] over one folder, for tests, evals and the command line (`core/util/filesystem.ts`). It has files and
+//! An [`Ide`] over one folder, for tests, evals and the command line. It has files and
 //! search, and nothing else that an editor has.
 
 use crate::uri;

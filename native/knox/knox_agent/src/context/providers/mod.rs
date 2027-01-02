@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The built-in context providers, and which of them a config has (`context/providers/{index,defaultProviders}.ts`).
+//! The built-in context providers, and which of them a config has.
 
 mod clipboard;
 mod commit;

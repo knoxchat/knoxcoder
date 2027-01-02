@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Requests and answers in the shape of the OpenAI API (`core/llm/openaiTypeConverters.ts`), cache breakpoints and
-//! reported usage (`core/llm/promptCache.ts`, K-030).
+//! Requests and answers in the shape of the OpenAI API, cache breakpoints and
+//! reported usage (K-030).
 
 use crate::catalog::{effort, number};
 use crate::http::truthy;

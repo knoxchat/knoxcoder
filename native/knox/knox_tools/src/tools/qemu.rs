@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_qemu` (`implementations/qemu.ts`).
+//! `builtin_qemu`.
 
 use crate::context::ToolContext;
 use crate::folders::display;

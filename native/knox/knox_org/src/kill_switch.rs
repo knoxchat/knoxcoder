@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The kill switch (`killSwitch.ts`, ORG-106). **Pause** pauses every open epic and stops every seat; the work stays, and resuming goes
+//! The kill switch (ORG-106). **Pause** pauses every open epic and stops every seat; the work stays, and resuming goes
 //! on where it stopped. **Stand down** also throws the checkouts of unfinished tickets away: their changes are abandoned, so no
 //! approval survives, and they wait until the CEO sends them back. A ticket that is landing is left to the queue, which finishes it
 //! or restores the tree.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finds the `@`, `/` and `#` triggers and inserts chips, text and code blocks (`knoxGuiInput/mutate.ts`).
+//! Finds the `@`, `/` and `#` triggers and inserts chips, text and code blocks.
 
 use knox_util::js;
 

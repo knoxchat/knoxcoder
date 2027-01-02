@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@currentFile`: the file in front of the user (`CurrentFileContextProvider.ts`).
+//! `@currentFile`: the file in front of the user.
 
 use super::{ContextProvider, ProviderContext, describe_hidden, with_file};
 use crate::context::visible::Visibility;

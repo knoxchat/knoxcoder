@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From a PRD to a proposal for a release (`rituals/spec.ts`, ORG-147).
+//! From a PRD to a proposal for a release (ORG-147).
 //!
 //! Rules read the PRD: a title, numbered requirements, interfaces, non-goals and what success is. The Product Manager must cite the
 //! number of a requirement in the ticket that delivers it, and plans once more for those that nobody cites; what is missing then is

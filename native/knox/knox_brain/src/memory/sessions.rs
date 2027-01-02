@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The conversations: which are open, which one the user looks at, and what happens to one that is closed or deleted
-//! (`manager/sessions.ts`, the working memory of `manager/runtime.ts`).
+//! The conversations: which are open, which one the user looks at, and what happens to one that is closed or deleted.
 
 use super::events::News;
 use super::{Inner, LOG, Memory, OPEN_MAX, Open};

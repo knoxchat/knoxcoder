@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The models of the config, and answers of a model without the agent loop (`core/core/llm.ts`, `core/llm/streamChat.ts`).
+//! The models of the config, and answers of a model without the agent loop.
 
 use crate::{Core, lock};
 use anyhow::{Context as _, Result};

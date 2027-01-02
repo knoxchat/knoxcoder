@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Knox's secrets: one encrypted file each, with the key in the system's keychain (`host/stubs/SecretStorage.ts`). The
+//! Knox's secrets: one encrypted file each, with the key in the system's keychain. The
 //! files of 2.x stay readable. A Linux without a keychain has the key in a file that only the user can read: Electron,
 //! which 2.x ran on, kept it in a readable file there too (`basic_text`), and a sign-in must outlast the app.
 

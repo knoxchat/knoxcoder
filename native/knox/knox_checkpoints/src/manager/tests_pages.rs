@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the pages get (`graphShell.test.ts`, the page half of `checkpointIntegration.test.ts`).
+//! What the pages get.
 
 use crate::manager::SessionKind;
 use crate::testing::Window;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a view does (`knoxGuiController.ts`). Each area has its module: its operations are methods of [`Controller`],
+//! What a view does. Each area has its module: its operations are methods of [`Controller`],
 //! and what they remember that is not drawn is in its `Work`.
 
 mod checkpoints;

@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! An open workspace folder. Its changes run one after another, so that a checkpoint never sees half of a restore.
 //!
-//! 2.x let changes of different files run side by side (CP-14, `ConflictResolver.ts`), but two restores had only one journal.
+//! 2.x let changes of different files run side by side (CP-14), but two restores had only one journal.
 
 use crate::engine::Engine;
 use anyhow::Context;

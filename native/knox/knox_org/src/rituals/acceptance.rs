@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The product manager accepts a landed ticket (`rituals/acceptance.ts`, ORG-030). Code lists the evidence that there is, and the seat says
+//! The product manager accepts a landed ticket (ORG-030). Code lists the evidence that there is, and the seat says
 //! which of it proves which criterion. A criterion is met only by evidence that code offered and that passed.
 //!
 //! With every criterion met the ticket is done and its checkout goes. Otherwise a new ticket has the open ones, and this one stays `landed`

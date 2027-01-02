@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Globs for workspace files (`core/tools/globMatch.ts`) and for shell commands. Not a full minimatch: `*`, `?` and `**`.
+//! Globs for workspace files and for shell commands. Not a full minimatch: `*`, `?` and `**`.
 //!
 //! A pattern is matched by following every state at once, so the time is bounded for any pattern and any text.
 
@@ -35,7 +35,7 @@ pub struct Glob {
     ignore_case: bool,
 }
 
-/// Bare file names (`*.ts`) match at any depth.
+/// Bare file names match at any depth.
 pub fn normalize(pattern: &str) -> String {
     let trimmed = js::trim(pattern).replace('\\', "/");
     if trimmed.is_empty() || trimmed.contains('/') || trimmed.contains("**") { trimmed } else { format!("**/{trimmed}") }

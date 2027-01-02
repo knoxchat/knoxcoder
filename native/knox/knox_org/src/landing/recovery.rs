@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finishes reverts that a crash cut short (`revertRecovery.ts`, ORG-163), at the start of a run and before anything lands. The files decide
+//! Finishes reverts that a crash cut short (ORG-163), at the start of a run and before anything lands. The files decide
 //! ([`settle`]); then the rows that are missing are written.
 
 use super::revert::{RevertCause, RevertJournal, Settlement, settle};

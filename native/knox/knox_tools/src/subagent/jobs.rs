@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Child agents in the panel of background jobs (HL-36, `subagent/jobs.ts`).
+//! Child agents in the panel of background jobs (HL-36).
 
 use indexmap::IndexMap;
 use knox_shell::job_board::{JobListener, JobSource};
@@ -187,7 +187,6 @@ mod tests {
         (heard, subscription)
     }
 
-    /// "streams child progress into the jobs panel record" of `agentJobs.test.ts`.
     #[test]
     fn progress_shows_in_the_panel() {
         let jobs = ChildJobs::default();

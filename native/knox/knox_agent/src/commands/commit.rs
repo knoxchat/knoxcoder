@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/commit`: a message for the changes (`commit.ts`).
+//! `/commit`: a message for the changes.
 
 use super::{Call, Output};
 use async_stream::try_stream;

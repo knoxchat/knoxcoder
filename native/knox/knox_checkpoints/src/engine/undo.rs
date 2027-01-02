@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Steps back and forth through the checkpoints of a workspace (the undo stack of `AutoCheckpointSystem.ts`, T4).
+//! Steps back and forth through the checkpoints of a workspace (T4).
 //!
 //! The stack is a file of the store, so that it outlives a reload. It is read for every step: windows share it.
 

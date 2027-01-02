@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What memory does with a turn that ended (`postTurnWrite.ts`).
+//! What memory does with a turn that ended.
 
 use crate::llm::{self, Ask, Exchange, Remembered};
 use crate::sleep::schedule::Sleeper;

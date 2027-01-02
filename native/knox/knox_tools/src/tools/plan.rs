@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_plan` (`implementations/plan.ts`).
+//! `builtin_plan`.
 
 use crate::context::{CallOptions, ToolContext};
 use crate::plan::{CLEARED, StepChange, StepRef, StepStatus, TaskPlan, draft};

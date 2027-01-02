@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Checkpoints as they are saved (`manager/types.ts`). The order of the fields is the order of the keys in the files.
+//! Checkpoints as they are saved. The order of the fields is the order of the keys in the files.
 
 use crate::time::Time;
 use indexmap::IndexMap;

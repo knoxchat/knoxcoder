@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What let a regression through (`rituals/postmortem.ts`, ORG-112). It is about the system and names roles, never who did it. Code
+//! What let a regression through (ORG-112). It is about the system and names roles, never who did it. Code
 //! numbers the facts: `T1…` is the time line of the incident, `P1…` the way of the change through its reviews and tests. The SRE names the
 //! cause and proposes work, and code keeps what cites a fact. When there is no answer, the postmortem says what code knows.
 //!

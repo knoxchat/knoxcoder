@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A view's state (`knoxGuiStore.ts`). The controller changes it on Knox's runtime and the window draws it on the main
+//! A view's state. The controller changes it on Knox's runtime and the window draws it on the main
 //! thread, so a lock lasts only as long as one closure and never spans an `.await`.
 
 use std::sync::{Arc, Mutex, PoisonError};

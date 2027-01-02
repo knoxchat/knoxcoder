@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Lets Jev judge a run of the agent (`eval/scoreTraceJob.ts`): one of [`crate::harness`], or a saved chat. Golden tasks do not use it,
+//! Lets Jev judge a run of the agent: one of [`crate::harness`], or a saved chat. Golden tasks do not use it,
 //! because it asks a model.
 
 use crate::harness::Outcome;

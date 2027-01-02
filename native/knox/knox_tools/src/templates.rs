@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a new, empty file starts with (`core/tools/templates/fileTemplates.ts`). The texts are in `templates/`, with `%Name%` for what is
+//! What a new, empty file starts with. The texts are in `templates/`, with `%Name%` for what is
 //! made of the path.
 
 use crate::rust_defaults;

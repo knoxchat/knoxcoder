@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_debug` (`implementations/debug.ts`), offered for systems work and while a debug session runs (HL-46).
+//! `builtin_debug`, offered for systems work and while a debug session runs (HL-46).
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Effect, Spec, flag, number, text};

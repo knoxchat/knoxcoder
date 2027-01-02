@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Kernel oopses, panics, sanitizer reports and guest faults of QEMU (HL-44, `parseOops.ts`): the model sees the RIP
+//! Kernel oopses, panics, sanitizer reports and guest faults of QEMU (HL-44): the model sees the RIP
 //! and the frames of the call trace instead of a raw dmesg.
 
 use super::{lines, number, strip_ansi};

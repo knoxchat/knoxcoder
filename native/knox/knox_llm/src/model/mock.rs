@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The providers `mock` and `test`, for tests of the whole program without a network (`llms/Mock.ts`, `llms/Test.ts`).
+//! The providers `mock` and `test`, for tests of the whole program without a network.
 
 use super::Chunks;
 use crate::messages::content::render;

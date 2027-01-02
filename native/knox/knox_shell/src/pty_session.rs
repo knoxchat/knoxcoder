@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Interactive sessions (HL-13, `ptySession.ts`): a job in a pseudo terminal that the model types to and reads from in
+//! Interactive sessions (HL-13): a job in a pseudo terminal that the model types to and reads from in
 //! separate calls, so the time limit is one of a read and not of the program.
 
 use crate::jobs::{JobSnapshot, ShellJobs, StartJob, WaitOutputOptions, job_output_since};

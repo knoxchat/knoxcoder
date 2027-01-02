@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The panel of background jobs (`agentJobs.ts`): shell jobs, child agents, background runs and Department seats in one
+//! The panel of background jobs: shell jobs, child agents, background runs and Department seats in one
 //! list. Each kind lives in its own crate and is a [`JobSource`] here.
 
 use crate::jobs::{JobSnapshot, ShellJobs, Subscription};

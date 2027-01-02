@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! P6.1, P6.2: recipes as the model sees them through its tool (`agentView.ts`): text without file contents and without
+//! P6.1, P6.2: recipes as the model sees them through its tool: text without file contents and without
 //! secrets. Applying one goes through the replayer of the app.
 
 use super::store::{self, CHANNEL_CAP, Query, Reach, Search};

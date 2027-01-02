@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-63: recipes in a checkpoint bundle (`bundle.ts`).
+//! MC-63: recipes in a checkpoint bundle.
 //!
 //! A recipe that is shared says what it does and nothing about its past. One that arrives is not trusted: it is checked
 //! field by field and becomes a candidate that has to prove itself here. It never brings a command, an oracle or a status.

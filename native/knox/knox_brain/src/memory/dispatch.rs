@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The actions of the memory tool and of the Memory page, by name (`manager/dispatch.ts`). Names, arguments and answers are those that
+//! The actions of the memory tool and of the Memory page, by name. Names, arguments and answers are those that
 //! models know from the schema of the tool.
 
 use super::context::{BuildOptions, PipelineCall};

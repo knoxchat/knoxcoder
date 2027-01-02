@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tool calls that a model wrote as text (`core/llm/parseTextToolCalls.ts`): DSML of DeepSeek and Cursor with `|` or the
+//! Tool calls that a model wrote as text: DSML of DeepSeek and Cursor with `|` or the
 //! fullwidth `｜` (U+FF5C), XML `<invoke>`, Hermes `<function=…>`, and JSON in `<tool_call>`. They become tool calls, and
 //! their markup never shows as chat text.
 

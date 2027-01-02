@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Interactive programs: `builtin_pty_start`, `builtin_pty_send` and `builtin_pty_read` (`implementations/pty.ts`).
+//! Interactive programs: `builtin_pty_start`, `builtin_pty_send` and `builtin_pty_read`.
 
 use crate::context::ToolContext;
 use crate::folders::{Folders, display};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The undo of one Department landing (ORG-181, `landing.ts`).
+//! The undo of one Department landing (ORG-181).
 //!
 //! A checkpoint leaves out large files, some extensions and ignored paths, and it trusts the watcher for what changed. A
 //! landing must be able to undo every path that it writes, so its checkpoint also has the exact bytes, mode or absence of

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What to do with a recipe that matches a request, before any model is asked (MC-23, `core/agent/decisionEngine.ts`).
+//! What to do with a recipe that matches a request, before any model is asked (MC-23).
 //!
 //! The rules go from the safest to the riskiest, and each can only take automation away: a wrong replay is worse than a slow answer.
 

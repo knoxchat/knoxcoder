@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One budget for all agents of a window (ORG-060; `workPool.ts`, `scheduler.ts`).
+//! One budget for all agents of a window (ORG-060).
 //!
 //! Children of a chat, the seats of the Department and background runs take their permits from one [`PriorityGate`] of eight. How many
 //! children a call runs at once (three by default) and how many seats the Department fills are shares inside it, so together they are

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_maintainers` (`implementations/maintainers.ts`).
+//! `builtin_maintainers`.
 
 use crate::context::ToolContext;
 use crate::folders::{has_file, read_named};

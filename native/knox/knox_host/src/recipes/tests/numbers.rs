@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From the events of the recipes to the numbers of the dashboard (MC-71, `metrics.test.ts`).
+//! From the events of the recipes to the numbers of the dashboard (MC-71).
 
 use super::super::audit_event;
 use indexmap::IndexMap;
@@ -74,7 +74,7 @@ fn logs_of_2x_give_the_same_numbers() {
     }
 }
 
-/// The report about recipes reads the same log (`recipeHealthLoad.test.ts`).
+/// The report about recipes reads the same log.
 #[test]
 fn a_report_reads_the_log() {
     let store = TempDir::new("recipe-log");

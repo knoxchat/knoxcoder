@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Arguments out of JSON that is cut off or malformed (`repairJsonArgs` in `core/tools/middleware.ts`).
+//! Arguments out of JSON that is cut off or malformed.
 
 use super::schema::js_number;
 use crate::tool::Args;

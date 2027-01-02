@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What went wrong in an epic, and what to change about it (`rituals/retro.ts`, ORG-086). Code reads the problems from the records and
+//! What went wrong in an epic, and what to change about it (ORG-086). Code reads the problems from the records and
 //! numbers them `F1…`. The Engineering Manager proposes work for the backlog and rules for the charters, and code keeps what cites a
 //! problem. The CEO approves each rule, and it may change the text of a charter and nothing else: what a role may do never changes through
 //! a retro (contract I-5).

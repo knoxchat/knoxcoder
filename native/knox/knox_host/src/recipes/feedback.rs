@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the user does with the work of a recipe (`recipeFeedback.ts`, `recipeBundle.ts`): a diff that was accepted or rejected, a file that
+//! What the user does with the work of a recipe: a diff that was accepted or rejected, a file that
 //! was edited after a replay (P7.1), and a checkpoint that was restored (MC-34). A bundle can bring recipes of others (MC-63).
 
 use super::turn::relative;

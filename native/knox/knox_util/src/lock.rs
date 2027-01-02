@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A lock between processes, for folders that several windows share (`core/util/fileLock.ts`).
+//! A lock between processes, for folders that several windows share.
 //!
 //! Taking it is `mkdir`, which is atomic everywhere. The holder writes `owner.json` and renews the folder's time. A lock
 //! is stale when its process is dead (same host) or the time is older than `stale`; it is renamed away before it is

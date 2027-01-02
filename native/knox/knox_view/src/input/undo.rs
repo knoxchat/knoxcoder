@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Undo and redo of the composer (`knoxGuiInput/undo.ts`).
+//! Undo and redo of the composer.
 
 use super::doc::Doc;
 

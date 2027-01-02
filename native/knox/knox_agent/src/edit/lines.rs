@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Filters that leave the code of a model's answer and drop what the model wrote around it
-//! (`core/diff/streamTransforms/lineStream.ts`).
+//! Filters that leave the code of a model's answer and drop what the model wrote around it.
 
 use super::{DiffStream, LineStream};
 use anyhow::Result;

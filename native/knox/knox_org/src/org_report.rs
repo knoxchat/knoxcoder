@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The section about the Department in the report of self-improvement (`orgReport.ts`, ORG-087): where tickets wait, how long reviews
+//! The section about the Department in the report of self-improvement (ORG-087): where tickets wait, how long reviews
 //! take, how often the merge queue gives a ticket back, and what a landed point costs. All of it is counted from the records.
 
 use crate::chart::{OrgChart, OrgPreset, StaffedSeat, WORKSPACE_ORG_YAML};

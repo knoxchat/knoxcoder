@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The log of a time range as a file for an auditor (`auditExport.ts`, ORG-105): without secrets, and signed.
+//! The log of a time range as a file for an auditor (ORG-105): without secrets, and signed.
 //!
 //! The file `knox-org-audit` v1 has every event with the chain before it, so each link can be computed again, a SHA-256 of all that, and
 //! an HMAC of the SHA-256 with a key that never leaves this machine (`~/.knoxcoder/org/hmac.key`). When a secret was taken out of a reason, its

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Sizes, ages and dates for people (`format.ts`, `checkpointAge.ts`).
+//! Sizes, ages and dates for people.
 
 use crate::model::Checkpoint;
 use crate::time::Time;

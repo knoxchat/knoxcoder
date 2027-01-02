@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The window of the model that a turn runs on (`core/agent/contextBudget.ts`, `fitWindowForCall` in `brain/TaskRouter.ts`).
+//! The window of the model that a turn runs on.
 
 use anyhow::{Result, bail};
 use knox_brain::config::MemoryConfig;

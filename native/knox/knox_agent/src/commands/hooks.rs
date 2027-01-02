@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/hooks`: the events with hooks, and the hooks that ran last (`hooks.ts`).
+//! `/hooks`: the events with hooks, and the hooks that ran last.
 
 use super::{Call, Output, answer};
 use knox_config::hooks::{HookEvent, Hooks, log};

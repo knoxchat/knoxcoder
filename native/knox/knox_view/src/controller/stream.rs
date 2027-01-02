@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A turn: from the message of the user to the end of the reply (`gui/controller/stream.ts`).
+//! A turn: from the message of the user to the end of the reply.
 
 use std::collections::HashSet;
 use std::sync::Arc;

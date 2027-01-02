@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-15: when a candidate becomes a verified recipe (`promotion.ts`). Its check passed, and the user accepted the diff or
+//! MC-15: when a candidate becomes a verified recipe. Its check passed, and the user accepted the diff or
 //! the same request succeeded twice. A candidate is never replayed.
 
 use super::{Recipe, Status, store};

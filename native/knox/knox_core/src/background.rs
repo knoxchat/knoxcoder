@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Agents that work on a task in the background (K-050, `cli/background.ts`): each in a git worktree with a branch of its own, until the
+//! Agents that work on a task in the background (K-050): each in a git worktree with a branch of its own, until the
 //! user merges or discards it.
 //!
 //! A job is a folder below `~/.knoxcoder/bg` with its record `job.json` and its worktree `tree`, in the form of 2.x. All windows show all

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Is the cross compiler of a build there (HL-35, `crossCompile.ts`)? A missing `aarch64-linux-gnu-gcc` is one clear
+//! Is the cross compiler of a build there (HL-35)? A missing `aarch64-linux-gnu-gcc` is one clear
 //! error, not a make log of 200 lines.
 
 use knox_types::Ide;

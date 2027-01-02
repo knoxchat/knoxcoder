@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The numbers of the dashboard, from the audit log (CP-20, CP-35, `dashboard.ts`).
+//! The numbers of the dashboard, from the audit log (CP-20, CP-35).
 
 use super::Engine;
 use crate::store::audit::{self, Action, Event, Outcome};
@@ -64,7 +64,7 @@ fn session(event: &Event) -> AiSessionMetrics {
     }
 }
 
-/// How well recipes did (MC-71, `summarizeRecipeMetrics` of `recipes/metrics.ts`). The log is here, so the sums are too.
+/// How well recipes did (MC-71). The log is here, so the sums are too.
 pub fn recipes<'a>(events: impl IntoIterator<Item = &'a Event>) -> RecipeMetrics {
     let mut sum = RecipeMetrics::default();
     let (mut slots, mut near, mut skips, mut reasons) = (0, 0, 0, IndexMap::<String, u32>::new());

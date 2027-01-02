@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Changes to the organisation that the records suggest (`reorg.ts`, ORG-143): Conway's law in reverse. Code counts who lands where and
+//! Changes to the organisation that the records suggest (ORG-143): Conway's law in reverse. Code counts who lands where and
 //! how long tickets wait for a review, and proposes a new `org.yaml` to the CEO:
 //!
 //! - A folder gets the team that wrote most of its landed changes, when another team or nobody owns it.

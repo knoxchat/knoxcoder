@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@search`: lines that ripgrep finds (`SearchContextProvider.ts`).
+//! `@search`: lines that ripgrep finds.
 
 use super::{ContextProvider, ProviderContext, describe_hidden};
 use anyhow::Result;

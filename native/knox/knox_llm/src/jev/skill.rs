@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which skill a turn needs (`core/jev/skillSuggest.ts`). The first request, together with the route, ranks all skills by their
+//! Which skill a turn needs. The first request, together with the route, ranks all skills by their
 //! descriptions. A second one reads the best three and can reject them all; when it fails, the first ranking counts.
 
 use super::answer::{Answer, Answers};

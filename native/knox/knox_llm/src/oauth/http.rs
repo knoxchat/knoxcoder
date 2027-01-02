@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Requests to the sign-in APIs and what their errors mean (`core/auth/*/http.ts`). Keys, codes and verifiers never get into the
+//! Requests to the sign-in APIs and what their errors mean. Keys, codes and verifiers never get into the
 //! log, also not inside a message of the server.
 
 use super::LOG;

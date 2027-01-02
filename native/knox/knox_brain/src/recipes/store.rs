@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-11: the tables `brain_recipes` and `brain_recipe_steps` (`RecipeStore.ts`, `blobPins.ts`).
+//! MC-11: the tables `brain_recipes` and `brain_recipe_steps`.
 //!
 //! A recipe holds hashes of blobs and ids of checkpoints, never bytes. Free text loses its secrets before it is hashed and
 //! stored, so the id describes exactly what is there.

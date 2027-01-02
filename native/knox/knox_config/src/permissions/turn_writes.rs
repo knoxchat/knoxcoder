@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! K-091: the files each session wrote last (`core/tools/turnWrites.ts`), so the policy sees "write a script, then run
+//! K-091: the files each session wrote last, so the policy sees "write a script, then run
 //! it".
 
 use std::collections::HashMap;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The board: tickets by state, with a lane for each team (`widget/org/board.ts`, `page.ts`, ORG-041).
+//! The board: tickets by state, with a lane for each team (ORG-041).
 
 use std::collections::HashMap;
 

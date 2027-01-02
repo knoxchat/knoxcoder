@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the CEO does on the board, and what an approved proposal does (`decisionEffects.ts`).
+//! What the CEO does on the board, and what an approved proposal does.
 //!
 //! The Department never changes its own authority, hires a seat, ships a skill or tags a release by itself: it files a decision with an
 //! effect, and only the answer `approve` runs it, through a handler in code. A memo tells the seat that asked what came of it.

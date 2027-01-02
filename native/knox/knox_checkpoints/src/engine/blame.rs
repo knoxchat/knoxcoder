@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which checkpoint wrote each line of a file (CP-44, `blame.ts`).
+//! Which checkpoint wrote each line of a file (CP-44).
 
 use super::branch::lineage;
 use super::file_history::{FileVersion, names, versions};

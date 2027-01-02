@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The messages of a request from the messages of a chat: system texts in a stable order, compaction, the last cut to
-//! the context, tool calls with their results (`compileChatMessages` in `core/llm/countTokens.ts`).
+//! the context, tool calls with their results.
 
 use super::content::{content_mut, render, set_text};
 use super::heal::{heal_tool_calls, is_atomic};

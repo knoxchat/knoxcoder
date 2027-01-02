@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Interfaces first (`contracts.ts`, ORG-064). When an approved design of an epic names interfaces, a `contract` ticket lands stubs of
+//! Interfaces first (ORG-064). When an approved design of an epic names interfaces, a `contract` ticket lands stubs of
 //! them, and the tickets of the epic that have not started wait for it; then they can all start at once.
 //!
 //! Code decides the design, the paths and who waits. The architect only writes the stubs, in the scope of that ticket, and they go

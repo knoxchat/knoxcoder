@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One epic from the request of the CEO to its report (`runEpic.ts`): intake, planning, designs, the tickets, and then what follows from
+//! One epic from the request of the CEO to its report: intake, planning, designs, the tickets, and then what follows from
 //! them. A run that was stopped goes on with the same epic later, and what it accepted is not done again.
 //!
 //! What comes after the tickets stops nothing: when a report or a proposal fails, the log says so and the rest goes on.

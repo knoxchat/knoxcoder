@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The config: the last step of loading it, which needs models and tools (`config/yaml/{loadYaml,models}.ts`), and what the UI asks about it
-//! (`core/core/config.ts`, `wireConfigUpdates` and `loadSkillsIfChanged` in `startup.ts`).
+//! The config: the last step of loading it, which needs models and tools, and what the UI asks about it.
 
 use crate::Core;
 use anyhow::Result;

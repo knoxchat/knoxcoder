@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/cmd`: one shell command for a description. A harmless one goes to the terminal (`cmd.ts`).
+//! `/cmd`: one shell command for a description. A harmless one goes to the terminal.
 
 use super::{Call, Output};
 use crate::edit::lines::{completion_text, stream_lines};

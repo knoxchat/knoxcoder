@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Checkpoints for tools, the agent and the Department (the checkpoint methods of `VsCodeIde.ts`).
+//! Checkpoints for tools, the agent and the Department.
 
 use crate::TEXTS;
 use crate::engine::Engine;

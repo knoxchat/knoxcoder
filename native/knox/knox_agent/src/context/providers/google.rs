@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@google`: results of Google by way of serper.dev (`GoogleContextProvider.ts`).
+//! `@google`: results of Google by way of serper.dev.
 
 use super::{ContextProvider, Params, ProviderContext, describe};
 use crate::context::web::{self, Reach};

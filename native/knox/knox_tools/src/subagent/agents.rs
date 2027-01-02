@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Agents that the user defines (K-025, `customAgents.ts`): Markdown files with a front matter, in `.knoxcoder/agents` of the workspace
+//! Agents that the user defines (K-025): Markdown files with a front matter, in `.knoxcoder/agents` of the workspace
 //! folders and in `~/.knoxcoder/agents`. The first definition of a name wins.
 //!
 //! ```text

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Problems of a file and their repair by a model (KN-352, `diagnostics.ts`).
+//! Problems of a file and their repair by a model (KN-352).
 
 use super::{Busy, LOG, fenced, file_argument, title_argument};
 use crate::Window;

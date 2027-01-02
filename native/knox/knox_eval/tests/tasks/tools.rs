@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tools that need more than one crate: the memory (`tools/memoryCatalog.test.ts`) and the subagents
-//! (`tools/subagent/runSubagent.test.ts`).
+//! Tools that need more than one crate: the memory and the subagents.
 
 use knox_config::tool_names::{BUILD, MEMORY, READ_FILE, TASK};
 use knox_core::testing::says;

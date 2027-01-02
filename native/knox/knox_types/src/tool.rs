@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tools and what a tool call gets to work with (`Tool` and `ToolExtras` in `core/index.d.ts`).
+//! Tools and what a tool call gets to work with.
 
 use crate::{AgentPolicy, CancellationToken, ContextItem, FunctionTag, Ide, Llm};
 use anyhow::Result;

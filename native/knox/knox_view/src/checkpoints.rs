@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The checkpoint panel: what a checkpoint is in the graph, the list and the timeline (`common/knoxGuiCheckpoints.ts`).
+//! The checkpoint panel: what a checkpoint is in the graph, the list and the timeline.
 
 pub mod analysis;
 pub mod config;

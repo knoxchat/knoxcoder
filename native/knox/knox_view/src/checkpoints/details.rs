@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The details of a checkpoint (`checkpointDetails.ts`, `details.ts`): what it is, its files, and what changed since
+//! The details of a checkpoint: what it is, its files, and what changed since
 //! another one.
 
 use std::collections::{BTreeSet, HashMap, HashSet};

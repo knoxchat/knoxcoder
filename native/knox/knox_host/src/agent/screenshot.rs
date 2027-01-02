@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A part of the screen for the chat (KN-354, `screenshot.ts`), taken with the tool of the system. Only the user's command
+//! A part of the screen for the chat (KN-354), taken with the tool of the system. Only the user's command
 //! takes one, and it is attached to the message, not sent.
 
 use super::{Busy, private_folder};

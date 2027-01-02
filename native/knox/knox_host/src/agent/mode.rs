@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The agent mode of the window (KN-350, `AgentModeManager.ts`), and undo of what the agent's tools wrote (KN-351).
+//! The agent mode of the window (KN-350), and undo of what the agent's tools wrote (KN-351).
 //!
 //! The mode is one switch that keybindings and checkpoints follow. The chat turns it on with its session; turning it off does
 //! not change the chat.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! An agent in a git worktree of its own (`core/tools/worktree.ts`): its tools see the workspace there, and the files of the user change
+//! An agent in a git worktree of its own: its tools see the workspace there, and the files of the user change
 //! only when the work is applied.
 //!
 //! [`Worktree::enter`] makes the folder and the branch, [`Worktree::context`] gives the tools that place, and [`Worktree::apply`] or

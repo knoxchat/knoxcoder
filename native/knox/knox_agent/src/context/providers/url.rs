@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@url`: a public web page as Markdown (K-038, `URLContextProvider.ts`).
+//! `@url`: a public web page as Markdown (K-038).
 
 use super::{ContextProvider, ProviderContext, describe};
 use anyhow::Result;

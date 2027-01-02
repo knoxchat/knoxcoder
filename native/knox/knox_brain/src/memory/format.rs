@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The answers of the memory tool as the model reads them (`manager/format.ts`).
+//! The answers of the memory tool as the model reads them.
 
 use super::facts::Recalled;
 use crate::provenance::{MemorySrc, quote_untrusted};

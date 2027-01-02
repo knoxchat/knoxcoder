@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Byte-exact trees without git (`treeStore.ts`, ORG-188): freezes a folder, checks it out somewhere else, and says what changed there.
+//! Byte-exact trees without git (ORG-188): freezes a folder, checks it out somewhere else, and says what changed there.
 //!
 //! - The **manifest** of a tree has every path with the SHA-256 of its bytes, whether it is a file or a link, and whether it may be
 //!   executed. Its hash names the tree.

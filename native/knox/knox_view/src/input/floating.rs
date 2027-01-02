@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Where the panel of a picker is placed (`knoxGuiInput/floating.ts`).
+//! Where the panel of a picker is placed.
 
 const OFFSET: f64 = 6.;
 const PADDING: f64 = 8.;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `knoxLmBridge.test.ts` and `lmToolsCatalog.test.ts`, with upstream's protocol in the place of the parts of 2.x.
+//! The models and the tools of Knox for other extensions, over upstream's protocol.
 
 use super::*;
 use std::collections::HashSet;
@@ -116,7 +116,6 @@ fn the_tools_of_a_request_are_for_the_model() {
     assert_eq!(completion_options(&json!({})), CompletionOptions::default());
 }
 
-/// `lmToolsCatalog.test.ts`.
 #[test]
 fn the_catalog_has_the_built_in_tools() {
     let tools = tools();

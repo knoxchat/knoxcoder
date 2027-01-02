@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The signature of shared bundles (CP-27, `bundleHmac.ts`), with a key that never leaves the machine.
+//! The signature of shared bundles (CP-27), with a key that never leaves the machine.
 
 use super::atomic;
 use super::bundle::{Bundle, BundleError, BundleProblem};

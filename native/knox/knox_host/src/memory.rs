@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Memory Brain of a window (`host/extension/memoryBrainSettings.ts`, `host/memory`): its switches, what its page keeps, the text that
-//! the user types, and the log of the hooks. The brain itself is [`WindowMemory`].
+//! The Memory Brain of a window: its switches, what its page keeps, the text that the user types, and the log of the
+//! hooks. The brain itself is [`WindowMemory`].
 
 use crate::connect::Later;
 use crate::editor::MIN_INSERTED_TEXT;

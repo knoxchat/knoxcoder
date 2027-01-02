@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which files are captured by their type, and how their content is shown (CP-30, `fileClassification.ts`).
+//! Which files are captured by their type, and how their content is shown (CP-30).
 
 use crate::store::encoding::Encoding;
 use std::collections::HashSet;

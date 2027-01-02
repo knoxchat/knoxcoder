@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Chat messages, context items and sessions (`core/index.d.ts`).
+//! Chat messages, context items and sessions.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

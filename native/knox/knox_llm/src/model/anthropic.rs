@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Anthropic's Messages API (`core/llm/llms/Anthropic.ts`).
+//! Anthropic's Messages API.
 
 use super::body::{Body, set};
 use super::{Chunks, Inner, Provider, read_json};

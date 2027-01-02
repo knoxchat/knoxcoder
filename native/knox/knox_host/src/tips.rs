@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The tips in the text (KN-345, `activation/inlineTip.ts`): Chat and Edit with their keys beside a selection, and what an
+//! The tips in the text (KN-345): Chat and Edit with their keys beside a selection, and what an
 //! empty file is good for. The window draws them.
 
 use crate::{TEXTS, Window};

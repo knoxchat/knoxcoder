@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which version of its crates a project has (RL-25, `resolvePinnedCrates` of `context/cargoCard.ts`): the one in
+//! Which version of its crates a project has (RL-25): the one in
 //! Cargo.lock, never the range in Cargo.toml.
 
 use super::lines;

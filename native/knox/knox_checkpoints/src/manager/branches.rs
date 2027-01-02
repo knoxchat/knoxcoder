@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The commands for branches, with their lists and messages (`autoCheckpointBranches.ts`, `autoCheckpointCommands.ts`).
+//! The commands for branches, with their lists and messages.
 
 use super::CheckpointManager;
 use crate::TEXTS;

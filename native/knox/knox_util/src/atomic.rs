@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Writes that leave the old or the new content after a crash, never half a file (`core/util/atomicWrite.ts`).
+//! Writes that leave the old or the new content after a crash, never half a file.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};

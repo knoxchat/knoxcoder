@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What changed in the open documents since a checkpoint, in the text (CP-29, `InlineDiffDecorator.ts`): colours, signs in
+//! What changed in the open documents since a checkpoint, in the text (CP-29): colours, signs in
 //! the margin, hovers, lenses, and commands that bring lines back.
 
 use super::{Checkpoints, LOG, file_path};

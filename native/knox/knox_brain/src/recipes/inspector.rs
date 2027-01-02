@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the user may change on a recipe: title, notes, slots, and the checks of files and dependencies (`inspector.ts`).
+//! What the user may change on a recipe: title, notes, slots, and the checks of files and dependencies.
 //! The same gates as for a capture hold, and what does not pass is an error, not a correction.
 
 use super::{Precondition, Slot, SlotKind, paths, slots};

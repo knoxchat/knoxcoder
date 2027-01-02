@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a checkpoint changed, how risky it is to go back to, and which checkpoints belong together (CP-26, `analysis.ts`).
+//! What a checkpoint changed, how risky it is to go back to, and which checkpoints belong together (CP-26).
 //! Only rules about names and numbers: nothing is sent anywhere.
 
 use super::Engine;

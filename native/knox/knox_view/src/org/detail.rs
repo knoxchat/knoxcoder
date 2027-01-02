@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A ticket with all that belongs to it, or another artifact (`widget/org/detail.ts`, ORG-044). The moves are those that the
+//! A ticket with all that belongs to it, or another artifact (ORG-044). The moves are those that the
 //! core offers (`ceoTransitions`).
 
 use std::sync::Arc;

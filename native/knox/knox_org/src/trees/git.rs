@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Checkouts that are worktrees of the user's repository (`worktrees.ts`, ORG-021). They start at `HEAD` with a commit of what the user has
+//! Checkouts that are worktrees of the user's repository (ORG-021). They start at `HEAD` with a commit of what the user has
 //! not committed; that commit is only on the branch of the ticket. The branch, index, stash and hooks of the user are not touched.
 
 use super::store::look;

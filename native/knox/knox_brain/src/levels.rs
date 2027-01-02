@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! How much memory there is (`MemoryHierarchy.ts`, MEM-07, MEM-11).
+//! How much memory there is (MEM-07, MEM-11).
 //!
 //! What can be addressed is what is stored: conversations with their summary trees (M₃), facts and turns (M₄) and recipes (M₅), in
 //! tokens as they are. The buffers M₁ and M₂ are shown beside it and are no part of it. Graph, index and trees are ways to the same

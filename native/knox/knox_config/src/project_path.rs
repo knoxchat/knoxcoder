@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which file of the workspace a path from a model means (`core/util/ideUtils.ts`).
+//! Which file of the workspace a path from a model means.
 
 use crate::policy::paths::normalize;
 use anyhow::{Result, bail};

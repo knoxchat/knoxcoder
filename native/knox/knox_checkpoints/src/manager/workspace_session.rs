@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The sessions of a workspace folder (`SessionManager.ts`). They are labels: new checkpoints name the one that is bound, and
+//! The sessions of a workspace folder. They are labels: new checkpoints name the one that is bound, and
 //! the list groups by it. They keep their ids over a reload (CP-31), so they are read from the store each time.
 
 use super::CheckpointManager;

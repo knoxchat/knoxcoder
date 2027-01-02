@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Counts and failed tests from the output of a test run (`testRunner.ts`), so that the model reads
+//! Counts and failed tests from the output of a test run, so that the model reads
 //! "2 failed: foo > adds" and not a whole log.
 
 use super::{lines, number, strip_ansi};

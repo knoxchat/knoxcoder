@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Built-in slash commands and default `@` providers (`knoxGuiInput/commands.ts`). The picker has them even before the
+//! Built-in slash commands and default `@` providers. The picker has them even before the
 //! config is loaded.
 
 use knox_types::{ContextProviderDescription, ContextProviderType, SlashCommandDescription};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@os`: the system that Knox runs on (`OSContextProvider.ts`).
+//! `@os`: the system that Knox runs on.
 
 use super::{ContextProvider, ProviderContext, describe};
 use anyhow::Result;

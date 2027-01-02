@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_read_currently_open_file` (`implementations/readCurrentlyOpenFile.ts`).
+//! `builtin_read_currently_open_file`.
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, file_item};

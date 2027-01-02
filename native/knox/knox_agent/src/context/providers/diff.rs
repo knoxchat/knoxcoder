@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@diff`: the changes that are not committed (`DiffContextProvider.ts`).
+//! `@diff`: the changes that are not committed.
 
 use super::{ContextProvider, Params, ProviderContext, describe};
 use anyhow::Result;

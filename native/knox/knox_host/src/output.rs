@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox tells beside its pages: the output channels, the status bar entry of the judgments (K-007,
-//! `memory/statusBar.ts`), and the notice about a second Knox (KN-121, `activation/marketplaceConflict.ts`).
+//! What Knox tells beside its pages: the output channels, the status bar entry of the judgments (K-007), and the notice about a second
+//! Knox (KN-121).
 
 use crate::editor::StatusItem;
 use crate::{TEXTS, Window};

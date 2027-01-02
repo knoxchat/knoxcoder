@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A ticket or another artifact beside the page (`gui/widget/org/detail.ts`, ORG-044).
+//! A ticket or another artifact beside the page (ORG-044).
 
 use std::sync::Arc;
 

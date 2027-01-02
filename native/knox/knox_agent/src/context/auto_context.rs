@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Files for a message that names none with `@` (`context/autoContext.ts`): those whose path or symbols are in the text, what they
+//! Files for a message that names none with `@`: those whose path or symbols are in the text, what they
 //! import, their tests, and what is open. All signals are lexical or structural; there is no index and no model.
 
 use super::imports;
@@ -80,7 +80,7 @@ struct Signals<'a> {
 }
 
 impl Signals<'_> {
-    /// `scoreFile` of `relevanceScorer.ts`, from 0 to 1.
+    /// How well the file fits, from 0 to 1.
     fn score(&self, file: &str, reason: &Reason) -> f64 {
         let is_mentioned = *reason == Reason::Mentioned || self.paths.iter().any(|path| file.ends_with(path.trim_start_matches("./")));
         let lower = file.to_lowercase();

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Budgets of epics (`budget.ts`, ORG-102). Before each stage, code compares the ledger with the budget. When it is used up, the ticket
+//! Budgets of epics (ORG-102). Before each stage, code compares the ledger with the budget. When it is used up, the ticket
 //! waits, and the CEO is asked once for the epic: a yes adds half of it again and frees all tickets that wait for this decision. No text
 //! of a ticket or memo can spend more.
 

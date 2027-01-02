@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-14: a turn that changed files, and whose check passed, becomes a candidate recipe (`capture.ts`).
+//! MC-14: a turn that changed files, and whose check passed, becomes a candidate recipe.
 //!
 //! The events say what happened, two checkpoints say which files differ. Nothing here reads the workspace beyond the checks
 //! of the environment, and a capture never changes what the agent does.

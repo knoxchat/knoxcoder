@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-17: the fact that describes a verified recipe, so that recall finds the recipe by its request (`memoryLink.ts`).
+//! MC-17: the fact that describes a verified recipe, so that recall finds the recipe by its request.
 //!
 //! It holds paths and counts, never the contents of files, and the line `recipe_id: <sha256>`, because a fact has no
 //! column for it. `brain_recipes.memory_id` points back.

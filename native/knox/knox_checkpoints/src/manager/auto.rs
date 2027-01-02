@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Checkpoints that nobody asked for: after many changes, after a long time and before a risky tool. And the steps back and
-//! forth through all checkpoints (`AutoCheckpointSystem.ts`).
+//! forth through all checkpoints.
 
 use super::CheckpointManager;
 use crate::TEXTS;

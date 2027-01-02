@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which model answers, where and with which key (`core/jev/config.ts`, `core/jev/models.ts`).
+//! Which model answers, where and with which key.
 
 use crate::http::attribution::is_openrouter_api_url;
 use crate::http::hosts::is_knox_url;

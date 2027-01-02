@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Whether the Department can land anything in a folder (`preflight.ts`, ORG-153), before a run spends tokens. There must be a tree for
+//! Whether the Department can land anything in a folder (ORG-153), before a run spends tokens. There must be a tree for
 //! tickets, and the verify command must be green on a copy of the tree as it is: the same copy, links, setup and command as at every gate.
 
 use crate::TEXTS;

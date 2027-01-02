@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Model, completion and agent settings, as `config.yaml`, `sharedConfig.json` and the UI exchange them
-//! (`core/index.d.ts`, `pkg/config-yaml`). Loading and merging them is `knox_config`.
+//! Model, completion and agent settings, as `config.yaml`, `sharedConfig.json` and the UI exchange them. Loading and merging them is
+//! `knox_config`.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `restore-journal.json` says that a restore runs (`restoreJournal.ts`). When it is there at the start, the last restore
+//! `restore-journal.json` says that a restore runs. When it is there at the start, the last restore
 //! was cut off, and the workspace is half in one state and half in another.
 
 use super::{Engine, LOG};

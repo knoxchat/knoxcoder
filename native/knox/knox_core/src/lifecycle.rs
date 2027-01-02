@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What happens before the first request of a turn and after its last answer (`host/extension/{nativeTurn,turnLabels}.ts`).
+//! What happens before the first request of a turn and after its last answer.
 
 use crate::Core;
 use crate::features::EndedTurn;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-32: a verified recipe for a task that is close, but not the same (`adapt.ts`).
+//! MC-32: a verified recipe for a task that is close, but not the same.
 //!
 //! The model is called once. It sees the files of the recipe and the new request, and answers with a small patch against
 //! them. The patch is applied in memory, merged with the edits of the user, and replayed like any recipe, with checkpoint,

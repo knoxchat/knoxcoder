@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_glob` (`implementations/glob.ts`): files by name.
+//! `builtin_glob`: files by name.
 
 use crate::args::parse_glob;
 use crate::context::{CallOptions, ToolContext};

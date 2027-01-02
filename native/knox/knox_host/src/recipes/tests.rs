@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Recipes in a window without a core: the test itself runs the tools (`recipeReplay.vitest.ts`, `recipeCapture.vitest.ts`,
-//! `recipeList.vitest.ts`). Whole turns with recipes are in [`crate::connect`].
+//! Recipes in a window without a core: the test itself runs the tools. Whole turns with recipes are in [`crate::connect`].
 
 mod numbers;
 mod pages;

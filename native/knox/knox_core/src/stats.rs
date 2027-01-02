@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox was used for: the data that the user collects, and the tokens that were spent (`core/core/stats.ts`).
+//! What Knox was used for: the data that the user collects, and the tokens that were spent.
 
 use crate::Core;
 use crate::history::blocking;

@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Where the text a model wants to replace is in a file, also when it differs in quotes, dashes, spaces or wrapping
-//! (`core/tools/fileEditCore.ts`). Lines without a change keep their bytes.
+//! Where the text a model wants to replace is in a file, also when it differs in quotes, dashes, spaces or wrapping. Lines without a
+//! change keep their bytes.
 
 use knox_util::js;
 use std::borrow::Cow;

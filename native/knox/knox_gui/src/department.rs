@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department (`gui/widget/org/page.ts`, ORG-041 to ORG-047): the board, the chart of its seats, the inbox of the CEO and the ledger, with a
+//! The Department (ORG-041 to ORG-047): the board, the chart of its seats, the inbox of the CEO and the ledger, with a
 //! ticket beside them. It has a page in the settings, too (ORG-170).
 
 mod board;

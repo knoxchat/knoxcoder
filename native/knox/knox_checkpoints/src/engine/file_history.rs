@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The versions of one file (CP-19), also under the names that it had before (CP-40) (`fileHistory.ts`).
+//! The versions of one file (CP-19), also under the names that it had before (CP-40).
 
 use super::renames::{Candidate, Kind, detect};
 use super::replay::FileState;

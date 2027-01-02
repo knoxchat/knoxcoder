@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Roadmaps (`roadmap.ts`, ORG-140). The CEO writes a goal for a period, the Head of Engineering proposes milestones with items of one
+//! Roadmaps (ORG-140). The CEO writes a goal for a period, the Head of Engineering proposes milestones with items of one
 //! epic each, and the Department works through them, across restarts, with a report each week.
 //!
 //! Nothing runs before the CEO adopts the draft, which is the one consent to what all of it spends (contract I-8). Code numbers the items

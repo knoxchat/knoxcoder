@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_create_new_file` (`implementations/createNewFile.ts`). It overwrites a file that is there: refusing made models try one tool
+//! `builtin_create_new_file`. It overwrites a file that is there: refusing made models try one tool
 //! after the other.
 
 use crate::context::ToolContext;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The list of checkpoints (`checkpoints/list.ts`, `common/knoxGuiCheckpoints/list.ts`): days, search, selection, keys.
+//! The list of checkpoints: days, search, selection, keys.
 
 use std::sync::Arc;
 

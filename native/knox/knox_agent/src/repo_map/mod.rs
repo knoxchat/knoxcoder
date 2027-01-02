@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! A map of the repository for the model: how many files each folder has, then the files that matter most with their
-//! declarations, then the rest, up to half of the model's context (`core/util/generateRepoMap.ts`).
+//! declarations, then the rest, up to half of the model's context.
 
 mod cache;
 mod rank;

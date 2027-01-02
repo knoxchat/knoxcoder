@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The checkpoints by day, the newest first (`checkpoints/timeline.ts`).
+//! The checkpoints by day, the newest first.
 
 use gpui::prelude::FluentBuilder;
 use gpui::{

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The menus of the checkpoint graph, and the questions before what they do (`checkpointGraph.ts`).
+//! The menus of the checkpoint graph, and the questions before what they do.
 
 use super::graph::{Branch, BranchFilter, Column, Graph};
 use super::graph_view::{Compare, GraphView};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The terminal of a workspace as the model sees it (`shellSession.ts`): `cd` lasts from one command to the next though
+//! The terminal of a workspace as the model sees it: `cd` lasts from one command to the next though
 //! each has a shell of its own, and every result has the same head of `Command:`, `Exit:`, `Cwd:` and so on.
 
 use crate::build::shell_log::{JobOutputFilters, apply_job_output_filters, compact_shell_body, is_verbose_build_command};

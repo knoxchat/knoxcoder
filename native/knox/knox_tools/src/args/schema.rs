@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Arguments against a tool's JSON Schema (`core/tools/schemaArgs.ts`).
+//! Arguments against a tool's JSON Schema.
 //!
 //! Models often send the right thing in the wrong shape: `"50"` for a number, a JSON string for an array, `null` for an optional
 //! parameter, `"Start"` for `"start"`. [`coerce`] repairs what is unambiguous, never invents a value, and leaves text alone that

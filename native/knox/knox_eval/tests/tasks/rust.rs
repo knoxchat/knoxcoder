@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `eval/rustTasks.test.ts`: a crate that does not compile, and shortcuts that are not a fix. 2.x answered for cargo; here it runs, on
+//! A crate that does not compile, and shortcuts that are not a fix. 2.x answered for cargo; here it runs, on
 //! crates without dependencies, so that it needs no network.
 
 use crate::has;

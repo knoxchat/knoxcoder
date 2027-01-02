@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The built-in kinds of child agents (`profiles.ts`): their tools, their limits and what they are told.
+//! The built-in kinds of child agents: their tools, their limits and what they are told.
 
 use knox_config::tool_names;
 use knox_types::Tool;

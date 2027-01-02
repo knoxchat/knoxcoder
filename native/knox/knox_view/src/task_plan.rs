@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The agent's plan as the plan tool prints it, and how far the tools got in it since (`knoxGuiPanels.ts`).
+//! The agent's plan as the plan tool prints it, and how far the tools got in it since.
 
 use knox_types::ToolStatus;
 use knox_util::js;

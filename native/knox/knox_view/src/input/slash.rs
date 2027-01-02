@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Rows of the `/` picker, and bookmarks (`knoxGuiInput/slash.ts`).
+//! Rows of the `/` picker, and bookmarks.
 
 use knox_types::SlashCommandDescription;
 use knox_util::js;

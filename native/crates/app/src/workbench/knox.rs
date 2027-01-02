@@ -544,7 +544,7 @@ impl Workbench {
         }
     }
 
-    /// `extension.ts` `activate`: Knox runs in this window, with its data in its extension's global storage.
+    /// Knox runs in this window, with its data in its extension's global storage.
     pub fn start_knox(&mut self, user_data: &Path, window: &Window, cx: &mut Context<Self>) {
         let (editor, jobs) = editor::WorkbenchEditor::new(self, user_data.to_owned());
         self.knox.jobs = Some(editor.jobs());
@@ -665,7 +665,7 @@ impl Workbench {
         listeners.iter().filter(|(key, _)| affects(key)).for_each(|(_, listener)| listener());
     }
 
-    /// `copyBuffer.ts`: the text of the last copy in an editor, for the `@clipboard` context.
+    /// The text of the last copy in an editor, for the `@clipboard` context.
     pub(crate) fn knox_command_executed(&mut self, id: &str, cx: &mut Context<Self>) {
         if id != "editor.action.clipboardCopyAction" {
             return;

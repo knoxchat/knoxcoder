@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The last lines of QEMU, pseudo terminals and serial consoles (HL-45, `context/serialContext.ts`), with the kernel oops in them.
+//! The last lines of QEMU, pseudo terminals and serial consoles (HL-45), with the kernel oops in them.
 
 use knox_shell::build::oops::{format_oops, parse_oops};
 use knox_shell::jobs::JobSnapshot;

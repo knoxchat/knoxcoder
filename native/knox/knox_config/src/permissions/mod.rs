@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which tool calls run without asking (`core/agent/permissions.ts`, `permissionGate.ts`, `sessionPermission.ts`). The
+//! Which tool calls run without asking. The
 //! chat, `/autonomous` and every other agent loop decide here, so they decide alike.
 
 pub mod approval;

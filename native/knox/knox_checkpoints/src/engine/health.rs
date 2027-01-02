@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finds and repairs damage of a store (CP-21, `storeHealth.ts`).
+//! Finds and repairs damage of a store (CP-21).
 
 use super::manifest::{BATCH, LoadError};
 use super::{Engine, LOG};

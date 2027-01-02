@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MEM-42, MEM-43: the error rates of retrieval that a bench run published, for the report (`attributionStats.ts`, and what
-//! reads `theorem-errors.json` in `bench/errors.ts`). The bounds and their proof are in the docs of the Memory Brain.
+//! MEM-42, MEM-43: the error rates of retrieval that a bench run published, for the report. The bounds and their proof are in the docs
+//! of the Memory Brain.
 
 use super::{field, number, r3};
 use crate::types::AttributionRow;

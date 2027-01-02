@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! One compaction owns a turn. When the agent loop has compacted, packing the prompt must not do it again, or it would strip
-//! what the summary kept (`compactionRan` and `lastCompactionResult` in `core/context/turnScope.ts`).
+//! what the summary kept.
 
 use super::{Compaction, CompactionConfig, compact};
 use knox_llm::messages::compile::{Budget, Compactor};

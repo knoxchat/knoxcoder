@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Records of what each landing put on the tree of the user (`landings.ts`, ORG-111), so that one can be found by bisecting and
+//! Records of what each landing put on the tree of the user (ORG-111), so that one can be found by bisecting and
 //! undone without a guess.
 //!
 //! A record is `<org dir>/landings/<seq>-CR-n.json`, or `landings-<repo>` for another repo (ORG-141). It has the text of every file

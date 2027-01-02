@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The dialogs before files are restored, and of two checkpoints that are compared (`dialogs.ts`).
+//! The dialogs before files are restored, and of two checkpoints that are compared.
 
 use std::collections::HashSet;
 

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the editor tells the agent about Git repositories (`host/util/ideUtils.ts`), from the `git` program. The
+//! What the editor tells the agent about Git repositories, from the `git` program. The
 //! TypeScript version asked the Git extension and kept fallbacks for when it was not ready.
 
 use crate::log::Logger;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_run_terminal_command` (`implementations/runTerminalCommand.ts`), and the way for other tools to run a command as it does.
+//! `builtin_run_terminal_command`, and the way for other tools to run a command as it does.
 
 use crate::context::ToolContext;
 use crate::folders::{Folders, display};

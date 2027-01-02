@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The task plan of a session (HL-17; `planStore.ts`, `planPersist.ts`, `planDraft.ts`): what is in it and how it reads.
+//! The task plan of a session (HL-17): what is in it and how it reads.
 //!
 //! [`PlanStore`] keeps the plans. The tool changes them, the prompt of each turn carries [`TaskPlan::to_text`], and the loop does not
 //! end a turn while [`PlanStore::open_plan`] has steps left. The text survives compaction, because its [`MARKER`] is protected there.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@repo-map`: the outline of the project or of a folder (MN-13, `RepoMapContextProvider.ts`).
+//! `@repo-map`: the outline of the project or of a folder (MN-13).
 
 use super::{ContextProvider, Params, ProviderContext, describe};
 use crate::repo_map::{RepoMapOptions, generate_repo_map};

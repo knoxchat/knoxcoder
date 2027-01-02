@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Connects a window with the core of Knox (`host/extension/VsCodeExtension.ts`): the core gets the settings and the files of the
+//! Connects a window with the core of Knox: the core gets the settings and the files of the
 //! window, and the window answers what only an editor can.
 
 use crate::agent::private_folder;

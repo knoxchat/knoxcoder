@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Knox's Department as its pages show it (`common/knoxGuiOrg.ts`, ORG-040 to ORG-048). Nothing here decides what may
+//! Knox's Department as its pages show it (ORG-040 to ORG-048). Nothing here decides what may
 //! happen to a ticket: the core offers the moves, and its guards check every action again (contract I-2).
 
 pub mod board;

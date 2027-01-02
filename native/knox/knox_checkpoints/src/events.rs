@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What other parts follow (`historyEvents.ts` and the events of `CheckpointManager.ts`). The side bar and the graph are
+//! What other parts follow. The side bar and the graph are
 //! separate pages, and both show the history.
 
 use crate::model::ChangeType;

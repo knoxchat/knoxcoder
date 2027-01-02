@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@database`: the columns of the tables in the databases of the config (`DatabaseContextProvider.ts`, and the part of the package
-//! `dbinfoz` that it used).
+//! `@database`: the columns of the tables in the databases of the config.
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
 use crate::context::databases::{Tables, Wanted, mssql, mysql, postgres};

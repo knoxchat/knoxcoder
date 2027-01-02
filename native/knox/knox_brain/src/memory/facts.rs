@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the user and the model do with single memories: store, find, pin, forget (`manager/semantic.ts`, `manager/learning.ts`,
-//! `manager/associations.ts`, `manager/checkpoints.ts`).
+//! What the user and the model do with single memories: store, find, pin, forget.
 
 use super::{Inner, Memory};
 use crate::credit::{self, Feedback, Heard};

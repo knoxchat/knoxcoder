@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@postgres`: the columns and the first rows of a table (`PostgresContextProvider.ts`).
+//! `@postgres`: the columns and the first rows of a table.
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
 use crate::context::databases::postgres::{self, Database};

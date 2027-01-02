@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@recipe`: a verified procedure for this turn, without waiting for the matcher to find it (`RecipeContextProvider.ts`).
+//! `@recipe`: a verified procedure for this turn, without waiting for the matcher to find it.
 
 use super::{ContextProvider, ProviderContext, describe};
 use anyhow::Result;

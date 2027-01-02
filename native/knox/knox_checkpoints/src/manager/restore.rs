@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Restores with everything around them: the turn of the folder, the questions, the messages, and the news for the app
-//! (`chatRestoreOps.ts`, `lifecycle.ts`).
+//! Restores with everything around them: the turn of the folder, the questions, the messages, and the news for the app.
 
 use super::CheckpointManager;
 use crate::TEXTS;

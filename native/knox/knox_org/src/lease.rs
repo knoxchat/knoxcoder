@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One window at a time drives a Department (`runLease.ts`, ORG-157): the queue and the lock of the tree are per process, so two
+//! One window at a time drives a Department (ORG-157): the queue and the lock of the tree are per process, so two
 //! windows on one folder could land over each other.
 //!
 //! The holder writes `run.lock` beside the store and renews it. It counts as gone when its process is dead (same host) or when it

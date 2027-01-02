@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What memory tells the rest of the app (`manager/events.ts`, `host/memory/memoryEvents.ts`).
+//! What memory tells the rest of the app.
 
 use crate::store::{Db, audit};
 use knox_util::clock;

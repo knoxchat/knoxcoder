@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the UI asks the editor host (`protocol/ideWebview.ts`): files and diffs, sign-in, and the checkpoint pages.
+//! What the UI asks the editor host: files and diffs, sign-in, and the checkpoint pages.
 //! `Ide` methods the webview reached over messages are plain calls now, so they are not repeated here.
 
 use super::oauth::{KnoxOAuthStatus, OpenRouterOAuthStatus};

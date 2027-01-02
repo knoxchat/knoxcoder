@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Checkouts without git (`checkpointTrees.ts`, ORG-190): a copy of the user's folder from the [store](super::store), whose change is what
+//! Checkouts without git (ORG-190): a copy of the user's folder from the [store](super::store), whose change is what
 //! differs from the tree that it was copied from. `git` is asked, when it is there, only for the files that it tracks despite an ignore
 //! rule.
 

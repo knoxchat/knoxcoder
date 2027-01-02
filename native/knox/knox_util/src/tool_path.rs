@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Cleans the file paths models put in tool arguments (`core/util/toolFilePath.ts`, and the GUI's copy of it).
+//! Cleans the file paths models put in tool arguments.
 //!
 //! Common junk: Markdown quotes, a `>` left over from tool-call markup, `@` and `#` chips of the composer, `filepath=`
 //! prefixes, and `:line` or `#L` from grep and the compiler.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The memory block of a prompt, and the phases of memory one by one (`manager/context.ts`).
+//! The memory block of a prompt, and the phases of memory one by one.
 
 use super::events::News;
 use super::{Inner, LOG, Memory};

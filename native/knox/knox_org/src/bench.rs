@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a run of the Department was worth (`benchMetrics.ts`, ORG-121), counted from its records and never asked of a model. The scripted
+//! What a run of the Department was worth (ORG-121), counted from its records and never asked of a model. The scripted
 //! bench, the live one and the promotion of a hired seat ([`crate::hiring`]) count the same way.
 //!
 //! - *Landed green*: a ticket landed, and no incident names it as the culprit.

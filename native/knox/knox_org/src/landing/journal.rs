@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Landings survive a crash (`landingJournal.ts`, ORG-158). A landing writes files and then rows. Before the first file, the queue
+//! Landings survive a crash (ORG-158). A landing writes files and then rows. Before the first file, the queue
 //! writes `landing-journal.json` with the text of every file before and after; the journal goes when the rows are there. One that is
 //! found at the start of a run is from a process that died, and the bytes on the tree decide:
 //!

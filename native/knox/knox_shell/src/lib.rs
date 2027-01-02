@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Terminals, shell jobs, pseudo terminals and build logs: what KnoxCoder had in `core/tools/shellJobs.ts` and
-//! `core/tools/build`.
+//! Terminals, shell jobs, pseudo terminals and build logs.
 #![forbid(unsafe_code)]
 
 /// The [`js::regex`](knox_util::js::regex) of a constant pattern, compiled once.

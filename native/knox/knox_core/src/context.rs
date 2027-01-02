@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What `@` offers and what it adds to a message (`core/core/context.ts`).
+//! What `@` offers and what it adds to a message.
 
 use crate::Core;
 use anyhow::{Result, ensure};

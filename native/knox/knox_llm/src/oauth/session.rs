@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! API keys of the signed-in accounts, in memory only: models get them without a key in `config.yaml`
-//! (`core/auth/*/session.ts`).
+//! API keys of the signed-in accounts, in memory only: models get them without a key in `config.yaml`.
 
 use knox_util::js;
 use std::sync::{Arc, PoisonError, RwLock};

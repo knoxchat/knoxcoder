@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The commands for the settings of the checkpoints (`checkpoints/CheckpointCommands.ts`).
+//! The commands for the settings of the checkpoints.
 
 use crate::Window;
 use crate::editor::{Input, Pick, PickItem};

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Workspace checkpoint requests and results, as tools, the Department and the UI see them (the `*WorkspaceCheckpoint*`
-//! methods of `IDE` in `core/index.d.ts`). The engine is `knox_checkpoints`.
+//! Workspace checkpoint requests and results, as tools, the Department and the UI see them. The engine is `knox_checkpoints`.
 
 use serde::{Deserialize, Serialize};
 

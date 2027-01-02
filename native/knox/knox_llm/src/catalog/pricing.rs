@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a request costs (`core/llm/tokenTracking.ts`). Prices come from the KnoxChat list, then the one of OpenRouter,
+//! What a request costs. Prices come from the KnoxChat list, then the one of OpenRouter,
 //! then the bundled table. An unknown price stays unknown, because 0 would be misleading.
 
 use super::Catalogs;

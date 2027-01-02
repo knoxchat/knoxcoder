@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Work on many files at once (`treeWorkers.ts`, ORG-192): one file costs a handful of system calls, and a repository has thousands.
+//! Work on many files at once (ORG-192): one file costs a handful of system calls, and a repository has thousands.
 
 use anyhow::Result;
 use std::panic;

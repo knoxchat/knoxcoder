@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the pages of the Department share (`gui/widget/org/kit.ts`). Their colours are those of the theme, and a colour never says something alone.
+//! What the pages of the Department share. Their colours are those of the theme, and a colour never says something alone.
 
 use gpui::prelude::FluentBuilder;
 use gpui::{

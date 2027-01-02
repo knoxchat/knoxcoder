@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reads the workspace into blobs and says what changed (`capture.ts`, `watcher.ts`).
+//! Reads the workspace into blobs and says what changed.
 
 use super::filter::{self, CaptureFilter};
 use super::scan::{Scan, ancestors, is_left_out, is_unreadable, scan};

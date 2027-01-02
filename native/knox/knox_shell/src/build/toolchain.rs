@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Lines of tsc, Go, pytest and ruff (K-034, `parseToolchain.ts`), in the same shape as those of gcc and rustc.
+//! Lines of tsc, Go, pytest and ruff (K-034), in the same shape as those of gcc and rustc.
 
 use super::diagnostics::{BuildDiagnostic, DiagnosticKind};
 use super::number;

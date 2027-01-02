@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The types, traits and messages that every Knox crate shares. Ported from `extensions/knox/src/core/index.d.ts`,
-//! `core/tools/errors.ts` and `core/protocol/*`.
+//! The types, traits and messages that every Knox crate shares.
 //!
 //! Nothing here does I/O. The JSON shape of a type is the TypeScript one (camelCase, absent = `undefined`), because
 //! sessions, configs and exports written by KnoxCoder 2.x must still load.

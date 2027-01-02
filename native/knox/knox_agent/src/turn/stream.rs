@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One answer of the model (`collectAssistantTurn` in `core/agent/loop.ts`).
+//! One answer of the model.
 
 use super::agent_loop::{LoopHost, LoopOptions};
 use super::calls::CallPieces;

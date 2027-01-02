@@ -216,7 +216,6 @@ async fn a_team_bundle_has_the_proven_recipes_when_the_user_says_so() {
     }
 }
 
-/// The three cases of `memoryEvents.test.ts`.
 #[tokio::test]
 async fn the_page_hears_of_writes_only() {
     let world = World::new(vec![says("x")]).await;

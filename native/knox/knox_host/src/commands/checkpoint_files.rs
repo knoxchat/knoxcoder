@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The commands of the checkpoints for one file (`fileHistoryCommands.ts`, and those of `BlameDecorator.ts` and
-//! `InlineDiffDecorator.ts`).
+//! The commands of the checkpoints for one file.
 
 use super::{Arguments, checkpoints::checkpoint_id};
 use crate::Window;

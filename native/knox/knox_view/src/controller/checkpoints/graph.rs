@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the user does in the checkpoint graph (`widget/checkpointGraph.ts`).
+//! What the user does in the checkpoint graph.
 
 use std::sync::Arc;
 

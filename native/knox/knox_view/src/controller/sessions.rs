@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Opening, saving, forking and deleting sessions, their tabs, and Edit mode (`gui/controller/sessions.ts`).
+//! Opening, saving, forking and deleting sessions, their tabs, and Edit mode.
 
 use std::collections::HashSet;
 use std::sync::Arc;

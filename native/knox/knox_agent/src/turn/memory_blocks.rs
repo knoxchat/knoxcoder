@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The memory of earlier turns stays where it was in the prompt (FIX-10, `core/context/memoryBlockHistory.ts`).
+//! The memory of earlier turns stays where it was in the prompt (FIX-10).
 //!
 //! The notes for a turn are not part of the saved chat. In the next turn they would be gone from the middle of the prompt, and the provider
 //! could reuse its cache only up to there. So each block is remembered with the message that it stood before, and put back.

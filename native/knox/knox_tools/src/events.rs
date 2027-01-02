@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! What a call says about the work, for the Memory Brain: the event of each call, and whether a build, a boot or a check after an edit
-//! passed (`context/soul/{oracleEvents,oracleVerdict,extractToolFiles}.ts`).
+//! passed.
 
 use crate::tool::{Args, text};
 use knox_config::{patch, tool_names as names};

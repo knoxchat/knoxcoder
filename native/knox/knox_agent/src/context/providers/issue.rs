@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@issue`: an issue on GitHub with its comments (`GitHubIssuesContextProvider.ts`).
+//! `@issue`: an issue on GitHub with its comments.
 
 use super::{ContextProvider, Params, ProviderContext, describe};
 use crate::context::web::{self, Reach};

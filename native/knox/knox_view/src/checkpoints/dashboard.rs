@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Numbers and charts about the checkpoints (`checkpoints/dashboard.ts`, `common/knoxGuiCheckpoints/dashboard.ts`).
+//! Numbers and charts about the checkpoints.
 
 use std::collections::BTreeMap;
 

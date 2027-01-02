@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Requests for paths outside the scope of a ticket (`scopeChanges.ts`, ORG-065).
+//! Requests for paths outside the scope of a ticket (ORG-065).
 //!
 //! No seat can write outside its scope, so it files a request and goes on inside. After the session the lead who owns the paths decides,
 //! or else the Engineering Manager, and never who asked. Code applies the answer under rules that no model can change:

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From what the model sent to the arguments a tool gets: parsing and repair, the names of the schema, clean paths, and types
-//! (the first half of `core/tools/middleware.ts`).
+//! From what the model sent to the arguments a tool gets: parsing and repair, the names of the schema, clean paths, and types.
 
 pub mod edits;
 pub mod repair;

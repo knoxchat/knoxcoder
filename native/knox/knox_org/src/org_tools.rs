@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the Department's tools do (`orgTools.ts`, ORG-022). A call runs as the seat of its session, never as whoever its arguments name,
+//! What the Department's tools do (ORG-022). A call runs as the seat of its session, never as whoever its arguments name,
 //! and the charter and the guards of the workflow check every action.
 //!
 //! Whatever the arguments say, no tool sets or lowers a risk level, ticks an acceptance criterion, writes a review, a test report or a

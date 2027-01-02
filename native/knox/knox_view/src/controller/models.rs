@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Choosing, adding and removing models, and signing in to their providers (`gui/controller/models.ts`).
+//! Choosing, adding and removing models, and signing in to their providers.
 
 use std::collections::HashSet;
 use std::sync::Arc;

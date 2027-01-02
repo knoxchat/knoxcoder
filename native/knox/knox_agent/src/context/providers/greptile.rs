@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@greptile`: an answer about the repository on GitHub (`GreptileContextProvider.ts`).
+//! `@greptile`: an answer about the repository on GitHub.
 
 use super::{ContextProvider, Params, ProviderContext, describe, first_folder};
 use crate::context::web::{self, Reach};

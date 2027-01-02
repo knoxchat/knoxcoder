@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The check of a file after a tool changed it, with the problems of the editor (`postEditVerification.ts`,
-//! `VerificationService.ts`). Which files are checked this way, and not by a build, is decided by the tools (K-082).
+//! The check of a file after a tool changed it, with the problems of the editor. Which files are checked this way, and not by a build,
+//! is decided by the tools (K-082).
 
 use super::diagnostics::Issue;
 use super::{Busy, LOG};

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a window does with its folders and sessions (the manager's half of `checkpointIntegration.test.ts`,
-//! `checkpoints.test.ts`, `checkpointBaseline.test.ts`, `landing.vitest.ts` and `auditDashboard.test.ts`).
+//! What a window does with its folders and sessions.
 
 use super::*;
 use crate::engine::restore::{OnConflict, RestoreOptions};

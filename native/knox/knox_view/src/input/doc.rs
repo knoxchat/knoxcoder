@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The composer's document: paragraphs of text and chips, code blocks, and the caret (`knoxGuiInput/doc.ts`). Its JSON is
+//! The composer's document: paragraphs of text and chips, code blocks, and the caret. Its JSON is
 //! in saved sessions (`editorState`), drafts and the input history.
 
 use std::borrow::Cow;

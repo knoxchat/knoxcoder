@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Whether two tickets can touch the same file (`scopeOverlap.ts`, ORG-063).
+//! Whether two tickets can touch the same file (ORG-063).
 //!
 //! The answer is no only when no path can match both globs, so tickets that run at the same time never write the same file. It may
 //! be yes for globs that share no path: then two tickets run one after the other, which costs only time.

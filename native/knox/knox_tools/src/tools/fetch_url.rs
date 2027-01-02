@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_fetch_url` (K-022, `implementations/fetchUrl.ts`): a public web page as Markdown.
+//! `builtin_fetch_url` (K-022): a public web page as Markdown.
 //!
 //! The model chooses the address, so a page must not lead into the user's own network: every address of a host has to be public, a
 //! request goes to just the addresses that were checked, and each redirect is checked again. [`CheckedWeb`] gives these checks to

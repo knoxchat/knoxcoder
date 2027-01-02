@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department's page in the settings (`gui/widget/org/settings.ts`, ORG-170). The core refuses an edit that would leave no valid Department, and
+//! The Department's page in the settings (ORG-170). The core refuses an edit that would leave no valid Department, and
 //! its reason shows below the control that it came from.
 
 use std::cell::RefCell;

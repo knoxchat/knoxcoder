@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Specialists for what keeps going wrong (`hiring.ts`, ORG-142). When the records show one kind of failure on several tickets and epics,
+//! Specialists for what keeps going wrong (ORG-142). When the records show one kind of failure on several tickets and epics,
 //! code drafts the charter of a reviewer for it, and the CEO decides:
 //!
 //! 1. [`failures`] collects what went wrong on concrete files, and [`recurring`] sorts it into fixed classes by path. No model takes part

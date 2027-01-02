@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! All built-in tools, and which of them a session offers to the model (`core/tools/index.ts`, `catalog.ts`).
+//! All built-in tools, and which of them a session offers to the model.
 
 use crate::tool::BuiltinTool;
 use crate::tools::*;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Bundles of checkpoints for others, and the log of what was done with checkpoints (`checkpoints/share.ts`).
+//! Bundles of checkpoints for others, and the log of what was done with checkpoints.
 
 use gpui::prelude::FluentBuilder;
 use gpui::{

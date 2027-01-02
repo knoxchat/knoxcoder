@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A call of the agent loop, with what belongs around it (`core/tools/mutatingToolHooks.ts`): the checkpoint of the turn, the state of
+//! A call of the agent loop, with what belongs around it: the checkpoint of the turn, the state of
 //! the files for undo, the check after an edit, and the event for the Memory Brain.
 
 use crate::args;

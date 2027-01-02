@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Where the user's data is (`core/util/paths.ts`): `~/.knoxcoder`, or `KNOX_GLOBAL_DIR`. Never `~/.knox`, which belongs
+//! Where the user's data is: `~/.knoxcoder`, or `KNOX_GLOBAL_DIR`. Never `~/.knox`, which belongs
 //! to the Knox marketplace extension. Folders are created when asked for.
 
 use std::borrow::Cow;

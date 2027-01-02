@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Symbols from a ctags file or a cscope database of the workspace, for when no language server answers (HL-26, `tools/tagsQuery.ts`).
+//! Symbols from a ctags file or a cscope database of the workspace, for when no language server answers (HL-26).
 //! Knox does not make them: `make tags` does.
 
 use anyhow::Result;

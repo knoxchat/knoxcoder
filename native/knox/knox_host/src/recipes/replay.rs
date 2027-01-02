@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Shows what a recipe would change, and applies it without the model (`recipeReplay.ts`; MC-30, MC-32, MC-35).
+//! Shows what a recipe would change, and applies it without the model (MC-30, MC-32, MC-35).
 
 use super::site::Site;
 use super::{LOG, Project, WindowRecipes};

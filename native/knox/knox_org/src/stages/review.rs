@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Another seat reviews the change (`stages/review.ts`, ORG-027). Code chooses who ([`crate::department::Office::choose_reviewer`]), and
+//! Another seat reviews the change (ORG-027). Code chooses who ([`crate::department::Office::choose_reviewer`]), and
 //! never the author. The verdict is about the head that the session started with: when that moved meanwhile, there is none.
 
 use super::{command_of, patch_section};

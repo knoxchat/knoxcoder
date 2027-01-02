@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Landing checkpoints (`landing.vitest.ts`). The G numbers are the gaps listed in `docs/knox/department-contract.md`.
+//! Landing checkpoints. The G numbers are the gaps listed in `docs/knox/department-contract.md`.
 
 use crate::engine::create::AgentOptions;
 use crate::engine::restore::RestoreOptions;

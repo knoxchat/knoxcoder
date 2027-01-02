@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The loop that every agent of Knox runs on (HL-01, `core/agent/loop.ts`): ask the model, run its tools, add the results, and again, until
+//! The loop that every agent of Knox runs on (HL-01): ask the model, run its tools, add the results, and again, until
 //! an answer has no tool calls. The chat, subagents, the seats of the Department and `/autonomous` differ only in their [`LoopHost`] and
 //! [`LoopOptions`].
 //!

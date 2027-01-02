@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Children that write each work in a git worktree of their own (K-025, `isolation.ts`).
+//! Children that write each work in a git worktree of their own (K-025).
 //!
 //! A worktree starts at `HEAD` with the uncommitted changes of the parent on top, committed as its base, so the child sees the files as
 //! they are and its patch holds only its own changes. When the child is done, the patch is applied to the workspace, one child after the

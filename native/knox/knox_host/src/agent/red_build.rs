@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Builds and tests that fail in the user's own terminals, for the Department on call (ORG-111, `orgRedBuild.ts`). The core
+//! Builds and tests that fail in the user's own terminals, for the Department on call (ORG-111). The core
 //! decides the rest: whether a landing of the Department is to blame, and whether its own check fails too.
 
 use super::LOG;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department of a window (`core/core/org.ts`, ORG-040, ORG-045): it answers the requests `org/*` of its view.
+//! The Department of a window (ORG-040, ORG-045): it answers the requests `org/*` of its view.
 //!
 //! - [`runs`] starts the work and goes on with it, one run at a time, [`duty`] is what people and builds ask for in between, and [`effects`]
 //!   does what the CEO approved.

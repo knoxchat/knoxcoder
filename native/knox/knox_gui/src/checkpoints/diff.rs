@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Two versions of files side by side or in one column (`checkpoints/diff.ts`). Only the lines in view are drawn and coloured.
+//! Two versions of files side by side or in one column. Only the lines in view are drawn and coloured.
 
 use std::collections::HashMap;
 use std::rc::Rc;

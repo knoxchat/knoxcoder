@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The texts that were copied last, for `@clipboard` (`core/util/clipboardCache.ts`).
+//! The texts that were copied last, for `@clipboard`.
 
 use knox_util::crypto;
 use std::collections::VecDeque;

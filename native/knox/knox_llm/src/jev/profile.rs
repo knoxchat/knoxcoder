@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The agent profile for the setting `auto` (`core/jev/profileConfirm.ts`). The files of the workspace decide, and Jev is asked
+//! The agent profile for the setting `auto`. The files of the workspace decide, and Jev is asked
 //! where they do not: a kernel tree with a `Cargo.toml` can be worked on as either, and a turn can be Rust work anywhere.
 
 use super::answer::Answers;

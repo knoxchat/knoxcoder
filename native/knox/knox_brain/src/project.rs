@@ -259,7 +259,7 @@ mod tests {
         repo_id(folder.to_str().unwrap())
     }
 
-    /// What `projectScope.ts` hashed on Windows: the URI of the editor.
+    /// What 2.x hashed on Windows: the URI of the editor.
     #[test]
     fn a_folder_of_windows_has_the_id_of_2x() {
         let uri = "file:///c%3A/Users/knox/proj";

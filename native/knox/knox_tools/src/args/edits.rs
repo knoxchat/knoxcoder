@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The replacements of `builtin_edit_file` out of what models send (`core/tools/editArgs.ts`): names of other agents, arrays of
+//! The replacements of `builtin_edit_file` out of what models send: names of other agents, arrays of
 //! lines, and lists cut off in the last entry.
 
 use super::repair::parse_json;

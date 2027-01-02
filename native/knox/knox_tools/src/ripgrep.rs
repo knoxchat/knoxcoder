@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Search in the files of the workspace with ripgrep (`tools/ripgrep.ts`). There is no index.
+//! Search in the files of the workspace with ripgrep. There is no index.
 
 use anyhow::{Context as _, Result, bail};
 use knox_config::policy::paths;

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Looks after the stores: finds damage, repairs what can be repaired without a loss, and says how it goes
-//! (`EnterpriseMonitor.ts`).
+//! Looks after the stores: finds damage, repairs what can be repaired without a loss, and says how it goes.
 //!
 //! 2.x counted errors and times in lists that nothing filled. Here they come from the audit log.
 

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The seats by team, with what they work on (`widget/org/chart.ts`, ORG-042).
+//! The seats by team, with what they work on (ORG-042).
 
 use knox_types::protocol::org::{OrgBoardSeat, OrgHolder, OrgSeatStatus};
 use knox_util::js;

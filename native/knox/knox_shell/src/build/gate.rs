@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Rust quality gate (`builtin_build action=gate`, `rustGate.ts`): every check of cargo in one command.
+//! The Rust quality gate (`builtin_build action=gate`): every check of cargo in one command.
 //!
 //! A project gets `scripts/pre-commit.sh` from the Rust skill, so that the agent, people and the Git hook run the same
 //! gate. Without the script a chain of cargo commands does the same.

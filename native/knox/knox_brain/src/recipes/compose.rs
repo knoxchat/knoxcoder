@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! P4.6: a larger request that two or three recipes cover together (`compose.ts`).
+//! P4.6: a larger request that two or three recipes cover together.
 //!
 //! They run one after the other, each with its own checkpoint and check, and a failure stops the rest. Only verified
 //! recipes without slots take part, whose files do not overlap, and the user sees the plan first.

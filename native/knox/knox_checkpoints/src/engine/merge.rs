@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Three-way merges of trees and of texts (CP-24, CP-43, `branchLogic.ts`). By lines and hashes only: no model decides
+//! Three-way merges of trees and of texts (CP-24, CP-43). By lines and hashes only: no model decides
 //! what stays of a file.
 
 use super::branch::{ancestors, by_creation};

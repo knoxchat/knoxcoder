@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which command checks a workspace after an edit (K-034, `core/tools/build/oracleDetect.ts`). `knox_shell` detects C,
+//! Which command checks a workspace after an edit (K-034). `knox_shell` detects C,
 //! make and QEMU trees itself; this is the rest, which the settings use too.
 
 use crate::js;

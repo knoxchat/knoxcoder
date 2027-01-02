@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-80: work that was done once is done again without a model, or not at all (`eval/recipeGolden.test.ts`). The recipes are in a real
+//! MC-80: work that was done once is done again without a model, or not at all. The recipes are in a real
 //! brain. That the chat replays them is tested in `knox_host`.
 
 use anyhow::{Result, bail};

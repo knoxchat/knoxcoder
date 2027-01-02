@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox does around a Cargo command: `target/` stays out of git (`core/context/rustGitignore.ts`), and a new crate gets the versions
-//! of [`rust_defaults`] (`core/context/rustNewProject.ts`). Nothing here fails the command.
+//! What Knox does around a Cargo command: `target/` stays out of git, and a new crate gets the versions
+//! of [`rust_defaults`]. Nothing here fails the command.
 
 use crate::folders::{display, resolve};
 use crate::rust_defaults;

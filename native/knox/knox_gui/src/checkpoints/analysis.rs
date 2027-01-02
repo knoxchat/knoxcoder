@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a checkpoint changed and how risky that is, and the checkpoints that belong together (`checkpoints/analysis.ts`).
+//! What a checkpoint changed and how risky that is, and the checkpoints that belong together.
 
 use std::sync::Arc;
 

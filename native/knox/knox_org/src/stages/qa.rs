@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! QA proves that the approved head works (`stages/qa.ts`, ORG-028). The seat may add tests and nothing else, and then the new head goes
+//! QA proves that the approved head works (ORG-028). The seat may add tests and nothing else, and then the new head goes
 //! back to the review, because an approval never covers code that nobody read. Code runs the tests and writes the report. The seat can
 //! reject what the tests passed, but its word never makes a red run green.
 

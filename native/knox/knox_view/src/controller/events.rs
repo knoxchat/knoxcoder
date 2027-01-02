@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the core and the host tell the view (`gui/controller/inbound.ts`), and what a page loads when it opens.
+//! What the core and the host tell the view, and what a page loads when it opens.
 
 use std::sync::Arc;
 use std::time::Duration;

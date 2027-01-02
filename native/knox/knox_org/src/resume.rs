@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which epics can go on after an action of the CEO (`resume.ts`). The host starts the run.
+//! Which epics can go on after an action of the CEO. The host starts the run.
 
 use crate::department::Office;
 use crate::types::*;

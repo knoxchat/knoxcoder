@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/pr`: describes a pull request from the commits of the branch (`pr.ts`). `--base=main` names the branch to compare with.
+//! `/pr`: describes a pull request from the commits of the branch. `--base=main` names the branch to compare with.
 
 use super::{Call, Output};
 use async_stream::try_stream;

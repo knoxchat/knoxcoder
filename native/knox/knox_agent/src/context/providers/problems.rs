@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@problems`: what the language servers report, with the lines around it (`ProblemsContextProvider.ts`).
+//! `@problems`: what the language servers report, with the lines around it.
 
 use super::{ContextProvider, ProviderContext, describe};
 use crate::context::visible::Visibility;

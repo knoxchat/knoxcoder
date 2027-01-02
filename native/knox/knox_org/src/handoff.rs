@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Handoffs that code writes (`handoff.ts`, ORG-060, ORG-066). When a session ends before its work does, the next one starts from what is
+//! Handoffs that code writes (ORG-060, ORG-066). When a session ends before its work does, the next one starts from what is
 //! on record: the state, the head, the last check, the last tools. No model invents any of it.
 
 use crate::chart::StaffedSeat;

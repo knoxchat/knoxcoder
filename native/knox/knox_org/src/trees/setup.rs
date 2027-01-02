@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Makes a new checkout runnable (`treeSetup.ts`, ORG-151). It has no installed packages, so a repository whose tests need them would fail
+//! Makes a new checkout runnable (ORG-151). It has no installed packages, so a repository whose tests need them would fail
 //! there.
 //!
 //! - **Links.** Each `node_modules` beside a `package.json` becomes a folder with links to what is in the one of the user. The entries are

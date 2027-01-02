@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_lsp` (`implementations/lsp.ts`): what the language servers of the editor know.
+//! `builtin_lsp`: what the language servers of the editor know.
 
 use crate::context::ToolContext;
 use crate::tags;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One page for the CEO at the end of an epic (`rituals/statusReport.ts`, ORG-031). The facts are of the code: the tickets, what they cost
+//! One page for the CEO at the end of an epic (ORG-031). The facts are of the code: the tickets, what they cost
 //! and which decisions are open. The Head of Engineering adds a summary, risks and requests, and without them the page still tells the
 //! facts. An epic whose tickets are all done closes.
 

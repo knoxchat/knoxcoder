@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A chat that is too long for the model still ends with the right edit (`eval/compactionQuality.test.ts`). 2.x gave the shortened chat to
+//! A chat that is too long for the model still ends with the right edit. 2.x gave the shortened chat to
 //! the harness by hand; here the agent shortens it.
 
 use knox_config::tool_names::{EDIT_FILE, EXACT_SEARCH};

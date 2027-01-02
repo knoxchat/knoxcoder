@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a landed ticket, a retro or a postmortem taught goes into the memory of the project (`rituals/librarian.ts`, ORG-081). Code lists
+//! What a landed ticket, a retro or a postmortem taught goes into the memory of the project (ORG-081). Code lists
 //! what happened to the ticket and what may be cited. An entry of the seat is kept only when the ticket can speak for its scope, it cites
 //! something of the list, and it is one fact of a useful length. Without a Librarian, a memory or an answer nothing is filed, and nothing
 //! waits for it (contract I-14).

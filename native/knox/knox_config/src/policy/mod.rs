@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which paths and commands a tool may touch (`core/tools/toolPolicy.ts`).
+//! Which paths and commands a tool may touch.
 //!
 //! `deny` always wins. `ask` forces a prompt unless the session is in Auto. `allow` runs without one. A target no rule
 //! matches falls through to the tool settings ([`crate::permissions`]).

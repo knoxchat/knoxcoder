@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The results of runs with a real model (`eval/liveReport.ts`): a table that compares two ways to offer the tools, and a history per
+//! The results of runs with a real model: a table that compares two ways to offer the tools, and a history per
 //! model that shows when it gets worse.
 
 use anyhow::Result;

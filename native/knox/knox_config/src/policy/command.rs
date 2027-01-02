@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finds destructive shell commands (`core/tools/commandGuard.ts`).
+//! Finds destructive shell commands.
 //!
 //! A command line is split into simple commands (pipes, `&&`, `;`, newlines, `$(...)`, backticks, here-documents,
 //! `sh -c '...'`), and each is tested without its environment prefixes and wrappers (`sudo`, `env`, `nohup`).

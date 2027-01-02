@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Files at a checkpoint as read-only documents, alone and in the diff editor (`openFileDiff.ts`, and the content provider
-//! of `CheckpointTreeProvider.ts`).
+//! Files at a checkpoint as read-only documents, alone and in the diff editor.
 //!
 //! A document is found by its URI, `knox-checkpoint:/<checkpoint>/<path>?left`. 2.x had the texts in memory, so a tab that
 //! came back with the window was empty; here the store is asked.

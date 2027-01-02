@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the core and the host push to the UI (`protocol/webview.ts`, `ToWebviewFromIdeProtocol`, `core/agent/chatTurn.ts`).
+//! What the core and the host push to the UI.
 //!
 //! Theme, colour and focus messages of the webview are gone: the UI is part of the workbench and reads them itself.
 

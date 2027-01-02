@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Running a chat turn, and recipes (`protocol/nativeAgent.ts`, and the `knox/*` requests of `protocol/ideWebview.ts`).
+//! Running a chat turn, and recipes.
 
 use super::requests;
 use crate::checkpoint::data;

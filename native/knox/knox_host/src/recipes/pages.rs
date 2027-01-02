@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The requests of the chat and of the Memory page about recipes (`recipeList.ts`, `recipeSettings.ts`, `recipeSkill.ts`).
+//! The requests of the chat and of the Memory page about recipes.
 
 use super::replay::How;
 use super::turn::AUTO_REPLAY;

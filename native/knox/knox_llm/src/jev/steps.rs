@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Judgments about the work of an agent: whether it goes in circles, which old messages it still needs and how a whole run went
-//! (`core/jev/doomSemantic.ts`, `compactionScore.ts`, `traceScore.ts`).
+//! Judgments about the work of an agent: whether it goes in circles, which old messages it still needs and how a whole run went.
 
 use super::questions::{question_about, questions};
 use super::{Jev, LOG, Purpose, clip};

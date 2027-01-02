@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `events.jsonl`: what was done to a store, for the dashboard (CP-20, `auditLog.ts`).
+//! `events.jsonl`: what was done to a store, for the dashboard (CP-20).
 
 use super::atomic;
 use crate::time::Time;

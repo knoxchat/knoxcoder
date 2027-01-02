@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! File URIs, the way the core names files (`core/util/uri.ts`, `core/util/uriApi.ts`).
+//! File URIs, the way the core names files.
 
 use crate::i18n::t_with;
 use crate::js::{decode_uri_component, encode_uri_component};

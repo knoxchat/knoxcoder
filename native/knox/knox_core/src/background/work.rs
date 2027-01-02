@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The work of a background agent (`cli/backgroundRun.ts`): a turn as in the chat, but in its worktree and without anybody to ask. The
+//! The work of a background agent: a turn as in the chat, but in its worktree and without anybody to ask. The
 //! permission mode, the policy and the hooks decide alone.
 
 use super::{Background, Job, Listed, MAX_RUNNING, RUNNING, Running};

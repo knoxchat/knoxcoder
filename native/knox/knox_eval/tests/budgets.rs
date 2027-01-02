@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox may cost: the time to open a window (K-038, `eval/startupBudget.test.ts`) and the memory of a long session (K-101,
-//! `eval/hostSoak.test.ts`), and a search in a large repository (`tools/largeRepo.test.ts`). In a process of their own, so that other tests do not count.
+//! What Knox may cost: the time to open a window (K-038) and the memory of a long session (K-101), and a search in a large repository.
+//! In a process of their own, so that other tests do not count.
 
 use knox_config::sessions::MAX_FILE_BYTES;
 use knox_config::tool_names::{EXACT_SEARCH, GLOB, READ_FILE, VIEW_REPO_MAP, WRITE_FILE};

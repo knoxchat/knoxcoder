@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Redacted logging through the `log` facade (`core/util/knoxLog.ts`). The app's logger sets the level; `KNOX_LOG_LEVEL`
+//! Redacted logging through the `log` facade. The app's logger sets the level; `KNOX_LOG_LEVEL`
 //! raises or lowers it for Knox.
 
 use crate::redact::redact_secrets;

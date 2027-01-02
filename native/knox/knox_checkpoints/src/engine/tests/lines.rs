@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Several lines of checkpoints: branches, checkouts, stashes, merges and picks (`checkpointBranching.test.ts`,
-//! `checkout.vitest.ts`, `stash.vitest.ts`, `cherryPick.vitest.ts`, `whatIf.vitest.ts`).
+//! Several lines of checkpoints: branches, checkouts, stashes, merges and picks.
 
 use crate::engine::branches::{Refusal, what_if_name};
 use crate::engine::create::CreateOptions;

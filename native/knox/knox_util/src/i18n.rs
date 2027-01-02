@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Translations, English and Chinese (`core/i18n/index.ts`). Each area has a [`Dictionary`]; the language is one for the
+//! Translations, English and Chinese. Each area has a [`Dictionary`]; the language is one for the
 //! process, as the user sets it once.
 
 use std::collections::HashMap;

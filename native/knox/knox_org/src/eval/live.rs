@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department against a single agent on the same real model (`liveBench.ts`, ORG-122). Both get the ten epics of the bench in real
+//! The Department against a single agent on the same real model (ORG-122). Both get the ten epics of the bench in real
 //! folders, and code judges the files at the end, never a model:
 //!
 //! - an epic is done when the tests of its project pass and every file that it must change is changed;

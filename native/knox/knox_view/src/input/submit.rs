@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! When a message can be sent (`knoxGuiInput/submit.ts`).
+//! When a message can be sent.
 
 use knox_types::ToolStatus;
 use knox_util::js;

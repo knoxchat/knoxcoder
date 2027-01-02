@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What waits for the user: decisions, designs to approve, budgets, and landed tickets to accept (`widget/org/inbox.ts`,
-//! ORG-043), and reviews by a person who holds a seat (ORG-145).
+//! What waits for the user: decisions, designs to approve, budgets, and landed tickets to accept (ORG-043), and reviews by a person who
+//! holds a seat (ORG-145).
 
 use knox_types::protocol::org::{OrgCeoAction, OrgDecisionOption, OrgInboxItem};
 use knox_util::js;

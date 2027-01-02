@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Prompts for inline edits, and the raw Claude prompt (`core/llm/templates`, `renderPromptTemplate` of `core/llm/index.ts`).
+//! Prompts for inline edits, and the raw Claude prompt.
 
 use crate::messages::content::render;
 use anyhow::{Context, Result};

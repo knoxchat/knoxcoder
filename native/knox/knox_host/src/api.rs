@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The exports of `vscode.knox` for other extensions, `getAPI(1)` of `api/knox.d.ts` (`host/activation/{api,knoxPublicApi}.ts`).
+//! The exports of `vscode.knox` for other extensions, `getAPI(1)`.
 //!
 //! The object itself lives in the extension host (`extHostKnox.ts` in port/patches) and only passes calls on. It hears of news through
 //! [`Editor::tell_extensions`] and answers for context providers through [`Editor::ask_extensions`]. Tools run through [`crate::lm`].

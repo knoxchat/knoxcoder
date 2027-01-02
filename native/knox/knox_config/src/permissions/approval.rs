@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tool calls that wait for the user's answer (`core/agent/autonomousApproval.ts`). The UI answers with
+//! Tool calls that wait for the user's answer. The UI answers with
 //! `brain/resolveAutonomousTool`.
 
 use std::collections::HashMap;

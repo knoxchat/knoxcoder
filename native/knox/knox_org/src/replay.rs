@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A verified recipe in the checkout of a ticket that asks for exactly the same (`replayTicket.ts`, ORG-187), before an engineer starts.
+//! A verified recipe in the checkout of a ticket that asks for exactly the same (ORG-187), before an engineer starts.
 //! What follows is as always: review, QA, security and the queue.
 //!
 //! It is tried once, on a fresh ticket. A file that changed since, a red check, a path that the ticket or its assignee may not write, a

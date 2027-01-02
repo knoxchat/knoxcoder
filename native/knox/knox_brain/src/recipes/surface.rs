@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Recipes are level M₅ of the memory (MEM-09, MEM-37; `m5Surface.ts` and the part of `MemoryHierarchy.ts` about M₅).
+//! Recipes are level M₅ of the memory (MEM-09, MEM-37).
 //!
 //! What the brain learned beside them, procedures and patterns, gives way to a recipe with the same intent: it is neither
 //! shown nor counted. A recipe in quarantine still owns its intent, a retired one does not.

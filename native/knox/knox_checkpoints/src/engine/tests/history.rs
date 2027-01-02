@@ -1,7 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The store over time: old formats, several windows, retention and repair (`persistence.migration.vitest.ts`,
-//! `blobPins.vitest.ts`, `storeHealth.test.ts`, `storeHealthReport.test.ts` and the retention cases of
-//! `checkpointBaseline.test.ts`).
+//! The store over time: old formats, several windows, retention and repair.
 
 use crate::engine::create::CreateOptions;
 use crate::engine::health::{CorruptManifest, Health, Repair, Repaired, Severity};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A release of what has landed (`rituals/release.ts`, ORG-110): the entry of the changelog, the next version, and a question to the CEO.
+//! A release of what has landed (ORG-110): the entry of the changelog, the next version, and a question to the CEO.
 //!
 //! The version follows a rule over the landed patches: an exported declaration that goes is a major release, a new one or a feature a minor
 //! one. Below 1.0.0 the first is a minor one too. The Release seat writes only the summary; without it the entry of the code is proposed.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Background agent jobs (`protocol/agentJobs.ts`).
+//! Background agent jobs.
 
 use crate::checkpoint::data;
 use serde::{Deserialize, Serialize};

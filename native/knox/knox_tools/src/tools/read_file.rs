@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_read_file` (`implementations/readFile.ts`).
+//! `builtin_read_file`.
 
 use crate::context::ToolContext;
 use crate::templates::language_of;

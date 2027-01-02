@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The page of the checkpoint graph (`checkpointGraph.ts`): the open checkpoint, comparing, searching, keys and scrolling.
+//! The page of the checkpoint graph: the open checkpoint, comparing, searching, keys and scrolling.
 
 use std::collections::HashSet;
 use std::ops::Range;

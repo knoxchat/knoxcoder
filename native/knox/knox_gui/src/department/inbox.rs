@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What waits for the user as the CEO: decisions, designs, budgets, reviews and landed tickets (`gui/widget/org/inbox.ts`, ORG-043, ORG-145).
+//! What waits for the user as the CEO: decisions, designs, budgets, reviews and landed tickets (ORG-043, ORG-145).
 
 use gpui::{Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window, div, px};
 use knox_view::org::Look;

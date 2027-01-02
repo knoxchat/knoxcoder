@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One call of a tool, with everything that the tools of a window share (`core/core/tools.ts`).
+//! One call of a tool, with everything that the tools of a window share.
 
 use crate::request::experimental;
 use crate::{Core, lock};

@@ -1,7 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The model lists of KnoxChat and OpenRouter: limits, capabilities and prices. A list is kept for a day in memory and as
-//! `knoxChatModelsCache.json` / `openrouterModelsCache.json`, and the last good one is used while the network is down
-//! (`core/llm/knoxChatModels.ts`, `openrouterModels.ts` and their `*Disk.ts`).
+//! `knoxChatModelsCache.json` / `openrouterModelsCache.json`, and the last good one is used while the network is down.
 
 pub mod capabilities;
 pub mod effort;

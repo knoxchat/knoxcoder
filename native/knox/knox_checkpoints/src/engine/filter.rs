@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which files the caller wants in a checkpoint (`pathFilter.ts`). A pattern is a file, or a folder with everything below.
+//! Which files the caller wants in a checkpoint. A pattern is a file, or a folder with everything below.
 
 use crate::node_path::{NATIVE, Style};
 

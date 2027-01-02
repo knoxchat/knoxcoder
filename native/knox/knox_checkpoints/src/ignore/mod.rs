@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which files a checkpoint leaves out (`checkpointIgnore.ts`).
+//! Which files a checkpoint leaves out.
 
 mod gitignore;
 pub mod presets;

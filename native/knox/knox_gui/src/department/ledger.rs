@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What each epic, seat and model spent (`gui/widget/org/ledger.ts`, ORG-047).
+//! What each epic, seat and model spent (ORG-047).
 
 use std::rc::Rc;
 use std::sync::Arc;

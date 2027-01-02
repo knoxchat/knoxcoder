@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! An engineer implements a ticket in its checkout (`stages/engineer.ts`, ORG-026). Code verifies the checkout, writes the change request
+//! An engineer implements a ticket in its checkout (ORG-026). Code verifies the checkout, writes the change request
 //! and asks for the review. With a red check the next session of the engineer gets its output, up to a number of sessions.
 
 use crate::budget::enforce_epic_budget;

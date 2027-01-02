@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Heals incomplete calls of the plan tool (`planDraft.ts`): reads sloppy step lists, and when the model left out the steps, drafts them
+//! Heals incomplete calls of the plan tool: reads sloppy step lists, and when the model left out the steps, drafts them
 //! from what the user asked for.
 
 use knox_types::{CancellationToken, CompletionOptions, Llm};

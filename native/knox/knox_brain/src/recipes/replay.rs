@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-30 to MC-36: applies a verified recipe from its blobs, without the model (`replayer.ts`).
+//! MC-30 to MC-36: applies a verified recipe from its blobs, without the model.
 //!
 //! 1. Refuse what is not verified, has an unsafe path or command, or leads out of the workspace.
 //! 2. Compare each file with what the recipe expects. Any other change of the user stops it.

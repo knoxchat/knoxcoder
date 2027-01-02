@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What one turn knows of the project and the editor (`core/context/turnScope.ts`).
+//! What one turn knows of the project and the editor.
 //!
 //! In 2.x this was state behind an `AsyncLocalStorage`. Here it is a value that the turn owns and passes on: a clone for a subagent
 //! starts with what the parent knows, and neither sees what the other changes.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From the history of a chat to the messages for a model (`core/llm/constructMessages.ts`). The rules of the configuration
+//! From the history of a chat to the messages for a model. The rules of the configuration
 //! come in later, in [`compile`](super::compile).
 
 use super::content::{join_text, set_text};

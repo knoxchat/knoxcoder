@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the Department needs of the store of recipes: a change that worked, kept to be repeated (`recipes.ts`, ORG-083).
+//! What the Department needs of the store of recipes: a change that worked, kept to be repeated (ORG-083).
 //!
 //! A ticket that resembles verified work starts with its recipe as a playbook. That is data: the seat still edits, and the check, the
 //! review and the queue still decide. A recipe that has proved itself can become a skill, but only when the CEO says so.

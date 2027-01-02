@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The editor as the agent sees it: the `IDE` interface of `core/index.d.ts` (KN-210).
+//! The editor as the agent sees it: the `IDE` interface of 2.x (KN-210).
 //!
 //! The workbench implements `Ide` for the app, `FileSystemIde` (`knox_util`) for tests and headless runs. Methods with a
 //! body are the optional ones of the TypeScript interface: `None` or [`Unsupported`] is its `undefined`.
@@ -216,7 +216,7 @@ data! {
 
     pub struct TerminalOptions { pub reuse_terminal: Option<bool>, pub terminal_name: Option<String> }
 
-    /// Options of a ripgrep search (`core/protocol/ide.ts`).
+    /// Options of a ripgrep search.
     pub struct SearchOptions {
         pub path: Option<String>,
         pub file_type: Option<String>,

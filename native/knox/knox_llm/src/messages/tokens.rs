@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The local estimate of context use, four characters a token, and cutting a history to it (`core/llm/countTokens.ts`).
+//! The local estimate of context use, four characters a token, and cutting a history to it.
 //! KnoxChat counts what is billed at the provider; there is no tokenizer here.
 
 use super::content::{parts, render, set_text};

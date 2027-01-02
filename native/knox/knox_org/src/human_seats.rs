@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! People with seats (`humanSeats.ts`, ORG-145): `holder: human` in org.yaml, such as a tech lead who owns `src/auth/**`.
+//! People with seats (ORG-145): `holder: human` in org.yaml, such as a tech lead who owns `src/auth/**`.
 //!
 //! The rules pick a reviewer as always. When that is a person, no model runs: the ticket waits in review, a memo asks for the review, and
 //! another one reminds of it when the time of the seat (`slaHours`, 24 without one) is over. The review comes from the view under the

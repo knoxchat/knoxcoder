@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From the pieces of a streamed answer to tool calls that can run (`mergeToolCallDeltas` and `parseToolArgsChecked` in
-//! `core/agent/loop.ts`, `core/agent/toolBatch.ts`).
+//! From the pieces of a streamed answer to tool calls that can run.
 
 use knox_config::tool_names as names;
 use knox_tools::args::{self, repair};

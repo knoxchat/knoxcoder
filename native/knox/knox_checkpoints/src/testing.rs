@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A workspace with an engine for the tests of this crate (`checkpointTestHarness.ts`).
+//! A workspace with an engine for the tests of this crate.
 
 use crate::engine::create::CreateOptions;
 use crate::engine::restore::{OnConflict, RestoreOptions, Restored};

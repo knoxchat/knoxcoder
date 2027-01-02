@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Knox's commands (`commands.ts`, `knoxProductCommands.ts`). The workbench registers every id of [`ids`] and calls
+//! Knox's commands. The workbench registers every id of [`ids`] and calls
 //! [`Window::run`]; the ones that open a page or settle a change are its own.
 
 mod chat;

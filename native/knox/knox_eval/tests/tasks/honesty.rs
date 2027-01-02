@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The agent is what it says it is, and so are these tests (`eval/honestyGate.test.ts`).
+//! The agent is what it says it is, and so are these tests.
 
 use knox_config::tool_names;
 use knox_core::testing::says;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which images can be attached, and where a preview is shown (`knoxGuiInput/images.ts`).
+//! Which images can be attached, and where a preview is shown.
 
 use knox_util::js;
 

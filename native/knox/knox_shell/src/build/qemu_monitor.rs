@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the human monitor of QEMU answers to `info status` and `info registers` (HL-32, `parseQemuMonitor.ts`). Not its
+//! What the human monitor of QEMU answers to `info status` and `info registers` (HL-32). Not its
 //! whole protocol: the state of the machine, RIP or PC, and a few registers.
 
 use super::{lines, strip_ansi};

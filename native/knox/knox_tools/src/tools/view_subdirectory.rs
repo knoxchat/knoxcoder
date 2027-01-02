@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_view_subdirectory` (`implementations/viewSubdirectory.ts`): a folder as a tree, a list or a table, with numbers about it.
+//! `builtin_view_subdirectory`: a folder as a tree, a list or a table, with numbers about it.
 
 use crate::context::{CallOptions, ToolContext};
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, flag, is_missing, number, text};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The MAINTAINERS file of Linux and QEMU (HL-20, `maintainersParse.ts`): who looks after a path. The model gets the
+//! The MAINTAINERS file of Linux and QEMU (HL-20): who looks after a path. The model gets the
 //! records that match, never the file.
 
 use crate::build::lines;

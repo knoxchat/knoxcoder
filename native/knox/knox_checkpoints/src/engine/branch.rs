@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Lines of checkpoints (CP-24): how the index saves them, which checkpoints lead to one, and where a new one goes
-//! (`branchLogic.ts`, `branches.ts`).
+//! Lines of checkpoints (CP-24): how the index saves them, which checkpoints lead to one, and where a new one goes.
 
 use super::State;
 use crate::id;

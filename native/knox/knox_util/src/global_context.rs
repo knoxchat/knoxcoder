@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `globalContext.json`: choices kept between runs (`core/util/GlobalContext.ts`).
+//! `globalContext.json`: choices kept between runs.
 
 use crate::{js, paths, private};
 use knox_types::{ModelRole, ReasoningEffortPrefs};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_view_diff` (`implementations/viewDiff.ts`).
+//! `builtin_view_diff`.
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec};

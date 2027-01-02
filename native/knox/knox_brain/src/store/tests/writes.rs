@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Writing facts and turns (`memory-write-path.test.ts`, the store part of `memory-fix-write.test.ts`).
+//! Writing facts and turns.
 
 use crate::provenance::MemorySrc;
 use crate::store::filters::{AsOf, Bitemporal};

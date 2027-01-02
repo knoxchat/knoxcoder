@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The guards around the file (`dbSafety.test.ts`).
+//! The guards around the file.
 
 use crate::config::MemoryConfig;
 use crate::store::safety::*;

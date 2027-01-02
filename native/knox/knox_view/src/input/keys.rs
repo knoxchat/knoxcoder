@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a key does in the composer and in its pickers (`knoxGuiInput/keys.ts`).
+//! What a key does in the composer and in its pickers.
 
 /// Enter and Tab are ignored this long after an input method ended a composition: some deliver the Enter that confirms a
 /// candidate only then.

@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-42: a recipe that proved itself as a `SKILL.md`, and a skill as the sketch of a recipe (`skillFromRecipe.ts`,
-//! `skillWrite.ts`). A skill has the paths and the commands, never the bytes of a file, and no secret.
+//! MC-42: a recipe that proved itself as a `SKILL.md`, and a skill as the sketch of a recipe. A skill has the paths and the commands,
+//! never the bytes of a file, and no secret.
 
 use super::replay::command_problem;
 use super::{Precondition, Recipe, Slot, SlotKind, Status, StepKind, paths};

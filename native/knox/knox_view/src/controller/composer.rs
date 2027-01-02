@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Writing a message: the `@`, `/` and `#` pickers, files to edit, and what is attached (`gui/controller/composer.ts`).
+//! Writing a message: the `@`, `/` and `#` pickers, files to edit, and what is attached.
 
 use std::collections::HashSet;
 use std::sync::Arc;

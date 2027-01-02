@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! KN-351: undo and redo of single tools of the agent (`mutatingToolUndo.ts`, `fileSnapshots.ts`, `operationHistory.ts` and
-//! `CommandHistoryService.ts` of `src/host/agent`).
+//! KN-351: undo and redo of single tools of the agent.
 //!
 //! The files are kept in memory with their bytes, apart from the checkpoints, and only for this window.
 
@@ -513,7 +512,6 @@ mod tests {
         arguments(&args).map(|args| changed_paths(tool, &args)).unwrap_or_default()
     }
 
-    /// The cases of `fileSnapshots.test.ts`.
     #[test]
     fn tools_name_their_files() {
         let patch = "*** Begin Patch\n*** Update File: src/a.ts\n@@\n-a\n+b\n*** Add File: src/b.ts\n+c\n*** End Patch";

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a checkpoint holds (`createApi.test.ts`, `checkpointEncoding.test.ts`, `checkpointRename.test.ts` and the capture
-//! cases of `checkpointBaseline.test.ts`).
+//! What a checkpoint holds.
 
 use crate::engine::create::{AgentOptions, CreateOptions};
 use crate::engine::diff::Status;

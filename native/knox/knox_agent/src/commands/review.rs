@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/review`: feedback on the code of the last message, or on the changes with `--diff` (`review.ts`).
+//! `/review`: feedback on the code of the last message, or on the changes with `--diff`.
 
 use super::{Call, Output};
 use async_stream::try_stream;

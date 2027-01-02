@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the exports of `vscode.knox` do in a whole window (`knoxPublicApi.test.ts`, and what it left out).
+//! What the exports of `vscode.knox` do in a whole window.
 
 use super::*;
 use crate::editor::StartDiff;

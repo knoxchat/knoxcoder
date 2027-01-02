@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tickets of several repos that land together (`multiRepo.ts`, ORG-141).
+//! Tickets of several repos that land together (ORG-141).
 //!
 //! The first ones that reach `queued` wait for the others. The last one verifies each of them on a copy of its tree, and only when all are
 //! green they land in order, each through the queue of its repo. When a later one still goes back, because its tree moved in between, those

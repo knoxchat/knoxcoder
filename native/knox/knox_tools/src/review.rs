@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which sessions review their edits, kept across restarts (`core/tools/reviewStore.ts`): a file for each session in
+//! Which sessions review their edits, kept across restarts: a file for each session in
 //! `~/.knoxcoder/review`, and `pref.json` with the user's last choice for sessions that never made one.
 
 use crate::staged::{StagedEdits, Stored, write_json};

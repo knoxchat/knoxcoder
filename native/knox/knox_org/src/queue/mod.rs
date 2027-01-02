@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The merge queue (`mergeQueue.ts`, ORG-061): changes that are approved and tested land one after the other, and the tree of the user is
+//! The merge queue (ORG-061): changes that are approved and tested land one after the other, and the tree of the user is
 //! green after each. There is one queue for each repo of a store, by priority and then by arrival.
 //!
 //! For each change:

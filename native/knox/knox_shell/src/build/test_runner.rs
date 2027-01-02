@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! How the tests of a project are run (`builtin_build action=test`, `testRunner.ts`): which runner it has, and a command
+//! How the tests of a project are run (`builtin_build action=test`): which runner it has, and a command
 //! that runs once and never watches.
 
 use super::cargo::cargo_action_command;

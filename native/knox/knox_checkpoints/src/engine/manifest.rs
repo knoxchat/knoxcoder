@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files of a store: a manifest per checkpoint, `cp_<uuid>.json`, and the blobs they name (`persistence.ts`).
+//! The files of a store: a manifest per checkpoint, `cp_<uuid>.json`, and the blobs they name.
 
 use super::{Engine, LOG};
 use crate::model::{CaptureMode, Checkpoint, ConversationContext, FileSnapshot, LandingFileState, Manifest, SkippedFile};

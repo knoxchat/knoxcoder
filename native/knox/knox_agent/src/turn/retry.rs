@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! When a round of the agent asks the model again after a failure, and how long it waits (K-011, `core/agent/streamRetry.ts`).
+//! When a round of the agent asks the model again after a failure, and how long it waits (K-011).
 
 use anyhow::Error;
 use knox_llm::{LlmError, LlmErrorKind};

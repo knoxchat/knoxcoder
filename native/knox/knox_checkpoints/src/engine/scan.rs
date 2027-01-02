@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files of a workspace (`workspaceScan.ts`, CP-11): one walk that never opens an ignored folder.
+//! The files of a workspace (CP-11): one walk that never opens an ignored folder.
 
 use super::KnownFiles;
 use super::classify::Tracking;

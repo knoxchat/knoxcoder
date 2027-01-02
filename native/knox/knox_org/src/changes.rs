@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Change requests and their patches (`stages/common.ts`): what the stages of a ticket share.
+//! Change requests and their patches: what the stages of a ticket share.
 
 use crate::department::{LOG, Office, Site};
 use crate::patch::diff_hash;

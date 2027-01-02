@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Small changes to texts of people and models, and the title of a chat (`core/util/index.ts`, `core/util/chatDescriber.ts`).
+//! Small changes to texts of people and models, and the title of a chat.
 
 use anyhow::Result;
 use knox_types::{CancellationToken, ChatMessage, CompletionOptions, Llm, MessageContent, MessagePart};

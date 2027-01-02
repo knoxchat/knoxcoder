@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a model makes of a paused debug session, and where it would stop (KN-353, `debugIntegration.ts`). The agent's own
+//! What a model makes of a paused debug session, and where it would stop (KN-353). The agent's own
 //! debugger is [`crate::debug`].
 
 use super::{Busy, LOG, file_argument, json_object, title_argument};

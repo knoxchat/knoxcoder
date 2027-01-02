@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The graph (`checkpointGraph.ts`): the lanes and a row for each checkpoint. Only those in view are drawn.
+//! The graph: the lanes and a row for each checkpoint. Only those in view are drawn.
 
 use std::cell::Cell;
 use std::rc::Rc;

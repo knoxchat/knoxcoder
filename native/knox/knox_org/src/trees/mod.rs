@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The trees that tickets are worked on in, and those where the queue verifies a change (`worktrees.ts`, `ticketTrees.ts`).
+//! The trees that tickets are worked on in, and those where the queue verifies a change.
 //!
 //! A ticket has one checkout, `<org dir>/worktrees/kx-<n>` (contract I-9), which starts as the tree of the user with everything that is
 //! not committed. Every session of the ticket works in it, and its change is what differs from that start: the hash of the change moves

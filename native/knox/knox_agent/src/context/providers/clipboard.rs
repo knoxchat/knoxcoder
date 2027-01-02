@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@clipboard`: a text that was copied in the editor (`ClipboardContextProvider.ts`).
+//! `@clipboard`: a text that was copied in the editor.
 
 use super::{ContextProvider, ProviderContext, describe};
 use anyhow::Result;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the loop itself does (tests of `runSubagent.test.ts` with a model) is tested in `knox_agent`. The texts are in the tests of the
+//! What the loop itself does is tested in `knox_agent`. The texts are in the tests of the
 //! task tool.
 
 use super::*;

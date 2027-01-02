@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-34, MEM-18: what happened to a replay goes back into the recipe, the fact that describes it, and the attribution log
-//! (`feedback.ts`).
+//! MC-34, MEM-18: what happened to a replay goes back into the recipe, the fact that describes it, and the attribution log.
 //!
 //! A replay that passed counts as ok. One that failed its check, or that the user took back within ten minutes, counts
 //! against the recipe, and a recipe that is not reliable is quarantined: a wrong replay is worse than a slow answer. How a

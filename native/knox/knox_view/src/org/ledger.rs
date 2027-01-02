@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the seats spent, by epic, seat and model (`widget/org/ledger.ts`, ORG-047).
+//! What the seats spent, by epic, seat and model (ORG-047).
 
 use knox_types::protocol::org::{OrgLedgerGroup, OrgLedgerRow, OrgLedgerSummary};
 

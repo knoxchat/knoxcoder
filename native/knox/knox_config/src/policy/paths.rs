@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Paths as the policy compares them (the path half of `core/tools/toolPolicy.ts`): with `/`, home and `file://`
+//! Paths as the policy compares them: with `/`, home and `file://`
 //! resolved, and symlinks followed when it matters.
 //!
 //! Windows gives a file many names: another case, `\` or `/`, `\\?\C:\x`, `x.`, `x::$DATA`, `LONGNA~1`, and `C:x` or `\x` from the current

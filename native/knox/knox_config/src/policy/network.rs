@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What `builtin_fetch_url` may reach (`core/tools/networkPolicy.ts`). `KNOX_NETWORK_MODE` and `KNOX_NETWORK_ALLOWLIST`
+//! What `builtin_fetch_url` may reach. `KNOX_NETWORK_MODE` and `KNOX_NETWORK_ALLOWLIST`
 //! win over the settings `knoxchat.networkMode` and `knoxchat.networkAllowlist`.
 
 use knox_types::IdeSettings;

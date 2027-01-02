@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! From a call of the model to its result (`core/tools/callTool.ts`, `middleware.ts`), in this order:
+//! From a call of the model to its result, in this order:
 //!
 //! 1. The name; the arguments: repaired, with the names and types of the schema ([`crate::args`]).
 //! 2. `PreToolUse` hooks, which may refuse the call or change its arguments.

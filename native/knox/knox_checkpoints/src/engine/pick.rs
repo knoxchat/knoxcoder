@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Applies what one checkpoint changed to the head (CP-41), or undoes it there (CP-42) (`cherryPick.ts`).
+//! Applies what one checkpoint changed to the head (CP-41), or undoes it there (CP-42).
 
 use super::branch::predecessor;
 use super::files::{same, snapshots};

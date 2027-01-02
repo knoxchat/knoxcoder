@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What differs between two checkpoints, and between a checkpoint and the workspace (`diff.ts`).
+//! What differs between two checkpoints, and between a checkpoint and the workspace.
 
 use super::branch::{by_creation, lineage, predecessor};
 use super::manifest::{BATCH, LoadError};

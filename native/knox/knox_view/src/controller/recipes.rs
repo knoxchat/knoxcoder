@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The recipe card of a turn (`gui/controller/recipe.ts`): a verified recipe can answer without the model. The Recipes
+//! The recipe card of a turn: a verified recipe can answer without the model. The Recipes
 //! tab is in [`tab`].
 
 mod tab;

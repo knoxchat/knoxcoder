@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The checkpoint graph as it is drawn (`graph.ts`): rows, lanes and lines. It is computed once per change; the drawing
+//! The checkpoint graph as it is drawn: rows, lanes and lines. It is computed once per change; the drawing
 //! code takes the rows that show.
 
 use std::collections::HashMap;

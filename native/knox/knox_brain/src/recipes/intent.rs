@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! MC-20: the fingerprint of a request, so that the same request in other words, or in Chinese, Japanese or Korean, finds
-//! the same recipe (`intentFingerprint.ts`).
+//! the same recipe.
 //!
 //! It does not depend on case, spaces, punctuation or order; the fingerprint of a fingerprint is itself; paths, URLs and
 //! numbers are placeholders; secrets are gone before anything is derived.

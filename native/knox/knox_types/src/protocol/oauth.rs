@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Sign-in state of KnoxChat and OpenRouter (`protocol/knoxOAuth.ts`, `protocol/openrouterOAuth.ts`).
+//! Sign-in state of KnoxChat and OpenRouter.
 
 use crate::checkpoint::data;
 use serde::{Deserialize, Serialize};

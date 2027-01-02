@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Renamed and copied files (CP-40, `renameDetect.ts`): the same blob, or text of which most lines are the same. Lexical
+//! Renamed and copied files (CP-40): the same blob, or text of which most lines are the same. Lexical
 //! only.
 
 use super::diff::{FileDiff, Status};

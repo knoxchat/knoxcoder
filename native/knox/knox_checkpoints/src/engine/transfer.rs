@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Checkpoints as one file, to keep or to give to somebody (CP-22, CP-27, `bundleTransfer.ts`, `shareBundles.ts`).
+//! Checkpoints as one file, to keep or to give to somebody (CP-22, CP-27).
 
 use super::branch::{self, by_creation, predecessor};
 use super::manifest::LoadError;

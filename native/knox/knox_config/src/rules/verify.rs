@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finds the command that checks a workspace when no setting names one (P1.2, `verifyDiscovery.ts`): the one in `AGENTS.md`, or the
+//! Finds the command that checks a workspace when no setting names one (P1.2): the one in `AGENTS.md`, or the
 //! usual one for this kind of project.
 
 use super::agents_md;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The short rules that a prompt has for Rust projects (RL-19, `core/context/rustPolicy.ts`). What checks a write against them is in
+//! The short rules that a prompt has for Rust projects (RL-19). What checks a write against them is in
 //! `knox_tools::guards`.
 
 use knox_config::agent_profile::WorkspaceKind;

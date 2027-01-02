@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `merge-head.json`: a merge, a cherry-pick or a revert that waits until the user resolved its conflicts (CP-43,
-//! `mergeState.ts`).
+//! `merge-head.json`: a merge, a cherry-pick or a revert that waits until the user resolved its conflicts (CP-43).
 
 use super::branch::lineage;
 use super::files::{New, same, snapshots};

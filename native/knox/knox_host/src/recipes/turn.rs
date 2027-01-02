@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Recipes around a turn (`recipeCapture.ts`): before it, one that fits is replayed, offered or shown to the model (MC-24). After it, work
+//! Recipes around a turn: before it, one that fits is replayed, offered or shown to the model (MC-24). After it, work
 //! that a check has verified becomes a recipe (MC-14).
 
 use super::replay::{How, files_of};

@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Changes a model makes in open files, which the user reviews in the text (`diff/vertical/manager.ts`,
-//! `diff/applyToFile.ts`): edits on request, code of the chat that is applied, and the one edit offered after another.
+//! Changes a model makes in open files, which the user reviews in the text: edits on request, code of the chat that is applied, and the
+//! one edit offered after another.
 
 use super::{Arguments, range_text};
 use crate::editor::{DiffEvent, StartDiff, StartedDiff};

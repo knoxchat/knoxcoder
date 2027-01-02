@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The checkpoints as cards, which can be searched, selected, restored and deleted (`checkpoints/list.ts`).
+//! The checkpoints as cards, which can be searched, selected, restored and deleted.
 
 use gpui::prelude::FluentBuilder;
 use gpui::{

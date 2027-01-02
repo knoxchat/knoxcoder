@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The preview of code from the chat (KN-343, `shadowWorkspace.ts`): the code goes to a copy in a temporary folder, the editor
+//! The preview of code from the chat (KN-343): the code goes to a copy in a temporary folder, the editor
 //! compares it with the file, and nothing reaches the file before the user accepts it.
 
 use super::{LOG, file_argument, private_folder};

@@ -175,7 +175,7 @@ fn actions(range: &Value, custom: &[QuickActionConfig]) -> Vec<Value> {
     custom.iter().map(|action| lens(command(action), &action.title, json!([action.prompt, place]))).collect()
 }
 
-/// Edits in an empty file, at functions without a body, at TODO comments and at errors (`EditAssistCodeLensProvider.ts`).
+/// Edits in an empty file, at functions without a body, at TODO comments and at errors.
 /// Each shows its change to accept or reject.
 pub fn edit_assists(editor: Arc<dyn Editor>) -> Provider {
     let answer = |editor: Arc<dyn Editor>, args: Vec<Value>| async move {

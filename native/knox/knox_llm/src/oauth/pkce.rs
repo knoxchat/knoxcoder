@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! PKCE with `S256` (RFC 7636) and the `state` against forged callbacks (`core/auth/knoxOAuth/pkce.ts`).
+//! PKCE with `S256` (RFC 7636) and the `state` against forged callbacks.
 
 use super::LOG;
 use base64::Engine;

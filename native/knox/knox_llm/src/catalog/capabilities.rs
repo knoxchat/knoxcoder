@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a model can do: the live list first, then the config, then its name (`core/llm/autodetect.ts`, `toolSupport.ts`).
+//! What a model can do: the live list first, then the config, then its name.
 
 use super::{Catalogs, ModelMetadata};
 use knox_types::{ModelCapability, ModelDescription};

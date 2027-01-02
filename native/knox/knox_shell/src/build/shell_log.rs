@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The output of a long build as the model gets it (HL-09, `formatShellLog.ts`): the errors and the last lines, with the
+//! The output of a long build as the model gets it (HL-09): the errors and the last lines, with the
 //! path of the whole log.
 
 use super::diagnostics::format_build_diagnostics;

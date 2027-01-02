@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department and its settings (`knoxGuiOrg.test.ts`).
+//! The Department and its settings.
 
 use knox_types::protocol::org::{OrgBoardColumn, OrgCeoAction, OrgUpdate};
 use knox_util::i18n::Language;

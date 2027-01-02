@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/changelog`: sorts the last commits into a changelog (`changelog.ts`). `--since=v1.0` starts after a revision, `--count=20` limits it.
+//! `/changelog`: sorts the last commits into a changelog. `--since=v1.0` starts after a revision, `--count=20` limits it.
 
 use super::{Call, Output};
 use async_stream::try_stream;

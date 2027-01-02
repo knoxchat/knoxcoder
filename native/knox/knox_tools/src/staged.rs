@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Staged review (K-026, `core/tools/stagedEdits.ts`): while "Review edits" is on, what tools write stays in memory, and the user
+//! Staged review (K-026): while "Review edits" is on, what tools write stays in memory, and the user
 //! applies or discards it. Tools read their own staged text, so a file can be edited twice; commands run against the disk and do not see it.
 
 use crate::edit::matching;

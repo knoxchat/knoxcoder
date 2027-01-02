@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a view stores and what the views share through the storage (`gui/controller/persistence.ts`).
+//! What a view stores and what the views share through the storage.
 
 use std::collections::HashSet;
 use std::sync::Arc;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_kconfig` (`implementations/kconfig.ts`).
+//! `builtin_kconfig`.
 
 use crate::context::ToolContext;
 use crate::folders::{has_file, read_named};

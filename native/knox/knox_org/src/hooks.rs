@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The hooks of the Department (`hooks.ts`, ORG-104), with the protocol of `knox_config::hooks`.
+//! The hooks of the Department (ORG-104), with the protocol of `knox_config::hooks`.
 //!
 //! Notifications come from the writes of the store, so whoever writes a row starts them, and none can delay or refuse a write. Only
 //! `PreLand` can say no: the queue waits for it before it verifies or writes anything. Texts leave without their secrets.

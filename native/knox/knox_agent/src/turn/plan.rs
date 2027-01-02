@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a turn has to know of the session's plan (`core/tools/planStore.ts`), which is in the [`PlanStore`].
+//! What a turn has to know of the session's plan, which is in the [`PlanStore`].
 
 use knox_tools::plan::PlanStore;
 use knox_types::ChatMessage;

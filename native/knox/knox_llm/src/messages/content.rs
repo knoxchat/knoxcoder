@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reading and replacing the text of messages (`core/util/messageContent.ts`).
+//! Reading and replacing the text of messages.
 
 use knox_types::{ChatMessage, MessageContent, MessagePart};
 use knox_util::js;

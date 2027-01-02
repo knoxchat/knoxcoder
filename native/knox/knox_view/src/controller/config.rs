@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Starting a view, the configuration and its profiles (`gui/controller/config.ts`).
+//! Starting a view, the configuration and its profiles.
 
 use std::sync::Arc;
 

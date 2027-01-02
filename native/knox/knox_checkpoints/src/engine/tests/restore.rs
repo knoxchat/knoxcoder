@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Restores and what protects the files of the user (`checkpointIntegration.test.ts`, `restorePreview.test.ts`,
-//! `checkpointEncryption.test.ts` and the restore cases of `checkpointBaseline.test.ts`).
+//! Restores and what protects the files of the user.
 
 use crate::engine::create::CreateOptions;
 use crate::engine::diff::{Diff, FileDiff, Status, summarize};

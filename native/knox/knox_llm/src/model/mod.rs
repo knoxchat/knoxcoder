@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Models of the providers behind [`Llm`] (`core/llm/index.ts`, `core/llm/llms`, `pkg/openai-adapters`).
+//! Models of the providers behind [`Llm`].
 //!
 //! [`Models`] makes a [`Model`] from a description. Chats of OpenAI-compatible providers go the way of the OpenAI SDK, with
 //! its retries; completions and Anthropic go the own way of `BaseLLM`, which explains errors better and does not retry.

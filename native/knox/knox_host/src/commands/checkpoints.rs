@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The commands of the checkpoints (`checkpoints/registerCommands.ts`, `autoCheckpointCommands.ts`, `analysisCommands.ts`,
-//! `shareCommands.ts`, `commandIds.ts`). Those of files are in [`super::checkpoint_files`], those of the settings in
+//! The commands of the checkpoints. Those of files are in [`super::checkpoint_files`], those of the settings in
 //! [`super::checkpoint_config`].
 //!
 //! Scripts, menus, lenses and the graph call them with arguments; what is missing is asked for.
@@ -273,7 +272,7 @@ async fn list(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
     NONE
 }
 
-/// `formatBytes` of `registerCommands.ts`, which differs from [`format::file_size`].
+/// A size as 2.x wrote it in these messages, which differs from [`format::file_size`].
 fn size(bytes: u64) -> String {
     let (mut size, mut unit) = (bytes as f64, 0);
     while size >= 1024.0 && unit < 4 {

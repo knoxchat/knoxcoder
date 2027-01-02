@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Change requests as pull requests, for people who review on a host (`gitHosted.ts`, ORG-146). The queue of the Department still decides what
+//! Change requests as pull requests, for people who review on a host (ORG-146). The queue of the Department still decides what
 //! lands.
 //!
 //! It needs the setting `knoxchat.org.gitHosted`, and a yes of the CEO for each head: a new head is a new push and a new question, and a head

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tasks for a real model (`eval/liveTasks.ts`, `live.eval.ts`, `recipeLive.eval.ts`): a message, a small workspace, and a check of what is
+//! Tasks for a real model: a message, a small workspace, and a check of what is
 //! there in the end. The model decides what to do. Its commands do not run: a function that looks at the files answers them. Its files stay
 //! in the workspace.
 

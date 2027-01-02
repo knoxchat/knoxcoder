@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reads patches of `builtin_apply_patch` (the parser of `core/tools/applyPatchFormat.ts`; `knox_tools` applies them).
+//! Reads patches of `builtin_apply_patch` (`knox_tools` applies them).
 //! The policy needs it to know which files a patch touches.
 //!
 //! ```text

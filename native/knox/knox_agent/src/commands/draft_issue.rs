@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/issue`: writes an issue for GitHub and links to its form there (`draftIssue.ts`).
+//! `/issue`: writes an issue for GitHub and links to its form there.
 
 use super::{Call, Output};
 use async_stream::try_stream;

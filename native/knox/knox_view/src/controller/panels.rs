@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The panels around the chat (`gui/controller/panels.ts`), and opening the files that it names.
+//! The panels around the chat, and opening the files that it names.
 
 use std::sync::Arc;
 use std::time::Duration;

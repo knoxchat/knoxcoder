@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-21: which recipes are worth reusing for a request, and why (`RecipeMatcher.ts`).
+//! MC-21: which recipes are worth reusing for a request, and why.
 //!
 //! The score is mostly the overlap of the fingerprints. A found fact and shared files lift a hit, but they cannot make one:
 //! without a shared word there is no match. The track record lowers it. Only verified recipes are ever seen here.

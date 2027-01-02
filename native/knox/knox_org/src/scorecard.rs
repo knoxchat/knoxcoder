@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! How each seat, and each role with each model, has done (`scorecard.ts`, ORG-084).
+//! How each seat, and each role with each model, has done (ORG-084).
 //!
 //! Counted from the records; no model judges anyone. A rate is the mean of a Beta distribution with one success and one failure added,
 //! so two good tickets are not "100 %"; [`crate::staffing`] draws from the same distribution. The author of the change owns what became

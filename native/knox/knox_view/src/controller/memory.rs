@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Memory page (`gui/controller/memory.ts`): its tabs, the overview, the sessions and the graph. The Memories and the
+//! The Memory page: its tabs, the overview, the sessions and the graph. The Memories and the
 //! Settings tab have their own modules, the Recipes tab is in [`super::recipes`].
 
 mod browser;

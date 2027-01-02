@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Settings, Department (`common/knoxGuiOrgSettings.ts`, `widget/org/settings.ts`, ORG-170): `knoxchat.org.*`, all of
+//! Settings, Department (ORG-170): `knoxchat.org.*`, all of
 //! org.yaml, the roles, the roadmap and the scorecards. The core checks each edit, and its reason shows at the field.
 
 use std::collections::{HashMap, HashSet};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The lanes of the checkpoint graph (`lanes.ts`), laid out like Git Graph does it.
+//! The lanes of the checkpoint graph, laid out like Git Graph does it.
 
 use std::collections::HashMap;
 

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! OpenAI and what is compatible with it: KnoxChat, OpenRouter, servers of local models (`llms/OpenAI.ts`, `KnoxChat.ts`,
-//! `OpenRouter.ts`, `pkg/openai-adapters/apis/OpenAI.ts`).
+//! OpenAI and what is compatible with it: KnoxChat, OpenRouter, servers of local models.
 
 use super::body::{Body, apply_cache_breakpoints, chat_body, from_chunk, from_response, needs_cache_breakpoints, usage};
 use super::{Chunks, Inner, Prepared, Provider, Reported, bare, read_json};

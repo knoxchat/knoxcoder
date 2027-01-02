@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The viewer of a diff (`checkpoints/diff.ts`): the changed files as a tree, and the lines of one of them.
+//! The viewer of a diff: the changed files as a tree, and the lines of one of them.
 
 use std::collections::HashSet;
 use std::sync::Arc;

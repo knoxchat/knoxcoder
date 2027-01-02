@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-35, MC-36: what a replay would change, before it changes anything (`replayPreview.ts`).
+//! MC-35, MC-36: what a replay would change, before it changes anything.
 //!
 //! A file that the user edited since the capture is merged: the version the recipe found, the file now, and what the recipe
 //! writes. When they do not fit together it is a conflict, and the caller lets the model adapt the recipe or suggests it.

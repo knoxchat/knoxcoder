@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/http`: the answer of a server of the user's own (`http.ts`).
+//! `/http`: the answer of a server of the user's own.
 
 use super::{Call, Output, answer};
 use crate::context::web::{Reach, json_header, reason};

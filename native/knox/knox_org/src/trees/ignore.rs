@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which files of a folder belong to its tree (`treeIgnore.ts`, ORG-188): all that its own ignore files do not exclude, so a folder with
+//! Which files of a folder belong to its tree (ORG-188): all that its own ignore files do not exclude, so a folder with
 //! git and one without give the same tree. The rules of the innermost `.gitignore` go first, and a folder that is excluded is not entered.
 //!
 //! `.gitignore` and `.git/info/exclude` are read as files; git does not run. A folder without a `.gitignore` gets a short list of caches

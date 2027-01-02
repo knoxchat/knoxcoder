@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The seats in the panel of background jobs (`jobs.ts`, ORG-046): a row for each session. The rows of a run share its cancellation, so
+//! The seats in the panel of background jobs (ORG-046): a row for each session. The rows of a run share its cancellation, so
 //! that stopping any of them stops the whole run.
 
 use indexmap::IndexMap;

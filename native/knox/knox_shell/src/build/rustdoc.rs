@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Signatures and documentation of the crates a project really uses (RL-28, RL-29, `rustdoc.ts`): from the JSON of
+//! Signatures and documentation of the crates a project really uses (RL-28, RL-29): from the JSON of
 //! rustdoc, or the sources of the locked version. Never from docs.rs, which shows another version.
 
 use super::pinned_crates::resolve_pinned_crates;

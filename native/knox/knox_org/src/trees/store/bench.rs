@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Speed and disk of copies from the store against `git worktree add` (ORG-192, `treeBench.test.ts`). To run it:
+//! Speed and disk of copies from the store against `git worktree add` (ORG-192). To run it:
 //! `KNOX_TREE_BENCH=<scratch folder> cargo test --release -p knox_org --lib -- --ignored --nocapture tree_bench`
 
 use super::*;

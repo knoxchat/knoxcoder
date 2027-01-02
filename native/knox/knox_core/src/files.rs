@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What changes when files do: the config, and what `@` offers (`core/core/files.ts`).
+//! What changes when files do: the config, and what `@` offers.
 
 use crate::{Core, lock};
 use anyhow::Result;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_apply_patch` (`implementations/applyPatch.ts`). [`knox_config::patch`] reads patches, [`crate::edit::patch`] finds their
+//! `builtin_apply_patch`. [`knox_config::patch`] reads patches, [`crate::edit::patch`] finds their
 //! places.
 
 use crate::context::{CallOptions, ToolContext};

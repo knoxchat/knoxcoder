@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The docs follow the code (`docsFollow.ts`, ORG-114): after a landing, rules decide whether the docs need work, and file a ticket for
+//! The docs follow the code (ORG-114): after a landing, rules decide whether the docs need work, and file a ticket for
 //! the Tech Writer. No model is asked whether docs are out of date.
 //!
 //! An exported name, a setting or a command that came or went counts when the change itself touched no doc. A reference in a doc to what

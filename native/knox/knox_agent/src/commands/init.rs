@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/init`: writes an `AGENTS.md` from what the repository shows (`init.ts`).
+//! `/init`: writes an `AGENTS.md` from what the repository shows.
 
 use super::{Call, Output, answer};
 use crate::context::codebase_card;

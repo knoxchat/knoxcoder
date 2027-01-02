@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Named lines of checkpoints: making, checking out, merging and deleting them (CP-24, CP-39, `branches.ts`).
+//! Named lines of checkpoints: making, checking out, merging and deleting them (CP-24, CP-39).
 
 use super::branch::{MAIN, default_branch};
 use super::files::snapshots;

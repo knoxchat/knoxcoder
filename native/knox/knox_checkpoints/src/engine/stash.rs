@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Parks changes that no checkpoint has, and brings them back (CP-38, `stash.ts`).
+//! Parks changes that no checkpoint has, and brings them back (CP-38).
 
 use super::branch::lineage;
 use super::capture::Captured;

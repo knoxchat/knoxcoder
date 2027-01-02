@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which model a task goes to (`TaskRouter.ts`, IMP-17, MEM-27): one of the three of `easy_model`, `medium_model` and `hard_model`, by a
+//! Which model a task goes to (IMP-17, MEM-27): one of the three of `easy_model`, `medium_model` and `hard_model`, by a
 //! score that only counts. W follows the model that is taken.
 
 use crate::config::MemoryConfig;

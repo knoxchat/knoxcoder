@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Edits that make a check pass instead of the code (`core/tools/rustEditGuard.ts`, `testEditGuard.ts`; RL-32, RL-34, RL-36).
+//! Edits that make a check pass instead of the code (RL-32, RL-34, RL-36).
 //!
 //! In a Rust project, weakening a test is refused unless the user asked for changes to tests. In other languages rewriting a test is
 //! often right, so the model gets a warning that it has to answer.

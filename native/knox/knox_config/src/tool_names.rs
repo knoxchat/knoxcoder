@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Names of the built-in tools, and what models call them (`core/tools/builtIn.ts`). The policy, the models' text parser
+//! Names of the built-in tools, and what models call them. The policy, the models' text parser
 //! and `knox_tools` share them.
 //!
 //! Models drop the `builtin_` prefix, use camelCase, or use the short names of other agents (`read_file`, `Read`,

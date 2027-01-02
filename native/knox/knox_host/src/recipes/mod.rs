@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Recipes in a window (`host/extension/recipe*.ts`): they are made of verified turns, offered for requests like them, applied with the
+//! Recipes in a window: they are made of verified turns, offered for requests like them, applied with the
 //! tools of the agent, and judged by what the user does with the result. What a recipe is and which one fits is in [`knox_brain::recipes`].
 //!
 //! - [`turn`] is what happens before and after a turn of the chat.

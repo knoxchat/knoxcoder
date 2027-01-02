@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the fixes of the write path keep true (`memory-fix-write.test.ts`). The cases that need sleep or the turn pipeline
+//! What the fixes of the write path keep true. The cases that need sleep or the turn pipeline
 //! are with those.
 
 use crate::provenance::MemorySrc::{self, Assistant, Tool, User};

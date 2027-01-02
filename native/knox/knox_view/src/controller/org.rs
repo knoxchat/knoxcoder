@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department (`gui/controller/org.ts`, ORG-041 to ORG-047), and what the chat does with it. Its views never move a
+//! The Department (ORG-041 to ORG-047), and what the chat does with it. Its views never move a
 //! ticket: the core runs every action through its guards, and its refusal shows. The settings are in the module below.
 
 mod settings;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-47, MEM-43: thresholds that would have done better in the recorded history (`thresholdTuning.ts`).
+//! MC-47, MEM-43: thresholds that would have done better in the recorded history.
 //!
 //! Nothing here writes a setting. The caller writes what [`Tuning::approved`] returns, and that has only what the user named.
 

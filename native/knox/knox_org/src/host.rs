@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The Department of a window (`host.ts`, ORG-045): the real files, checkouts, commands and Brain, and seats on the model of the user.
+//! The Department of a window (ORG-045): the real files, checkouts, commands and Brain, and seats on the model of the user.
 //!
 //! Seats cannot ask the CEO anything (contract I-3). What the session would ask about is refused, and never allowed.
 

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@terminal`: what the terminal shows (`TerminalContextProvider.ts`).
+//! `@terminal`: what the terminal shows.
 
 use super::{ContextProvider, ProviderContext, describe};
 use anyhow::Result;

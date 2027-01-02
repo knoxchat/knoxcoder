@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Settings, Department (`gui/controller/orgSettings.ts`, ORG-170). `knoxchat.org.*` goes through the host, org.yaml and the
+//! Settings, Department (ORG-170). `knoxchat.org.*` goes through the host, org.yaml and the
 //! roles through the core, which refuses an edit that would leave no valid Department.
 
 use std::future::Future;

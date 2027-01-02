@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@tree`: the names of all files (`FileTreeContextProvider.ts`).
+//! `@tree`: the names of all files.
 
 use super::{ContextProvider, ProviderContext, describe_hidden};
 use anyhow::Result;

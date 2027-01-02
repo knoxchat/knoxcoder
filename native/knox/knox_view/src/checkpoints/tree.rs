@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files of a checkpoint in their folders (`buildCheckpointPathTree` of `graph.ts`, `buildCheckpointFileTree` of
-//! `diff.ts`), flat and in the order of the rows, so that a list can show a part of them.
+//! The files of a checkpoint in their folders, flat and in the order of the rows, so that a list can show a part of them.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;

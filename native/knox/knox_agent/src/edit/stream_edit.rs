@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! An edit of a selection by a model, as a stream of line diffs (`core/edit/streamDiffLines.ts`).
+//! An edit of a selection by a model, as a stream of line diffs.
 
 use super::{DiffStream, lines, stream_diff};
 use anyhow::Result;

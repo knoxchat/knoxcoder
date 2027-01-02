@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Rows of the `@` picker: files, folders and context providers, how they are matched, ranked and grouped
-//! (`knoxGuiInput/mentions.ts`).
+//! Rows of the `@` picker: files, folders and context providers, how they are matched, ranked and grouped.
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The view of the Department (`board.ts`, ORG-040): what it shows, and what the CEO does in it.
+//! The view of the Department (ORG-040): what it shows, and what the CEO does in it.
 //!
 //! Reading writes nothing and asks no model. Actions run as the seat `ceo` through the same guards as those of a seat: the view only
 //! asks, and the moves that it offers come from the guards (contract I-2).

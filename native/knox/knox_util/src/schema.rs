@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Versions of the user's files in `~/.knoxcoder` (`core/util/schemaVersions.ts`).
+//! Versions of the user's files in `~/.knoxcoder`.
 //!
 //! 0 = written before versions existed. Readers accept every version and never refuse newer data; a writer keeps one
 //! backup of a file whose version is not its own, so nothing is lost either way.

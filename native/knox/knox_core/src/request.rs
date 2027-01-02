@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The request of a turn: its messages, its tools and its limits (`host/extension/nativeAgentRequest.ts`).
+//! The request of a turn: its messages, its tools and its limits.
 
 use crate::{Core, lock};
 use anyhow::Result;

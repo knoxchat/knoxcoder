@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Applying the hunks of a patch ([`knox_config::patch`]) to the text of a file (`core/tools/applyPatchFormat.ts`).
+//! Applying the hunks of a patch ([`knox_config::patch`]) to the text of a file.
 
 use super::drift;
 use super::matching::{self, Mismatch, Plain, indent, is_crlf, line_sequence, reindent, to_crlf, to_lf};

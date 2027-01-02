@@ -106,7 +106,7 @@ pub struct RecipeStart {
     pub hint: Option<String>,
 }
 
-/// Recipes around a turn (`recipeCapture.ts`).
+/// Recipes around a turn.
 #[async_trait]
 pub trait Recipes: Send + Sync {
     /// Before the first request of a turn: replays, offers or suggests a recipe (MC-24). The turn waits for this.

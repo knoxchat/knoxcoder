@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which model a session of a seat runs on (`staffing.ts`, ORG-085). Code decides, in this order:
+//! Which model a session of a seat runs on (ORG-085). Code decides, in this order:
 //!
 //! 1. The user pinned a model for the seat, or for its role.
 //! 2. A draw among the models of the tier, by how often each succeeded in that role ([`crate::scorecard`]). So the better one is chosen

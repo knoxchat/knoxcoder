@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_generate_tests` (`implementations/generateTests.ts`): the model of the chat writes a test file.
+//! `builtin_generate_tests`: the model of the chat writes a test file.
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BuiltinTool, Effect, Spec, file_item, flag, required, text};

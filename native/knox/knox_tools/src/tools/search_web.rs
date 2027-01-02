@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_search_web` (`implementations/searchWeb.ts`): Knox's search endpoint, or the search of the model's provider.
+//! `builtin_search_web`: Knox's search endpoint, or the search of the model's provider.
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, required};

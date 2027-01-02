@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `index.json`: the history without the files, so that it opens at once (`persistence.ts`). It can always be made again
+//! `index.json`: the history without the files, so that it opens at once. It can always be made again
 //! from the manifests, except for the names of branches.
 
 use super::branch::{self, lineage};

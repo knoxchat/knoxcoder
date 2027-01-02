@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Waits for the browser to come back with the code (`core/auth/knoxOAuth/loopback.ts`): an HTTP server on 127.0.0.1 that ends
+//! Waits for the browser to come back with the code: an HTTP server on 127.0.0.1 that ends
 //! with the first request of `/callback`.
 
 use super::LOG;

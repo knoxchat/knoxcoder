@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A request of the CEO (`rituals/intake.ts`, ORG-024). Rules on its words and the paths in it give the risk. A request of L0 is for the
+//! A request of the CEO (ORG-024). Rules on its words and the paths in it give the risk. A request of L0 is for the
 //! chat: nothing is written and no model is asked (contract I-7). Any other one becomes an epic, whose name the Head of Engineering finds.
 
 use crate::crew::Crew;

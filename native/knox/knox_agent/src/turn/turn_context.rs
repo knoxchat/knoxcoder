@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the editor shows when a turn starts: the active file, open editors, changed files and errors (P1.3, `core/context/turnContext.ts`).
+//! What the editor shows when a turn starts: the active file, open editors, changed files and errors (P1.3).
 //! It changes with each turn, so it goes to the end of the prompt.
 
 use futures::future::join_all;

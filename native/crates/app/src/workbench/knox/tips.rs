@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The tips in the text (KN-345, 2.x: `activation/InlineTipManager.ts`): Chat and Edit with their keys beside a selection
+//! The tips in the text (KN-345): Chat and Edit with their keys beside a selection
 //! that rests, and what an empty file is good for. `knox_host::tips` has the texts and the places.
 //!
 //! 2.x drew the first one as an SVG. Here it is a frame and the four parts in it, each a text after the line.

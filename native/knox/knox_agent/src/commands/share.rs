@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/share`: writes the chat as Markdown, without secrets, and opens it (`share.ts`).
+//! `/share`: writes the chat as Markdown, without secrets, and opens it.
 
 use super::{Call, Output};
 use crate::language_info;

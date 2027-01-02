@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finds an agent that goes in circles (HL-11, `core/agent/doomLoop.ts`, and `detectDoomLoopWithJev`).
+//! Finds an agent that goes in circles (HL-11).
 //!
 //! What the rules compare is worked out once per call, so a long turn does not read its old outputs again before each new one.
 //! Builds and tests are expected to repeat with the same arguments: for them the errors count too, so a new compiler error is

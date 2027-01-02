@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-43: a report about the health of a project (`healthReport.ts`), as a file in `~/.knoxcoder/reports`. Nothing here uses
+//! MC-43: a report about the health of a project, as a file in `~/.knoxcoder/reports`. Nothing here uses
 //! the network: the caller brings the result of `npm audit`.
 
 use crate::recipes::Status;

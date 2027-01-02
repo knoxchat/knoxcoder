@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Ready-made `.knoxignore` files for kinds of projects (`IgnorePatternPresets.ts`, `core/util/checkpointIgnore.ts`).
+//! Ready-made `.knoxignore` files for kinds of projects.
 
 use anyhow::Context;
 use knox_util::log::Logger;

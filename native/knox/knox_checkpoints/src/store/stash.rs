@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `stash/index.json`: parked changes (CP-38, `stashIndex.ts`). Their contents are blobs like all others.
+//! `stash/index.json`: parked changes (CP-38). Their contents are blobs like all others.
 
 use super::{blobs, durable};
 use crate::model::{ChangeType, FileSnapshot, SkippedFile};

@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! OpenStore against real folders, `git` and what 2.x made of them (`treeStore.test.ts`; `tests/fixtures/trees/trees.json` was recorded with
-//! its `TreeStore` and `treePatch`).
+//! OpenStore against real folders, `git` and what 2.x made of them (`tests/fixtures/trees/trees.json`).
 #![cfg(unix)]
 
 use super::*;

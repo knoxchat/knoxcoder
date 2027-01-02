@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The last build or test in a transcript (RL-20, `lastOracle` in `core/agent/loop.ts`). While it has errors, an answer without tool calls
+//! The last build or test in a transcript (RL-20). While it has errors, an answer without tool calls
 //! does not end the turn.
 
 use knox_llm::messages::markers::{ORACLE_HOLD, PLAN_HOLD};

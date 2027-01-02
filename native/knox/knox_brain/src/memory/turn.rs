@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A turn of a chat: its messages are recorded, and what it taught is learned once (`manager/episodic.ts`, `host/extension/nativeTurn.ts`).
+//! A turn of a chat: its messages are recorded, and what it taught is learned once.
 
 use super::context::PipelineRun;
 use super::events::News;

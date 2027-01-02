@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a restore would do, without doing it (`restorePreview.ts`).
+//! What a restore would do, without doing it.
 
 use super::{Engine, LOG};
 use crate::model::{LandingFileState, SkippedFile};

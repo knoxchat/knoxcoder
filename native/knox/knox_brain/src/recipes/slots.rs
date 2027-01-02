@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! MC-16: the parts of a recipe that vary between two successful runs of the same kind of task, and filling them in for a
-//! new request (`slots.ts`).
+//! new request.
 //!
 //! A word of the request that differs is a slot only when it also shows up in what that run wrote; otherwise it is just
 //! wording. A value ends up in paths and files, so what could leave the workspace or reach a shell is refused at the source.

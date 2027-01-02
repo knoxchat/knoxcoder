@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_recipe` (`implementations/recipe.ts`).
+//! `builtin_recipe`.
 
 use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, flag, text};
@@ -121,7 +121,6 @@ mod tests {
         (item, asked)
     }
 
-    /// The four cases of `recipe.test.ts`, and what each argument becomes.
     #[tokio::test]
     async fn requests_go_to_the_editor() {
         let (item, asked) = ask(Ok(("ok", "1 recipe(s).")), json!({"action": "list", "query": "button"})).await;

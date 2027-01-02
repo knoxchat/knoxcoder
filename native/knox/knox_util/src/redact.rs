@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Removes secrets from tool output, memories and logs (`core/util/redactSecrets.ts`).
+//! Removes secrets from tool output, memories and logs.
 //!
 //! It knows token shapes, private keys, bearer headers, credentials in URLs, and assignments to names that look
 //! sensitive. Prose and code stay as they are.

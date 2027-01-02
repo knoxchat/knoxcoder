@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The timeline (`checkpoints/timeline.ts`): checkpoints by day, the newest first.
+//! The timeline: checkpoints by day, the newest first.
 
 use std::collections::HashSet;
 use std::sync::Arc;

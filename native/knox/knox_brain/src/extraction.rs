@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What is kept of a conversation without asking a model (`AutoMemory.ts`): the facts that a message states, the things that it names,
+//! What is kept of a conversation without asking a model: the facts that a message states, the things that it names,
 //! and the topics.
 
 pub mod rules;

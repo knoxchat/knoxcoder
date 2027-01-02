@@ -28,7 +28,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-/// One of the ten epics of the bench (`benchEpics.ts`).
+/// One of the ten epics of the bench.
 struct BenchEpic {
     name: &'static str,
     preset: OrgPreset,

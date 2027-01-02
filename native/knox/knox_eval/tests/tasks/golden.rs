@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `eval/goldenTasks.test.ts`.
+//! The golden tasks: small edits, each with the tool calls that solve it.
 
 use knox_config::tool_names::{APPLY_PATCH, EDIT_FILE, READ_FILE, RUN_TERMINAL_COMMAND, WRITE_FILE};
 use knox_core::testing::{Access, says};

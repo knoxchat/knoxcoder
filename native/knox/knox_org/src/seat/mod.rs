@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A session of a seat (`seat.ts`, ORG-020): the loop of the chat with the charter as the system, the tools that the charter leaves, and
+//! A session of a seat (ORG-020): the loop of the chat with the charter as the system, the tools that the charter leaves, and
 //! one JSON object at the end, which only code turns into records.
 //!
 //! A seat has nobody to ask (contract I-3). What the session would ask the user about is refused, and the refusal points to a decision

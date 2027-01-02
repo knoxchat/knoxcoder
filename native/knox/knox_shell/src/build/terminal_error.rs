@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What kind of failure a terminal shows (HL-10, `classifyTerminalError.ts`), for the watcher of the user's terminals.
+//! What kind of failure a terminal shows (HL-10), for the watcher of the user's terminals.
 
 use knox_util::js;
 use regex::Regex;

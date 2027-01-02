@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-40, MC-41: what the recorded failures, reverts and corrections say (`selfReview.ts`, `selfReviewApply.ts`).
+//! MC-40, MC-41: what the recorded failures, reverts and corrections say.
 //!
 //! Only what is safe is applied, that is what makes Knox more careful or tidier: a fact about a failure that comes back, a
 //! recipe put into quarantine, duplicates merged. All else is a draft for the user. No settings and no code change here.

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Plan mode (P2.1, `core/agent/planMode.ts`): the agent reads and plans until the user executes. It is not a third
+//! Plan mode (P2.1): the agent reads and plans until the user executes. It is not a third
 //! permission: Edits and Auto apply again then.
 
 use crate::tool_names as tool;

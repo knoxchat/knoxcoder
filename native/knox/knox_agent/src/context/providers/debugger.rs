@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@debugger`: the variables and the call stack of a paused thread (`DebugLocalsProvider.ts`).
+//! `@debugger`: the variables and the call stack of a paused thread.
 
 use super::{ContextProvider, Params, ProviderContext, describe_hidden};
 use anyhow::{Context as _, Result};

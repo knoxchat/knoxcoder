@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Export, import and sharing (`checkpointBundle.test.ts`, `shareBundles.test.ts` and the import cases of others).
+//! Export, import and sharing.
 
 use super::fixture::{fixture, open};
 use crate::engine::Shared;

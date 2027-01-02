@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Server-sent events of chat streams (`pkg/fetch/stream.ts`, `core/llm/stream.ts` and the stream of the OpenAI SDK).
+//! Server-sent events of chat streams.
 
 use super::error::{LlmError, LlmErrorKind, root_cause, truthy};
 use anyhow::Result;

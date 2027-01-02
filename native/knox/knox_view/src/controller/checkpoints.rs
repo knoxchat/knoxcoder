@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the chat does with checkpoints, and how the checkpoint panel loads (`gui/controller/checkpoints.ts`). Its graph,
+//! What the chat does with checkpoints, and how the checkpoint panel loads. Its graph,
 //! its dialogs and its other pages have their operations in the modules below.
 
 mod dialogs;

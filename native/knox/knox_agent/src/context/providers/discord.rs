@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@discord`: the latest messages of a channel (`DiscordContextProvider.ts`).
+//! `@discord`: the latest messages of a channel.
 
 use super::{ContextProvider, Params, ProviderContext, describe};
 use crate::context::web::{self, Reach};

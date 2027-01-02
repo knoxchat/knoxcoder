@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The history as the pages show it: the list (CP-32, `listQuery.ts`), the graph (CPG-03, `graphPayload.ts`) and the
-//! timeline (CP-25, `timeline.ts`). Everything comes from the index, so no contents get into a page.
+//! The history as the pages show it: the list (CP-32), the graph (CPG-03) and the
+//! timeline (CP-25). Everything comes from the index, so no contents get into a page.
 
 use super::{Engine, LOG};
 use crate::model::{Branch, CaptureMode, Checkpoint, Detached, FileSnapshot};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What `builtin_recipe` and `@recipe` do (`recipeAgent.ts`; P6.1, P6.2, P6.4): the model may list and preview recipes, apply a verified one
+//! What `builtin_recipe` and `@recipe` do (P6.1, P6.2, P6.4): the model may list and preview recipes, apply a verified one
 //! after the user said yes, and make a candidate of a skill.
 
 use super::replay::How;

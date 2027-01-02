@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `@memory`: what Knox learned about the project (`ProjectMemoryContextProvider.ts`). `fix-pattern: imports` asks for one kind.
+//! `@memory`: what Knox learned about the project. `fix-pattern: imports` asks for one kind.
 
 use super::{ContextProvider, ProviderContext, describe};
 use crate::context::ProjectMemory;

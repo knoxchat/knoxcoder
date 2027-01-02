@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which check follows an edit (K-082, `core/tools/postEditVerification.ts`): the build command when there is one, else the language
+//! Which check follows an edit (K-082): the build command when there is one, else the language
 //! server, unless it cannot judge the file.
 
 use crate::guards;

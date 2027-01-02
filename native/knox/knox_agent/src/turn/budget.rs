@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One limit for everything that Knox adds to a prompt beside the chat (K-072, `core/context/turnBudget.ts`).
+//! One limit for everything that Knox adds to a prompt beside the chat (K-072).
 //!
 //! Memory never goes out as system text (MEM-63): what is left of it is one quoted block in a user message, before the last thing that
 //! the user said. Blocks of earlier turns stay where they are, so that the start of the prompt is the same bytes as in the last request

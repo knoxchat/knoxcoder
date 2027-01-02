@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Records soul events (`recordSoulEvent.ts`), and keeps the memory and the file checkpoints of a moment together.
+//! Records soul events, and keeps the memory and the file checkpoints of a moment together.
 //!
 //! The working memory, the caches and the active session are those of the pipeline: it passes the session, and clears the rest
 //! after a rewind.

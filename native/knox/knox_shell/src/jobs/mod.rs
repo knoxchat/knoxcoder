@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Shell jobs: commands that a tool starts and waits for, or leaves running for `builtin_await_shell` and the panel of
-//! background jobs (`shellJobs.ts`).
+//! background jobs.
 
 mod log_file;
 mod spawn;

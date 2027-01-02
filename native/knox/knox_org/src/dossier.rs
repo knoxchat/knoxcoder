@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the records say about a file or a request: dossiers for seats (`dossier.ts`, ORG-082), similar past work for planning
-//! (`pastWork.ts`, ORG-184), and "why is this here?" for the user (`whyFile.ts`, ORG-194). Words and paths decide, never a model.
+//! What the records say about a file or a request: dossiers for seats (ORG-082), similar past work for planning
+//! (ORG-184), and "why is this here?" for the user (ORG-194). Words and paths decide, never a model.
 
 use crate::department::{LOG, Office};
 use crate::landing::{LandingRecord, LandingStatus, Landings};

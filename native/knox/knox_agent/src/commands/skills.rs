@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/skills`: the loaded skills and where they come from (`skills.ts`).
+//! `/skills`: the loaded skills and where they come from.
 
 use super::{Call, Output, say};
 use indexmap::IndexSet;

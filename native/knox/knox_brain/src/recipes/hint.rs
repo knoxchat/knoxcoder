@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A recipe as a worked example in the prompt, when it is not replayed (`recipeHint.ts`): text only, without secrets, and
+//! A recipe as a worked example in the prompt, when it is not replayed: text only, without secrets, and
 //! short. Each hint carries `[mem:recipe:<id>]`, so that how the turn ends counts for the recipe when the model cites it
 //! (MEM-39).
 

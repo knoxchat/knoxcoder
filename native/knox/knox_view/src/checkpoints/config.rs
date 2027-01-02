@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The settings of the checkpoints as a form (`checkpoints/config.ts`): what the user typed, its checks, and saving.
+//! The settings of the checkpoints as a form: what the user typed, its checks, and saving.
 
 use std::collections::HashMap;
 

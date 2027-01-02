@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Why a language server knows nothing (HL-25, `compileCommands.ts`): there is no server, or clangd has no
+//! Why a language server knows nothing (HL-25): there is no server, or clangd has no
 //! compile_commands.json, which a kernel tree only has after `bear -- make`.
 
 use anyhow::Result;

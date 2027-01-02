@@ -161,7 +161,7 @@ mod tests {
     use crate::testing::{Brain, chart, memo, strings, ticket};
     use std::sync::atomic::Ordering;
 
-    /// `orgStore.ts` hashed the path with the drive in lower case.
+    /// 2.x hashed the path with the drive in lower case.
     #[test]
     fn a_folder_of_windows_has_the_records_of_2x() {
         let folder = r"c:\Users\knox\proj";

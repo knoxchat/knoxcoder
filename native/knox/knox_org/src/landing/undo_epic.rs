@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The CEO takes a whole epic off the tree (`epicUndo.ts`, ORG-195). Its landings are merged out, the newest first, so what the user edited
+//! The CEO takes a whole epic off the tree (ORG-195). Its landings are merged out, the newest first, so what the user edited
 //! since stays. All of it is proved on copies before a file changes: a conflict or a red tree stops the undo with nothing written. Each repo
 //! has one checkpoint, and each landing an incident.
 

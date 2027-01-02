@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One file with checkpoints and their blobs, for export and sharing (`checkpointBundle.ts`). It comes from elsewhere, so
+//! One file with checkpoints and their blobs, for export and sharing. It comes from elsewhere, so
 //! everything in it is checked before it is used.
 
 use super::integrity::{self, Canonical, SCHEMA_VERSION};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the UI and the editor ask the core (`protocol/core.ts`). What Memory Brain says about itself is in [`super::brain`].
+//! What the UI and the editor ask the core. What Memory Brain says about itself is in [`super::brain`].
 
 use super::brain::*;
 use super::jobs::{JobAction, JobsResponse};

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Whether a file that the answer quotes says what the answer claims (`core/jev/citation.ts`). A quote that is not in the file is
+//! Whether a file that the answer quotes says what the answer claims. A quote that is not in the file is
 //! made up, which needs no model to see.
 
 use super::config::Runtime;

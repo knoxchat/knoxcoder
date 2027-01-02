@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Slots in the store (`memory-slots.test.ts`, NEW-03): a new value of a slot that has one value replaces the old one.
+//! Slots in the store (NEW-03): a new value of a slot that has one value replaces the old one.
 
 use crate::provenance::MemorySrc::{self, External, User};
 use crate::store::reconcile::{Action, Stored, store};

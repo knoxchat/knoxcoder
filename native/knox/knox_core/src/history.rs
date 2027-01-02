@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The saved chats (`core/core/history.ts`).
+//! The saved chats.
 
 use crate::Core;
 use anyhow::Result;

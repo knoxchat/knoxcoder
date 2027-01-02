@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What a restore would change, and two checkpoints side by side (`checkpoints/dialogs.ts`).
+//! What a restore would change, and two checkpoints side by side.
 
 use gpui::prelude::FluentBuilder;
 use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Role, StatefulInteractiveElement, Styled, Window, div, px};

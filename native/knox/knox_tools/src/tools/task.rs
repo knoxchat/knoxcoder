@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `builtin_task`: subagents (`implementations/task.ts`).
+//! `builtin_task`: subagents.
 
 use crate::child::StoppedReason;
 use crate::context::ToolContext;

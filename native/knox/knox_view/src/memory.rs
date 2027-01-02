@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the Memory page shows, computed from what Memory Brain answers (`knoxGuiMemory.ts` and `gui/widget/memory`).
+//! What the Memory page shows, computed from what Memory Brain answers.
 //!
 //! - [`browse`]: the Memories tab: filters, groups, selection, the form, exports.
 //! - [`overview`]: the cards of the Overview tab.

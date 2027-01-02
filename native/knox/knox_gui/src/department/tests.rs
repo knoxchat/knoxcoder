@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the page of the Department shows and does (`knoxGuiOrg.test.ts`). The host's replies are made up.
+//! What the page of the Department shows and does. The host's replies are made up.
 
 mod detail;
 mod inbox;

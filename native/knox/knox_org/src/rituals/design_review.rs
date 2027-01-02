@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A ticket that needs a design gets one before any code (`rituals/designReview.ts`). A Tech Lead writes the RFC, an Architect who did not
+//! A ticket that needs a design gets one before any code. A Tech Lead writes the RFC, an Architect who did not
 //! write it decides, and at L3 the CEO approves too (contract I-5). Until then the ticket waits, and a later call goes on where this one
 //! stopped.
 

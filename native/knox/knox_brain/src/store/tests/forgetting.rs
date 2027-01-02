@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Forgetting, archiving and what follows from it (`memory-erasure.test.ts`, `memory-forget-tombstone.test.ts`,
-//! `memory-archive-tombstone.test.ts`, `memory-derivation.test.ts`). The cases of sleep are with sleep.
+//! Forgetting, archiving and what follows from it. The cases of sleep are with sleep.
 
 use crate::provenance::MemorySrc::{self, Assistant, External, User};
 use crate::store::erasure::{Erase, FORGET, PRIVACY_WIPE, TTL, erase, forget_expired};

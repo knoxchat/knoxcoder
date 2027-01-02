@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! One writer at a time for a store that several windows share (`storeLock.ts`): manifests, the index, garbage
+//! One writer at a time for a store that several windows share: manifests, the index, garbage
 //! collection and retention.
 
 use knox_util::lock::{Options, set_time, with_file_lock_sync};

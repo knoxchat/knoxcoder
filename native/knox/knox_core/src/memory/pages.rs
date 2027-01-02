@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the Memory page asks (`core/core/{brain,brainAdmin,memory}.ts`), and the memory for a prompt.
+//! What the Memory page asks, and the memory for a prompt.
 
 use super::{LOG, WindowMemory, log_error};
 use crate::Core;

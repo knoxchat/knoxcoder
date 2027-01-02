@@ -1,7 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! Texts that tell what a message is. The agent writes them, and packing a prompt has to recognise them, so they are
-//! here, below the agent (`compaction/summarizer.ts`, `compaction/loopState.ts`, `context/turnBudget.ts`,
-//! `memory/brain/injectFormat.ts`).
+//! here, below the agent.
 
 use knox_util::js;
 

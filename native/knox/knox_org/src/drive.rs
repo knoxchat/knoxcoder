@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The way of one ticket (`driveTicket.ts`): the state picks the next stage, until the ticket is done, waits for somebody, or the run is
+//! The way of one ticket: the state picks the next stage, until the ticket is done, waits for somebody, or the run is
 //! stopped. Every stage decides by its own guards; this never skips a state and never tries without an end. A ticket that runs out of
 //! rounds goes to the CEO, as `escalated` and with the reason.
 

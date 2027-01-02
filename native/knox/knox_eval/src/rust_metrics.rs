@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What counts in a task on Rust code, besides whether it was done (`eval/rustEvalMetrics.ts`, RL-56).
+//! What counts in a task on Rust code, besides whether it was done (RL-56).
 
 use crate::harness::Call;
 use knox_config::tool_names::{APPLY_PATCH, EDIT_FILE, WRITE_FILE};

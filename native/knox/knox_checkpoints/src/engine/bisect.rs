@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Finds the checkpoint that broke something, by halving (CP-46, `bisect.ts`). Each candidate is written into a worktree,
+//! Finds the checkpoint that broke something, by halving (CP-46). Each candidate is written into a worktree,
 //! so the workspace stays as it is.
 
 use super::branch::lineage;

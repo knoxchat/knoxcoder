@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Limits and defaults for models without live metadata (`core/llm/constants.ts`, `llmInfo.ts`).
+//! Limits and defaults for models without live metadata.
 
 pub const DEFAULT_MAX_TOKENS: u64 = 32_000;
 pub const DEFAULT_CONTEXT_LENGTH: u64 = 1_000_000;

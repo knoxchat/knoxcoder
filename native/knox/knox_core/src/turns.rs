@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Runs a turn of the chat from the message of the user to the last answer (`host/extension/sharedChatTurn.ts`).
+//! Runs a turn of the chat from the message of the user to the last answer.
 //!
 //! A turn does not end with the request that started it: the UI drops that request when the user presses Stop, and may close a view. It ends
 //! when it is done, when it is cancelled, when a new turn starts in the same session, when the session is deleted, or with the window.

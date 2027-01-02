@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the Department needs of the editor: the checkpoints of its landings, and the settings for its page (ORG-170,
-//! `host/extension/orgSettings.ts`). They are the settings of the editor, so its own page and `settings.json` always agree with this one.
+//! What the Department needs of the editor: the checkpoints of its landings, and the settings for its page (ORG-170). They are the
+//! settings of the editor, so its own page and `settings.json` always agree with this one.
 
 use crate::{Editor, Window};
 use anyhow::Result;

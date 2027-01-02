@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The debugger for the agent's `debug` tool and the `@debugger` context (`debugControl`, `getDebugLocals` and
-//! `getTopLevelCallStackSources` of `host/util/ideUtils.ts`).
+//! The debugger for the agent's `debug` tool and the `@debugger` context.
 
 use crate::Editor;
 use crate::editor::DebugSession;
@@ -138,7 +137,7 @@ async fn in_session(editor: &dyn Editor, request: &DebugControlRequest, session:
     }
 }
 
-/// `formatBacktrace` (`core/tools/debug/types.ts`).
+/// `formatBacktrace`.
 fn format_backtrace(frames: &[DebugStackFrame]) -> String {
     if frames.is_empty() {
         return "(empty backtrace)".into();

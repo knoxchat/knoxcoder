@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `/instructions`: the rules, `AGENTS.md` files and skills that are loaded, with their tokens (`instructions.ts`).
+//! `/instructions`: the rules, `AGENTS.md` files and skills that are loaded, with their tokens.
 
 use super::{Call, Output, answer};
 use knox_config::rules::report::Report;

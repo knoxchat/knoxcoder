@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Knox's own icons (`knoxGuiIcons.ts`), most of them from Lucide (ISC). They are drawn in one colour. The logos of the providers have theirs.
+//! Knox's own icons, most of them from Lucide (ISC). They are drawn in one colour. The logos of the providers have theirs.
 
 use std::sync::{Arc, LazyLock};
 

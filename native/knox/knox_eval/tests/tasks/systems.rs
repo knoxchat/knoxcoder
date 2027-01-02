@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! `eval/systemsTasks.test.ts`: C, kernels, git and long commands. 2.x answered for the programs; here git, make and gcc run.
+//! C, kernels, git and long commands. 2.x answered for the programs; here git, make and gcc run.
 
 use crate::has;
 use knox_config::tool_names::*;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Runs the agents that a tool starts (the end of `core/tools/subagent/runSubagent.ts`).
+//! Runs the agents that a tool starts.
 
 use super::agent_loop::{AgentLoop, CheckedByHost, LoopHost, LoopOptions, LoopTools};
 use super::oracle::last_oracle;

@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What the panels above the composer show (`knoxGuiPanels.ts` and `gui/widget/panels.ts`). Each panel is `None` while it
+//! What the panels above the composer show. Each panel is `None` while it
 //! has nothing to show.
 //!
 //! - [`meter`]: the steps, tokens and time of the turn, and the autonomous loop.

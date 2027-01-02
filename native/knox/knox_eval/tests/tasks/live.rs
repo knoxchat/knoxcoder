@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The tasks for a real model with a scripted one (`eval/liveTasks.test.ts`, `liveReport.test.ts`), so that a mistake in a task does not
+//! The tasks for a real model with a scripted one, so that a mistake in a task does not
 //! show up only when it costs money.
 
 use knox_config::tool_names::{EDIT_FILE, GIT_BLAME, RUN_TERMINAL_COMMAND, WRITE_FILE};

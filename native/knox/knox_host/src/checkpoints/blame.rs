@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Which checkpoint wrote a line, after its text (CP-44, `BlameDecorator.ts`).
+//! Which checkpoint wrote a line, after its text (CP-44).
 
 use super::{LOG, file_path};
 use crate::Window;

@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Answers what the chat, the checkpoint list and the graph ask about checkpoints (`graphMessages.ts`, and the handlers of
-//! `VsCodeMessenger.ts` and `VsCodeExtension.ts`). Most answers are those of `knox_checkpoints`; what a page keeps, opens
+//! Answers what the chat, the checkpoint list and the graph ask about checkpoints. Most answers are those of `knox_checkpoints`; what a
+//! page keeps, opens
 //! and copies is here.
 
 use super::{Against, LOG};

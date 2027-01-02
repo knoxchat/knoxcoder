@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The recipe decision at the start of a turn (MC-24, `core/agent/recipeDecisionTurn.ts`): what fits the request, whether the workspace is
+//! The recipe decision at the start of a turn (MC-24): what fits the request, whether the workspace is
 //! ready for it, and what the UI shows about it.
 
 use super::decision::{self, AutoReplay, Drift, Input, SlotState};

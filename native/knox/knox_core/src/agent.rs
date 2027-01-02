@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What is around the tools of an agent: its background jobs, its worktree, the review of its edits, and the hooks (`core/core/agent.ts`).
+//! What is around the tools of an agent: its background jobs, its worktree, the review of its edits, and the hooks.
 
 use crate::background::Task;
 use crate::{Core, lock};

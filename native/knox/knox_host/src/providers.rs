@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! What Knox adds to the text editors of a window (`registerAllCodeLensProviders.ts`, `registerLanguageModelFeatures.ts`):
+//! What Knox adds to the text editors of a window:
 //! the light bulb's "Ask Knox", actions above functions, help in `.prompt` files and `config.yaml`, and ghost text.
 
 use crate::completion::{self, InlineCompletions, PickModel, pick_model};

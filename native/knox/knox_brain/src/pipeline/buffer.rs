@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! M₁, what came in during a turn (`SensoryBuffer.ts`, MEM-33): the message, and what the user typed in the editor meanwhile. The next
+//! M₁, what came in during a turn (MEM-33): the message, and what the user typed in the editor meanwhile. The next
 //! turn turns the working memory to it.
 
 use knox_util::{clock, js};

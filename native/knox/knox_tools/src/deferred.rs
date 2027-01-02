@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Tools that are loaded on demand (K-021, `core/tools/deferred.ts`). Every schema goes with every request, which costs tokens and makes
+//! Tools that are loaded on demand (K-021). Every schema goes with every request, which costs tokens and makes
 //! small models choose worse. So a core set is sent, and the rest is behind `builtin_tool_search`: the model asks for a tool, and can call
 //! it in the next step. The loaded tool needs its permission as ever.
 

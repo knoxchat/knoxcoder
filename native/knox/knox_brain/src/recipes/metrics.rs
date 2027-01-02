@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-71: what recipes saved and what they broke, for the dashboard (`metrics.ts`).
+//! MC-71: what recipes saved and what they broke, for the dashboard.
 //!
 //! The app writes an event into the audit log of the checkpoints for each replay, revert, capture and match, and
 //! `knox_checkpoints::engine::dashboard::recipes` makes the numbers of them. They stay on the careful side:

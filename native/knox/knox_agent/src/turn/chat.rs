@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A turn of the chat on the [agent loop](super::agent_loop) (K-010, `core/agent/chatTurn.ts`). It adds the user's hooks and permissions,
+//! A turn of the chat on the [agent loop](super::agent_loop) (K-010). It adds the user's hooks and permissions,
 //! and tells the UI when the turn is done.
 
 use super::agent_loop::{AgentLoop, Approval, Approve, LoopHost, LoopOptions, LoopResult, LoopTools};

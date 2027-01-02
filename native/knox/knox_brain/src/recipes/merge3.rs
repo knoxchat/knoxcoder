@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-35 and MC-36: the difference of two texts by lines, and a careful three-way merge (`merge3.ts`).
+//! MC-35 and MC-36: the difference of two texts by lines, and a careful three-way merge.
 //!
 //! [`merge3`] keeps what the user changed and applies what the recipe changed. Edits that overlap or touch are a conflict:
 //! it never guesses. The diff is not the one of `knox_util`, because where the two place an edit differently the merge

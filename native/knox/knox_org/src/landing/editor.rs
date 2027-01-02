@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files of the user as the tree where changes land (`createIdeLander` of `ports.ts`).
+//! The files of the user as the tree where changes land.
 //!
 //! The text of an open document counts, also when it is not saved: a landing is merged onto it and written through the editor. Other files
 //! are read and written on the disk, whole: the reads of the editor are for models, and cut a long file.

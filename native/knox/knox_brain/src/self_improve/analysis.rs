@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! MC-48, MEM-43: the report about Knox itself (`selfAnalysis.ts`), which a maintainer runs by hand in the repository.
+//! MC-48, MEM-43: the report about Knox itself, which a maintainer runs by hand in the repository.
 //!
 //! It begins with the error rates of retrieval, then the health of the project, and proposals for the thresholds. It writes its
 //! own file and nothing else, and sends nothing.

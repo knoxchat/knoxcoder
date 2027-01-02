@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The queue of the ablation probes (`ablation.ts`, MEM-59). [`crate::retrieval::ablation`] chooses and judges them.
+//! The queue of the ablation probes (MEM-59). [`crate::retrieval::ablation`] chooses and judges them.
 
 use super::{Inner, LOG};
 use crate::credit::{self, Outcome, Settled};

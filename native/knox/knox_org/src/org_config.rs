@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The settings tab of the Department (`orgConfig.ts`, ORG-170): what the person at the editor sees of the organisation, and changes.
+//! The settings tab of the Department (ORG-170): what the person at the editor sees of the organisation, and changes.
 //!
 //! It works while the Department is off, so nothing here opens the store (contract I-11) but [`insights`]. An edit names the text that it
 //! was made on, so one that was made elsewhere meanwhile is not lost, and it is written only when the whole file is then a valid organisation.

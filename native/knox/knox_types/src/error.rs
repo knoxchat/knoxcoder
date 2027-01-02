@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Structured tool failures (`core/tools/errors.ts`): codes, retryability, and the text the model sees.
+//! Structured tool failures: codes, retryability, and the text the model sees.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

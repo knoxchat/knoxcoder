@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! The files of a checkpoint in a folder of their own, to compare, test or let an agent work on them (CP-45,
-//! `worktree.ts`).
+//! The files of a checkpoint in a folder of their own, to compare, test or let an agent work on them (CP-45).
 
 use super::{Engine, LOG};
 use crate::json;
@@ -213,7 +212,6 @@ mod tests {
         assert_eq!(ws.engine.remove_worktree("wt_x").unwrap().message.as_deref(), Some("Worktree wt_x not found"));
     }
 
-    /// G7 of `landing.vitest.ts`.
     #[test]
     fn a_worktree_has_every_byte() {
         let ws = Workspace::with(&[], |settings| settings.tracking.binaries = true);

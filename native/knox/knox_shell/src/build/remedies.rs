@@ -1,6 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reminders for compile errors that ask for another design and not for one more `clone` (RL-31, RL-38,
-//! `rustcRemedies.ts`).
+//! Reminders for compile errors that ask for another design and not for one more `clone` (RL-31, RL-38).
 
 use super::diagnostics::BuildDiagnostic;
 

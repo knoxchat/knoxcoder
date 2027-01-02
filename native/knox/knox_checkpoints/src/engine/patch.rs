@@ -1,5 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! A checkpoint as a patch that git reads, and patches from anywhere as a checkpoint (CP-47, `patch.ts`).
+//! A checkpoint as a patch that git reads, and patches from anywhere as a checkpoint (CP-47).
 
 use super::branch::predecessor;
 use super::create::CreateOptions;

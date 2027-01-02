@@ -502,7 +502,7 @@ async fn hooks_can_stop_a_run_or_add_to_its_goal() {
     assert_eq!(slow.events().last(), Some(&AutonomousEvent::Cancelled { iteration: 0 }));
 }
 
-/// `eval/autonomousTools.test.ts`: the real tool edits the file, and the command sees the edit.
+/// The real tool edits the file, and the command sees the edit.
 #[tokio::test]
 async fn edits_a_file_and_runs_a_command() {
     let script = [

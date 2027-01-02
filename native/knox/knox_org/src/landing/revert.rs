@@ -1,7 +1,7 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
-//! Reverts survive a crash (`revertJournal.ts`, ORG-163), as landings do. On-call, a linked landing that came apart and the undo of an
+//! Reverts survive a crash (ORG-163), as landings do. On-call, a linked landing that came apart and the undo of an
 //! epic write `revert-journal.json` before the first file and delete it after the rows. [`settle`] reads the tree of an interrupted one;
-//! the running half then finishes its rows (`revertRecovery.ts`).
+//! the running half then finishes its rows.
 
 use super::journal::JournalFile;
 use super::{CannotUndo, LandingRecord, name_for, paths_of, undo};

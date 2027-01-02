@@ -1,6 +1,6 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
 //! The files and folders that `@` offers (MN-01, MN-04, MN-13): the submenus of `@file` and `@repo-map`, and the search for each
-//! keystroke (`context/searchWorkspaceMentions.ts`). One walk of the workspace serves all three for a few seconds.
+//! keystroke. One walk of the workspace serves all three for a few seconds.
 
 use anyhow::Result;
 use knox_config::walk::{self, Entry};
