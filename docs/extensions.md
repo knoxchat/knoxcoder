@@ -167,7 +167,7 @@ For tests install the fixture target with `cd native && rustup target add wasm32
 
 ## Built-in extensions
 
-The built-ins are upstream's `extensions/` folder, run as they are. `exthost/src/scan.rs::scan_builtin_extensions` takes every child folder with a `package.json`, in name order, except two lists: `REMOVED_BUILTINS` (sign-in, AI, tunnels and VS Code's color themes, which the port does not ship) and `TEST_BUILTINS` (upstream's product leaves them out too). `scan_dev_system_extensions` adds the extensions product.json downloads (js-debug and its companions), which `port/tools/build/fetch-builtin-extensions` puts in place.
+The built-ins are upstream's `extensions/` folder, run as they are. `exthost/src/scan.rs::scan_builtin_extensions` takes every child folder with a `package.json`, in name order, except two lists: `REMOVED_BUILTINS` (sign-in to Microsoft, AI, tunnels and VS Code's color themes, which the port does not ship) and `TEST_BUILTINS` (upstream's product leaves them out too). `scan_dev_system_extensions` adds the extensions product.json downloads (js-debug and its companions), which `port/tools/build/fetch-builtin-extensions` puts in place.
 
 - A built-in cannot be uninstalled, and the workbench refuses a gallery install of its id (`install_from_gallery_verifying`). A VSIX or a CLI install of the same id becomes a user extension that shadows it, and uninstalling that copy puts the built-in back (`WindowExtensions::run`, `Job::Uninstall`).
 - To drop a built-in from the product, add its folder name to `REMOVED_BUILTINS`. `port/tools/package/shipped-files.ts` reads the two lists from `scan.rs`, so the package follows.

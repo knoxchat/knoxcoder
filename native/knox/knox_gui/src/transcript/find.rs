@@ -25,6 +25,8 @@ pub struct FindBar {
     /// Searches when the user stops typing.
     timer: Option<Task<()>>,
     was_open: bool,
+    /// [`Find::asked`] when the field got the focus.
+    asked: u32,
     /// The query and the match that the chat has scrolled to.
     shown: Option<(Find, usize)>,
 }
@@ -108,8 +110,12 @@ impl Transcript {
                 field.set_text(&find.query, cx);
             }
         });
-        if is_new && !is_streaming {
-            let focus = field.read(cx).focus_handle(cx);
+        let is_asked = std::mem::replace(&mut self.find.asked, find.asked) != find.asked;
+        if (is_new || is_asked) && !is_streaming {
+            let focus = field.update(cx, |field, cx| {
+                field.select_all(cx);
+                field.focus_handle(cx)
+            });
             window.focus(&focus, cx);
         }
         self.show_match(find);
@@ -122,7 +128,7 @@ impl Transcript {
             self.find.shown = None;
             return;
         };
-        let now = Some((Find { matches: Vec::new(), total: 0, ..find.clone() }, message));
+        let now = Some((Find { matches: Vec::new(), total: 0, asked: 0, ..find.clone() }, message));
         if self.find.shown != now {
             self.find.shown = now;
             self.scroll_to_message(message);

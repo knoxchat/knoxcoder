@@ -172,7 +172,11 @@ impl Drawing<'_, '_> {
                 .said("deleted", ui.text("thinkingDeletedSecurity"))
                 .into_any_element();
         }
-        self.markdown(&format!("{}:{key}", item.id), text, (ui.size() * 0.85).round(), Some(ui.muted()), is_active).into_any_element()
+        let size = (ui.size() * 0.85).round();
+        if !ui.state.settings.render_markdown {
+            return self.plain(text, true, size, ui.muted());
+        }
+        self.markdown(&format!("{}:{key}", item.id), text, size, Some(ui.muted()), is_active).into_any_element()
     }
 
     /// Thoughts that are a message of their own.

@@ -164,6 +164,20 @@ async fn the_history_lists_again_when_it_opens() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_page_whose_tab_comes_back_loads_again() {
+    let window = Window::new("file:///tmp/demo");
+    window.reply("history/list", json!([listed("one", "One")]));
+    load_any(&window);
+    let view = window.open(Some(Route::History)).await;
+    window.reply("history/list", json!([listed("one", "One"), listed("two", "Two")]));
+    settle().await;
+    assert_eq!(ids(&view), ["one"]);
+    view.shown_again();
+    settle().await;
+    assert_eq!(ids(&view), ["one", "two"]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn other_views_keep_their_page() {
     for route in [Route::Memory, Route::Config, Route::CheckpointGraph, Route::Department] {
         let window = Window::new("file:///w");

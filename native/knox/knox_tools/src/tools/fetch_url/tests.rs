@@ -204,8 +204,7 @@ async fn a_proxy_only_gets_what_is_public_here() {
     });
     let web = |address: &str| {
         let proxy = proxy.clone();
-        let client = move |_: &Url| Ok(ClientBuilder::new().proxy(reqwest::Proxy::all(&proxy)?));
-        Named(address.parse().unwrap(), Web { client: Some(Arc::new(client)) })
+        Named(address.parse().unwrap(), web_with(move || ClientBuilder::new().proxy(reqwest::Proxy::all(&proxy).unwrap())))
     };
     let public = web("93.184.216.34");
     for (url, line) in [("http://pages.example/a", "GET http://pages.example/a HTTP/1.1"), ("https://pages.example/a", "CONNECT pages.example:443 HTTP/1.1")] {
@@ -222,6 +221,15 @@ async fn a_proxy_only_gets_what_is_public_here() {
     served.abort();
 }
 
+fn web_with(client: impl Fn() -> ClientBuilder + Send + Sync + 'static) -> Web {
+    Web {
+        client: Some(Arc::new(move |_, make: MakeRequest| {
+            let request = make(client());
+            Box::pin(async move { Ok(request?.send().await.map_err(reqwest::Error::without_url)?) })
+        })),
+    }
+}
+
 /// The host has no address anywhere else, so an answer shows that the request went to the given one.
 #[tokio::test]
 async fn a_request_goes_to_the_checked_address() {
@@ -234,7 +242,7 @@ async fn a_request_goes_to_the_checked_address() {
         stream.write_all(b"HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Type: Text/Plain\r\nContent-Length: 2\r\n\r\nhi").await.unwrap();
         String::from_utf8_lossy(&request[..length]).into_owned()
     });
-    let web = Web { client: Some(Arc::new(|_| Ok(ClientBuilder::new().no_proxy()))) };
+    let web = web_with(|| ClientBuilder::new().no_proxy());
     let url = Url::parse(&format!("http://knox-fixture.invalid:{port}/page")).unwrap();
     let answer = web.ask(&url, &[Ipv4Addr::LOCALHOST.into()], &PAGE_HEADERS, None).await.unwrap();
     assert_eq!((answer.status.as_u16(), answer.location.as_deref(), answer.content_type.as_str()), (302, Some("/next"), "text/plain"));
@@ -290,7 +298,7 @@ async fn errors_do_not_repeat_what_was_sent() {
     let large = ask("https://api.example/?key=SECRET", Reach::Public, &pages([answer(200, "", vec![b'x'; MAX_BYTES + 1])])).await.unwrap_err();
     let invalid = ask("api.example?key=SECRET", Reach::Public, &pages([])).await.unwrap_err();
     // Nobody listens there.
-    let web = Web { client: Some(Arc::new(|_| Ok(ClientBuilder::new().no_proxy()))) };
+    let web = web_with(|| ClientBuilder::new().no_proxy());
     let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
     let refused = send(request(&format!("http://127.0.0.1:{closed}/?key=SECRET")), Reach::Configured, &guard(false), &web, TIME_LIMIT).await;
     let mut bad_header = request("http://127.0.0.1/");

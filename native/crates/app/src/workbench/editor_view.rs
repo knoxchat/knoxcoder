@@ -1476,7 +1476,8 @@ impl Workbench {
     pub(super) fn send_host_changes(&mut self) {
         let options: HashMap<String, Value> = self.host.text_editors(&self.editors).into_iter().map(|(_, editor, _)| (crate::host_sync::snapshot_id(editor), self.host_editor_options(editor))).collect();
         let readonly = self.readonly_documents(|host, editor| !host.has_document(editor));
-        self.host.send_changes(&self.editors, &|editor| options[&crate::host_sync::snapshot_id(editor)].clone(), &|editor| readonly.contains(&editor.document().uri_string()));
+        let closed = self.host.send_changes(&self.editors, &|editor| options[&crate::host_sync::snapshot_id(editor)].clone(), &|editor| readonly.contains(&editor.document().uri_string()));
+        self.knox_documents_closed(&closed);
     }
 
     /// One of several live code editors stacked in one scrolling view (`EditorGroup::stacked_editors`, a notebook's

@@ -179,7 +179,8 @@ impl HostSync {
     /// Sends what changed in `group` since the last call: activation for new languages, the tab model, the
     /// document and editor delta, then the options that changed. `options` are a text editor's
     /// `ITextEditorConfiguration` as the workbench draws it (`options`); `readonly` is `isDocumentReadonly`, asked of added documents only.
-    pub fn send_changes(&mut self, group: &EditorGroup, options: &dyn Fn(&OpenEditor) -> Value, readonly: &dyn Fn(&OpenEditor) -> bool) {
+    /// The URIs of the documents that closed.
+    pub fn send_changes(&mut self, group: &EditorGroup, options: &dyn Fn(&OpenEditor) -> Value, readonly: &dyn Fn(&OpenEditor) -> bool) -> Vec<Value> {
         let open: Vec<(&OpenEditor, String)> = group.all_editors().filter(|editor| self.is_document(editor)).map(|editor| (editor, editor.document().uri_string())).collect();
         let known: HashSet<&str> = self.documents.iter().map(|(uri, _)| uri.as_str()).collect();
         // Editors of one model in several groups are one document.
@@ -267,6 +268,7 @@ impl HostSync {
             self.send("ExtHostEditors", "$acceptEditorPositionData", vec![Value::Object(positions.clone())]);
             self.editor_positions = positions;
         }
+        removed.into_iter().map(|(_, uri)| uri).collect()
     }
 
     /// One `$acceptTabOperation` per tab that closed, opened, moved or changed, as mainThreadEditorTabs.ts

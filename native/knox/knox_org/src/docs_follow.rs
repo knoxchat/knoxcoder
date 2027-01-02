@@ -139,15 +139,12 @@ pub fn patch_triggers(patch: &str) -> Vec<Trigger> {
 
 const MAX_DOCS: usize = 400;
 
-/// Adds the docs in a folder, by name. A folder that is missing has none.
-fn walk(root: &Path, folder: &str, docs: &mut Vec<String>) -> io::Result<()> {
+/// Adds the docs in a folder, by name. A folder that cannot be read, or is missing, has none.
+fn walk(root: &Path, folder: &str, docs: &mut Vec<String>) {
     const SKIPPED: [&str; 8] = ["node_modules", ".git", ".knoxcoder", "dist", "out", "build", "target", "vendor"];
-    let entries = match fs::read_dir(root.join(folder)) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-        entries => entries?,
-    };
+    let Ok(entries) = fs::read_dir(root.join(folder)) else { return };
     let mut entries: Vec<(String, fs::FileType)> =
-        entries.map(|entry| entry.and_then(|entry| Ok((entry.file_name().to_string_lossy().into_owned(), entry.file_type()?)))).collect::<io::Result<_>>()?;
+        entries.flatten().filter_map(|entry| Some((entry.file_name().to_string_lossy().into_owned(), entry.file_type().ok()?))).collect();
     entries.sort_by(|(a, _), (b, _)| js::locale_compare(a, b));
     for (name, kind) in entries {
         if docs.len() >= MAX_DOCS {
@@ -155,12 +152,11 @@ fn walk(root: &Path, folder: &str, docs: &mut Vec<String>) -> io::Result<()> {
         }
         let path = format!("{folder}/{name}");
         if kind.is_dir() && !SKIPPED.contains(&name.as_str()) {
-            walk(root, &path, docs)?;
+            walk(root, &path, docs);
         } else if kind.is_file() && re!(r"(?i)\.(?:md|mdx|rst)$").is_match(&name) {
             docs.push(path);
         }
     }
-    Ok(())
 }
 
 fn is_changelog(path: &str) -> bool {
@@ -170,7 +166,7 @@ fn is_changelog(path: &str) -> bool {
 /// The files in `docs` and the Markdown files at the root, without the changelog.
 pub fn doc_files(root: &Path) -> io::Result<Vec<String>> {
     let mut docs = Vec::new();
-    walk(root, "docs", &mut docs)?;
+    walk(root, "docs", &mut docs);
     for entry in fs::read_dir(root)? {
         let (entry, name) = entry.map(|entry| (entry.file_type(), entry.file_name().to_string_lossy().into_owned()))?;
         if entry?.is_file() && re!(r"(?i)\.mdx?$").is_match(&name) && !is_changelog(&name) {
@@ -351,6 +347,27 @@ mod tests {
         let mut lines: Vec<String> = triggers.iter().map(|trigger| format!("{} {} {}", trigger.kind, trigger.change, trigger.subject)).collect();
         lines.sort();
         lines
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_cannot_be_read_hides_no_other_docs() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let root = TempDir::new("docs");
+        for file in ["docs/a.md", "docs/locked/b.md", "docs/z/c.md", "README.md"] {
+            let file = root.path().join(file);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, "x").unwrap();
+        }
+        symlink("nowhere", root.path().join("docs/gone")).unwrap();
+        let locked = root.path().join("docs/locked");
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        // Root reads it all the same.
+        let is_locked = fs::read_dir(&locked).is_err();
+        let docs = doc_files(root.path());
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+        let expected = ["README.md", "docs/a.md", "docs/locked/b.md", "docs/z/c.md"];
+        assert_eq!(docs.unwrap(), expected.into_iter().filter(|doc| !is_locked || !doc.contains("locked")).collect::<Vec<_>>());
     }
 
     #[test]

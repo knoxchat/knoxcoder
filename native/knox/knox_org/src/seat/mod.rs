@@ -373,7 +373,8 @@ impl LoopHost for Host<'_> {
             }
             ChatTurnEvent::Step(step) => {
                 spent.last_tools = step.tool_calls.into_iter().map(|call| call.name).collect();
-                self.job.progress(&format!("tools: {}", spent.last_tools.join(", ")));
+                let tools = &spent.last_tools;
+                self.job.progress(&if tools.is_empty() { "thinking".into() } else { format!("tools: {}", tools.join(", ")) });
             }
             _ => {}
         }

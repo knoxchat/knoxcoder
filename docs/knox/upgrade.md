@@ -21,14 +21,13 @@ Make a copy of `~/.knoxcoder` first if its chats and memories matter to you.
 | Chats, memory, checkpoints, recipes, models, rules, skills, the Department | `~/.knoxcoder` |
 | Files in your projects | `.knoxcoder/`, `.knoxrules`, `.knoxignore` and `AGENTS.md` are read as before. Their `always` rules now need your yes |
 
-Settings and commands keep their ids. Only four commands are gone: `knoxchat.acceptSuggestion`, `knoxchat.rejectSuggestion`, `knoxchat.acceptAllSuggestions` and `knoxchat.rejectAllSuggestions`.
+Settings and commands keep their ids. Of the commands that the Command Palette, the menus and the keybindings know, only four are gone: `knoxchat.acceptSuggestion`, `knoxchat.rejectSuggestion`, `knoxchat.acceptAllSuggestions` and `knoxchat.rejectAllSuggestions`. Some that only the code of 2.x ran by their id, such as `knox.showDiff`, are gone too.
 
 **Sign-ins and keys** are copied once, at the first start, from 2.x into the secret store of your system. macOS can ask you to allow it. If some cannot be read, Knox says how many, and you sign in again. Passwords that the editor itself saved, such as the one of a proxy, are asked for again.
 
 ## What changes
 
 - **Remote tunnels are gone.** The installer removes a tunnel service of 2.x on Windows.
-- **The built-in sign-in to GitHub is gone.** An extension that needs it does not get one.
 - **Workspace Trust counts.** With `security.workspace.trust.enabled`, Knox does not run in a folder that you do not trust.
 - **Other extensions** reach fewer parts of Knox, and a tool that one of them asks for needs your yes.
 - **Edits asks more often.** An `always` rule in a file of a project counts only after you agreed to it, and a build asks when it runs a command or a script of the project.
@@ -36,6 +35,7 @@ Settings and commands keep their ids. Only four commands are gone: `knoxchat.acc
 - **`@database` checks the certificate of a SQL Server**, and for MySQL also the name in it. For a certificate of your own, name its authority in the connection, or turn the check off there. TLS older than 1.2 does not work.
 - **Pictures from the web are not loaded** in answers.
 - **Report Issue** opens the browser.
+- **JavaScript and TypeScript** use another language server, which needs a tenth of the memory. It does not download the types of packages for JavaScript projects by itself. The first refactoring that you ask for brings the server of 2.x back until the window reloads. Set `js/ts.experimental.useTsrs` to `false` to use that one always.
 - What the editor leaves out of VS Code or has not finished is in [coverage](../coverage.md).
 - These settings do nothing: `knoxchat.sandbox`, `knoxchat.sharedLoop`, `knoxchat.trustedGitRemotes`, `knox.checkpoints.smart.maxCheckpoints`.
 

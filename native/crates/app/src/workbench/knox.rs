@@ -40,6 +40,7 @@ mod editor;
 mod gui;
 mod inline_diff;
 mod output;
+pub(super) mod proxy;
 mod services;
 #[cfg(test)]
 mod tests;
@@ -234,6 +235,8 @@ pub struct Knox {
     /// The views of the window for the core, which sends them its news.
     views: Arc<Views>,
     drawn: gui::Drawn,
+    /// The pages that are in front in a group.
+    shown: Vec<Page>,
     /// `None` until `start_knox`.
     window: Option<Arc<knox_host::Window>>,
     /// The extension host has the exports for other extensions, so it wants to hear of news.
@@ -266,7 +269,7 @@ impl Drop for Knox {
 
 impl Knox {
     pub fn new(cx: &mut gpui::App) -> Self {
-        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, state: State::On, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), window: None, has_exports: false, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
+        Knox { chat_focus: cx.focus_handle(), page_focus: cx.focus_handle(), focused_in_chat: Default::default(), inbox: 0, pinned: false, state: State::On, active_file: Default::default(), setting_listeners: Default::default(), views: Default::default(), drawn: Default::default(), shown: Vec::new(), window: None, has_exports: false, diffs: Default::default(), jobs: None, events: Default::default(), reports: Default::default(), signs: HashMap::new(), judgments: None, tips: Default::default(), providers: Vec::new(), problem_lenses: Vec::new() }
     }
 
     fn do_later(&self, job: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + Send + 'static) {
@@ -376,7 +379,7 @@ impl Workbench {
         self.commands.register(FIND_IN_CHAT, |workbench, _, window, cx| {
             workbench.open_knox_chat(window, cx);
             if let Some(chat) = workbench.knox.views.get(None) {
-                chat.update_find(|find| find.open = true);
+                chat.open_find();
             }
             Outcome::done()
         });
@@ -556,7 +559,7 @@ impl Workbench {
             });
             if key == LANGUAGE_KEY { jobs.unbounded_send(apply).is_ok() } else { !jobs.is_closed() }
         }));
-        knox_host::set_proxy(exthost::request::resolve_proxy);
+        proxy::connect(editor.jobs());
         let jobs = editor.jobs();
         let apply = move || drop(jobs.unbounded_send(Box::new(|workbench, _, cx| workbench.tip_setting_changed(cx))));
         self.knox.setting_listeners.lock().unwrap().push((knox_host::tips::SETTING, Arc::new(apply)));

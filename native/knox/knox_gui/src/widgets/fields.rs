@@ -8,7 +8,7 @@ use gpui::{
 };
 use gpui::{Subscription, prelude::FluentBuilder};
 
-use super::{Button, ButtonKind, label, row};
+use super::{Button, ButtonKind, label, row, text_menu};
 use crate::field::{FieldEvent, FieldOptions, FieldStyle, TextField};
 use crate::icons::Icon;
 use crate::look::{Look, fade};
@@ -32,7 +32,7 @@ impl FieldStyle {
 }
 
 /// The box around a field in a form.
-pub fn input_box(look: &Look, field: &Entity<TextField>, window: &Window, cx: &App) -> Div {
+pub fn input_box(look: &Rc<Look>, field: &Entity<TextField>, window: &Window, cx: &App) -> Div {
     let is_focused = field.read(cx).focus_handle(cx).is_focused(window);
     let border = if is_focused { look.first(&["focusBorder"], 0x159994) } else { look.first(&["input.border", "widget.border"], 0x454545) };
     div()
@@ -44,7 +44,7 @@ pub fn input_box(look: &Look, field: &Entity<TextField>, window: &Window, cx: &A
         .border_1()
         .border_color(border)
         .bg(look.first(&["input.background"], 0x313131))
-        .child(field.clone())
+        .child(text_menu(look, field, div().id("text").w_full().child(field.clone())))
 }
 
 /// A select with an edge, as wide as what it shows. `radius`: of its corners, which are those of the fields beside it.
@@ -58,7 +58,7 @@ pub fn select_box(look: &Look, radius: f32, select: impl IntoElement) -> Div {
 }
 
 /// The box around a field that searches.
-pub fn search_box(look: &Look, field: &Entity<TextField>, window: &Window, cx: &App) -> Div {
+pub fn search_box(look: &Rc<Look>, field: &Entity<TextField>, window: &Window, cx: &App) -> Div {
     let lens = div().absolute().left(px(9.)).top_0().bottom_0().flex().items_center().child(Icon::Search.draw(14., look.muted()));
     div().relative().flex_1().min_w_0().child(input_box(look, field, window, cx).pl(px(29.))).child(lens)
 }

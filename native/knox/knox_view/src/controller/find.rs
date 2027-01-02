@@ -26,6 +26,11 @@ impl Controller {
         });
     }
 
+    /// Opens the search, or goes back to its field.
+    pub fn open_find(&self) {
+        self.update_find(|find| (find.open, find.asked) = (true, find.asked + 1));
+    }
+
     /// Goes to the next or the previous match, around the end.
     pub fn step_find(&self, forward: bool) {
         if self.store.read(|state| state.chat.find.matches.is_empty()) {

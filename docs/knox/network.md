@@ -95,6 +95,7 @@ Pictures of web pages in an answer are not loaded.
 | `https://www.schemastore.org` | You open a TOML file: the built-in extension Tombi reads the list of schemas and the one that fits | Plain requests | Disable the extension |
 | `https://registry.npmjs.org` | You edit or hover over a dependency in `package.json`. Types for JavaScript projects, only while a window uses tsserver (`js/ts.experimental.useTsrs` is off, for example) | Names of packages | `npm.fetchOnlinePackageInfo`, `js/ts.tsserver.automaticTypeAcquisition.enabled` |
 | Your git remotes | You fetch, pull, push or clone; by itself only with `git.autofetch` (off by default) | What git sends | |
+| `https://github.com/login/…` in the browser and from the editor, `https://api.github.com/user`, or your GitHub Enterprise server | You sign in to GitHub for an extension, such as the built-in one that publishes a repository | The sign-in | Do not sign in |
 | `https://api.github.com/gists/…` | An extension reads a public gist through the editor | The id of the gist | |
 | `https://github.com/github/gitignore/…` | You use the command that adds a `.gitignore` | A plain request | |
 
@@ -104,7 +105,7 @@ Report Issue opens a page in your browser. Nothing is sent until you send it the
 
 ## Proxies and certificates
 
-Knox uses `requestOptions.proxy` of a model in `config.yaml`, else the proxy of the editor (`http.proxy`, then that of the system). It never uses a proxy for the machine itself. `requestOptions` also takes `caBundlePath`, a client certificate, and `verifySsl: false`, which turns the check of certificates off for that model.
+Knox uses `requestOptions.proxy` of a model in `config.yaml`, else the proxy of the editor (`http.proxy`, then the proxy variables of the environment, then that of the system; on Linux the desktop is asked for it through its portal). It never uses a proxy for the machine itself, and none of the editor's with `http.proxySupport` set to `off`. When the proxy of the editor wants a login, Knox uses the Kerberos ticket of your system (on Linux with `libgssapi_krb5.so.2`, if the system has it) or the name and password that you gave the editor for it, else the editor asks for them. A login in the address of the proxy counts too. `requestOptions` also takes `caBundlePath`, a client certificate, and `verifySsl: false`, which turns the check of certificates off for that model.
 
 With a proxy, the proxy looks up the names of pages for the agent. Knox still looks up each name itself first and refuses what is or leads to a private address, so such a request never reaches the proxy. But the proxy gets the name and not the address that was checked, and Knox cannot see what the proxy finds: a name that means something else there, or that changes between the two lookups, gets through. Block private addresses in the proxy too.
 

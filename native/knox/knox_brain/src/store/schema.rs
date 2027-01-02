@@ -110,7 +110,9 @@ pub(super) fn create_or_migrate(db: &Db) -> Result<()> {
         add_columns(db, "brain_checkpoints", &["workspace_checkpoint_id TEXT"])?;
 
         create_indexes(db)?;
-        backfill_projects(db)
+        backfill_projects(db)?;
+        // 3.0.0 left them, and a 2.x that is used beside this version adds more.
+        project::join_aliases(db)
     })
 }
 

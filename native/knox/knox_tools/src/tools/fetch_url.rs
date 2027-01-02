@@ -11,14 +11,15 @@ use crate::context::ToolContext;
 use crate::tool::{Args, BUILT_IN_GROUP, BuiltinTool, Spec, text};
 use anyhow::{Context as _, Result, bail, ensure};
 use async_trait::async_trait;
+use futures::future::BoxFuture;
 use futures::stream::{self, BoxStream, TryStreamExt};
 use knox_config::fetch::{Request, Response};
 use knox_config::policy::network::{self, NetworkPolicy};
 use knox_config::tool_names;
 use knox_types::{ContextItem, ContextItemUri, ContextItemUriType};
 use knox_util::js;
-use reqwest::header::{CONTENT_TYPE, HeaderName, HeaderValue, LOCATION};
-use reqwest::{ClientBuilder, StatusCode, redirect};
+use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, LOCATION};
+use reqwest::{ClientBuilder, RequestBuilder, Response as Received, StatusCode, redirect};
 use serde_json::json;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
@@ -290,8 +291,11 @@ async fn read(answer: Answer) -> Result<Body> {
     Ok(Body { text: String::from_utf8_lossy(&bytes).into_owned(), is_html, is_cut })
 }
 
-/// Makes the client for a page with the proxy and the certificates of the user. Without one, those of the system count.
-pub type PageClient = dyn Fn(&Url) -> Result<ClientBuilder> + Send + Sync;
+/// Makes a request with the client that the builder gives.
+pub type MakeRequest = Box<dyn Fn(ClientBuilder) -> Result<RequestBuilder> + Send + Sync>;
+
+/// Sends a request to a page with the proxy and the certificates of the user. Without one, those of the system count.
+pub type PageClient = dyn Fn(Url, MakeRequest) -> BoxFuture<'static, Result<Received>> + Send + Sync;
 
 struct Web {
     client: Option<Arc<PageClient>>,
@@ -304,26 +308,30 @@ impl Pages for Web {
     }
 
     async fn ask(&self, url: &Url, addresses: &[IpAddr], headers: &[(&str, &str)], body: Option<&str>) -> Result<Answer> {
-        let mut builder = match &self.client {
-            Some(client) => client(url)?,
-            None => ClientBuilder::new(),
-        };
-        // The resolver may give another answer the next time, so the request goes to the addresses that were checked.
-        if let (Some(host), false) = (url.domain(), addresses.is_empty()) {
-            let addresses: Vec<SocketAddr> = addresses.iter().map(|address| SocketAddr::new(*address, 0)).collect();
-            builder = builder.resolve_to_addrs(host, &addresses);
-        }
-        let client = builder.redirect(redirect::Policy::none()).build()?;
-        let mut request = match body {
-            Some(body) => client.post(url.clone()).body(body.to_string()),
-            None => client.get(url.clone()),
-        };
+        let mut sent = HeaderMap::new();
         for (name, value) in headers {
             // A value that cannot be sent is not repeated in the error: it may be a key.
             let (Ok(name), Ok(value)) = (HeaderName::try_from(*name), HeaderValue::try_from(*value)) else { bail!("The header {name} is not valid") };
-            request = request.header(name, value);
+            sent.append(name, value);
         }
-        let response = request.send().await.map_err(reqwest::Error::without_url)?;
+        // The resolver may give another answer the next time, so the request goes to the addresses that were checked.
+        let addresses: Vec<SocketAddr> = addresses.iter().map(|address| SocketAddr::new(*address, 0)).collect();
+        let (to, body) = (url.clone(), body.map(str::to_owned));
+        let make: MakeRequest = Box::new(move |mut builder| {
+            if let (Some(host), false) = (to.domain(), addresses.is_empty()) {
+                builder = builder.resolve_to_addrs(host, &addresses);
+            }
+            let client = builder.redirect(redirect::Policy::none()).build()?;
+            let request = match &body {
+                Some(body) => client.post(to.clone()).body(body.clone()),
+                None => client.get(to.clone()),
+            };
+            Ok(request.headers(sent.clone()))
+        });
+        let response = match &self.client {
+            Some(client) => client(url.clone(), make).await?,
+            None => make(ClientBuilder::new())?.send().await.map_err(reqwest::Error::without_url)?,
+        };
         let header = |name| response.headers().get(name).map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
         Ok(Answer {
             status: response.status(),

@@ -3,6 +3,31 @@
 All notable changes to KnoxCoder are documented in this file.
 ## [Unreleased]
 
+### Added
+
+- **Sign-in to GitHub for extensions** is back: an extension can ask for your GitHub account as in 2.x, after you allow it. *Accounts: Manage Accounts* in the Command Palette lists the accounts, the extensions that may use them, and those that wait for your answer. Version 3.0.0 left it out. Sign-ins that 2.x stored come along.
+- **Every text field of Knox has a menu** on a right click, with Undo, Redo, Cut, Copy, Paste and Select All. In 3.0.0 only the message field had one.
+- **Refactorings of JavaScript and TypeScript** (extract, inline, move to a file) are back: *Refactor...* and the quick fix keys offer *More Refactorings...*. The fast language server of version 3 has none, so the window then goes over to the one of 2.x until you reload it. It also does that when you changed a setting that only the one of 2.x reads, such as `typescript.suggest.completeFunctionCalls`.
+
+### Changed
+
+- **The Restore button of a turn** is at every answer of the agent, also after Stop or an error, and is still there when you open the chat again.
+- **Find in Chat** selects its text when you press its keys again, so you can type the next search at once.
+
+### Fixed
+
+- **Memories and recipes of 2.x** that were saved under the folder of a project join the memories of its repository. In 3.0.0 they were only found with *Memory Scope* set to all projects. Those of a store that 3.0.0 opened already join at the next start.
+- **The proxy of the editor on Linux** counts for Knox again: `http.proxy`, the proxy variables, and the proxy settings of GNOME, KDE and other desktops with a portal. 3.0.0 used none there. The editor's own requests, such as those for extensions, follow the settings of the desktop now too.
+- **Proxies that want a login** work for Knox's own requests: with the Kerberos ticket of your system, the login that the editor knows, or the one that it asks you for. `http.proxySupport: off` counts for them too. On Linux and Windows extensions can use that ticket again as well.
+- **`/autonomous`** asks Jev which profile fits when the profile is `auto`, as the chat does.
+- **Edit mode** drops the code of a file that you close.
+- **Build From PRD** takes the Markdown document in front of you also when it was never saved.
+- **Pages of Knox** load again when you come back to their tab: the history, the board of the Department and its settings.
+- **Thoughts** show their plain text when Markdown is turned off in the settings.
+- **The question of a context provider**, such as *Project Memory*, names the provider and has a Back button.
+- **The Department.** A build from a PRD that you stop still sends the memo on how far it came. A folder in `docs/` that cannot be read no longer stops the check for stale documents. A seat that thinks says so.
+- **Checkpoints** that store only what changed are marked with Δ in the timeline again.
+
 ## [3.0.0] - 2027-01-01
 
 KnoxCoder 3 is the same editor and the same agent, rewritten in Rust. 2.x updates to it by itself, and your settings, chats, memories and checkpoints stay as they are. Read [what changes when you upgrade](https://github.com/knoxchat/knoxcoder/blob/v3.0.0/docs/knox/upgrade.md) first if you use macOS 12, Linux packages, or remote tunnels, and the [known issues](https://github.com/knoxchat/knoxcoder/blob/v3.0.0/docs/knox/known-issues.md).

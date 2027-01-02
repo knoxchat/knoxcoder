@@ -1,4 +1,5 @@
 // Copyright (c) KnoxStudio. All rights reserved. Licensed under the GNU GPL-3.0 License.
+use super::proxy::tests::use_proxy;
 use super::*;
 use crate::testing::{Reply, Server};
 use futures::StreamExt;
@@ -56,9 +57,8 @@ async fn a_proxy_gets_the_request_unless_the_host_is_excluded() {
 async fn the_app_supplies_a_proxy_for_other_machines() {
     let proxy = Server::start(|_| Reply::json("{}")).await;
     let server = Server::start(|_| Reply::json("{}")).await;
-    let address = proxy.url("");
-    // For one host and for this machine, because other tests run beside this one.
-    set_proxy_resolver(Arc::new(move |url| (url.contains("app-proxy.invalid") || url.contains("/local")).then(|| address.clone())));
+    use_proxy("app-proxy.invalid", &proxy);
+    use_proxy("/local", &proxy);
     let get = async |http: &Http, url: String| http.send(Request::get(url), &CancellationToken::new()).await.is_ok();
     let http = Http::new(None);
     assert!(get(&http, "http://app-proxy.invalid/v1".into()).await);

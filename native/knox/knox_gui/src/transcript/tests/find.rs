@@ -39,6 +39,28 @@ fn the_find_bar_searches_and_steps(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_keys_of_find_go_back_to_its_field(cx: &mut TestAppContext) {
+    let mut stage = chat(cx, long(3));
+    let type_query = |stage: &mut Stage, text: &str| {
+        stage.cx.simulate_input(text);
+        stage.cx.executor().advance_clock(std::time::Duration::from_millis(400));
+        stage.draw();
+        stage.state(|state| state.chat.find.query.clone())
+    };
+    stage.controller.open_find();
+    stage.draw();
+    assert_eq!(type_query(&mut stage, "answer"), "answer");
+    stage.click("Use regular expression");
+    stage.press("secondary-f");
+    stage.draw();
+    assert_eq!(type_query(&mut stage, "question"), "question", "what was there is selected");
+    stage.press("escape");
+    stage.controller.open_find();
+    stage.draw();
+    assert_eq!(type_query(&mut stage, "answer 1"), "answer 1", "also after it was closed");
+}
+
+#[gpui::test]
 fn the_question_of_what_shows_stands_at_the_top(cx: &mut TestAppContext) {
     let answer = paragraphs("one", 60);
     let mut stage = chat(cx, vec![user("u1", "first question"), reply("a1", &answer), user("u2", "second question"), reply("a2", &answer)]);

@@ -12,7 +12,7 @@ use knox_agent::turn::chat::{Allowed, Permissions};
 use knox_agent::turn::plan::SessionPlan;
 use knox_agent::turn::rights::TurnRights;
 use knox_brain::memory::{ContextRequest, PipelineCall};
-use knox_config::agent_profile::{doom_loop_threshold, unattended_max_steps};
+use knox_config::agent_profile::{WorkspaceHints, WorkspaceKind, doom_loop_threshold, overlay_auto, unattended_max_steps};
 use knox_config::hooks::Hooks;
 use knox_config::permissions::PermissionGate;
 use knox_config::policy::config_policy;
@@ -20,7 +20,7 @@ use knox_tools::context::Turn;
 use knox_tools::deferred::ToolSet;
 use knox_types::protocol::core::{AutonomousOutcome, BrainCancelAutonomousLoop, BrainGetAutonomousLoopStatus, BrainRunAutonomousLoop};
 use knox_types::protocol::events::{AutonomousEvent, LoopToolCall};
-use knox_types::{CancellationToken, ContextItem, Llm, ModelRole, Tool, ToolCallError};
+use knox_types::{AgentProfile, CancellationToken, ContextItem, ExperimentalConfig, Llm, ModelRole, Tool, ToolCallError};
 use knox_util::clock;
 use serde_json::Value;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -48,6 +48,14 @@ pub(super) fn serve(memory: &Arc<WindowMemory>, core: &Arc<Core>) {
         let status = this.runs.status(&request.session_id);
         async move { Ok(status) }
     });
+}
+
+/// Jev is asked here where `auto` leaves a doubt: no turn of the chat was judged before the run.
+async fn profile_of(core: &Core, experimental: Option<&ExperimentalConfig>, goal: &str, cancel: &CancellationToken) -> Result<AgentProfile> {
+    let workspace: WorkspaceHints = WorkspaceKind::of_workspace(&*core.agent_ide()).await.into();
+    let is_auto = experimental.and_then(|settings| settings.agent_profile_setting.or(settings.agent_profile)) == Some(AgentProfile::Auto);
+    let confirmed = if is_auto { Some(core.jev.confirm_auto_profile(workspace, goal, cancel).await?) } else { None };
+    Ok(overlay_auto(experimental, workspace, confirmed))
 }
 
 async fn run(memory: Arc<WindowMemory>, core: Arc<Core>, request: BrainRunAutonomousLoop) -> Result<AutonomousOutcome> {
@@ -88,7 +96,7 @@ async fn run(memory: Arc<WindowMemory>, core: Arc<Core>, request: BrainRunAutono
     });
     let hooks = Hooks::load(&*core.agent_ide(), core.host.is_trusted()).await;
     let tools = ToolSet { active: core.agent_tools(&config).await, deferred: Vec::new() };
-    let profile = request::profile(Some(&config));
+    let profile = profile_of(&core, experimental, &request.goal, &cancel).await?;
     let options = LoopOptions {
         max_steps: unattended_max_steps(experimental.and_then(|settings| settings.agent_max_steps), profile),
         doom_loop_threshold: doom_loop_threshold(experimental.and_then(|settings| settings.agent_doom_loop_threshold), profile),

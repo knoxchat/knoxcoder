@@ -20,7 +20,7 @@ use knox_llm::model::PromptLogger;
 use knox_org::jobs::SeatJobs;
 use knox_types::Ide;
 use knox_types::protocol::Request;
-use knox_types::protocol::core::{ClipboardCacheAdd, FilesChanged, FilesCreated, FilesDeleted};
+use knox_types::protocol::core::{ClipboardCacheAdd, FilesChanged, FilesClosed, FilesCreated, FilesDeleted};
 use knox_types::protocol::events::{UiEvent, UiSink};
 use knox_types::protocol::host::{OpenGitChange, SetGuiLanguage, ShowStagedDiff};
 use knox_types::protocol::org::OrgUpdate;
@@ -314,6 +314,8 @@ impl Window {
                 WindowEvent::Folders => window.folders_changed(),
                 WindowEvent::Files(files) => window.files_changed(files),
                 WindowEvent::Saved(uri) => window.document_saved(uri),
+                // The code to edit leaves the chat with its file.
+                WindowEvent::Closed(uri) => window.tell_core(FilesClosed { uris: vec![uri.clone()] }),
                 // Only the marks of the checkpoints follow the text.
                 WindowEvent::Edited(_) => {}
                 WindowEvent::Debugger => window.threads_changed(),

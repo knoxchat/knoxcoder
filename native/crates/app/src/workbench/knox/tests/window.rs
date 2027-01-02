@@ -244,13 +244,14 @@ fn the_view_of_the_checkpoints_is_the_graph(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn knox_hears_of_folders_saved_and_edited_documents(cx: &mut TestAppContext) {
+fn knox_hears_of_folders_saved_edited_and_closed_documents(cx: &mut TestAppContext) {
     let (fixture, cx) = open("events", cx);
     let heard = Arc::new(Mutex::new(Vec::new()));
     let hear = heard.clone();
     fixture.editor.on_window_event(Arc::new(move |event| hear.lock().unwrap().push(event.clone())));
     let uri = fixture.file("a.txt", "one\n");
-    fixture.show(cx, &uri);
+    // As the user opens it. A document that an extension or Knox opened stays for three minutes without an editor.
+    fixture.workbench.update_in(cx, |workbench, window, cx| workbench.open_file(fixture.dir.join("a.txt"), true, window, cx));
     let edit = |cx: &mut VisualTestContext, text: &'static str| {
         let uri = uri.clone();
         assert!(fixture.ask(cx, |editor| async move { editor.edit_document(&uri, vec![(range((0, 0), (0, 0)), text.into())]).await }));
@@ -265,6 +266,9 @@ fn knox_hears_of_folders_saved_and_edited_documents(cx: &mut TestAppContext) {
     fixture.wait(cx, "the save", |workbench| workbench.editors.all_editors().all(|editor| !editor.is_dirty()));
     fixture.workbench.update(cx, |workbench, _| workbench.knox_folders_changed());
     assert_eq!(*heard.lock().unwrap(), [WindowEvent::Edited(uri.clone()), WindowEvent::Saved(uri.clone()), WindowEvent::Folders]);
+    heard.lock().unwrap().clear();
+    fixture.run(cx, "workbench.action.closeActiveEditor");
+    fixture.wait(cx, "the closed document", |_| *heard.lock().unwrap() == [WindowEvent::Closed(uri.clone())]);
 }
 
 #[gpui::test]

@@ -63,6 +63,8 @@ pub struct Symbol {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Find {
     pub open: bool,
+    /// How often the user asked for it. Each time the field gets the focus, with its text selected.
+    pub asked: u32,
     pub query: String,
     pub case_sensitive: bool,
     pub regex: bool,

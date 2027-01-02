@@ -17,6 +17,7 @@ use super::editor::{Job, uri_text};
 use crate::editor::decoration_types::{DecorationType, TextDecoration, decorations_from_options};
 use crate::editor::{ContentChanged, EditReason, OpenEditor, Position, char_column};
 use crate::main_thread_status_bar::{StatusEntry, set_or_update_entry};
+use crate::uri::Uri;
 use crate::workbench::Workbench;
 use crate::workbench::bulk_text_edits::document_end;
 use crate::workbench::host_requests::uri_parts;
@@ -266,6 +267,13 @@ impl Workbench {
         }
         if is_followed {
             events.tell(&WindowEvent::Edited(document));
+        }
+    }
+
+    /// `onDidCloseTextDocument`.
+    pub(in crate::workbench) fn knox_documents_closed(&self, uris: &[serde_json::Value]) {
+        for uri in uris.iter().filter_map(|uri| Uri::from_json(uri).ok()) {
+            self.knox.events.tell(&WindowEvent::Closed(uri.to_string(false)));
         }
     }
 

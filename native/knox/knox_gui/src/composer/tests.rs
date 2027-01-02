@@ -559,6 +559,10 @@ fn a_list_in_the_list_and_a_question(cx: &mut TestAppContext) {
     stage.press("escape");
     assert_eq!(picker(&stage), Some((false, false)), "back to the list");
     stage.click("Project Memory");
+    assert!(stage.shows("Project Memory"), "the title says what the question is for");
+    stage.click("Back");
+    assert_eq!(picker(&stage), Some((false, false)));
+    stage.click("Project Memory");
     stage.cx.simulate_input("auth flow");
     stage.press("enter");
     assert_eq!(picker(&stage), None);

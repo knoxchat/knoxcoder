@@ -10,6 +10,7 @@ use gpui::{
 };
 
 use super::{Button, Scroll, label, row};
+use crate::field::TextField;
 use crate::icons::Icon;
 use crate::look::{Look, fade, tooltip};
 use crate::ui::Ui;
@@ -279,24 +280,53 @@ pub struct ContextMenu {
     look: Rc<Look>,
     id: ElementId,
     area: Stateful<Div>,
-    items: Rc<dyn Fn() -> Vec<MenuItem>>,
+    items: Rc<dyn Fn(&App) -> Vec<MenuItem>>,
+    field: Option<Entity<TextField>>,
 }
 
 /// Opens a list at the mouse after a right click on `area`, unless there are no items.
-pub fn context_menu(ui: &Ui, id: impl Into<ElementId>, area: Stateful<Div>, items: impl Fn() -> Vec<MenuItem> + 'static) -> ContextMenu {
-    ContextMenu { look: ui.look.clone(), id: id.into(), area, items: Rc::new(items) }
+pub fn context_menu(look: &Rc<Look>, id: impl Into<ElementId>, area: Stateful<Div>, items: impl Fn(&App) -> Vec<MenuItem> + 'static) -> ContextMenu {
+    ContextMenu { look: look.clone(), id: id.into(), area, items: Rc::new(items), field: None }
+}
+
+/// The commands of a text field after a right click on `area`, in which the field is.
+pub fn text_menu(look: &Rc<Look>, field: &Entity<TextField>, area: Stateful<Div>) -> ContextMenu {
+    let texts = look.clone();
+    let runs = field.clone();
+    let items = move |cx: &App| {
+        let item = |name: &str, command: &'static str| {
+            let (field, can_run) = (runs.clone(), runs.read(cx).can_run(command));
+            let run = move |window: &mut Window, cx: &mut App| _ = field.update(cx, |field, cx| field.run_command(command, window, cx));
+            Choice::new(texts.text(name), run).disabled(!can_run).into()
+        };
+        vec![
+            item("undo", "undo"),
+            item("redo", "redo"),
+            MenuItem::Separator,
+            item("cut", "editor.action.clipboardCutAction"),
+            item("copy", "editor.action.clipboardCopyAction"),
+            item("paste", "editor.action.clipboardPasteAction"),
+            MenuItem::Separator,
+            item("selectAll", "editor.action.selectAll"),
+        ]
+    };
+    ContextMenu { field: Some(field.clone()), ..context_menu(look, ("text-menu", field.entity_id()), area, items) }
 }
 
 impl RenderOnce for ContextMenu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self { look, id, area, items } = self;
+        let Self { look, id, area, items, field } = self;
         let open: Entity<Open> = window.use_keyed_state(id, cx, |_, cx| Open::closed(cx));
-        let list = open.read(cx).is_open.then(|| draw_list(&look, &open, items(), (false, false), (LEAST_WIDTH, most(window, 300.)), cx));
+        let list = open.read(cx).is_open.then(|| draw_list(&look, &open, items(cx), (false, false), (LEAST_WIDTH, most(window, 300.)), cx));
         area.on_mouse_down(MouseButton::Right, move |event, window, cx| {
-            if items().is_empty() {
+            if items(cx).is_empty() {
                 return;
             }
             cx.stop_propagation();
+            if let Some(field) = &field {
+                let menu = open.read(cx).focus.clone();
+                field.update(cx, |field, cx| field.open_menu(&menu, window, cx));
+            }
             open.update(cx, |open, cx| {
                 open.trigger = Bounds::new(event.position, Size::default());
                 (open.is_open, open.at, open.focused_before) = (true, None, window.focused(cx));

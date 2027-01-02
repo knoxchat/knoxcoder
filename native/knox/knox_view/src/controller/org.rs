@@ -36,7 +36,7 @@ impl Controller {
         self.reload_org_board().await;
     }
 
-    async fn reload_org_board(&self) {
+    pub(super) async fn reload_org_board(&self) {
         let board = match self.ask(OrgBoard {}).await {
             Ok(board) => Board::from(board),
             Err(error) => Board::failed(message(&error)),

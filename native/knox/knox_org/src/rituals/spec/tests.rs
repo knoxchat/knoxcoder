@@ -4,9 +4,13 @@ use super::*;
 use crate::charter::CharterSet;
 use crate::crew::Workspace;
 use crate::org_files::OrgFiles;
+use crate::session::{SeatRequest, SeatRunner, SeatSession, Stopped};
 use crate::testing::replay::Replay;
 use crate::testing::{strings, ticket};
+use async_trait::async_trait;
+use knox_types::CancellationToken;
 use knox_util::testing::TempDir;
+use std::sync::Arc;
 
 const PRD: &str = "# Greeter
 
@@ -73,4 +77,32 @@ async fn prds_of_the_evaluation() {
         assert!(built.memo.body.contains(line), "{}", built.memo.body);
         replay.check();
     }
+}
+
+/// The user stops the run while an engineer works.
+struct Stopping {
+    seats: Arc<dyn SeatRunner>,
+    cancel: CancellationToken,
+}
+
+#[async_trait]
+impl SeatRunner for Stopping {
+    async fn run(&self, request: SeatRequest) -> Result<SeatSession> {
+        if request.tree.is_some() {
+            self.cancel.cancel();
+            return Err(Stopped.into());
+        }
+        self.seats.run(request).await
+    }
+}
+
+#[tokio::test]
+async fn a_stopped_run_still_says_how_far_it_came() {
+    let mut replay = Replay::new("spec_shared");
+    replay.crew.seats = Arc::new(Stopping { seats: Arc::clone(&replay.crew.seats), cancel: replay.crew.cancel.clone() });
+    let error = replay.run_spec(PRD, &Prd::parse(PRD).unwrap(), &RunOptions::default()).await.unwrap_err();
+    assert!(error.is::<Stopped>(), "{error:#}");
+    let memos: Vec<Memo> = replay.store.all().unwrap();
+    let spec = memos.iter().find(|memo| memo.subject.starts_with("Spec: ")).expect("the memo");
+    assert!(spec.body.contains("0/2 requirements done, 0 without a ticket."), "{}", spec.body);
 }

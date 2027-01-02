@@ -51,9 +51,9 @@ pub struct Ui {
 }
 
 impl Deref for Ui {
-    type Target = Look;
+    type Target = Rc<Look>;
 
-    fn deref(&self) -> &Look {
+    fn deref(&self) -> &Rc<Look> {
         &self.look
     }
 }

@@ -288,8 +288,9 @@ pub(super) async fn set_goal(window: Arc<Window>, _: Vec<Value>) -> Result<Value
 
 /// ORG-147: the requirements in the active editor or in a file become an epic.
 pub(super) async fn build_from_prd(window: Arc<Window>, _: Vec<Value>) -> Result<Value> {
-    let is_markdown = |file: &str| [".md", ".markdown"].iter().any(|end| file.to_lowercase().ends_with(end));
-    let active = window.editor.active_file().await?.filter(|file| is_markdown(&file.path) && !file.contents.is_empty());
+    // Also one that was never saved.
+    let is_markdown = window.editor.selection().await?.is_some_and(|selection| selection.language == "markdown");
+    let active = if is_markdown { window.editor.active_file().await?.filter(|file| !file.contents.is_empty()) } else { None };
     let prd = match active {
         Some(file) => file.contents,
         None => {

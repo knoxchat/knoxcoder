@@ -100,6 +100,8 @@ pub fn to_session(item: &HistoryItem) -> ChatHistoryItem {
             start_at: item.thinking_start_at.unwrap_or(0) as f64,
             end_at: item.thinking_end_at.map(|at| at as f64),
         }),
+        // Else the reply has no Restore button the next time. 2.x reads it, but did not save it.
+        extra: item.checkpoint_id.iter().map(|id| ("checkpointId".into(), id.as_str().into())).collect(),
         ..ChatHistoryItem::new(message)
     }
 }
@@ -267,6 +269,8 @@ mod tests {
         let back = from_session(to_session(&reply), 3);
         assert_eq!((back.id.as_str(), back.thinking.as_deref(), back.tool_calls.len()), ("m-3", Some("hm"), 1));
         assert_eq!((back.tool_calls[0].output.as_deref(), back.tool_calls[0].status), (Some("file body"), ToolStatus::Done));
+        let kept = HistoryItem { checkpoint_id: Some("cp-1".into()), ..reply };
+        assert_eq!(from_session(to_session(&kept), 3).checkpoint_id.as_deref(), Some("cp-1"));
     }
 
     #[test]

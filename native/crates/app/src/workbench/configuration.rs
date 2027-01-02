@@ -339,7 +339,7 @@ impl Workbench {
         if affects(change, "files.associations") {
             self.files_associations_changed(cx);
         }
-        if ["http.proxy", "http.noProxy", "http.proxyAuthorization"].iter().any(|key| affects(change, key)) {
+        if ["http.proxy", "http.noProxy", "http.proxyAuthorization", "http.proxySupport"].iter().any(|key| affects(change, key)) {
             self.apply_proxy_settings();
         }
         if affects(change, "workbench.editor.limit") && self.ensure_editor_limit(None) {
@@ -351,7 +351,8 @@ impl Workbench {
     }
 
     /// windowImpl.ts `onConfigurationUpdated` for `http.proxy` and `http.noProxy`, and the user-local
-    /// `http.proxyAuthorization` the electron-browser requestService adds to each request.
+    /// `http.proxyAuthorization` the electron-browser requestService adds to each request. The host reads
+    /// `http.proxySupport` by itself; Knox gets it from here.
     pub fn apply_proxy_settings(&self) {
         let settings = self.settings.lock().unwrap();
         let inspect = |key: &str| settings.configuration.inspect(key, &Default::default());
@@ -362,6 +363,8 @@ impl Workbench {
         if let Some(proxy) = exthost::request::session_proxy(&user_proxy, &no_proxy, &env, exthost::request::current_session_proxy().as_ref()) {
             exthost::request::set_session_proxy(proxy);
         }
+        let support = inspect("http.proxySupport");
+        super::knox::proxy::set_support(support.user_local.value.or(support.default_value).as_ref().and_then(Value::as_str).unwrap_or("off"));
         exthost::request::set_proxy_authorization(user_local("http.proxyAuthorization").and_then(|value| value.as_str().map(str::to_owned)));
     }
 

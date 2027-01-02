@@ -268,18 +268,35 @@ pub struct Specified {
 }
 
 impl Crew {
-    /// Builds what a PRD asks for.
+    /// Builds what a PRD asks for. The CEO gets the trace too when the run was stopped, with what was done until then.
     pub async fn run_spec(&self, markdown: &str, prd: &Prd, options: &RunOptions) -> Result<Specified> {
         self.before_run().await?;
         let message = format!("{}\n\n{markdown}", prd.title);
         let hint = Hint { at_least: Some(RiskLevel::L2), ..Hint::default() };
         let Intaken::Epic { epic, risk } = self.intake(js::truncate(&message, 8_000), hint).await? else { bail!("intake did not open an epic") };
+        let built = match self.build_spec(&epic, risk.level, prd, options).await {
+            Err(error) if !self.cancel.is_cancelled() => return Err(error),
+            built => built,
+        };
+        let trace = Trace::load(self, &epic.id, prd)?;
+        let author = self.first_with_role(OrgRole::HeadOfEngineering).map_or("head-of-engineering", |seat| seat.id());
+        let tickets = trace.tickets.iter().flatten().map(|(id, _)| id.clone());
+        let links: Vec<String> = std::iter::once(epic.id.clone()).chain(tickets).take(20).collect();
+        let body = trace.to_markdown(&epic.id, prd);
+        let memo = NewMemo { from: author, to: CEO_SEAT_ID, subject: format!("Spec: {}", prd.title), body, links: &links };
+        let memo = self.send(memo, "spec traceability")?;
+        self.check_running()?;
+        let (plans, driven) = built?;
+        Ok(Specified { epic, plans, driven, trace, memo })
+    }
+
+    async fn build_spec(&self, epic: &Epic, level: RiskLevel, prd: &Prd, options: &RunOptions) -> Result<(Vec<Planned>, Driven)> {
         let needs_design = |ticket: &Ticket| prd.is_touched_by(ticket);
         let mut plans = Vec::new();
         let mut missing: Vec<usize> = (0..prd.requirements.len()).collect();
         while plans.len() < MAX_PLANS && !missing.is_empty() {
             let input = PlanningInput { plan: None, sections: vec![prd.to_section()], brief: Some(prd.brief(&missing)), needs_design: Some(&needs_design) };
-            let planned = self.plan(&epic, risk.level, input).await?;
+            let planned = self.plan(epic, level, input).await?;
             let has_failed = planned.problem.is_some();
             plans.push(planned);
             let covered: HashSet<usize> = self.tickets_of(&epic.id)?.iter().flat_map(|ticket| prd.cited_by(ticket)).collect();
@@ -298,16 +315,8 @@ impl Crew {
         let docs: Vec<String> = docs.into_iter().filter(|(_, state)| *state == TicketState::Ready).map(|(id, _)| id).collect();
         if !docs.is_empty() {
             self.dispatch(&docs, options).await?;
-            self.check_running()?;
         }
-        let trace = Trace::load(self, &epic.id, prd)?;
-        let author = self.first_with_role(OrgRole::HeadOfEngineering).map_or("head-of-engineering", |seat| seat.id());
-        let tickets = trace.tickets.iter().flatten().map(|(id, _)| id.clone());
-        let links: Vec<String> = std::iter::once(epic.id.clone()).chain(tickets).take(20).collect();
-        let body = trace.to_markdown(&epic.id, prd);
-        let memo = NewMemo { from: author, to: CEO_SEAT_ID, subject: format!("Spec: {}", prd.title), body, links: &links };
-        let memo = self.send(memo, "spec traceability")?;
-        Ok(Specified { epic, plans, driven, trace, memo })
+        Ok((plans, driven))
     }
 }
 

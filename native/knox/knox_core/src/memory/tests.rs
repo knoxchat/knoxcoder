@@ -4,6 +4,7 @@ use super::Switches;
 use super::pages::NO_BRAIN;
 use crate::testing::{Setup, World, calls, in_turn, says, turn, until};
 use anyhow::Result;
+use knox_llm::testing::Reply;
 use knox_types::protocol::Request;
 use knox_types::protocol::core::*;
 use knox_types::protocol::events::UiEvent;
@@ -368,6 +369,22 @@ async fn an_autonomous_run_uses_and_feeds_the_memory() {
     assert!(!world.ask(BrainCancelAutonomousLoop { session_id: "s1".into() }).await);
     let said = world.ask(BrainGetSessionHistory { session_id: "s1".into(), ..Default::default() }).await;
     assert!(said.episodic.iter().any(|turn| turn.content.contains("tool=builtin_read_file ok=true files=notes.txt")), "{said:?}");
+}
+
+/// `auto` in a folder that says nothing: Jev reads the goal, and no turn of the chat came before.
+#[tokio::test]
+async fn jev_picks_the_profile_of_an_autonomous_run() {
+    let config = "agent:\n  profile: auto\njev:\n  enabled: true\n  apiKey: k\n";
+    let setup = Setup { memory: Some(Switches::default()), config: config.into(), has_jev: true, ..Default::default() };
+    let world = World::new(setup, &["fake"], |model, _, _| match model {
+        "fake" => says("GOAL_COMPLETE"),
+        _ => Reply::json(json!({ "answers": { "profile": { "type": "choice", "choice": "rust", "confidence": 0.9 } } })),
+    })
+    .await;
+    world.ask(BrainRunAutonomousLoop { session_id: "s1".into(), goal: "Port the parser to Rust".into(), ..Default::default() }).await;
+    let asked: Vec<Value> = world.server.all().iter().filter(|request| request.path == "/v1/systemone").map(|request| request.json()).collect();
+    let about = asked.iter().find(|body| body.to_string().contains("workspace_hints")).expect("Jev was asked");
+    assert!(about.to_string().contains("Port the parser to Rust"), "{about:#}");
 }
 
 #[tokio::test]

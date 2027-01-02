@@ -371,6 +371,7 @@ impl Controller {
             (state.panels.worktree.state.enabled, state.panels.review.enabled)
         });
         turn.ended.cancel();
+        self.ensure_checkpoint();
         self.run(|this| async move { this.refresh_git(true).await });
         if has_worktree {
             self.run(|this| async move { this.run_worktree(WorktreeAction::Status).await });
@@ -467,7 +468,6 @@ impl Controller {
         if let Some(log) = log {
             self.record_prompt_log(*log);
         }
-        self.ensure_checkpoint().await;
         self.save_current_session(true).await;
         self.finish_turn(self.finished_turn());
         Ok(())

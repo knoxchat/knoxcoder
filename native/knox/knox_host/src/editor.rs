@@ -162,6 +162,8 @@ pub enum WindowEvent {
     Saved(String),
     /// The text of a document changed; its URI. Only after [`Editor::follow_edits`].
     Edited(String),
+    /// The last tab of a document closed; its URI.
+    Closed(String),
     /// A thread that is debugged stopped or went on, or its session ended.
     Debugger,
 }

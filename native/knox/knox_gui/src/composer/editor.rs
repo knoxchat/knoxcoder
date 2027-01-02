@@ -21,7 +21,7 @@ use super::{chips, document, picker};
 use crate::field::{Content, FieldEvent, FieldOptions, TextField};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Choice, MenuItem, context_menu, label};
+use crate::widgets::{label, text_menu};
 
 /// The part of the window's height that the text gets before it scrolls.
 const MOST_HEIGHT: f32 = 0.7;
@@ -121,21 +121,7 @@ impl Editor {
         });
         let hint = label(placeholder).absolute().top(px(8.)).left_0().right_0().italic().text_color(palette.placeholder());
         let area = div().id("text").relative().w_full().py(px(8.)).line_height(px((ui.size() * 1.6).round())).children(is_empty.then_some(hint));
-        let (ui, field) = (ui.clone(), self.field.clone());
-        let has_selection = field.read(cx).selected_text().is_some();
-        context_menu(&ui.clone(), "text-menu", area.child(self.field.clone()), move || {
-            let run = |name: &str, command: &'static str| {
-                let field = field.clone();
-                Choice::new(ui.text(name), move |window, cx| _ = field.update(cx, |field, cx| field.run_command(command, window, cx)))
-            };
-            vec![
-                run("cut", "editor.action.clipboardCutAction").disabled(!has_selection).into(),
-                run("copy", "editor.action.clipboardCopyAction").disabled(!has_selection).into(),
-                run("paste", "editor.action.clipboardPasteAction").into(),
-                MenuItem::Separator,
-                run("selectAll", "editor.action.selectAll").disabled(is_empty).into(),
-            ]
-        })
+        text_menu(ui, &self.field, area.child(self.field.clone()))
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut App) {

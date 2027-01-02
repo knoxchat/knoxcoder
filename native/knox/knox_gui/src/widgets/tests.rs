@@ -3,11 +3,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gpui::{Focusable, TestAppContext};
+use gpui::{AppContext, ClipboardItem, Entity, Focusable, Modifiers, MouseButton, Subscription, TestAppContext};
 use knox_view::state::Route;
 use knox_view::stream_error::StreamError;
 
 use super::*;
+use crate::field::{FieldEvent, FieldOptions, FieldStyle, TextField};
 use crate::testing::{SELECT_ALL, Stage};
 
 mod scroll;
@@ -45,6 +46,55 @@ fn a_menu_opens_and_chooses(cx: &mut TestAppContext) {
     stage.press("escape");
     assert!(!stage.shows("Three"));
     assert_eq!(*chosen.borrow(), [3, 2]);
+}
+
+/// `textInputActions.ts`. What a field does when the user leaves it, such as the end of a rename, waits for the menu.
+#[gpui::test]
+fn the_menu_of_a_field_edits_its_text(cx: &mut TestAppContext) {
+    let mut stage = Stage::open(cx, Some(Route::Stats));
+    let (kept, left): (Rc<RefCell<Option<(Entity<TextField>, Subscription)>>>, _) = (Rc::default(), Seen::default());
+    let (keep, leave) = (kept.clone(), left.clone());
+    stage.show(move |ui, window, cx| {
+        let mut kept = keep.borrow_mut();
+        let (field, _) = kept.get_or_insert_with(|| {
+            let field = cx.new(|cx| TextField::new(FieldOptions::line("Name"), FieldStyle::of(ui, 12.), window, cx));
+            field.update(cx, |field, cx| field.set_text("alpha beta", cx));
+            let leave = leave.clone();
+            let events = cx.subscribe(&field, move |_, _, event, _| {
+                if matches!(event, FieldEvent::Blurred) {
+                    leave.borrow_mut().push(());
+                }
+            });
+            (field, events)
+        });
+        div().p(px(20.)).child(input_box(ui, field, window, cx)).into_any_element()
+    });
+    let text = |stage: &Stage| kept.borrow().as_ref().unwrap().0.read_with(stage.cx, |field, _| field.text().to_owned());
+    let open = |stage: &mut Stage| {
+        let at = stage.nodes().into_iter().find(|node| node.role == "TextInput").unwrap().bounds.center();
+        stage.cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        stage.cx.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        stage.draw();
+        let items = stage.nodes().into_iter().filter(|node| node.role == "MenuItem");
+        items.filter(|node| !node.is_disabled).map(|node| node.label).collect::<Vec<_>>()
+    };
+    assert_eq!(open(&mut stage), ["Paste", "Select All"]);
+    stage.click("Select All");
+    assert_eq!(open(&mut stage), ["Cut", "Copy", "Paste", "Select All"]);
+    stage.click("Cut");
+    assert_eq!((text(&stage).as_str(), stage.cx.read_from_clipboard().and_then(|item| item.text())), ("", Some("alpha beta".into())));
+    assert_eq!(open(&mut stage), ["Undo", "Paste"]);
+    stage.click("Undo");
+    assert_eq!(open(&mut stage), ["Redo", "Cut", "Copy", "Paste", "Select All"], "{}", text(&stage));
+    stage.cx.write_to_clipboard(ClipboardItem::new_string("gamma".into()));
+    stage.click("Paste");
+    assert_eq!(text(&stage), "gamma");
+    assert!(left.borrow().is_empty(), "the field is the same one all the time");
+    open(&mut stage);
+    stage.click_at(gpui::point(px(300.), px(700.)));
+    stage.view.update_in(stage.cx, |_, window, cx| window.blur(cx));
+    stage.draw();
+    assert_eq!(left.borrow().len(), 1);
 }
 
 #[gpui::test]

@@ -19,6 +19,7 @@ use crate::checkpoints::graph::{BranchFilter, GraphUi, LIMIT, PAGE};
 use crate::checkpoints::graph_view::KeyResult;
 use crate::checkpoints::list::{ListKey, Shell};
 use crate::checkpoints::{Node, Tab};
+use crate::chrome;
 use crate::input::keys::{Key, KeyPress};
 use crate::state::chat::RestoreNotice;
 use crate::state::{CheckpointsState, HistoryItem, Route, State};
@@ -63,18 +64,30 @@ pub(super) fn restore_notice(restored: &CheckpointRestored) -> String {
 }
 
 impl Controller {
-    /// Keeps the files as the newest reply left them. Without it the reply has no Restore button.
-    pub(super) async fn ensure_checkpoint(&self) {
+    /// Keeps the files as the newest reply left them. Without it the reply has no Restore button. The next message can go at once.
+    pub(super) fn ensure_checkpoint(self: &Arc<Self>) {
         let reply = self.store.read(|state| {
-            let index = state.chat.history.iter().rposition(|item| item.role == ChatRole::Assistant)?;
+            let last = |role| state.chat.history.iter().rposition(|item| item.role == role);
+            // Not one of a turn before, whose files are gone.
+            let index = last(ChatRole::Assistant).filter(|index| Some(*index) > last(ChatRole::User) && !chrome::turn_is_active(state))?;
             state.chat.history.get(index).filter(|item| item.checkpoint_id.is_none()).map(|item| (index, item.clone()))
         });
         let Some((index, reply)) = reply else { return };
-        match self.find_checkpoint(&reply, index).await {
-            Ok(None) => {}
-            Ok(id) => _ = self.store.update(|state| state.chat.history.by_id(&reply.id).map(|item| item.checkpoint_id = id)),
-            Err(error) => LOG.debug(format!("No checkpoint: {error:#}")),
-        }
+        self.run(|this| async move {
+            let id = match this.find_checkpoint(&reply, index).await {
+                Ok(Some(id)) => id,
+                Ok(None) => return,
+                Err(error) => return LOG.debug(format!("No checkpoint: {error:#}")),
+            };
+            let saves = this.store.update(|state| {
+                let is_here = state.chat.history.by_id(&reply.id).map(|item| item.checkpoint_id = Some(id)).is_some();
+                // Another turn saves the chat when it ends.
+                is_here && !chrome::turn_is_active(state)
+            });
+            if saves {
+                this.save_current_session(true).await;
+            }
+        });
     }
 
     async fn find_checkpoint(&self, reply: &HistoryItem, index: usize) -> Result<Option<String>> {

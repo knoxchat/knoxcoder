@@ -24,7 +24,7 @@ use crate::icons::Icon;
 use crate::look::{fade, tooltip};
 use crate::ui::Ui;
 use crate::view::KnoxView;
-use crate::widgets::{Button, Scroll, input_box, label, row, spinner};
+use crate::widgets::{Button, Said, Scroll, input_box, label, row, spinner};
 
 const ROW: f32 = 26.;
 const HEADER: f32 = 28.;
@@ -90,17 +90,26 @@ impl PickerView {
                 None
             }
         };
-        let header = picker.submenu.as_ref().map(|submenu| {
+        let is_query = picker.query_item.is_some();
+        let back = ui.change(move |view, window, cx| {
+            if !is_query {
+                return view.controller().close_submenu();
+            }
+            view.controller().cancel_query();
+            if target == Target::EditedMessage {
+                view.focus_editor_of(target, window, cx);
+            }
+        });
+        let title = picker.query_item.as_ref().map(|item| &item.label).or(picker.submenu.as_ref().map(|submenu| &submenu.title));
+        let header = title.map(|title| {
             row(8.)
                 .flex_none()
                 .h(px(HEADER))
                 .px(px(6.))
                 .border_b_1()
                 .border_color(ui.border())
-                .child(
-                    Button::new(ui, "back").icon(Icon::ArrowLeft, 14.).label(ui.text("mentionBack")).on_click(ui.act(|controller| controller.close_submenu())),
-                )
-                .child(label(submenu.title.clone()).opacity(0.8))
+                .child(Button::new(ui, "back").icon(Icon::ArrowLeft, 14.).label(ui.text("mentionBack")).on_click(back))
+                .child(label(title.clone()).opacity(0.8).said("title", title.clone()))
         });
         let mut height = FRAME + if header.is_some() { HEADER } else { 0. };
         let body = if let Some(query) = query {

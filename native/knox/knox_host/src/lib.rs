@@ -40,6 +40,7 @@ pub use connect::PROMPT_CHANNEL;
 pub use editor::Editor;
 pub use ide::EditorIde;
 pub use knox_core::features::Features;
+pub use knox_llm::http::{PasswordQuestion, ProxyLogin};
 pub use knox_llm::model::PromptLogger;
 pub use window::{Shared, Window};
 
@@ -63,8 +64,10 @@ pub fn set_grammars(folder: PathBuf) {
     drop(GRAMMARS.set(folder));
 }
 
-/// Sends Knox's requests through the proxy of the editor. `resolve` answers for a URL as a PAC script does.
-pub fn set_proxy(resolve: fn(&str) -> Option<String>) {
+/// Sends Knox's requests through the proxy of the editor. `resolve` answers for a URL as a PAC script does; `login` counts when
+/// the proxy wants one.
+pub fn set_proxy(resolve: fn(&str) -> Option<String>, login: Arc<dyn ProxyLogin>) {
+    knox_llm::http::set_proxy_login(login);
     knox_llm::http::set_proxy_resolver(Arc::new(move |url| proxy_url(&resolve(url)?)));
 }
 

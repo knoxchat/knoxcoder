@@ -220,6 +220,21 @@ impl Workbench {
         pages
     }
 
+    /// `setEditorVisible`: a page whose tab comes to the front again loads what others changed meanwhile. A new one loads by itself.
+    pub(super) fn knox_pages_shown(&mut self) {
+        let tabs = self.editors.column_ids().into_iter().filter_map(|group| {
+            let (tabs, active) = self.editors.group_tabs(group);
+            Page::of(tabs.get(active?)?)
+        });
+        let shown: Vec<Page> = tabs.collect();
+        for page in shown.iter().filter(|page| !self.knox.shown.contains(page)) {
+            if let Some(view) = self.knox.views.get(Some(page.route())) {
+                view.shown_again();
+            }
+        }
+        self.knox.shown = shown;
+    }
+
     /// Whether [`Self::sync_knox_views`] has something to do.
     pub(super) fn knox_pages_changed(&self) -> bool {
         let pages = self.open_knox_pages();

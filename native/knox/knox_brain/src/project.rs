@@ -3,7 +3,8 @@
 //!
 //! A project is known by the hash of its folder and by the hash of its repository, the `origin` of `.git/config`. The
 //! first identity seen stays its id and later ones become aliases of it, so a folder that moved keeps its memories, and
-//! two clones of one repository are one project. Only hashes are stored; credentials are dropped before hashing.
+//! two clones of one repository are one project. What was stored under a later one moves to the project. Only hashes are
+//! stored; credentials are dropped before hashing.
 
 use crate::store::{Db, Filter, list};
 use crate::types::{EpisodicMemory, MemoryScope, SemanticCategory, SemanticMemory};
@@ -115,8 +116,8 @@ pub fn resolve_id(db: &Db, folder: &str) -> Result<String> {
     }
     let alias_of = |alias: &str| db.value::<String>("SELECT project_id FROM brain_project_aliases WHERE alias = ?", [alias]);
     let add_alias = |alias: &str, project: &str, kind: &str| -> Result<()> {
-        if alias != project {
-            db.run("INSERT OR IGNORE INTO brain_project_aliases (alias, project_id, kind) VALUES (?, ?, ?)", (alias, project, kind))?;
+        if alias != project && db.run("INSERT OR IGNORE INTO brain_project_aliases (alias, project_id, kind) VALUES (?, ?, ?)", (alias, project, kind))? > 0 {
+            join_aliases(db)?;
         }
         Ok(())
     };
@@ -133,6 +134,27 @@ pub fn resolve_id(db: &Db, folder: &str) -> Result<String> {
         add_alias(&repo_id, &project, "repo")?;
     }
     Ok(project)
+}
+
+/// Gives a project what was stored under its other ids, such as the memories that 2.x kept for each clone of a repository on
+/// its own. An id that is itself the project of an alias stays: its folder held another repository before.
+pub(crate) fn join_aliases(db: &Db) -> Result<()> {
+    db.atomic(|| {
+        let join = |table: &str, column: &str| {
+            db.run(
+                &format!(
+                    "UPDATE OR IGNORE {table} SET {column} = (SELECT project_id FROM brain_project_aliases WHERE alias = {table}.{column})
+                      WHERE {column} IN (SELECT alias FROM brain_project_aliases WHERE alias NOT IN (SELECT project_id FROM brain_project_aliases))"
+                ),
+                [],
+            )
+        };
+        let moved = join("brain_sessions", "project_id")? + join("brain_recipes", "project_id")? + join("brain_semantic", "scope_key")?;
+        if moved > 0 {
+            join("brain_attribution", "scope_key")?;
+        }
+        Ok(())
+    })
 }
 
 /// Categories that follow the user into every project.
@@ -221,6 +243,7 @@ mod tests {
     use crate::store::sessions;
     use crate::testing::TestBrain;
     use knox_util::testing::TempDir;
+    use serde_json::json;
     use std::fs;
 
     fn repo(root: &TempDir, name: &str, origin: Option<&str>) -> std::path::PathBuf {
@@ -318,5 +341,61 @@ mod tests {
         assert_eq!(projects(&test, &[("lr-3", &clone)]), first);
         let other = repo(&root, "other", Some("https://example.com/acme/other.git"));
         assert_ne!(projects(&test, &[("two", &other)]), first);
+    }
+
+    /// 2.x gave every clone its own project, because it never found the repository of a folder that the editor names by URI.
+    /// Returns the ids of the two clones.
+    fn of_2x(db: &Db, clones: [&str; 2]) -> [String; 2] {
+        let ids = clones.map(path_id);
+        for (folder, id) in clones.iter().zip(&ids) {
+            let name = folder.rsplit('/').next().unwrap();
+            let of_clone = json!({ "session": format!("old-{name}"), "folder": folder, "id": id });
+            for sql in [
+                "INSERT INTO brain_sessions (id, workspace_directory, project_id) VALUES (?1 ->> 'session', ?1 ->> 'folder', ?1 ->> 'id')",
+                "INSERT INTO brain_semantic (title, content, source_session_id, content_hash, scope_key)
+                   VALUES ('only here', ?1 ->> 'session', ?1 ->> 'session', ?1 ->> 'session', ?1 ->> 'id'),
+                          ('in both', 'the same', ?1 ->> 'session', 'same', ?1 ->> 'id')",
+                "INSERT INTO brain_recipes (id, project_id, title) VALUES (?1 ->> 'session', ?1 ->> 'id', 'recipe')",
+                "INSERT INTO brain_attribution (session_id, scope_key) VALUES (?1 ->> 'session', ?1 ->> 'id')",
+            ] {
+                db.run(sql, [of_clone.to_string()]).unwrap();
+            }
+        }
+        ids
+    }
+
+    fn rows_of(db: &Db, project: &str) -> [i64; 4] {
+        [("brain_sessions", "project_id"), ("brain_recipes", "project_id"), ("brain_semantic", "scope_key"), ("brain_attribution", "scope_key")]
+            .map(|(table, column)| db.count(&format!("SELECT COUNT(*) FROM {table} WHERE {column} = ?"), [project]).unwrap())
+    }
+
+    #[test]
+    fn clones_bring_the_memories_of_2x_into_their_project() {
+        let (test, root) = (TestBrain::new(), TempDir::new("project"));
+        let clones = ["first", "second"].map(|name| uri::from_path(&repo(&root, name, Some("git@example.com:acme/two.git"))));
+        let db = test.db();
+        let [first, second] = of_2x(&db, [&clones[0], &clones[1]]);
+        assert_eq!(resolve_id(&db, &clones[0]).unwrap(), first);
+        assert_eq!((rows_of(&db, &first), rows_of(&db, &second)), ([1, 1, 2, 1], [1, 1, 2, 1]));
+        assert_eq!(resolve_id(&db, &clones[1]).unwrap(), first);
+        // A project has the same fact once. The other one is still found by its conversation.
+        assert_eq!((rows_of(&db, &first), rows_of(&db, &second)), ([2, 2, 3, 2], [0, 0, 1, 0]));
+        let scope = scope_of(&db, None, Some(&clones[1])).unwrap();
+        assert_eq!(scope.sessions.map(|sessions| sessions.len()), Some(2));
+    }
+
+    #[test]
+    fn a_brain_of_3_0_0_is_joined_when_it_opens() {
+        let test = TestBrain::new();
+        let [first, second] = of_2x(&test.db(), ["file:///w/first", "file:///w/second"]);
+        let other = path_id("file:///w/other");
+        let add = "INSERT INTO brain_project_aliases (alias, project_id, kind) VALUES (?, ?, ?)";
+        test.db().run(add, [second.as_str(), first.as_str(), "path"]).unwrap();
+        let db = Db::open(test.db().path(), Default::default()).unwrap();
+        assert_eq!(rows_of(&db, &first)[0], 2);
+        // The first folder holds another repository now. What it had belongs to the one before.
+        db.run(add, [first.as_str(), other.as_str(), "path"]).unwrap();
+        join_aliases(&db).unwrap();
+        assert_eq!((rows_of(&db, &first)[0], rows_of(&db, &other)[0]), (2, 0));
     }
 }

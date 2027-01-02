@@ -6,25 +6,30 @@ pub mod attribution;
 mod error;
 mod fetch;
 pub mod hosts;
+mod proxy;
 pub mod sse;
 
 pub use error::{LlmError, LlmErrorKind, is_cancelled};
 pub(crate) use error::{root_cause, truthy};
+pub use proxy::{PasswordQuestion, ProxyLogin, ProxyResolver, set_proxy_login, set_proxy_resolver};
 
 use anyhow::{Context, Result};
 use attribution::apply_openrouter_attribution;
+use bytes::Bytes;
+use futures::future::BoxFuture;
 use indexmap::IndexMap;
 use knox_config::policy::network::NetworkPolicy;
 use knox_types::{CancellationToken, ClientCertificate, OneOrMany, RequestOptions};
 use knox_util::js;
 use knox_util::log::Logger;
 use knox_util::redact::redact_secrets;
+use proxy::{Route, Via};
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, USER_AGENT};
-use reqwest::{Certificate, Client, ClientBuilder, Identity, Method, Proxy, Response, redirect};
+use reqwest::{Certificate, Client, ClientBuilder, Identity, Method, Proxy, RequestBuilder, Response, redirect};
 use serde_json::{Map, Value};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
-use url::{Host, Url};
+use url::Url;
 
 const LOG: Logger = Logger("fetch");
 
@@ -59,27 +64,6 @@ impl Request {
     }
 }
 
-/// Finds the proxy for a URL, if it needs one.
-pub type ProxyResolver = dyn Fn(&str) -> Option<String> + Send + Sync;
-
-static APP_PROXY: RwLock<Option<Arc<ProxyResolver>>> = RwLock::new(None);
-
-/// Requests without a `requestOptions.proxy` ask `resolver`, which must answer at once. VS Code did this for every extension,
-/// with its `http.proxy` setting and the proxy of the system. Requests to this machine never use a proxy.
-pub fn set_proxy_resolver(resolver: Arc<ProxyResolver>) {
-    *APP_PROXY.write().unwrap_or_else(PoisonError::into_inner) = Some(resolver);
-}
-
-fn app_proxy(url: &Url) -> Option<String> {
-    let local = match url.host()? {
-        Host::Domain(name) => name == "localhost",
-        Host::Ipv4(address) => address.is_loopback(),
-        Host::Ipv6(address) => address.is_loopback(),
-    };
-    let resolver = APP_PROXY.read().unwrap_or_else(PoisonError::into_inner).clone().filter(|_| !local)?;
-    resolver(url.as_str())
-}
-
 /// Sends requests with one set of `requestOptions`. Connections are kept and reused.
 #[derive(Debug, Default)]
 pub struct Http {
@@ -88,8 +72,8 @@ pub struct Http {
     redirects: Option<NetworkPolicy>,
     /// Built on first use, because reading certificates can fail and the file may be there the next time.
     direct: Mutex<Option<Client>>,
-    /// With the proxy it uses.
-    proxied: Mutex<Option<(String, Client)>>,
+    /// With the proxy it uses and its login.
+    proxied: Mutex<Option<(Via, Client)>>,
 }
 
 impl Http {
@@ -101,8 +85,8 @@ impl Http {
         self.options.as_ref()
     }
 
-    fn build_client(&self, proxy: Option<&str>) -> Result<Client> {
-        let mut builder = client_builder(self.options.as_ref(), proxy)?;
+    fn build_client(&self, via: Option<&Via>) -> Result<Client> {
+        let mut builder = client_builder(self.options.as_ref(), via)?;
         if let Some(policy) = self.redirects.clone() {
             builder = builder.redirect(redirect::Policy::custom(move |attempt| {
                 let host = attempt.url().host_str().unwrap_or_default();
@@ -120,8 +104,8 @@ impl Http {
         builder.build().context("Cannot set up the HTTP client")
     }
 
-    fn client(&self, proxy: Option<&str>) -> Result<Client> {
-        let Some(proxy) = proxy else {
+    fn client(&self, via: Option<&Via>) -> Result<Client> {
+        let Some(via) = via else {
             let mut direct = self.direct.lock().unwrap_or_else(PoisonError::into_inner);
             if direct.is_none() {
                 *direct = Some(self.build_client(None)?);
@@ -129,11 +113,11 @@ impl Http {
             return direct.clone().context("Cannot set up the HTTP client");
         };
         let mut proxied = self.proxied.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((_, client)) = proxied.as_ref().filter(|(used, _)| used == proxy) {
+        if let Some((_, client)) = proxied.as_ref().filter(|(used, _)| used == via) {
             return Ok(client.clone());
         }
-        let client = self.build_client(Some(proxy))?;
-        *proxied = Some((proxy.to_string(), client.clone()));
+        let client = self.build_client(Some(via))?;
+        *proxied = Some((via.clone(), client.clone()));
         Ok(client)
     }
 
@@ -144,8 +128,7 @@ impl Http {
         let excluded =
             options.and_then(|options| options.no_proxy.as_ref()).is_some_and(|hosts| hosts.iter().any(|host| Some(host.as_str()) == url.host_str()));
         let own_proxy = options.and_then(|options| options.proxy.clone()).filter(|proxy| !proxy.is_empty());
-        let proxy = if excluded { None } else { own_proxy.or_else(|| app_proxy(&url)) };
-        let client = self.client(proxy.as_deref())?;
+        let mut route = if excluded || own_proxy.is_some() { Route::by(own_proxy.filter(|_| !excluded)) } else { Route::of_app(&url) };
 
         let mut headers = request.headers;
         if let Some(own) = options.and_then(|options| options.headers.as_ref()) {
@@ -158,15 +141,27 @@ impl Http {
             url.set_host(Some("127.0.0.1"))?;
         }
 
-        let mut builder = client.request(request.method, url.clone()).headers(header_map(&headers)?);
-        if let Some(body) = request.body {
+        let headers = header_map(&headers)?;
+        let body = request.body.map(|body| {
             let extra = options.and_then(|options| options.extra_body_properties.as_ref());
-            builder = builder.body(extra.and_then(|extra| with_extra_properties(&body, extra)).unwrap_or(body));
-        }
+            Bytes::from(extra.and_then(|extra| with_extra_properties(&body, extra)).unwrap_or(body))
+        });
+        let send = async {
+            loop {
+                let mut builder = self.client(route.via())?.request(request.method.clone(), url.clone()).headers(headers.clone());
+                if let Some(body) = &body {
+                    builder = builder.body(body.clone());
+                }
+                let result = builder.send().await;
+                if !route.logs_in(&url, &result).await {
+                    return result.map_err(|error| request_error(&url, &error).into());
+                }
+            }
+        };
         tokio::select! {
             biased;
             () = cancel.cancelled() => Err(LlmError::cancelled().into()),
-            response = builder.send() => response.map_err(|error| request_error(&url, &error).into()),
+            response = send => response,
         }
     }
 }
@@ -206,12 +201,23 @@ fn header_map(headers: &IndexMap<String, String>) -> Result<HeaderMap> {
     Ok(map)
 }
 
-/// The client for a page of the web, with the proxy of the app for `url` and the same certificates as for models.
-pub fn page_client(url: &Url) -> Result<ClientBuilder> {
-    client_builder(None, app_proxy(url).as_deref())
+/// Makes a request with the client that the builder gives.
+pub type MakeRequest = Box<dyn Fn(ClientBuilder) -> Result<RequestBuilder> + Send + Sync>;
+
+/// Asks for a page of the web, with the proxy of the app and the same certificates as for models.
+pub fn send_page(url: Url, make: MakeRequest) -> BoxFuture<'static, Result<Response>> {
+    Box::pin(async move {
+        let mut route = Route::of_app(&url);
+        loop {
+            let result = make(client_builder(None, route.via())?)?.send().await;
+            if !route.logs_in(&url, &result).await {
+                return result.map_err(|error| error.without_url().into());
+            }
+        }
+    })
 }
 
-fn client_builder(options: Option<&RequestOptions>, proxy: Option<&str>) -> Result<ClientBuilder> {
+fn client_builder(options: Option<&RequestOptions>, via: Option<&Via>) -> Result<ClientBuilder> {
     let timeout = options.and_then(|options| options.timeout).unwrap_or(DEFAULT_TIMEOUT_SECONDS);
     let default_headers = HeaderMap::from_iter([(USER_AGENT, HeaderValue::from_static(KNOX_USER_AGENT))]);
     let mut builder = Client::builder()
@@ -222,8 +228,12 @@ fn client_builder(options: Option<&RequestOptions>, proxy: Option<&str>) -> Resu
         .tls_danger_accept_invalid_certs(options.and_then(|options| options.verify_ssl) == Some(false))
         // The certificates of the system are trusted anyway; Mozilla's make a system without any work.
         .tls_certs_merge(mozilla_certificates()?);
-    if let Some(proxy) = proxy {
-        builder = builder.proxy(Proxy::all(proxy).with_context(|| format!("Invalid proxy URL: {}", without_login(proxy)))?);
+    if let Some(Via { proxy, login }) = via {
+        let mut proxy = Proxy::all(proxy).with_context(|| format!("Invalid proxy URL: {}", without_login(proxy)))?;
+        if let Some(login) = login {
+            proxy = proxy.custom_http_auth(login.clone());
+        }
+        builder = builder.proxy(proxy);
     }
     for path in options.and_then(|options| options.ca_bundle_path.as_ref()).map(paths).unwrap_or_default() {
         let pem = std::fs::read(path).with_context(|| format!("Cannot read the CA bundle {path}"))?;

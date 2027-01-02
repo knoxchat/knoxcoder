@@ -88,6 +88,10 @@ fn a_reply_is_shown_without_the_markup_of_tools(cx: &mut TestAppContext) {
     stage.update(|state| state.settings.render_markdown = false);
     stream(&mut stage, "para **two**");
     assert!(stage.shows("para **two**"));
+    let thoughts = |id: &str| HistoryItem { thinking: Some("a **plan**".into()), thinking_collapsed: Some(false), ..reply(id, "done") };
+    let message = HistoryItem { thinking_collapsed: Some(false), ..item("t", ChatRole::Thinking, "an **idea**") };
+    stage.update(move |state| state.chat.history.set(vec![user("u", "go"), thoughts("a"), user("u2", "more"), message, reply("b", "done")]));
+    assert!(stage.shows("a **plan**") && stage.shows("an **idea**"));
 }
 
 /// Also when the reply is drawn as Markdown.

@@ -105,6 +105,33 @@ async fn a_turn_on_the_loop() {
     assert_eq!((is_streaming(&view), view.is_shared_turn(), view.chat(|chat| chat.tool_loop_steps)), (false, false, 1));
 }
 
+/// The chat of 2.x did it when it drew the finished reply.
+#[tokio::test(start_paused = true)]
+async fn the_files_are_kept_as_each_turn_left_them() {
+    let window = Window::new("file:///w");
+    turn(&window, vec![text("Done."), assistant("Done.", &[]), done(StoppedReason::Completed)]);
+    window.reply("getCheckpointForMessage", json!({ "success": false }));
+    window.reply("getCheckpointForStableId", Value::Null);
+    window.reply("createCheckpointForMessage", json!("cp-1"));
+    let view = window.chat().await;
+    view.say("go").await;
+    let (id, checkpoint) = view.chat(|chat| chat.history.last().map(|reply| (reply.id.clone(), reply.checkpoint_id.clone()))).unwrap();
+    assert_eq!(checkpoint.as_deref(), Some("cp-1"));
+    let made = window.sent("createCheckpointForMessage");
+    assert_eq!((made.len(), &made[0]["messageId"], &made[0]["conversationContext"]["messageContent"]), (1, &json!(id), &json!("Done.")));
+    let saved = window.sent("history/save").pop().unwrap();
+    assert_eq!(saved["session"]["history"][1]["checkpointId"], "cp-1", "{saved:#}");
+
+    // One that the user stopped has changed files too.
+    window.reply("createCheckpointForMessage", json!("cp-2"));
+    window.reply_with("knox/runChatTurn", |window, request| {
+        tell(window, request, text("Half"));
+        anyhow::bail!("stopped")
+    });
+    view.say("more").await;
+    assert_eq!(view.chat(|chat| chat.history.last().unwrap().checkpoint_id.clone()).as_deref(), Some("cp-2"));
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_retry_drops_what_came_before_it() {
     let remove = call("c2", "builtin_run_terminal_command", json!({ "command": "rm -rf x" }));

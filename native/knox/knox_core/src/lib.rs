@@ -62,7 +62,7 @@ use knox_agent::turn::memory_blocks::MemoryBlocks;
 use knox_brain::soul::turn::Turns as Intents;
 use knox_config::config::ConfigHandler;
 use knox_config::skills::Sources;
-use knox_llm::http::{Http, page_client};
+use knox_llm::http::{Http, send_page};
 use knox_llm::{Jev, Models};
 use knox_shell::job_board::{JobBoard, JobSource};
 use knox_shell::jobs::{ShellJobs, Subscription};
@@ -155,7 +155,7 @@ impl Core {
     pub fn new(parts: Parts) -> Arc<Self> {
         let Parts { ide, messenger, mut models, jev, grammars, host, runtime, features } = parts;
         let Features { memory, recipes, mut jobs, memory_actions, events, project_memory, web_search, page_client: pages, ripgrep } = features;
-        let pages = pages.or_else(|| Some(Arc::new(page_client)));
+        let pages = pages.or_else(|| Some(Arc::new(send_page)));
         models.compactor = Some(Arc::new(HistoryCompactor));
         let shell_jobs = ShellJobs::new();
         let turns = Arc::new(turns::Running::new(Arc::clone(&memory)));

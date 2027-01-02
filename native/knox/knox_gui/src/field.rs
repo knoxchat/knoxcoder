@@ -120,6 +120,8 @@ pub struct TextField {
     blink: Option<Task<()>>,
     /// When the last composition of an input method ended, in milliseconds.
     pub composed_at: Option<i64>,
+    /// Waits for the end of its menu, while that has the keyboard.
+    menu: Option<Subscription>,
     _focus_changes: [Subscription; 2],
 }
 
@@ -165,7 +167,9 @@ impl TextField {
         let blurred = cx.on_blur(&focus, window, |field, _, cx| {
             (field.has_focus, field.blink, field.is_selecting) = (false, None, false);
             field.end_composition(cx);
-            cx.emit(FieldEvent::Blurred);
+            if field.menu.is_none() {
+                cx.emit(FieldEvent::Blurred);
+            }
             cx.notify();
         });
         Self {
@@ -187,6 +191,7 @@ impl TextField {
             shows_caret: false,
             has_focus: false,
             blink: None,
+            menu: None,
             composed_at: None,
             _focus_changes: [focused, blurred],
         }
@@ -463,6 +468,31 @@ impl TextField {
         true
     }
 
+    /// The commands of its menu that do something now. `undo` and the others are those of [`Self::run_command`].
+    pub fn can_run(&self, command: &str) -> bool {
+        let (can_undo, can_redo) = self.buffer.has_steps();
+        let has_selection = self.selected_text().is_some();
+        match command {
+            "undo" => can_undo && !self.is_disabled,
+            "redo" => can_redo && !self.is_disabled,
+            "editor.action.clipboardCutAction" => has_selection && !self.is_disabled,
+            "editor.action.clipboardCopyAction" => has_selection,
+            "editor.action.clipboardPasteAction" => !self.is_disabled,
+            _ => !self.text().is_empty(),
+        }
+    }
+
+    /// Its menu takes the keyboard with `menu`. The user has not left the field until that is closed and the keyboard is elsewhere.
+    pub fn open_menu(&mut self, menu: &FocusHandle, window: &mut Window, cx: &mut Context<Self>) {
+        window.focus(&self.focus, cx);
+        self.menu = Some(cx.on_focus_out(menu, window, |field, _, window, cx| {
+            field.menu = None;
+            if !field.focus.is_focused(window) {
+                cx.emit(FieldEvent::Blurred);
+            }
+        }));
+    }
+
     fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         // An input method has the key, and sends what it makes of it.
         if self.is_composing() {
@@ -557,6 +587,16 @@ impl TextField {
         }
         (self.column, self.ends_row) = (None, place.ends_row && event.click_count < 2);
         self.moved(cx);
+    }
+
+    /// A menu comes for the selection, or for where the mouse is outside of it.
+    fn right_mouse_down(&mut self, event: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        self.end_composition(cx);
+        let place = self.place_at(event.position);
+        let selection = self.buffer.selection();
+        if !(selection.start..=selection.end).contains(&place.offset) {
+            self.go_to(place, false, cx);
+        }
     }
 
     /// The mouse drags the end of the selection.
@@ -671,6 +711,7 @@ impl Render for TextField {
             .cursor(if self.is_disabled { CursorStyle::OperationNotAllowed } else { CursorStyle::IBeam })
             .on_key_down(cx.listener(Self::key_down))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
+            .on_mouse_down(MouseButton::Right, cx.listener(Self::right_mouse_down))
             .child(FieldText::new(self, cx.entity()))
     }
 }

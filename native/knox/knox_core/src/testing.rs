@@ -194,6 +194,8 @@ pub struct Setup {
     pub home: Option<GlobalDir>,
     /// How many tokens the scripted models take, a tenth of them for the answer.
     pub context_length: Option<u64>,
+    /// Jev is at the server of the models, where its requests have a model of their own.
+    pub has_jev: bool,
 }
 
 /// Questions about permissions are answered by their session and call, for the whole process, and all tests have the session `s1`.
@@ -288,7 +290,7 @@ impl World {
             ide,
             messenger: Arc::new(Messenger::new(Arc::new(move |event| sink.lock().unwrap().push(event)))),
             models,
-            jev: Jev::new(SessionKeys::default()),
+            jev: Jev::with_origin(SessionKeys::default(), setup.has_jev.then(|| server.url(""))),
             grammars: Arc::new(Grammars::new("/tmp/knox-fixture-none")),
             host: Arc::new(setup.host),
             runtime: Handle::current(),

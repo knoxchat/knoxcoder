@@ -233,7 +233,7 @@ impl Transcript {
             .child(self.watch(ui));
         let log = context_menu(ui, "transcript-menu", log, {
             let ui = ui.clone();
-            move || {
+            move |_| {
                 let copy = {
                     let view = ui.view.clone();
                     move |_: &mut Window, cx: &mut App| _ = view.update(cx, |view, cx| view.copy_selection(cx))

@@ -77,7 +77,7 @@ impl KnoxView {
             }
             "tab" if !main => crate::widgets::tab(false, window, cx),
             "a" if main && !shift && field::focused(window, cx).is_none() && self.selects_memories() => controller.select_all_memories(),
-            "f" if main && !shift => controller.update_find(|find| find.open = true),
+            "f" if main && !shift => controller.open_find(),
             "'" | "\"" if main => controller.cycle_model(!shift),
             "enter" if main && shift && has_pending() => controller.accept_all(),
             "backspace" if main && shift && has_pending() => controller.reject_all(),

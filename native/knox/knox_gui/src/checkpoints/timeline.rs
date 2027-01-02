@@ -320,7 +320,8 @@ fn card_top(ui: &Ui, view: &TimelineView, node: &Node, lane: LaneColor) -> Div {
         .child(div().said("id", short(&node.id).to_owned()).font(ui.code_font.clone()).child(short(&node.id).to_owned()))
         .children(change('+', changes.added, Hue::Green))
         .children(change('~', changes.modified, Hue::Yellow))
-        .children(change('-', changes.deleted, Hue::Red));
+        .children(change('-', changes.deleted, Hue::Red))
+        .children(node.is_incremental.then(|| chip(ui, "Δ", Hue::Purple).said("delta", "Δ")));
     let is_open = view.is_expanded(&node.id);
     let id = node.id.clone();
     let toggle = Button::new(ui, "toggle")

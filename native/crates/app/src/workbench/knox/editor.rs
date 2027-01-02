@@ -136,7 +136,7 @@ fn system_dialog(dialog: FileDialog) -> crate::file_dialog::FileDialog {
     crate::file_dialog::FileDialog { title: dialog.title, button_label: dialog.button, filters: dialog.filters, default_path: dialog.default_path, ..Default::default() }
 }
 
-async fn answer(outcome: Outcome) -> Result<Value> {
+pub(super) async fn answer(outcome: Outcome) -> Result<Value> {
     let result = match outcome {
         Outcome::Ready(result) => result,
         Outcome::Pending(receiver) => receiver.await.map_err(|_| anyhow!("Canceled"))?,
@@ -994,6 +994,7 @@ impl Workbench {
         if self.knox_pages_changed() {
             self.knox.do_later(|workbench, window, cx| workbench.sync_knox_views(window, cx));
         }
+        self.knox_pages_shown();
         let Some(uri) = self.knox_active_file().map(uri_text) else { return };
         let active_file = &self.knox.active_file;
         let active = Some((self.editors.id, uri.clone()));

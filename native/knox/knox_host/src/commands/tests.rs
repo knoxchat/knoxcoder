@@ -438,6 +438,28 @@ async fn the_department_is_told_and_a_wrong_number_is_asked_again() {
     assert_eq!(setup.toasts(), ["Could not stand the Department down"]);
 }
 
+/// ORG-147.
+#[tokio::test]
+async fn a_prd_that_was_never_saved_is_built() {
+    let untitled = |text: &str, language: &str| {
+        let uri = "untitled:Untitled-1".to_owned();
+        let active = CurrentFile { is_untitled: true, path: uri.clone(), contents: text.into(), ..Default::default() };
+        let selected = Selection { uri, language: language.into(), range: Range::default() };
+        setup_with("prd", FakeEditor { active: Some(active), selected: Mutex::new(Some(selected)), ..Default::default() })
+    };
+    for (text, language, built) in [("# Search", "markdown", vec!["# Search"]), ("# Search", "plaintext", vec![]), ("", "markdown", vec![])] {
+        let setup = untitled(text, language);
+        let prds = Arc::new(Mutex::new(Vec::new()));
+        let seen = prds.clone();
+        setup.window.messenger.on(move |request: OrgSpec| {
+            seen.lock().unwrap().push(request.prd);
+            async { Ok(Err("It is off".into())) }
+        });
+        setup.run("knox.org.buildFromPrd", Vec::new()).await;
+        assert_eq!(*prds.lock().unwrap(), built, "{language}");
+    }
+}
+
 #[tokio::test]
 async fn a_background_agent_starts_and_is_merged_once_it_is_done() {
     let setup = setup("jobs", "", Range::default());

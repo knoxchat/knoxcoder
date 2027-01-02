@@ -31,27 +31,37 @@ const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A model on this machine that answers everything with `text`. Its address.
 pub(super) fn model(text: &'static str) -> String {
+    format!("http://{}/v1", serve(text, None))
+}
+
+/// The same, or a proxy in front of it that takes only this `Proxy-Authorization`.
+fn serve(text: &'static str, login: Option<&'static str>) -> std::net::SocketAddr {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { return };
             let mut request = BufReader::new(stream.try_clone().unwrap());
-            let (mut first, mut line, mut length) = (String::new(), String::new(), 0);
+            let (mut first, mut line, mut length, mut has_login) = (String::new(), String::new(), 0, login.is_none());
             let _ = request.read_line(&mut first);
             while request.read_line(&mut line).is_ok_and(|read| read > 2) {
                 if let Some(value) = line.to_lowercase().strip_prefix("content-length:") {
                     length = value.trim().parse().unwrap();
                 }
+                has_login |= login.is_some_and(|login| line.split_once(": ").is_some_and(|(name, value)| name.eq_ignore_ascii_case("proxy-authorization") && value.trim() == login));
                 line.clear();
             }
             let _ = request.read_exact(&mut vec![0; length]);
+            if !has_login {
+                let _ = write!(stream, "HTTP/1.1 407 Log In\r\nproxy-authenticate: Basic realm=\"office\"\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+                continue;
+            }
             let chunk = json!({ "id": "x", "object": "chat.completion.chunk", "created": 0, "model": "fake", "choices": [{ "index": 0, "delta": { "role": "assistant", "content": text } }] });
             let (status, kind, body) = if first.starts_with("POST") { ("200 OK", "text/event-stream", format!("data: {chunk}\n\ndata: [DONE]\n\n")) } else { ("404 Not Found", "application/json", "{}".to_owned()) };
             let _ = write!(stream, "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
         }
     });
-    format!("http://{address}/v1")
+    address
 }
 
 /// The home folder of Knox for a test that needs its config. Knox works on threads of its own, where only the environment names that folder,
@@ -89,7 +99,11 @@ pub(super) fn extension(folder: &Path, manifest: Value) -> ScannedExtension {
 
 /// The window of a test, or `None` as in [`own_home`].
 fn open_for_extensions<'a>(test: &str, cx: &'a mut TestAppContext) -> Option<(Extensions, &'a mut VisualTestContext)> {
-    write_config(&own_home(&format!("{}::{test}", module_path!().split_once("::").unwrap().1))?, "http://127.0.0.1:1/v1");
+    open_with_model(test, "http://127.0.0.1:1/v1", cx)
+}
+
+fn open_with_model<'a>(test: &str, url: &str, cx: &'a mut TestAppContext) -> Option<(Extensions, &'a mut VisualTestContext)> {
+    write_config(&own_home(&format!("{}::{test}", module_path!().split_once("::").unwrap().1))?, url);
     let (fixture, cx) = open_folder("extensions", Some("work"), cx);
     write_machine_id(&fixture.dir);
     let (sender, messages) = std::sync::mpsc::channel();
@@ -289,6 +303,46 @@ fn an_extension_uses_a_model_only_when_the_user_allows_it(cx: &mut TestAppContex
     extensions.finish(cx, command).unwrap();
     assert_eq!(extensions.told(cx, "$updateModelAccesslist").args[0][0]["enabled"], false);
     assert_eq!(extensions.chat(cx, "knox/fake", 3).unwrap_err()["code"], "NoPermissions");
+}
+
+/// The model is behind a proxy that wants a login, as in a company.
+#[gpui::test]
+fn requests_of_knox_log_in_to_the_proxy_of_the_editor(cx: &mut TestAppContext) {
+    let Some((extensions, cx)) = open_with_model("requests_of_knox_log_in_to_the_proxy_of_the_editor", "http://models.invalid/v1", cx) else { return };
+    let allowed = extensions.session(cx, json!({ "createIfNone": true }));
+    extensions.press(cx, 0);
+    extensions.finish(cx, allowed).unwrap();
+    let set = |key: &str, value: Value, cx: &mut VisualTestContext| {
+        extensions.fixture.workbench.update(cx, |workbench, _| {
+            workbench.settings.lock().unwrap().update_value(key, Some(&value), config::service::Target::User, None, &[]).unwrap();
+            workbench.apply_proxy_settings();
+        });
+    };
+    let ask = |request: u64, cx: &mut VisualTestContext| drop(extensions.chat(cx, "knox/fake", request).unwrap());
+    let done = |cx: &mut VisualTestContext| json!(extensions.told(cx, "$acceptResponseDone").args);
+
+    // `ann:s3cret`.
+    let proxy = serve("Hi.", Some("Basic YW5uOnMzY3JldA=="));
+    set("http.proxy", json!(format!("http://{proxy}")), cx);
+    ask(1, cx);
+    extensions.fixture.wait(cx, "the login", |workbench| !workbench.dialogs.is_empty());
+    let message = extensions.fixture.workbench.read_with(cx, |workbench, _| workbench.dialogs[0].dialog.detail.clone());
+    assert_eq!(message, Some(format!("The proxy {proxy} requires a username and password.")));
+    cx.simulate_input("ann");
+    cx.simulate_keystrokes("tab");
+    cx.simulate_input("s3cret");
+    cx.simulate_keystrokes("enter");
+    let first = done(cx);
+    assert!(first[0] == 1 && first[1]["$isError"] != true, "{first}");
+    // Once is enough.
+    ask(2, cx);
+    let second = done(cx);
+    assert!(second[0] == 2 && second[1]["$isError"] != true, "{second}");
+
+    set("http.proxySupport", json!("off"), cx);
+    ask(3, cx);
+    let third = done(cx);
+    assert!(third[0] == 3 && third[1]["$isError"] == true, "there is no such host without the proxy: {third}");
 }
 
 #[gpui::test]

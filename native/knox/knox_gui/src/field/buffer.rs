@@ -338,6 +338,11 @@ impl<T: Clone + PartialEq> Buffer<T> {
         self.changed_at = None;
     }
 
+    /// Whether there is something to undo and to redo.
+    pub fn has_steps(&self) -> (bool, bool) {
+        (!self.undo.is_empty(), !self.redo.is_empty())
+    }
+
     pub fn undo(&mut self) -> bool {
         self.marked = None;
         let Some(before) = self.undo.pop() else { return false };

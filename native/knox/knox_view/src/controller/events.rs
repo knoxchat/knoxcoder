@@ -351,6 +351,18 @@ impl Controller {
         }
     }
 
+    /// The tab of the page is in front again. What others changed meanwhile comes, such as an edited `org.yaml`.
+    pub fn shown_again(self: &Arc<Self>) {
+        self.run(|this| async move {
+            match this.store.read(|state| (state.route, state.settings.tab)) {
+                (Route::History, _) => this.refresh_history().await,
+                (Route::Department, _) => this.reload_org_board().await,
+                (Route::Config, SettingsTab::Department) => this.load_org_settings().await,
+                _ => {}
+            }
+        });
+    }
+
     /// Loads what the page shows.
     pub(super) async fn opened_route(self: &Arc<Self>) {
         let (route, tab) = self.store.read(|state| (state.route, state.settings.tab));
