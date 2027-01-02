@@ -1,6 +1,7 @@
 //! Chromium's ProxyConfig::ProxyRules (proxy_config.cc `ParseFromString`, `Apply`) and ProxyBypassRules
 //! (proxy_bypass_rules.cc, scheme_host_port_matcher_rule.cc) for one URL, as `ProxyList::ToPacString` gives it.
-//! request/windows.rs resolves the session proxy and the IE proxy settings through it, as ProxyConfigServiceWin.
+//! request/windows.rs resolves the session proxy and the IE proxy settings through it, as ProxyConfigServiceWin, and
+//! request/desktop_proxy.rs the session proxy on Linux.
 
 use std::net::IpAddr;
 
@@ -33,6 +34,12 @@ pub fn curl_proxy(element: &str) -> String {
         _ => return String::new(),
     };
     format!("{scheme}://{}", address.trim())
+}
+
+/// Chromium takes no proxy for this machine, whatever the settings say.
+#[cfg(target_os = "linux")]
+pub fn is_local(url: &str) -> bool {
+    implicitly_bypassed(&Target::parse(url))
 }
 
 struct Target {

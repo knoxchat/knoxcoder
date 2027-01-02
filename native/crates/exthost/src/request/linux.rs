@@ -1,5 +1,5 @@
 //! request.rs `send` through curl. Without a session proxy curl takes the proxy variables (`https_proxy`,
-//! `no_proxy`), which is where Chromium on Linux reads the system proxy outside GNOME and KDE.
+//! `no_proxy`).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -13,19 +13,6 @@ use super::{Request, Response, SessionProxy};
 /// Set to `false` once the system curl rejects `--compressed` (for example Windows 10's curl built without libz), so
 /// later requests omit the flag without paying a second spawn.
 static SUPPORTS_COMPRESSED: AtomicBool = AtomicBool::new(true);
-
-/// proxy-agent asks only when neither `http.proxy` nor the proxy variables name a proxy, the sources of the session
-/// proxy and of Chromium's Linux system proxy outside GNOME and KDE.
-#[cfg(target_os = "linux")]
-pub(super) fn resolve_proxy_with(_url: &str, _proxy: Option<&SessionProxy>) -> Option<String> {
-    Some("DIRECT".to_owned())
-}
-
-// shortcut: no GSS-API binding on Linux, so proxies that need Kerberos fail; link libgssapi_krb5 as macos.rs links GSS.
-#[cfg(target_os = "linux")]
-pub(super) fn lookup_kerberos_authorization(_spn: &str) -> anyhow::Result<String> {
-    bail!("Kerberos is not available on Linux")
-}
 
 pub(super) fn send(options: &Request, proxy: Option<&SessionProxy>, proxy_authorization: Option<&str>) -> anyhow::Result<Response> {
     let headers = HeaderFile::write(options.headers, proxy_authorization)?;

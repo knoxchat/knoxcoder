@@ -1,21 +1,28 @@
 //! platform/request (request.ts, requestService.ts): HTTP requests of the workbench, sent by `send` of
-//! request/macos.rs (NSURLSession), request/linux.rs (curl) or request/windows.rs (curl with the Windows proxy).
+//! request/macos.rs (NSURLSession), or request/linux.rs (curl) with the proxy that request/desktop_proxy.rs (Linux) or
+//! request/windows.rs finds.
 
 use std::sync::Mutex;
 use std::time::Duration;
 
 use anyhow::bail;
 
+#[cfg(target_os = "linux")]
+mod desktop_proxy;
+#[cfg(target_os = "linux")]
+mod gssapi;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(any(target_os = "windows", test))]
+#[cfg(any(not(target_os = "macos"), test))]
 mod proxy_rules;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "linux")]
-use linux::{lookup_kerberos_authorization, resolve_proxy_with, send};
+use desktop_proxy::{resolve_proxy_with, send};
+#[cfg(target_os = "linux")]
+use gssapi::lookup_kerberos_authorization;
 #[cfg(target_os = "windows")]
 use windows::{lookup_kerberos_authorization, resolve_proxy_with, send};
 #[cfg(target_os = "macos")]
@@ -81,7 +88,7 @@ pub fn resolve_proxy(url: &str) -> Option<String> {
 /// requestService.ts `lookupKerberosAuthorization`: the `Negotiate` header for the proxy at `url`, from the
 /// Kerberos ticket the user holds; None when there is none.
 pub fn kerberos_authorization(url: &str, spn_config: Option<&str>) -> Option<String> {
-    let spn = kerberos_spn(url, spn_config)?;
+    let spn = kerberos_spn(url, spn_config, cfg!(windows))?;
     match lookup_kerberos_authorization(&spn) {
         Ok(token) => Some(format!("Negotiate {token}")),
         Err(error) => {
@@ -91,8 +98,8 @@ pub fn kerberos_authorization(url: &str, spn_config: Option<&str>) -> Option<Str
     }
 }
 
-/// `http.proxyKerberosServicePrincipal`, else `HTTP@<hostname>`.
-fn kerberos_spn(url: &str, spn_config: Option<&str>) -> Option<String> {
+/// `http.proxyKerberosServicePrincipal`, else `HTTP/<hostname>` on Windows and `HTTP@<hostname>` elsewhere.
+fn kerberos_spn(url: &str, spn_config: Option<&str>, windows: bool) -> Option<String> {
     if let Some(spn) = spn_config.filter(|spn| !spn.is_empty()) {
         return Some(spn.to_owned());
     }
@@ -103,7 +110,7 @@ fn kerberos_spn(url: &str, spn_config: Option<&str>) -> Option<String> {
         Some(end) => &host[..=end],
         None => host.split(':').next()?,
     };
-    Some(format!("HTTP@{}", hostname.to_ascii_lowercase()))
+    Some(format!("HTTP{}{}", if windows { '/' } else { '@' }, hostname.to_ascii_lowercase()))
 }
 
 pub fn set_proxy_authorization(authorization: Option<String>) {
@@ -289,9 +296,10 @@ mod tests {
 
     #[test]
     fn kerberos_spn_is_the_setting_else_the_proxy_host() {
-        assert_eq!(kerberos_spn("http://user@Proxy.Corp.test:8080/", None).as_deref(), Some("HTTP@proxy.corp.test"));
-        assert_eq!(kerberos_spn("http://[::1]:3128", Some("")).as_deref(), Some("HTTP@[::1]"));
-        assert_eq!(kerberos_spn("http://proxy:3128", Some("HTTP/proxy.corp")).as_deref(), Some("HTTP/proxy.corp"));
+        assert_eq!(kerberos_spn("http://user@Proxy.Corp.test:8080/", None, false).as_deref(), Some("HTTP@proxy.corp.test"));
+        assert_eq!(kerberos_spn("http://user@Proxy.Corp.test:8080/", None, true).as_deref(), Some("HTTP/proxy.corp.test"));
+        assert_eq!(kerberos_spn("http://[::1]:3128", Some(""), false).as_deref(), Some("HTTP@[::1]"));
+        assert_eq!(kerberos_spn("http://proxy:3128", Some("HTTP/proxy.corp"), false).as_deref(), Some("HTTP/proxy.corp"));
     }
 
     #[test]

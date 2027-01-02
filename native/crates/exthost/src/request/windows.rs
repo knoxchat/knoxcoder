@@ -1,14 +1,21 @@
 //! request.rs on Windows: `send` is linux.rs's curl (the curl.exe Windows 10 1803 and later ship in System32) with
 //! the proxy Chromium's ProxyConfigServiceWin would pick: the session proxy, else the IE settings of WinHTTP.
 
+use std::ptr::{null, null_mut};
 use std::sync::OnceLock;
 
-use windows_sys::Win32::Foundation::{GetLastError, GlobalFree};
+use base64::Engine;
+use windows_sys::Win32::Foundation::{GetLastError, GlobalFree, SEC_E_OK, SEC_I_CONTINUE_NEEDED};
 use windows_sys::Win32::Networking::WinHttp::{
     ERROR_WINHTTP_LOGIN_FAILURE, WINHTTP_ACCESS_TYPE_NAMED_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_AUTO_DETECT_TYPE_DHCP, WINHTTP_AUTO_DETECT_TYPE_DNS_A, WINHTTP_AUTOPROXY_AUTO_DETECT,
     WINHTTP_AUTOPROXY_CONFIG_URL, WINHTTP_AUTOPROXY_OPTIONS, WINHTTP_CURRENT_USER_IE_PROXY_CONFIG, WINHTTP_PROXY_INFO, WinHttpGetIEProxyConfigForCurrentUser,
     WinHttpGetProxyForUrl, WinHttpOpen,
 };
+use windows_sys::Win32::Security::Authentication::Identity::{
+    AcquireCredentialsHandleW, DeleteSecurityContext, FreeContextBuffer, FreeCredentialsHandle, ISC_REQ_ALLOCATE_MEMORY, ISC_REQ_MUTUAL_AUTH, ISC_REQ_SEQUENCE_DETECT, InitializeSecurityContextW,
+    SECBUFFER_TOKEN, SECBUFFER_VERSION, SECPKG_CRED_OUTBOUND, SECURITY_NETWORK_DREP, SecBuffer, SecBufferDesc,
+};
+use windows_sys::Win32::Security::Credentials::SecHandle;
 use windows_sys::core::PWSTR;
 
 use super::proxy_rules::{curl_proxy, pac_for_list, pac_for_rules};
@@ -105,15 +112,50 @@ unsafe fn take_wide(text: PWSTR) -> Option<String> {
     Some(value)
 }
 
-// shortcut: no SSPI binding, so proxies that need Kerberos fail; call InitializeSecurityContextW as macos.rs calls GSS.
-pub(super) fn lookup_kerberos_authorization(_spn: &str) -> anyhow::Result<String> {
-    anyhow::bail!("Kerberos is not available on Windows")
+/// kerberos's `initializeClient(spn)` then `step('')` (kerberos_sspi.cc): the first token of a context for `spn` with the
+/// credential of the signed-in user and the flags for mutual authentication and sequence detection, base64 encoded.
+pub(super) fn lookup_kerberos_authorization(spn: &str) -> anyhow::Result<String> {
+    let (package, spn) = (wide("Kerberos"), wide(spn));
+    let (mut credential, mut context, mut expiry) = (SecHandle::default(), SecHandle::default(), 0);
+    // SAFETY: a NUL-terminated name, null where SSPI takes null, and a handle that is freed once below.
+    let status = unsafe { AcquireCredentialsHandleW(null(), package.as_ptr(), SECPKG_CRED_OUTBOUND, null(), null(), None, null(), &mut credential, &mut expiry) };
+    if status != SEC_E_OK {
+        anyhow::bail!("AcquireCredentialsHandle: {status:#x}");
+    }
+    let mut token = SecBuffer { cbBuffer: 0, BufferType: SECBUFFER_TOKEN, pvBuffer: null_mut() };
+    let mut output = SecBufferDesc { ulVersion: SECBUFFER_VERSION, cBuffers: 1, pBuffers: &mut token };
+    let (flags, mut attributes) = (ISC_REQ_ALLOCATE_MEMORY | ISC_REQ_MUTUAL_AUTH | ISC_REQ_SEQUENCE_DETECT, 0);
+    // SAFETY: the credential is open and every other pointer valid or null where SSPI takes null. The buffer that SSPI
+    // allocates is read before it is freed; the context exists only when the call succeeded.
+    unsafe {
+        let status = InitializeSecurityContextW(&credential, null(), spn.as_ptr(), flags, 0, SECURITY_NETWORK_DREP, null(), 0, &mut context, &mut output, &mut attributes, &mut expiry);
+        let started = matches!(status, SEC_E_OK | SEC_I_CONTINUE_NEEDED);
+        let found = if started && !token.pvBuffer.is_null() {
+            Ok(base64::engine::general_purpose::STANDARD.encode(std::slice::from_raw_parts(token.pvBuffer as *const u8, token.cbBuffer as usize)))
+        } else {
+            Err(anyhow::anyhow!("InitializeSecurityContext: {status:#x}"))
+        };
+        if !token.pvBuffer.is_null() {
+            FreeContextBuffer(token.pvBuffer);
+        }
+        if started {
+            DeleteSecurityContext(&context);
+        }
+        FreeCredentialsHandle(&credential);
+        found
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::tests::serve_once;
     use super::*;
+
+    #[test]
+    fn kerberos_fails_for_a_service_no_realm_knows() {
+        let error = lookup_kerberos_authorization("HTTP/proxy.invalid").unwrap_err().to_string();
+        assert!(error.starts_with("InitializeSecurityContext: 0x") || error.starts_with("AcquireCredentialsHandle: 0x"), "{error}");
+    }
 
     /// ProxyConfigServiceWin's PAC URL: WinHTTP fetches and runs the script, and the request goes through the proxy
     /// it picks for the URL's host.

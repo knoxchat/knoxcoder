@@ -28,7 +28,7 @@ When the split is small, the OS code stays in the portable file as `cfg` functio
 | System-wide keybindings | `app/src/system_wide_keybindings.rs` | Carbon hot keys | X11 key grabs or the GlobalShortcuts portal | `app/src/system_wide_keybindings/windows.rs` |
 | Simple full screen (`window.nativeFullScreen` off) | `app/src/full_screen.rs` | Presentation options and the window frame, `app/src/full_screen/macos.rs` | None: full screen is GPUI's | None: full screen is GPUI's |
 | Webview | `app/src/webview.rs` | WKWebView | WebKitGTK | WebView2 |
-| HTTP requests and proxy | `exthost/src/request.rs` | NSURLSession | curl, `exthost/src/request/linux.rs` | The same curl code, with the proxy from WinHTTP |
+| HTTP requests and proxy | `exthost/src/request.rs` | NSURLSession | curl, `exthost/src/request/linux.rs`, with the proxy from the desktop portal | The same curl code, with the proxy from WinHTTP |
 | Secrets | `exthost/src/main_thread_secret_state.rs` | Keychain | Secret Service | Credential Manager |
 | Terminal process | `app/src/terminal/pty.rs` | `openpty` and a child in a new session | The same code |  `app/src/terminal/pty/conpty.rs` |
 | IPC transport | `exthost/src/lib.rs` | Unix socket | Unix socket | `exthost/src/pipe.rs` |
