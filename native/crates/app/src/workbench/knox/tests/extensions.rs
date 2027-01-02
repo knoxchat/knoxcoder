@@ -309,6 +309,8 @@ fn an_extension_uses_a_model_only_when_the_user_allows_it(cx: &mut TestAppContex
 #[gpui::test]
 fn requests_of_knox_log_in_to_the_proxy_of_the_editor(cx: &mut TestAppContext) {
     let Some((extensions, cx)) = open_with_model("requests_of_knox_log_in_to_the_proxy_of_the_editor", "http://models.invalid/v1", cx) else { return };
+    // The window learns of the models after the config is there, and this waits for them.
+    assert_eq!(extensions.select(cx, json!({ "vendor": "knox" })), json!(["knox/fake"]));
     let allowed = extensions.session(cx, json!({ "createIfNone": true }));
     extensions.press(cx, 0);
     extensions.finish(cx, allowed).unwrap();
