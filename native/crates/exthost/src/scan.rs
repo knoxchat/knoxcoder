@@ -21,11 +21,10 @@ impl ScannedExtension {
     }
 }
 
-/// Built-in extension folders the port does not ship: sign-in, AI, and Microsoft tunnels (port/notes.md), and the color
+/// Built-in extension folders the port does not ship: AI, and the sign-in and the tunnels of Microsoft (port/notes.md), and the color
 /// themes: KnoxCoder has its own Dark and Light (extensions/builtin/knoxcoder-theme) and no other.
-pub const REMOVED_BUILTINS: [&str; 15] = [
+pub const REMOVED_BUILTINS: [&str; 14] = [
     "copilot",
-    "github-authentication",
     "microsoft-authentication",
     "prompt-basics",
     "tunnel-forwarding",

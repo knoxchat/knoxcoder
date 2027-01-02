@@ -134,6 +134,7 @@ mod input_snippet;
 mod keybindings_editor_view;
 pub mod knox;
 mod language_model_tools;
+pub(crate) mod authentication;
 pub(crate) mod language_models;
 mod keyboard;
 mod markdown_document;
@@ -442,6 +443,8 @@ pub struct Workbench {
     /// Extension hosts started in this window: the exit of one that a restart replaced is not the window's.
     pub extension_host_starts: u32,
     extension_locks: extension_locks::ExtensionLocks,
+    /// The accounts of extensions.
+    authentication: authentication::Authentication,
     /// `vscode.lm`: the models and the tools that extensions can use.
     language_models: language_models::LanguageModels,
     language_model_tools: language_model_tools::LanguageModelTools,
@@ -964,6 +967,7 @@ impl Workbench {
             extension_host_debug: Default::default(),
             extension_host_starts: 0,
             extension_locks: Default::default(),
+            authentication: Default::default(),
             language_models: Default::default(),
             language_model_tools: Default::default(),
             extension_host_stopped: None,
@@ -1227,6 +1231,7 @@ impl Workbench {
         workbench.register_release_notes_commands();
         workbench.register_knox();
         workbench.register_language_model_commands();
+        workbench.register_authentication_commands();
         workbench.register_inspect_tokens_commands();
         workbench.register_word_wrap_commands();
         workbench.register_editor_commands();

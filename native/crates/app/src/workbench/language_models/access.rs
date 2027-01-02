@@ -17,7 +17,7 @@ use crate::workbench::knox::EXTENSION_ID;
 
 pub const MANAGE_ACCESS: &str = "workbench.action.chat.manageLanguageModelAuthentication";
 /// `INTERNAL_AUTH_PROVIDER_PREFIX`.
-const PREFIX: &str = "__";
+pub(in crate::workbench) const PREFIX: &str = "__";
 /// The name of Knox in the question.
 pub(super) const KNOX_LABEL: &str = "Knox";
 
@@ -63,7 +63,7 @@ impl Owner {
 }
 
 /// `AllowedExtension`: an entry without `allowed` is from before there was one, and means yes.
-fn is_allowed(entry: &Value) -> bool {
+pub(in crate::workbench) fn is_allowed(entry: &Value) -> bool {
     entry["allowed"] != false
 }
 
@@ -79,12 +79,6 @@ impl Workbench {
         owners
     }
 
-    /// `readAllowedExtensions`.
-    fn allowed_extensions(&self, owner: &Owner) -> Vec<Value> {
-        let storage = self.application_storage.lock().unwrap();
-        storage.get(&owner.storage_key()).and_then(|list| serde_json::from_str(list).ok()).unwrap_or_default()
-    }
-
     /// `updateAllowedExtensions`, and what the host then hears.
     fn set_allowed_extensions(&mut self, owner: &Owner, list: &[Value]) {
         self.application_storage.lock().unwrap().set(&owner.storage_key(), json!(list).to_string());
@@ -98,7 +92,7 @@ impl Workbench {
     }
 
     fn has_access(&self, extension: &str, owner: &Owner) -> bool {
-        self.allowed_extensions(owner).iter().any(|entry| entry["id"].as_str().is_some_and(|id| id.eq_ignore_ascii_case(extension)) && is_allowed(entry))
+        self.allowed_extensions(&owner.storage_key()).iter().any(|entry| entry["id"].as_str().is_some_and(|id| id.eq_ignore_ascii_case(extension)) && is_allowed(entry))
     }
 
     /// An extension may always use its own models.
@@ -106,7 +100,7 @@ impl Workbench {
         Owner::of(metadata).is_none_or(|owner| owner.id.eq_ignore_ascii_case(extension) || self.has_access(extension, &owner))
     }
 
-    /// mainThreadAuthentication.ts `$getSession` for the providers that stand for models. The port has no others, so nobody is signed in there.
+    /// mainThreadAuthentication.ts `$getSession` for the providers that stand for models.
     pub(crate) fn language_model_session(&mut self, args: &[Value], window: &mut Window, cx: &mut Context<Self>) -> Outcome {
         let arg = |index: usize| args.get(index).and_then(Value::as_str).unwrap_or_default();
         let (provider, extension) = (arg(0), arg(2).to_lowercase());
@@ -132,7 +126,7 @@ impl Workbench {
                 return Err(error_value("User did not consent to login."));
             }
             let session = workbench.update(cx, |workbench, _| {
-                let mut list = workbench.allowed_extensions(&owner);
+                let mut list = workbench.allowed_extensions(&owner.storage_key());
                 list.retain(|entry| entry["id"] != extension);
                 list.push(json!({ "id": extension, "name": name, "allowed": true }));
                 workbench.set_allowed_extensions(&owner, &list);
@@ -158,7 +152,7 @@ impl Workbench {
         let (mut entries, mut asked) = (Vec::new(), Vec::new());
         for owner in owners {
             entries.push(Entry::Separator(Some(owner.label.clone())));
-            let known: Vec<Value> = self.allowed_extensions(&owner).into_iter().filter(|entry| entry["id"].as_str().is_some_and(|id| self.running_extension(id).is_some())).collect();
+            let known: Vec<Value> = self.allowed_extensions(&owner.storage_key()).into_iter().filter(|entry| entry["id"].as_str().is_some_and(|id| self.running_extension(id).is_some())).collect();
             if known.is_empty() {
                 let none = localize_args("vs/workbench/contrib/chat/browser/actions/chatLanguageModelActions#noAccessDescription", "No extensions are currently allowed to use models from {0}", &[&owner.id]);
                 entries.push(Entry::Item(Item { handle: -1, label: text("noAllowedExtensions", "No extensions have access"), description: Some(none), pickable: false, ..Item::default() }));
@@ -181,7 +175,7 @@ impl Workbench {
                     let mut owners: Vec<&Owner> = asked.iter().map(|(owner, _)| owner).collect();
                     owners.dedup();
                     for owner in owners {
-                        let mut list = workbench.allowed_extensions(owner);
+                        let mut list = workbench.allowed_extensions(&owner.storage_key());
                         for entry in &mut list {
                             if let Some(index) = asked.iter().position(|(of, id)| of == owner && *id == entry["id"]) {
                                 entry["allowed"] = json!(is_picked(index));

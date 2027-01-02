@@ -313,6 +313,7 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
     // chatLanguageModelActions.ts: upstream has it only with its chat.
     let category = Some(crate::nls::localize_key(Some("vs/workbench/contrib/chat/browser/actions/chatActions#chat.category"), "Chat").into_owned());
     items.push(MenuItem { id: crate::workbench::language_models::access::MANAGE_ACCESS.into(), title: crate::workbench::language_models::access::command_title(), category, description: None, when: None, precondition: None, source: None });
+    items.extend(crate::workbench::authentication::palette_commands());
     items.push(MenuItem { id: crate::workbench::manage_stores::MANAGE_STORES.into(), title: "Manage Stores...".into(), category: Some(crate::nls::localize_key(Some("vs/workbench/contrib/extensions/common/extensions#extensions"), "Extensions").into_owned()), description: None, when: None, precondition: None, source: None });
     // layoutActions.ts `ToggleMenubarAction` (f1), registered on Windows and Linux only, so the reference's dump, made on
     // macOS, has no item for it.

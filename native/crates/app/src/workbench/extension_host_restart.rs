@@ -161,7 +161,8 @@ impl Workbench {
         self.dispose_webview_views();
         self.urls.handlers.clear();
         self.urls.openers.clear();
-        // MainThreadLanguageModels, MainThreadLanguageModelTools.
+        // MainThreadAuthentication, MainThreadLanguageModels, MainThreadLanguageModelTools.
+        self.authentication.stop();
         self.language_models.stop();
         self.language_model_tools.stop();
         self.forget_knox_exports();
