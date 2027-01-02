@@ -1,0 +1,44 @@
+# Completes a release when a person publishes it: SHA256SUMS and the notes then name every package, also the macOS app that was uploaded by
+# hand, and an installed app on macOS finds its update feed. Takes seconds and builds nothing. It fails when a file is missing that it
+# cannot make: upload the file to the release, then run it again by hand (Actions -> "Complete a release" -> Run workflow).
+# docs/packaging.md describes the release.
+
+name: Complete a release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of a published release, such as v3.0.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: complete-release
+  cancel-in-progress: false
+
+jobs:
+  complete:
+    name: Sums, notes and feed
+    # An Insiders build has no update entries of its own release, and `pre-release` is a release with nothing but entries.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: port/tools/release/complete-release.ts "$TAG"
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}

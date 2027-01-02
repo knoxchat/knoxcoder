@@ -81,3 +81,4 @@ Run each from the checkout root. The macOS commands build on the Studio through 
 - The SAFETY gate per OS: the three commands of [memory-safety.md](memory-safety.md), "The checks".
 - CI, after the push. `.github/workflows/rust-ci.yml` runs on each push to `main` and each pull request that touches the Rust edition: clippy and the tests of every crate, on Linux x64 (under `xvfb-run`) and on Windows x64. It runs nothing on macOS: `port/tools/macos/test.sh` does that on a Mac.
 - `.github/workflows/build-desktop.yml`, started by hand, builds the packages for Linux and Windows and starts the packaged apps.
+- `.github/workflows/complete-release.yml` builds nothing: when a release is published it completes `SHA256SUMS`, the notes and the update feed.

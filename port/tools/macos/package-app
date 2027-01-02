@@ -13,10 +13,12 @@
 //   KnoxCoder-<display version>-darwin-<arch>.zip and latest-macos-<arch>-prerelease.json, and latest-macos-<arch>.json unless PRERELEASE=1.
 // A stable build also gets what the updater of KnoxCoder 2.x installs, the same app with the bundle id of 2.x:
 //   KnoxCoder-<display version>-darwin-<arch>-from-2.x.zip and latest-darwin-<arch>.json.
+// SHA256SUMS has the sums of the image and the zips, as that of a release, which lists the packages of every system.
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { buildProduct, copyAppFiles, displayVersion, rebuildNativeModule, writeFeedEntries } from '../package/app-files.ts';
 import { vscodeSrc } from '../lib/vscode-src.ts';
+import { sha256, sorted, sumLines } from '../release/prepare-release.ts';
 import { readSigningFile, shellQuote, signing } from './signing.ts';
 
 const root = process.cwd();
@@ -233,7 +235,8 @@ if (verify.exitCode === 0) {
 	// Without the version, as in 2.x: releases/latest/download/KnoxCoder-darwin-arm64.dmg is always the newest.
 	const dmg = join(dirname(out), `KnoxCoder-${platform}-${arch}.dmg`);
 	const zipFor2x = zip.replace(/\.zip$/, '-from-2.x.zip');
-	[dmg, zipFor2x].forEach(file => rmSync(file, { force: true }));
+	const sums = join(dirname(out), 'SHA256SUMS');
+	[dmg, zipFor2x, sums].forEach(file => rmSync(file, { force: true }));
 	await makeZip(out, zip);
 	if (process.env.DMG === '1') {
 		await Bun.$`uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D app=${out} KnoxCoder ${dmg}`;
@@ -252,6 +255,8 @@ if (verify.exitCode === 0) {
 		await packageFor2x(zipFor2x);
 		await writeFeedEntries(zipFor2x, product, `${platform}-${arch}`);
 	}
+	const made = [dmg, zip, zipFor2x].filter(file => existsSync(file));
+	writeFileSync(sums, sumLines(sorted(await Promise.all(made.map(async (file): Promise<[string, string]> => [basename(file), await sha256(file)])))));
 }
 if (signingKeychain) {
 	// Hosted images can disable assessments globally. Check distribution policy and the ticket explicitly.

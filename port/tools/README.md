@@ -39,7 +39,7 @@ Run commands from the checkout root. Open a script for its arguments and environ
 | macOS | [Set up a Mac](macos/setup.sh), [test](macos/test.sh), [debug](macos/debug.sh), [build, sign and pack](../../build_dmg.sh), [app bundle](macos/package-app), [disk image layout](macos/dmg.py) |
 | Linux | [Package](linux/package-linux), [AppImage](linux/appimage), [AppImage launcher](linux/AppRun), [Debian](linux/deb), [RPM](linux/rpm), [Flatpak and Snap](linux/store-packages) |
 | Windows | [Package](windows/package-windows), [user setup](windows/user-setup), [sign](windows/sign.ps1), [release](windows/release.ts) |
-| Publish and verify | [Make the draft of a release](release/draft-release.ts), [collect and check its files](release/prepare-release.ts), [local update feed](release/update-feed), [end-to-end update check](release/update-check) |
+| Publish and verify | [Make the draft of a release](release/draft-release.ts), [complete a published one](release/complete-release.ts), [collect and check its files](release/prepare-release.ts), [local update feed](release/update-feed), [end-to-end update check](release/update-check) |
 
 Keep tests and private helpers beside the tool they serve. Put shared workspaces and input steps in [fixtures](../fixtures/) and check reports in [results](../results/). Add new commands to the relevant task above.
 

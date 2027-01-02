@@ -19,6 +19,7 @@
 #   KnoxCoder-darwin-arm64.dmg                       for people
 #   KnoxCoder-<version>-darwin-arm64.zip             for the updater, with latest-macos-arm64*.json
 #   KnoxCoder-<version>-darwin-arm64-from-2.x.zip    for the updater of 2.x, with latest-darwin-arm64.json
+#   SHA256SUMS                                       the sums of these three packages
 # The log is .build/macos/logs/build_dmg.log.
 #
 set -euo pipefail
@@ -34,7 +35,7 @@ while [[ $# -gt 0 ]]; do
       APP_ZIP=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
       shift
       ;;
-    -h | --help) sed -n '3,24s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h | --help) sed -n '3,25s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -106,16 +107,25 @@ if [[ ${IDENTITY:-} != - && ${PRERELEASE:-} != 1 ]]; then
   port/tools/macos/check-upgrade.sh "$OUTPUT/$NAME-from-2.x.zip"
 fi
 
+# What the release lists has to be what was just made.
+(cd "$OUTPUT" && shasum -a 256 -c SHA256SUMS >/dev/null) || die "$OUTPUT/SHA256SUMS does not fit the packages beside it."
+
 cat <<EOF
 
 === Build complete ===
   App:        $OUTPUT/KnoxCoder.app
   DMG:        $IMAGE
   ZIP:        $OUTPUT/$NAME.zip (and $NAME-from-2.x.zip)
+  Sums:       $OUTPUT/SHA256SUMS
   Notarized:  $notarized
 
 Test it:      port/tools/macos/test.sh app
 Install it:   ditto "$OUTPUT/KnoxCoder.app" /Applications/KnoxCoder.app
 Add it to the draft release on GitHub:
               port/tools/release/draft-release.ts .build/release-$VERSION "$OUTPUT"
+Or upload these files of $OUTPUT to the draft by hand:
+              KnoxCoder-darwin-arm64.dmg
+              $NAME.zip, $NAME-from-2.x.zip
+              latest-macos-arm64.json, latest-darwin-arm64.json
+              Leave the draft's SHA256SUMS: when you publish, GitHub adds the sums of these files to it.
 EOF

@@ -8,24 +8,10 @@
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gh, must, repo, taggedCommit } from './github.ts';
 import { changes, checkTicket, current, expected, find, isDated, platforms, prepare, writeSums } from './prepare-release.ts';
 
-const repo = ['--repo', 'knoxchat/knoxcoder'];
-
 type Draft = { isDraft: boolean; targetCommitish: string; url: string; assets: { name: string }[] };
-
-async function gh(...args: string[]) {
-	const { exitCode, stdout, stderr } = await Bun.$`gh ${args}`.quiet().nothrow();
-	return { ok: exitCode === 0, text: stdout.toString(), error: stderr.toString().trim() };
-}
-
-async function must(...args: string[]) {
-	const answer = await gh(...args);
-	if (!answer.ok) {
-		throw new Error(`gh ${args.slice(0, 3).join(' ')} failed: ${answer.error}`);
-	}
-	return answer.text;
-}
 
 /** The release of `tag`, a draft too. */
 async function release(tag: string): Promise<Draft | undefined> {
@@ -34,15 +20,6 @@ async function release(tag: string): Promise<Draft | undefined> {
 		throw new Error(`gh release view failed: ${answer.error}`);
 	}
 	return answer.ok ? JSON.parse(answer.text) : undefined;
-}
-
-/** The commit of `tag` on GitHub, when it was pushed before the packages were built. */
-async function taggedCommit(tag: string): Promise<string | undefined> {
-	const answer = await gh('api', `repos/knoxchat/knoxcoder/commits/refs/tags/${tag}`, '--jq', '.sha');
-	if (!answer.ok && !answer.error.includes('No commit found')) {
-		throw new Error(`gh api failed: ${answer.error}`);
-	}
-	return answer.ok ? answer.text.trim() : undefined;
 }
 
 /** The sums that the draft lists for files it has. */

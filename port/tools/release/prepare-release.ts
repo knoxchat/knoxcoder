@@ -63,7 +63,9 @@ export function changes(changelog: string, version: string, isDraft = false): st
 
 export const isDated = (title: string) => /^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.test(title);
 
-export function notes(version: string, text: string, sums: Map<string, string>): string {
+const notarized = 'The macOS app is signed and notarized.';
+
+export function notes(version: string, text: string, sums: Map<string, string>, isNotarized = sums.has(image)): string {
 	const rows = [
 		['macOS 13 or later', 'Apple Silicon', [image]],
 		['Windows 10 or later, for you', 'x64', ['win32-x64-user-setup.exe']],
@@ -85,7 +87,7 @@ export function notes(version: string, text: string, sums: Map<string, string>):
 |---|---|---|
 ${table.join('\n')}
 
-The setups for Windows are not signed yet, so Windows can warn of an unknown publisher: compare the sum of the file first.${sums.has(image) ? ' The macOS app is signed and notarized.' : ''}
+The setups for Windows are not signed yet, so Windows can warn of an unknown publisher: compare the sum of the file first.${isNotarized ? ` ${notarized}` : ''}
 
 <details>
 <summary>SHA-256 sums</summary>
@@ -98,7 +100,19 @@ ${[...sums].map(([file, sum]) => `| \`${file}\` | \`${sum}\` |`).join('\n')}
 `;
 }
 
-async function sha256(file: string) {
+/** `body`, the notes of a release that a person may have edited, with the downloads and sums of `sums`. All other text stays. */
+export function withDownloads(version: string, body: string, sums: Map<string, string>): string {
+	const [title, end] = ['\n## Download\n', '</details>'];
+	const text = body.replaceAll('\r\n', '\n');
+	const start = text.lastIndexOf(title);
+	const stop = start < 0 ? -1 : text.indexOf(end, start);
+	// Nobody checked the ticket of an app that was uploaded by hand: only notes that say it already go on saying it.
+	const own = notes(version, text.slice(0, start < 0 ? undefined : start).trim(), sums, text.includes(notarized));
+	const rest = stop < 0 ? '' : text.slice(stop + end.length).trim();
+	return own + (rest && `\n${rest}\n`);
+}
+
+export async function sha256(file: string) {
 	const hasher = new Bun.CryptoHasher('sha256');
 	for await (const part of Bun.file(file).stream()) {
 		hasher.update(part);
@@ -184,12 +198,17 @@ export async function prepare(out: string, dirs: string[], { version, commit, wi
 	return writeSums(out, version, text, sums);
 }
 
+/** SHA256SUMS as `shasum -a 256 -c` and `sha256sum -c` read it. */
+export const sumLines = (sums: Map<string, string>) => [...sums].map(([file, sum]) => `${sum}  ${file}\n`).join('');
+
+export const sorted = (sums: Iterable<[string, string]>) => new Map([...sums].sort(([a], [b]) => a < b ? -1 : 1));
+
 /** SHA256SUMS and the release notes, which list the same files. */
 export function writeSums(out: string, version: string, text: string, sums: Map<string, string>) {
-	const sorted = new Map([...sums].sort(([a], [b]) => a < b ? -1 : 1));
-	writeFileSync(join(out, 'SHA256SUMS'), [...sorted].map(([file, sum]) => `${sum}  ${file}\n`).join(''));
-	writeFileSync(`${out}.md`, notes(version, text, sorted));
-	return sorted;
+	const all = sorted(sums);
+	writeFileSync(join(out, 'SHA256SUMS'), sumLines(all));
+	writeFileSync(`${out}.md`, notes(version, text, all));
+	return all;
 }
 
 /** Refuses a disk image in `out` that is not notarized. Only a Mac can tell. */

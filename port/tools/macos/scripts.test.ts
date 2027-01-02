@@ -36,7 +36,7 @@ beforeEach(() => {
 		bun: 'case $1 in --version) echo 1.4.5 ;; -p) echo 3.0.0 ;; port/tools/build/build-exthost) mkdir -p out-exthost; echo > out-exthost/bootstrap-exthost.js ;; esac',
 		git: 'case $1 in clone) for folder; do :; done; mkdir -p "$folder"; echo {} > "$folder/package.json" ;; rev-parse) echo abc1234 ;; --version) echo git version 2.50 ;; esac',
 		npx: 'case "$*" in *install) mkdir -p node_modules/@vscode/ripgrep-universal/bin/darwin-arm64; cp "$(command -v uname)" node_modules/@vscode/ripgrep-universal/bin/darwin-arm64/rg ;; esac',
-		hdiutil: '', ditto: '', lldb: '', curl: '', shasum: 'echo "${SUM:-9cac0ca402f91f0b873188f38bf28df81aa2aa58a00874d1ab42a5d9a887312b}  $3"',
+		hdiutil: '', ditto: '', lldb: '', curl: '', shasum: 'case "$*" in *" -c SHA256SUMS") exit ${SUMS:-0} ;; esac; echo "${SUM:-9cac0ca402f91f0b873188f38bf28df81aa2aa58a00874d1ab42a5d9a887312b}  $3"',
 		// Of a published 2.x, of an update for it, and of this app.
 		plutil: 'case "$2 $4" in "CFBundleIdentifier "*/old/*) echo com.knox.knoxcoder ;; "CFBundleIdentifier "*/new/*) echo ${NEW_ID:-com.knox.knoxcoder} ;; CFBundleIdentifier*) echo com.knoxcoder.knoxcoder ;; *) echo knoxcoder ;; esac',
 		codesign: 'case "$*" in "-d -r- "*) echo Executable >&2; echo "# designated => identifier \\"com.knox.knoxcoder\\" and its team" ;; *" -R "*) exit ${REFUSED:-0} ;; esac',
@@ -147,6 +147,7 @@ test('the disk image is signed with .env.signing, or for tests without it', asyn
 	expect(packaged((await run('build_dmg.sh', ['--dmg-only'])).calls)).toEqual(['package-app [zip]']);
 	expect((await run('build_dmg.sh', ['--skip-build'], { PACKAGED: '3' })).code).toBe(0);
 	expect((await run('build_dmg.sh', ['--skip-build'], { PACKAGED: '1' })).code).toBe(1);
+	expect(await run('build_dmg.sh', ['--skip-build'], { SUMS: '1' })).toMatchObject({ code: 1, output: expect.stringContaining('SHA256SUMS does not fit the packages beside it') });
 	expect((await run('build_dmg.sh', ['--app-zip', 'none.zip'])).code).toBe(2);
 });
 

@@ -37,7 +37,7 @@ fi
 
 wanted=(-name "${names[0]}")
 ((${#names[@]} == 1)) || wanted+=(-o -name "${names[1]}")
-is_package=(-type f \( -name 'KnoxCoder-*' -o -name 'latest-*.json' \))
+is_package=(-type f \( -name 'KnoxCoder-*' -o -name 'latest-*.json' -o -name SHA256SUMS \))
 size() { du -skc "$@" | awk 'END { print $1 }'; }
 
 count=0 total=0
