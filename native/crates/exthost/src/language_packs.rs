@@ -27,12 +27,10 @@ impl Nls {
 }
 
 static NLS: OnceLock<Nls> = OnceLock::new();
-static USER_DATA: OnceLock<PathBuf> = OnceLock::new();
 
 /// Set once at startup: the display language changes only with a restart, as upstream.
-pub fn set_nls(user_data: &Path, nls: Nls) {
+pub fn set_nls(nls: Nls) {
     let _ = NLS.set(nls);
-    let _ = USER_DATA.set(user_data.to_path_buf());
 }
 
 /// `MainThreadLocalization`: `$fetchBuiltInBundleUri` answers the translation file's URI or undefined,
@@ -41,7 +39,7 @@ pub fn serve_localization(method: &str, args: &[Value]) -> Result<Value, Value> 
     match method {
         "$fetchBuiltInBundleUri" => {
             let (Some(id), Some(language)) = (args.first().and_then(Value::as_str), args.get(1).and_then(Value::as_str)) else { return Ok(Value::Null) };
-            let path = USER_DATA.get().and_then(|user_data| built_in_bundle_path(user_data, id, language));
+            let path = built_in_bundle_path(nls(), id, language);
             Ok(path.map_or(Value::Null, |path| crate::scan::file_uri(&path)))
         }
         "$fetchBundleContents" => {
@@ -73,6 +71,20 @@ pub fn update_language_packs(user_data: &Path, installed: &[ScannedExtension]) -
     let packs = language_packs_from(installed);
     std::fs::write(language_packs_file(user_data), serde_json::to_string(&packs)?)?;
     Ok(packs)
+}
+
+/// The packs among the built-in extensions `names` (product.json `portBuiltInExtensions`), read from the app itself and never
+/// from languagepacks.json: the folder of the app can be another one at each start, as that of an AppImage. Their manifests
+/// are read as they are, because `scan_extension` needs the display language that this is for.
+pub fn built_in_language_packs<'a>(app_root: &Path, names: impl IntoIterator<Item = &'a str>) -> Map<String, Value> {
+    let read = |name: &str| {
+        let mut folders = ["extensions", ".build/builtInExtensions"].map(|folder| app_root.join(folder).join(name)).into_iter();
+        let location = folders.find(|folder| folder.join("package.json").is_file())?;
+        let manifest: Value = serde_json::from_slice(&std::fs::read(location.join("package.json")).ok()?).ok()?;
+        Some(ScannedExtension { id: name.to_owned(), location, description: manifest.into() })
+    };
+    let packs: Vec<_> = names.into_iter().filter(|name| name.contains("language-pack")).filter_map(read).collect();
+    language_packs_from(&packs)
 }
 
 /// Whether installing or uninstalling `extension` changes the language packs (`postInstallExtension`, `postUninstallExtension`).
@@ -124,19 +136,17 @@ fn is_valid_localization(localization: &Value) -> bool {
         && (localization["localizedLanguageName"].is_null() || localization["localizedLanguageName"].is_string())
 }
 
-/// `resolveNLSConfiguration` for a product build: `en*` and `pseudo` stay English, else the installed pack of the
-/// locale or of its shorter prefix (`zh-cn` then `zh`) whose `vscode` translation file exists.
-pub fn resolve_nls(user_data: &Path, user_locale: &str) -> Nls {
+/// `resolveNLSConfiguration` for a product build: `en*` and `pseudo` stay English, else the pack of the locale or of its
+/// shorter prefix (`zh-cn` then `zh`) whose `vscode` translation file exists. A pack that the user installed goes before the
+/// one that is `built_in`, which only another language than English reads.
+pub fn resolve_nls(user_data: &Path, user_locale: &str, built_in: impl FnOnce() -> Map<String, Value>) -> Nls {
     if user_locale == "pseudo" || user_locale.starts_with("en") {
         return Nls::english(user_locale);
     }
-    let packs = read_language_packs(user_data);
+    let main_exists = |pack: &Value| pack["translations"]["vscode"].as_str().is_some_and(|path| Path::new(path).is_file());
+    let packs: Map<String, Value> = built_in().into_iter().chain(read_language_packs(user_data)).filter(|(_, pack)| main_exists(pack)).collect();
     let Some(language) = resolve_language(&packs, user_locale) else { return Nls::english(user_locale) };
     let translations = packs[&language]["translations"].as_object().cloned().unwrap_or_default();
-    let main_exists = translations.get("vscode").and_then(Value::as_str).is_some_and(|path| Path::new(path).is_file());
-    if !main_exists {
-        return Nls::english(user_locale);
-    }
     Nls { user_locale: user_locale.into(), language, translations }
 }
 
@@ -180,9 +190,8 @@ pub fn localized_messages(folder: &Path, id: &str, nls: &Nls) -> Option<Map<Stri
 }
 
 /// `MainThreadLocalization.$fetchBuiltInBundleUri`: the active pack's translation file of a built-in extension.
-pub fn built_in_bundle_path(user_data: &Path, id: &str, language: &str) -> Option<PathBuf> {
-    let packs = read_language_packs(user_data);
-    packs.get(language)?["translations"].get(id)?.as_str().map(PathBuf::from)
+fn built_in_bundle_path(nls: &Nls, id: &str, language: &str) -> Option<PathBuf> {
+    nls.translations.get(id).filter(|_| nls.language == language)?.as_str().map(PathBuf::from)
 }
 
 #[cfg(test)]

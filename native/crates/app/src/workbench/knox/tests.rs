@@ -26,6 +26,16 @@ fn the_chat_language_follows_the_choice_then_the_display_language() {
     assert_eq!(resolve_language(Some("fr"), "fr"), "en");
 }
 
+#[test]
+fn the_workbench_names_knox_in_chinese_too() {
+    let own: Value = serde_json::from_str(include_str!("../../nls/own-texts.json")).unwrap();
+    let pages = PAGES.iter().map(|info| info.path);
+    let buttons = PAGES.iter().filter_map(|info| info.command);
+    let commands = PALETTE_COMMANDS.iter().map(|(id, ..)| *id);
+    let missing: Vec<&str> = pages.chain(buttons).chain(commands).chain([SWITCH_LANGUAGE, "dark"]).filter(|key| !own["zh-cn"][format!("knox#{key}")].is_string()).collect();
+    assert_eq!(missing, [""; 0]);
+}
+
 struct Fixture {
     dir: PathBuf,
     workbench: gpui::Entity<Workbench>,

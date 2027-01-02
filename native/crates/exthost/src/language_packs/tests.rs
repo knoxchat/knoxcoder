@@ -30,11 +30,44 @@ fn packs_from_localizations_resolve_the_locale_and_its_prefix() {
     assert_eq!(packs["fr"]["extensions"][0]["extensionIdentifier"]["id"], "MS-CEINTL.vscode-language-pack-fr");
     assert_eq!(packs["fr"]["hash"].as_str().unwrap().len(), 32);
     assert_eq!(read_language_packs(&dir), packs, "written to languagepacks.json");
-    assert_eq!(resolve_nls(&dir, "fr-ca").language, "fr", "a region falls back to its language");
-    assert_eq!(resolve_nls(&dir, "de").language, "en", "no pack for the locale");
-    assert_eq!(resolve_nls(&dir, "en-gb").language, "en");
-    assert_eq!(built_in_bundle_path(&dir, "vscode.git", "fr").unwrap(), dir.join("ms-ceintl.vscode-language-pack-fr/./translations/extensions/vscode.git.i18n.json"));
+    let french = resolve_nls(&dir, "fr-ca", Map::new);
+    assert_eq!(french.language, "fr", "a region falls back to its language");
+    assert_eq!(resolve_nls(&dir, "de", Map::new).language, "en", "no pack for the locale");
+    assert_eq!(resolve_nls(&dir, "en-gb", || unreachable!("English needs no pack")).language, "en");
+    assert_eq!(built_in_bundle_path(&french, "vscode.git", "fr").unwrap(), dir.join("ms-ceintl.vscode-language-pack-fr/./translations/extensions/vscode.git.i18n.json"));
+    assert_eq!(built_in_bundle_path(&french, "vscode.git", "de"), None);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A package has its built-in extensions in `extensions`, a checkout in `.build/builtInExtensions`.
+#[test]
+fn a_built_in_pack_translates_from_the_first_start_and_gives_way_to_the_users() {
+    let (dir, user_data) = (temp_dir("built-in"), temp_dir("built-in-user"));
+    let name = "MS-CEINTL.vscode-language-pack-fr";
+    for folder in ["extensions", ".build/builtInExtensions"] {
+        let app_root = dir.join(folder.replace('/', "-"));
+        let pack = language_pack(&dir, "fr");
+        let location = app_root.join(folder).join(name);
+        std::fs::create_dir_all(location.parent().unwrap()).unwrap();
+        std::fs::rename(&pack.location, &location).unwrap();
+        std::fs::write(location.join("package.json"), pack.description.to_string()).unwrap();
+        // Another built-in extension is not read.
+        let names = || ["tombi-toml.tombi", name, "a.vscode-language-pack-that-is-not-there"];
+        let built_in = || built_in_language_packs(&app_root, names());
+        let main = |nls: &Nls| PathBuf::from(nls.translations["vscode"].as_str().unwrap());
+        let nls = resolve_nls(&user_data, "fr", built_in);
+        assert_eq!((nls.language.as_str(), main(&nls)), ("fr", location.join("./translations/main.i18n.json")));
+
+        let own = language_pack(&user_data, "fr");
+        update_language_packs(&user_data, std::slice::from_ref(&own)).unwrap();
+        assert!(main(&resolve_nls(&user_data, "fr", built_in)).starts_with(&user_data), "the pack of the user");
+        std::fs::remove_dir_all(&own.location).unwrap();
+        assert!(main(&resolve_nls(&user_data, "fr", built_in)).starts_with(&app_root), "the pack of the user is gone from the disk");
+        std::fs::remove_file(language_packs_file(&user_data)).unwrap();
+    }
+    for dir in [dir, user_data] {
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
 
 #[test]

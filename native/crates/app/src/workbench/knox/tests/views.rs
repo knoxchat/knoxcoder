@@ -232,6 +232,41 @@ fn the_views_follow_the_theme_and_the_language(cx: &mut TestAppContext) {
     panic!("{:?}", looks.borrow().last());
 }
 
+#[gpui::test]
+fn the_globe_restarts_the_editor_and_knox_in_the_other_language(cx: &mut TestAppContext) {
+    use crate::workbench::relauncher::tests::STARTS;
+    let (fixture, cx) = open("globe", cx);
+    let argv = fixture.dir.join("argv.json");
+    let localization = json!({ "languageId": "zh-cn", "localizedLanguageName": "中文(简体)", "translations": [{ "id": "vscode", "path": "main.json" }] });
+    let pack = ScannedExtension { id: "a.zh".into(), location: fixture.dir.join("zh"), description: json!({ "isBuiltin": true, "contributes": { "localizations": [localization] } }).into() };
+    fixture.workbench.update(cx, |workbench, cx| {
+        workbench.output.argv_file = argv.clone();
+        workbench.extensions_viewlet.installed.push(pack);
+        // The language is not only that of the chat.
+        workbench.set_part_hidden(Part::AuxiliaryBar, true, cx);
+    });
+    fixture.settle(cx);
+    let press = |answer: usize, cx: &mut VisualTestContext| {
+        let globe = cx.debug_bounds(SWITCH_LANGUAGE).expect("the globe is in the title bar");
+        cx.simulate_click(globe.center(), gpui::Modifiers::default());
+        cx.run_until_parked();
+        fixture.workbench.update(cx, |workbench, cx| {
+            assert!(workbench.dialogs[0].dialog.message.contains("中文(简体)"), "{}", workbench.dialogs[0].dialog.message);
+            workbench.close_custom_dialog(answer, cx);
+        });
+        fixture.settle(cx);
+    };
+    let language = |cx: &mut VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.knox_language());
+
+    press(1, cx);
+    assert_eq!((argv.exists(), language(cx), cx.did_quit()), (false, "en", false), "Cancel changes nothing");
+    press(0, cx);
+    let locale = crate::nls::user_locale(None, &argv);
+    assert_eq!((locale.as_str(), language(cx), cx.did_quit()), ("zh-cn", "zh", true));
+    cx.quit();
+    assert_eq!(STARTS.get(), 1);
+}
+
 #[test]
 fn code_is_coloured_as_in_the_editor_while_it_streams() {
     let app_root = Path::new(env!("VSCODE_SRC"));

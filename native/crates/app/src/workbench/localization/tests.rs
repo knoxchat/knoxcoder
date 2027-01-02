@@ -12,6 +12,41 @@ fn installed_languages_add_english_and_sort_by_label() {
 }
 
 #[test]
+fn the_globe_goes_from_each_language_to_the_next() {
+    let next = |current| next_language(current).0;
+    assert_eq!((next("en"), next("zh-cn")), ("zh-cn", "en"));
+    // The pack of another region, or of a language that the globe does not have.
+    assert_eq!((next("zh-tw"), next("de")), ("en", "en"));
+}
+
+#[test]
+fn the_app_brings_the_pack_of_each_language_of_the_globe() {
+    let product: Value = serde_json::from_str(include_str!("../../../../../../port/product.json")).unwrap();
+    let extensions = product["portBuiltInExtensions"].as_array().unwrap();
+    let packs = extensions.iter().filter(|extension| extension["name"].as_str().unwrap().contains("language-pack"));
+    assert_eq!(packs.count(), LANGUAGES.len() - 1, "English needs none");
+}
+
+#[gpui::test]
+fn the_packs_of_the_app_are_offered_but_not_kept_in_the_user_data(cx: &mut gpui::TestAppContext) {
+    let pack = |language: &str, label: &str, is_builtin: bool| ScannedExtension {
+        id: format!("a.vscode-language-pack-{language}"),
+        location: PathBuf::from("/packs").join(language),
+        description: json!({ "version": "1.0.0", "isBuiltin": is_builtin, "contributes": { "localizations": [{ "languageId": language, "localizedLanguageName": label, "translations": [{ "id": "vscode", "path": "main.json" }] }] } }).into(),
+    };
+    let (workbench, cx) = crate::workbench::update::tests::workbench(cx);
+    workbench.update(cx, |workbench, _| {
+        workbench.extensions_viewlet.installed = vec![pack("zh-cn", "中文(简体)", true), pack("fr", "français", false)];
+        workbench.sync_language_packs();
+        let mut offered: Vec<String> = workbench.installed_languages().into_iter().map(|language| language.locale).collect();
+        offered.sort();
+        assert_eq!(offered, ["en", "fr", "zh-cn"]);
+        let kept = language_packs::read_language_packs(&workbench.user_data());
+        assert_eq!(kept.keys().collect::<Vec<_>>(), ["fr"]);
+    });
+}
+
+#[test]
 fn next_language_pages_advance_only_stores_short_of_their_total() {
     let loaded = vec![("open-vsx".to_string(), 20, 117), ("other".to_string(), 20, 20)];
     let asked = vec![("open-vsx".to_string(), 1), ("other".to_string(), 1)];

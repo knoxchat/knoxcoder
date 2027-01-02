@@ -32,5 +32,5 @@ For what the editor does not have yet, see [coverage](../coverage.md). Risks tha
 
 ## Interface
 
-- Knox is in English and Chinese only.
+- Knox is in English and Chinese only. In a Chinese editor the names of its commands from the Command Palette and its settings in the Settings editor are still mostly in English.
 - Use with a screen reader has not been checked with VoiceOver or NVDA.

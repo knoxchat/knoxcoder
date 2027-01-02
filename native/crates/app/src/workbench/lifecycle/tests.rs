@@ -179,6 +179,30 @@ fn quit_the_only_window((workbench, cx, dir): (gpui::Entity<Workbench>, &mut Vis
     dir
 }
 
+/// lifecycleMainService.ts `relaunch`: a restart asks for unsaved files as Quit does, and starts nothing when it is called off.
+#[gpui::test]
+fn a_restart_starts_the_app_again_unless_a_window_vetoes(cx: &mut TestAppContext) {
+    use crate::workbench::relauncher::{relaunch, tests::STARTS};
+    let (workbench, cx, dir) = open(cx, r#"{ "files.hotExit": "off", "window.dialogStyle": "custom" }"#);
+    use_app_state(&dir, cx);
+    let restart = |answer: usize, cx: &mut VisualTestContext| {
+        workbench.update_in(cx, |_, window, cx| relaunch(window, cx));
+        cx.run_until_parked();
+        workbench.update(cx, |workbench, cx| workbench.close_custom_dialog(answer, cx));
+        cx.run_until_parked();
+    };
+    restart(2, cx); // Cancel
+    assert!(!cx.did_quit() && a_is_dirty(&workbench, cx, &dir));
+    restart(0, cx); // Save
+    assert!(cx.did_quit());
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "xa");
+    assert!(windows_state::load(&dir).0.is_some(), "the next start opens the window again");
+    assert_eq!(STARTS.get(), 0, "not before this process is done");
+    cx.quit();
+    assert_eq!(STARTS.get(), 1, "the restart that was called off does not count");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The app state the windows state saving reads, with `dir` as the user data folder.
 fn use_app_state(dir: &Path, cx: &mut VisualTestContext) {
     std::fs::create_dir_all(dir.join("User/globalStorage")).unwrap();

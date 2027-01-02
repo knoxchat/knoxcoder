@@ -1,11 +1,14 @@
 //! workbench/contrib/relauncher: `SettingsChangeRelauncher` asks to restart when a setting that applies only at
 //! startup changes, and `hostService.restart` relaunches the app with its arguments.
 
-use gpui::{Context, PromptLevel, Window};
+use std::time::{Duration, Instant};
+
+use gpui::{App, Context, PromptLevel, Window};
 use serde_json::Value;
 
 use super::Workbench;
 use super::explorer_actions::confirm;
+use super::lifecycle::quit_all_windows;
 
 /// The settings `SettingsChangeRelauncher.update` observes on macOS; the chat and agent host ones are left out with
 /// AI (port/notes.md). `window.titleBarStyle` counts only for `native` and `custom`.
@@ -61,7 +64,7 @@ impl Workbench {
         let detail = crate::nls::localize_args("vs/workbench/contrib/relauncher/browser/relauncher.contribution#relaunchSettingDetail", "Press the restart button to restart {0} and enable the setting.", &[name]);
         cx.spawn_in(window, async move |workbench, cx| {
             if confirm(&workbench, cx, PromptLevel::Info, message, Some(detail), &crate::nls::localize_key(Some("vs/workbench/contrib/relauncher/browser/relauncher.contribution#restart"), "&&Restart")).await {
-                let _ = cx.update(|_, cx| relaunch(cx));
+                let _ = workbench.update_in(cx, |_, window, cx| relaunch(window, cx));
             }
         })
         .detach();
@@ -87,20 +90,80 @@ fn observed_values(setting: impl Fn(&str) -> Value) -> Vec<Value> {
     values
 }
 
-/// `INativeHostService.relaunch`: the same executable and arguments start again, then this process quits.
-pub fn relaunch(cx: &mut gpui::App) {
-    let mut args = std::env::args_os();
-    let executable = args.next().expect("the executable");
-    match std::process::Command::new(executable).args(args).spawn() {
-        Ok(_) => cx.quit(),
-        Err(error) => eprintln!("relaunching: {error}"),
+/// The environment variable that names the process a new start waits for: while that one runs, it would take the arguments of
+/// the new one and open them itself (launch.rs).
+pub const AFTER_EXIT_OF: &str = "KNOXCODER_AFTER_EXIT_OF";
+
+/// lifecycleMainService.ts `relaunch`: the app quits as with Quit, so every window can save or keep its files, and starts again
+/// with the same arguments in the same working folder. It stays when a window vetoes.
+// Not gpui's `App::restart`: it relaunches with `open`, which loses the working folder of an unbundled binary.
+pub(super) fn relaunch(window: &Window, cx: &mut Context<Workbench>) {
+    // On macOS any quit installs a downloaded update. Its helper then starts the app, once the new one is in its place.
+    if cfg!(target_os = "macos") && super::update::quit_and_install(window, cx) {
+        return;
+    }
+    let at_quit = App::on_app_quit(cx, |_| {
+        start_again();
+        async {}
+    });
+    cx.spawn_in(window, async move |_, cx| {
+        if quit_all_windows(cx).await {
+            at_quit.detach();
+        }
+    })
+    .detach();
+}
+
+#[cfg(not(test))]
+fn start_again() {
+    let started = std::env::current_exe().and_then(|executable| {
+        let mut command = std::process::Command::new(executable);
+        command.args(std::env::args_os().skip(1)).env(AFTER_EXIT_OF, std::process::id().to_string());
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        command.spawn()
+    });
+    if let Err(error) = started {
+        eprintln!("[relauncher] starting again: {error}");
+    }
+}
+
+/// A test must not start itself again.
+#[cfg(test)]
+fn start_again() {
+    tests::STARTS.set(tests::STARTS.get() + 1);
+}
+
+/// The start of the new process: returns once `pid` has exited, or after a minute, when that one hangs.
+pub fn wait_for_exit(pid: &str) {
+    let Ok(pid) = pid.parse() else { return };
+    let end = Instant::now() + Duration::from_secs(60);
+    while knox_util::lock::process_alive(pid) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(20));
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::Relauncher;
     use serde_json::json;
+
+    thread_local! {
+        /// How often the app of this test would have started again.
+        pub static STARTS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_new_process_waits_until_the_old_one_is_gone() {
+        let mut old = std::process::Command::new("sleep").arg("0.3").spawn().unwrap();
+        let pid = old.id();
+        let reaped = std::thread::spawn(move || old.wait().unwrap());
+        super::wait_for_exit(&pid.to_string());
+        assert!(!knox_util::lock::process_alive(pid));
+        reaped.join().unwrap();
+        super::wait_for_exit("not a process");
+    }
 
     #[test]
     fn only_a_change_after_the_first_look_asks() {

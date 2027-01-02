@@ -137,4 +137,4 @@ After it changed files, Knox reads the problems that the editor reports and trie
 | A hook does not run | Check that `hooks.json` is valid JSON, then open **Knox: Show Hooks Log** |
 | Anything else | **Knox: View Logs** |
 
-The interface of Knox is in English and Chinese.
+The interface of Knox is in English and Chinese, and so is that of the editor. The globe in the title bar switches both and restarts KnoxCoder for it. **Toggle Chat Language** in the Command Palette changes Knox alone, at once.

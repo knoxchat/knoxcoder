@@ -1,21 +1,37 @@
 //! Display language (contrib/localization/common/localizationsActions.ts, services/localization/electron-browser/
 //! localeService.ts, platform/languagePacks): Configure Display Language picks an installed or Open VSX language pack,
-//! writes argv.json `locale` and restarts; Clear Display Language Preference removes it.
+//! writes argv.json `locale` and restarts; Clear Display Language Preference removes it. The globe of the title bar goes from
+//! one language of KnoxCoder to the next.
 
 use std::path::PathBuf;
 
+use exthost::scan::ScannedExtension;
 use exthost::stores::{GalleryExtension, QueryOptions, Stores};
 use exthost::language_packs;
 use gpui::{Context, PromptLevel, Window};
 use serde_json::Value;
 
 use super::Workbench;
+use super::relauncher::relaunch;
 use crate::commands::Outcome;
 use crate::dialog;
 use crate::main_thread_quick_open::Owner;
 use crate::nls::localize_key;
 use crate::notifications::{Notification, Progress, Severity};
 use crate::quick_input::{Button, Entry, Event, Item, Kind, QuickInput};
+
+/// The command of the globe in the title bar.
+pub(super) const SWITCH_LANGUAGE: &str = "workbench.action.switchDisplayLanguage";
+/// The languages the globe goes through, by their own name. Another one needs its pack in port/product.json
+/// (`portBuiltInExtensions`) and its texts in nls/own-texts.json; Knox has its own texts (knox_util/src/i18n.rs).
+const LANGUAGES: [(&str, &str); 2] = [("en", "English"), ("zh-cn", "中文(简体)")];
+
+/// The language the globe goes to from `current`, and its name. A region counts as its language.
+pub(super) fn next_language(current: &str) -> (&'static str, &'static str) {
+    let language = |locale: &str| locale.split('-').next().unwrap_or_default().to_owned();
+    let at = LANGUAGES.iter().position(|(locale, _)| language(locale) == language(current));
+    LANGUAGES[at.map_or(0, |at| (at + 1) % LANGUAGES.len())]
+}
 
 /// An `ILanguagePackItem`: the locale, its label and the pack providing it.
 #[derive(Clone, Debug)]
@@ -28,6 +44,15 @@ pub struct LanguageItem {
 
 impl Workbench {
     pub(super) fn register_localization_commands(&mut self) {
+        self.commands.register(SWITCH_LANGUAGE, |workbench, _, window, cx| {
+            let (next, _) = next_language(&language_packs::nls().language);
+            match workbench.installed_languages().into_iter().find(|language| language.locale == next) {
+                Some(language) => workbench.confirm_restart_to(language, window, cx),
+                // A checkout may not have fetched the pack. The picker installs it.
+                None => workbench.configure_display_language(window, cx),
+            }
+            Outcome::done()
+        });
         self.commands.register("workbench.action.configureLocale", |workbench, _, window, cx| {
             workbench.configure_display_language(window, cx);
             Outcome::done()
@@ -47,20 +72,26 @@ impl Workbench {
         self.settings.lock().unwrap().user_home().parent().expect("the user home is <user data>/User").to_path_buf()
     }
 
-    /// `LanguagePacksCache.update` after an install or uninstall changed the installed extensions.
+    /// `LanguagePacksCache.update` after an install or uninstall changed the installed extensions. Each start finds the packs
+    /// of the app itself (`built_in_language_packs`).
     pub(super) fn sync_language_packs(&self) {
         let user_data = self.user_data();
-        let packs = language_packs::language_packs_from(&self.extensions_viewlet.installed);
-        if packs != language_packs::read_language_packs(&user_data)
-            && let Err(error) = language_packs::update_language_packs(&user_data, &self.extensions_viewlet.installed)
+        let of_user: Vec<ScannedExtension> = self.extensions_viewlet.installed.iter().filter(|extension| extension.description["isBuiltin"] != true).cloned().collect();
+        if language_packs::language_packs_from(&of_user) != language_packs::read_language_packs(&user_data)
+            && let Err(error) = language_packs::update_language_packs(&user_data, &of_user)
         {
             eprintln!("[localization] writing languagepacks.json: {error:#}");
         }
     }
 
+    /// `NativeLanguagePackService.getInstalledLanguages`.
+    fn installed_languages(&self) -> Vec<LanguageItem> {
+        installed_languages(&language_packs::language_packs_from(&self.extensions_viewlet.installed))
+    }
+
     /// `ConfigureDisplayLanguageAction.run`: the installed languages, then those the vscode stores offer.
     fn configure_display_language(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let installed = installed_languages(&language_packs::read_language_packs(&self.user_data()));
+        let installed = self.installed_languages();
         let mut input = QuickInput::new(0, Kind::QuickPick);
         input.placeholder = Some(localize_key(Some("vs/workbench/contrib/localization/common/localizationsActions#chooseLocale"), "Select Display Language").into_owned());
         input.match_on_description = true;
@@ -118,8 +149,7 @@ impl Workbench {
         if item.locale == current {
             return;
         }
-        let installed = installed_languages(&language_packs::read_language_packs(&self.user_data()));
-        if installed.iter().any(|language| language.locale == item.locale) {
+        if self.installed_languages().iter().any(|language| language.locale == item.locale) {
             return self.confirm_restart_to(item, window, cx);
         }
         let Some(gallery) = item.gallery.clone() else { return };
@@ -148,14 +178,18 @@ impl Workbench {
         .detach();
     }
 
+    /// The dialog, then the language of the editor and of Knox, and the restart.
     fn confirm_restart_to(&mut self, item: LanguageItem, window: &mut Window, cx: &mut Context<Self>) {
         let answer = self.restart_dialog(&item.label, window, cx);
         cx.spawn_in(window, async move |workbench, cx| {
             if answer.await.map(|(index, _)| index) != Ok(0) {
                 return;
             }
-            let _ = workbench.update_in(cx, |workbench, _, cx| match workbench.write_locale(Some(&item.locale)) {
-                Ok(()) => relaunch(cx),
+            let _ = workbench.update_in(cx, |workbench, window, cx| match workbench.write_locale(Some(&item.locale)) {
+                Ok(()) => {
+                    workbench.follow_display_language(&item.locale);
+                    relaunch(window, cx);
+                }
                 Err(error) => workbench.notify_error(error.to_string()),
             });
         })
@@ -167,7 +201,7 @@ impl Workbench {
         let answer = self.restart_dialog(language, window, cx);
         cx.spawn_in(window, async move |workbench, cx| {
             if answer.await.map(|(index, _)| index) == Ok(0) {
-                let _ = workbench.update(cx, |_, cx| relaunch(cx));
+                let _ = workbench.update_in(cx, |_, window, cx| relaunch(window, cx));
             }
         })
         .detach();
@@ -183,10 +217,9 @@ impl Workbench {
 
     /// `writeLocaleValue` into argv.json.
     fn write_locale(&self, locale: Option<&str>) -> std::io::Result<()> {
-        let home = crate::home_dir().unwrap_or_default();
-        let argv_file = crate::output::log_levels::argv_file(&home);
+        let argv_file = &self.output.argv_file;
         let configuration = self.settings.lock().unwrap().configuration.clone();
-        crate::nls::write_argv_locale(&argv_file, locale, |content| config::service::formatting_options(content, &configuration, &argv_file))
+        crate::nls::write_argv_locale(argv_file, locale, |content| config::service::formatting_options(content, &configuration, argv_file))
     }
 }
 
@@ -197,7 +230,7 @@ fn restart_dialog_text(language: &str) -> (String, String) {
     (message, detail)
 }
 
-/// `NativeLanguagePackService.getInstalledLanguages`: each pack and English, by label.
+/// Each pack and English, by label.
 fn installed_languages(packs: &serde_json::Map<String, Value>) -> Vec<LanguageItem> {
     let mut languages: Vec<LanguageItem> = packs
         .iter()
@@ -309,39 +342,6 @@ fn install_count_label(count: f64) -> String {
         format!("{}K", (count / 1000.).floor())
     } else {
         format!("{count}")
-    }
-}
-
-/// `hostService.restart`: the same binary, arguments and working folder start once this process has exited.
-// Not gpui's `App::restart`: it relaunches with `open`, which loses the working folder of an unbundled binary.
-#[cfg(unix)]
-fn relaunch(cx: &mut Context<Workbench>) {
-    use std::os::unix::process::CommandExt as _;
-    let script = r#"while kill -0 "$0" 2>/dev/null; do sleep 0.1; done; cd "$1"; shift; exec "$@""#;
-    let exe = std::env::current_exe().expect("the running binary");
-    let cwd = std::env::current_dir().expect("the working folder");
-    let spawned = std::process::Command::new("/bin/sh")
-        .arg("-c")
-        .arg(script)
-        .arg(std::process::id().to_string())
-        .arg(cwd)
-        .arg(exe)
-        .args(std::env::args_os().skip(1))
-        .process_group(0)
-        .spawn();
-    match spawned {
-        Ok(_) => cx.quit(),
-        Err(error) => eprintln!("[localization] restarting: {error}"),
-    }
-}
-
-// shortcut: the new process starts before this one exits; wait for it once single instance runs on Windows (port/ledger.md M24 row app/src/launch.rs:5).
-#[cfg(windows)]
-fn relaunch(cx: &mut Context<Workbench>) {
-    let exe = std::env::current_exe().expect("the running binary");
-    match std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn() {
-        Ok(_) => cx.quit(),
-        Err(error) => eprintln!("[localization] restarting: {error}"),
     }
 }
 

@@ -121,7 +121,7 @@ impl Workbench {
         cx.spawn_in(window, async move |workbench, cx| {
             let Ok(Ok(choice)) = reply.await else { return };
             let _ = workbench.update_in(cx, |workbench, window, cx| match choice.as_u64() {
-                Some(0) => super::relauncher::relaunch(cx),
+                Some(0) => super::relauncher::relaunch(window, cx),
                 Some(1) => drop(workbench.execute_command("workbench.action.openSettings", vec![serde_json::json!({ "query": "application.shellEnvironmentResolutionTimeout" })], window, cx)),
                 Some(2) => cx.open_url("https://go.microsoft.com/fwlink/?linkid=2149667"),
                 _ => {}

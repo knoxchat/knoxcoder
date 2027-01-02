@@ -198,6 +198,11 @@ fn main() -> anyhow::Result<()> {
         // An inherited one would reach the extension host and every program the app starts.
         // SAFETY: the first statements of main, before any thread starts.
         unsafe { std::env::remove_var("ELECTRON_RUN_AS_NODE") };
+        if let Ok(pid) = std::env::var(workbench::relauncher::AFTER_EXIT_OF) {
+            // SAFETY: as above.
+            unsafe { std::env::remove_var(workbench::relauncher::AFTER_EXIT_OF) };
+            workbench::relauncher::wait_for_exit(&pid);
+        }
     }
     // The CLI and an update start the app in a process group of its own, where Ctrl-C would do nothing in every terminal.
     if !cli_start {
@@ -279,9 +284,12 @@ fn main() -> anyhow::Result<()> {
     let locale = nls::user_locale(flag_value("--locale").as_deref(), &output::log_levels::argv_file(&home));
     nls::set_language(&locale);
     perf::mark("code/willGenerateNls");
-    let resolved = exthost::language_packs::resolve_nls(&user_data, &locale);
+    let resolved = exthost::language_packs::resolve_nls(&user_data, &locale, || {
+        let names = product::get("portBuiltInExtensions").as_array().into_iter().flatten().filter_map(|extension| extension["name"].as_str());
+        exthost::language_packs::built_in_language_packs(&app_root, names)
+    });
     nls::init(&resolved);
-    exthost::language_packs::set_nls(&user_data, resolved);
+    exthost::language_packs::set_nls(resolved);
     perf::mark("code/didGenerateNls");
     // argvHelper.ts `parseMainProcessArgv`: an invalid `--goto` ends the start.
     let parsed = match argv::parse_and_validate(&args[1..]) {

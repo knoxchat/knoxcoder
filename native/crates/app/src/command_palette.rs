@@ -308,7 +308,7 @@ pub fn menu(extensions: &[ScannedExtension]) -> Vec<MenuItem> {
     items.push(MenuItem { id: crate::workbench::update_modal::SHOW_UPDATE_MODAL.into(), title: crate::workbench::update_modal::command_title(), category, description: None, when: None, precondition: None, source: None });
     for (id, category, title) in crate::workbench::knox::PALETTE_COMMANDS {
         let when = if id == crate::workbench::knox::TOGGLE_COLOR_THEME { None } else { Expr::deserialize("knoxEnabled") };
-        items.push(MenuItem { id: id.into(), title: title.into(), category: category.map(str::to_owned), description: None, when, precondition: None, source: None });
+        items.push(MenuItem { id: id.into(), title: crate::workbench::knox::text(id, title).into_owned(), category: category.map(str::to_owned), description: None, when, precondition: None, source: None });
     }
     // chatLanguageModelActions.ts: upstream has it only with its chat.
     let category = Some(crate::nls::localize_key(Some("vs/workbench/contrib/chat/browser/actions/chatActions#chat.category"), "Chat").into_owned());

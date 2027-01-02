@@ -3,6 +3,7 @@
 //! the secondary side bar, and the title bar's buttons. Ids, URIs and storage keys are the ones 2.x used, so stored
 //! layouts, tabs and keybindings keep working.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -25,6 +26,7 @@ use super::Workbench;
 use super::editor_groups::DraggedTab;
 use super::explorer_actions::DraggedItems;
 use super::layout::Part;
+use super::localization::{SWITCH_LANGUAGE, next_language};
 use super::panel::{NumberBadge, PanelView};
 use super::themes::SettingTarget;
 use crate::commands::Outcome;
@@ -68,7 +70,7 @@ const TOGGLE_CHAT: &str = "workbench.action.knox.toggleChat";
 const FOCUS_INPUT: &str = "workbench.action.knox.focusInput";
 const FIND_IN_CHAT: &str = "workbench.action.knox.findInChat";
 const IMPORT_SESSION: &str = "knox.session.importTranscript";
-/// The commands the Command Palette lists (`f1: true`): category and title. The rest are contributed by
+/// The commands the Command Palette lists (`f1: true`): category and title, which `text` translates. The rest are contributed by
 /// extensions/builtin/knox, the manifest of Knox's commands, settings, keybindings and menus.
 pub const PALETTE_COMMANDS: [(&str, Option<&str>, &str); 15] = [
     (TOGGLE_LANGUAGE, None, "Toggle Chat Language"),
@@ -170,6 +172,12 @@ const PAGES: [PageInfo; 5] = [
     PageInfo { page: Page::Department, path: "/department", name: "Department", icon: "organization", input: "workbench.input.knoxDepartment", pane: "workbench.editor.knoxDepartment", command: None },
 ];
 
+impl PageInfo {
+    fn title(&self) -> Cow<'static, str> {
+        text(self.path, self.name)
+    }
+}
+
 impl Page {
     fn info(self) -> &'static PageInfo {
         PAGES.iter().find(|info| info.page == self).expect("every page is in PAGES")
@@ -186,8 +194,9 @@ impl Page {
         PAGES.iter().find(|info| info.input == input).map(|info| info.page)
     }
 
-    pub(super) fn name(self) -> &'static str {
-        self.info().name
+    /// The name of its tab.
+    pub(super) fn name(self) -> Cow<'static, str> {
+        self.info().title()
     }
 
     pub(super) fn icon(self) -> &'static str {
@@ -302,7 +311,7 @@ pub(super) fn icon_svg(id: &str) -> Option<&'static [u8]> {
 
 /// The title bar's buttons: Memory, Checkpoint Graph, History, then Settings, left of the layout toggles.
 pub fn menus() -> Vec<MenuItem> {
-    let commands = PAGES.iter().filter_map(|info| Some((info.command?, info.pane, format!("Knox {}", info.name))));
+    let commands = PAGES.iter().filter_map(|info| Some((info.command?, info.pane, format!("Knox {}", info.title()))));
     commands
         .enumerate()
         .map(|(order, (id, pane, title))| {
@@ -314,14 +323,20 @@ pub fn menus() -> Vec<MenuItem> {
 }
 
 /// knoxTitlebarActions.ts: what the buttons say under the pointer.
-pub(super) fn title_bar_tooltip(command: &str) -> Option<&'static str> {
-    Some(match command.strip_prefix("workbench.action.knox.titlebar.")? {
+pub(super) fn title_bar_tooltip(command: &str) -> Option<String> {
+    let english = match command.strip_prefix("workbench.action.knox.titlebar.")? {
         "openMemory" => "Knox memory — click to open Memory",
         "openCheckpointGraph" => "Knox checkpoint graph — click to open",
         "openHistory" => "Knox history — click to open conversation history",
         "openSettings" => "Knox settings — General, Models, Tools, Prompts, and Rules",
         _ => return None,
-    })
+    };
+    Some(text(command, english).into_owned())
+}
+
+/// A text of the workbench about Knox in the display language, from nls/own-texts.json.
+pub fn text<'a>(key: &str, english: &'a str) -> Cow<'a, str> {
+    crate::nls::localize_key(Some(&format!("knox#{key}")), english)
 }
 
 pub fn command_icons() -> impl Iterator<Item = (String, CommandIcon)> {
@@ -393,10 +408,7 @@ impl Workbench {
             Outcome::done()
         });
         self.commands.register(TOGGLE_LANGUAGE, |workbench, _, _, cx| {
-            let next = if workbench.knox_language() == "zh" { "en" } else { "zh" };
-            workbench.knox_stores().set(Scope::Profile, LANGUAGE_KEY, Some(next));
-            // Without Knox nobody hears of it.
-            workbench.apply_knox_language();
+            workbench.set_knox_language(if workbench.knox_language() == "zh" { "en" } else { "zh" });
             cx.notify();
             Outcome::done()
         });
@@ -690,6 +702,19 @@ impl Workbench {
         resolve_language(self.profile_storage.lock().unwrap().get(LANGUAGE_KEY), crate::nls::language())
     }
 
+    fn set_knox_language(&self, language: &str) {
+        self.knox_stores().set(Scope::Profile, LANGUAGE_KEY, Some(language));
+        // Without Knox nobody hears of it.
+        self.apply_knox_language();
+    }
+
+    /// Knox goes along when the user chooses another display language, if it speaks that one.
+    pub(super) fn follow_display_language(&self, locale: &str) {
+        if let Some(language) = locale.split('-').next().and_then(Language::from_code) {
+            self.set_knox_language(language.code());
+        }
+    }
+
     /// Knox's core writes its texts in the language of the UI.
     fn apply_knox_language(&self) {
         // The tests of the workbench run side by side in one process, and one of them speaks Chinese.
@@ -742,7 +767,7 @@ impl Workbench {
 
     pub(super) fn knox_page_body(&self, page: Page) -> Div {
         div()
-            .debug_selector(move || format!("knox-page-{}", page.name()))
+            .debug_selector(move || format!("knox-page-{}", page.info().name))
             .track_focus(&self.knox.page_focus)
             .flex_1()
             .min_h_0()
@@ -810,24 +835,24 @@ impl Workbench {
         (number > 0).then(|| NumberBadge { number, description: self.knox_text("ext.orgInboxBadge", &[("count", &number.to_string())]) })
     }
 
-    /// titlebarPart.ts `createLeftActionToolBar`: Toggle Primary Side Bar, then the chat language while the secondary
-    /// side bar shows, then the light and dark theme toggle. Named layouts take the place of the first. A button that is
-    /// on has the color of one: with the side bar shown, the chat in Chinese and the dark theme.
+    /// titlebarPart.ts `createLeftActionToolBar`: Toggle Primary Side Bar, then the display language, then the light and dark
+    /// theme toggle. Named layouts take the place of the first. A button that is on has the color of one: with the side bar
+    /// shown, another language than English and the dark theme.
     pub(super) fn title_bar_left_buttons(&self, side_bar: Option<super::LayoutAction>, foreground: Rgba, cx: &mut Context<Self>) -> Vec<(&'static str, gpui::Stateful<Div>)> {
         let mut buttons = Vec::with_capacity(3);
-        buttons.extend(side_bar.map(|toggle| (toggle.command, toggle.icon, toggle.title, toggle.on)));
+        buttons.extend(side_bar.map(|toggle| (toggle.command, toggle.icon, toggle.title.to_owned(), toggle.on)));
         // `titlebarToggleWhen`
         if self.shows_layout_toggles() {
-            if self.is_part_visible(Part::AuxiliaryBar) {
-                let chinese = self.knox_language() == "zh";
-                buttons.push((TOGGLE_LANGUAGE, "globe", if chinese { "Chinese" } else { "Toggle Chat Language" }, chinese));
-            }
+            let language = &exthost::language_packs::nls().language;
+            let title = crate::nls::localize_args(&format!("knox#{SWITCH_LANGUAGE}"), "Switch Display Language to {0}", &[next_language(language).1]);
+            buttons.push((SWITCH_LANGUAGE, "globe", title, language != "en"));
             let dark = self.theme.settings_id == DARK_THEME;
-            buttons.push((TOGGLE_COLOR_THEME, "color-mode", if dark { "Dark" } else { "Toggle Light/Dark Theme" }, dark));
+            let title = if dark { text("dark", "Dark") } else { text(TOGGLE_COLOR_THEME, "Toggle Light/Dark Theme") };
+            buttons.push((TOGGLE_COLOR_THEME, "color-mode", title.into_owned(), dark));
         }
-        let button = |(id, icon, title, on): (&'static str, &str, &str, bool)| {
+        let button = |(id, icon, title, on): (&'static str, &str, String, bool)| {
             let icon = CommandIcon::Codicon(icon.into());
-            (id, self.bare_command_button(id, Some(&icon), title.to_owned(), Vec::new(), super::title_bar_action_color(on, foreground), cx).debug_selector(move || id.into()))
+            (id, self.bare_command_button(id, Some(&icon), title, Vec::new(), super::title_bar_action_color(on, foreground), cx).debug_selector(move || id.into()))
         };
         buttons.into_iter().map(button).collect()
     }

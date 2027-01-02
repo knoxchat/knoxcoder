@@ -472,6 +472,11 @@
 			"activationEvents": [
 				"onLanguage:mdx"
 			]
+		},
+		{
+			"name": "MS-CEINTL.vscode-language-pack-zh-hans",
+			"version": "1.148.0",
+			"sha256": "0db7bb48db19a3f2925d09071d69be612f9f395b6e06b61b69015fbfe11fc679"
 		}
 	]
 }

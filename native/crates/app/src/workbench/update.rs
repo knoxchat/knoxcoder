@@ -163,11 +163,11 @@ impl Workbench {
 }
 
 /// `quitAndInstall`: Restarting, then every window's shutdown; a veto puts Ready back. The helper starts when the
-/// app quits (`UpdateService::install_on_quit`).
-pub(super) fn quit_and_install(window: &mut Window, cx: &mut Context<Workbench>) {
+/// app quits (`UpdateService::install_on_quit`). False when no update is ready.
+pub(super) fn quit_and_install(window: &Window, cx: &mut Context<Workbench>) -> bool {
     let service = crate::update::service(cx);
     if !service.update(cx, |service, cx| service.begin_restart(cx)) {
-        return;
+        return false;
     }
     cx.spawn_in(window, async move |_, cx| {
         if !quit_all_windows(cx).await {
@@ -175,6 +175,7 @@ pub(super) fn quit_and_install(window: &mut Window, cx: &mut Context<Workbench>)
         }
     })
     .detach();
+    true
 }
 
 /// update.ts `isMajorMinorUpdate` over updateUtils.ts `tryParseVersion` (`major.minor.patch` at the start).

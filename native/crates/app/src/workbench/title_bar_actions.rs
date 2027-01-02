@@ -87,7 +87,7 @@ impl Workbench {
                     let on = toggled.as_ref().is_some_and(|toggled| toggled.condition.evaluate(context));
                     let icon = self.command_icons.get(id);
                     // Without an icon the button shows the title itself.
-                    let tooltip = icon.and_then(|_| super::knox::title_bar_tooltip(id)).map_or(title, str::to_owned);
+                    let tooltip = icon.and_then(|_| super::knox::title_bar_tooltip(id)).unwrap_or(title);
                     (id.clone(), self.bare_command_button(id, icon, tooltip, Vec::new(), title_bar_action_color(on, foreground), cx))
                 }
                 Entry::Submenu { submenu, .. } if menu_actions(&self.menus, *submenu, context).is_empty() => continue,
