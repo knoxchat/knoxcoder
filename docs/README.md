@@ -11,7 +11,7 @@ Find the row of the code you are about to change and read its file before the fi
 | The change touches | Read |
 |---|---|
 | A step that is the same in every area: start a task, close a gap, add a command, answer a host call, ship | [recipes.md](recipes.md) |
-| `native/knox`, `app/src/workbench/knox.rs`, `app/src/workbench/knox`, `extensions/builtin/knox`: the agent, Memory Brain, checkpoints, the Department, the chat and its pages | [PORTING.md](../native/knox/PORTING.md), and [the documents of Knox](knox/README.md) for users: after a change to a permission, an address that is called or a file that is stored, also [the threat model](knox/threat-model.md), [network](knox/network.md) and [privacy](knox/privacy.md) |
+| `native/knox`, `app/src/workbench/knox.rs`, `app/src/workbench/knox`, `extensions/builtin/knox`: the agent, Memory Brain, checkpoints, the Department, the chat and its pages | [Knox](../native/knox/README.md), and [the documents of Knox](knox/README.md) for users: after a change to a permission, an address that is called or a file that is stored, also [the threat model](knox/threat-model.md), [network](knox/network.md) and [privacy](knox/privacy.md) |
 | `app/src/workbench.rs`, `app/src/workbench`: layout, parts, views, editor groups, keys, commands, context keys, menus, lists | [workbench.md](workbench.md) |
 | `app/src/editor.rs`, `app/src/editor`, `app/src/syntax.rs`, `textmate`, `diff`: the model, cursors, edits, tokens, the editor view | [editor.md](editor.md) |
 | `treesitter`, `app/src/syntax/tree_sitter.rs`, `app/src/languages/grammars.rs`: tree-sitter grammars, parse trees, tree-sitter tokens, the backend in the app, the grammar choice | [tree-sitter.md](tree-sitter.md) |

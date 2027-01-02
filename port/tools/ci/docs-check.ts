@@ -12,9 +12,9 @@ import { dirname, join } from 'node:path';
 
 const root = process.argv[2] ?? join(import.meta.dir, '../../..');
 const crates = join(root, 'native/crates');
-// Knox's crates, which their own ledger lists (native/knox/ledger).
+// Knox's crates, which native/knox/README.md lists.
 const knoxCrates = join(root, 'native/knox');
-const crateNames = [crates, knoxCrates].flatMap(dir => existsSync(dir) ? readdirSync(dir) : []).filter(name => name !== 'ledger');
+const crateNames = [crates, knoxCrates].flatMap(dir => existsSync(dir) ? readdirSync(dir) : []);
 const roots = ['native', 'port', 'docs', '.github', '.agents', ...crateNames];
 const errors = new Set<string>();
 

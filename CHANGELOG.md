@@ -34,7 +34,7 @@ KnoxCoder 3 is the same editor and the same agent, rewritten in Rust. 2.x update
 
 ### Changed
 
-- **KnoxCoder 3 is built in Rust.** The editor no longer runs on Electron: it is based on [RSCode](https://github.com/rokartur/rscode), a Rust port of VS Code 1.151, and draws with GPUI. Knox is part of the editor instead of an extension. VS Code extensions still run, in a JavaScript extension host. The Electron edition is in `knoxcoder/` and gets no more releases: 2.3.6 is its last.
+- **KnoxCoder 3 is built in Rust.** The editor no longer runs on Electron: it is based on [RSCode](https://github.com/rokartur/rscode), a Rust port of VS Code 1.151, and draws with GPUI. Knox is part of the editor instead of an extension. VS Code extensions still run, in a JavaScript extension host. The Electron edition gets no more releases: 2.3.6 is its last, and the tag `v2.3.6` has its source.
 - **Your data stays.** Settings, keybindings, sign-ins, chats, memories, recipes, checkpoints and the Department's records are read and written in the formats of 2.x.
 - **On a Mac, version 3 needs macOS 13.** 2.x installs it by itself like every update, also on macOS 12, where it does not start: set `update.mode` to `none` in 2.x if you stay there. The app has a new bundle id, `com.knoxcoder.knoxcoder`, which an updated 2.x gets with the update after this one. macOS then asks again for the permissions that you gave to 2.x.
 - **Every tool call goes through the permissions.** Subagents and the Department's seats ask, or are refused, by the same rules as the chat. Accept edits still asks before a command runs. A policy sees a tool's own name and the command line that is really run.

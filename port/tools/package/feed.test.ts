@@ -4,7 +4,6 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { copyKnoxResources, copyLicenses, crateNotices, displayVersion, writeFeedEntries } from './app-files.ts';
-import { knoxcoderSrc } from './identity.ts';
 
 const product = { version: '1.151.0', knoxcoderVersion: '3.0.0', release: 6, quality: 'stable', commit: 'abc', date: '2026-12-31T10:00:00.000Z', updateUrl: 'https://github.com/knoxchat/knoxcoder/releases' };
 const insider = { ...product, version: '1.151.0-insider', quality: 'insider' };
@@ -40,10 +39,9 @@ test('a release writes both feeds, a pre-release only its own', () => inTemp(asy
 	expect(JSON.parse(readFileSync(join(dir, 'latest-win32-x64-user-prerelease.json'), 'utf8')).productVersion).toBe('3.0.0-insider');
 }));
 
-// 2.x's own reader, while its source is in the repository.
-const reader = join(knoxcoderSrc, 'src/vs/platform/update/common/githubReleaseUpdate.ts');
-test.skipIf(!existsSync(reader))('KnoxCoder 2.x asks for these feeds and finds the update in them', () => inTemp(async dir => {
-	const v2 = await import(reader);
+// The updater of an installed 2.x (githubReleaseUpdate.ts of v2.3.6) asks for `latest-<target>.json` of the latest release, wants
+// `url` and a `productVersion` above its own in it, and without the file takes the asset that has its name.
+test('an installed KnoxCoder 2.x finds the update in these feeds', () => inTemp(async dir => {
 	for (const [target, file] of [
 		['linux-x64', 'KnoxCoder-3.0.0-linux-x64.tar.gz'], ['linux-arm64', 'KnoxCoder-3.0.0-linux-arm64.tar.gz'],
 		['win32-x64-user', 'KnoxCoder-3.0.0-win32-x64-user-setup.exe'], ['win32-x64-system', 'KnoxCoder-3.0.0-win32-x64-system-setup.exe'], ['win32-x64-archive', 'KnoxCoder-3.0.0-win32-x64.zip'],
@@ -52,16 +50,8 @@ test.skipIf(!existsSync(reader))('KnoxCoder 2.x asks for these feeds and finds t
 	]) {
 		writeFileSync(join(dir, file), file);
 		await writeFeedEntries(join(dir, file), product, target);
-		const query = v2.platformToGitHubAssetQuery(target);
-		const feed = v2.createGitHubLatestFeedUrl('https://github.com/knoxchat/knoxcoder', query);
-		expect(feed).toBe(`${product.updateUrl}/latest/download/latest-${target}.json`);
-		const url = `${product.updateUrl}/download/v3.0.0/${file}`;
-		const update = v2.squirrelFeedToUpdate(JSON.parse(readFileSync(join(dir, `latest-${target}.json`), 'utf8')));
-		expect(update).toMatchObject({ productVersion: '3.0.0', url });
-		expect(v2.isCurrentVersionLatest('2.3.6', update.productVersion)).toBe(false);
-		// Without the feed it picks the asset by its name.
-		const assets = [file, file.replace(/x64|arm64/, 'other'), 'SHA256SUMS'].map(name => ({ name, browser_download_url: `${product.updateUrl}/download/v3.0.0/${name}` }));
-		expect(v2.githubReleaseToUpdate({ tag_name: 'v3.0.0', assets }, query).url).toBe(url);
+		const update = JSON.parse(readFileSync(join(dir, `latest-${target}.json`), 'utf8'));
+		expect(update).toMatchObject({ productVersion: '3.0.0', url: `${product.updateUrl}/download/v3.0.0/${file}` });
 	}
 }));
 

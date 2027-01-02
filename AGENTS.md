@@ -1,23 +1,22 @@
 # KnoxCoder agent instructions
 
-KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes from RSCode, a port of VS Code 1.151.0; its agent is ported from KnoxCoder 2.x.
+KnoxCoder 3 is a Rust/GPUI editor with the Knox agent built in. Its editor comes from RSCode, a port of VS Code 1.151.0; its agent was ported from KnoxCoder 2.x, which was TypeScript on Electron and is in git at the tag `v2.3.6`.
 
 | Folder | Holds |
 | --- | --- |
 | `native/crates` | the editor (`app`, `exthost`, …) |
-| `native/knox` | Knox: agent, Memory Brain, checkpoints, tools, Department, chat. Read `native/knox/PORTING.md` before a change; its ledgers say what is ported |
+| `native/knox` | Knox: agent, Memory Brain, checkpoints, tools, Department, chat. Read `native/knox/README.md` before a change |
 | `extensions/builtin` | data and VS Code extensions that ship with the editor; `knox` holds only commands, settings and keybindings |
 | `docs/knox` | the documents of Knox for users and security reviewers. Each sentence is true of the Rust code: change them with it |
 | `port`, `docs` | tools, ledger, notes and documents of the editor's port. `port/rscode` keeps RSCode's license and notice, which every package has to carry |
-| `knoxcoder` | KnoxCoder 2.x, the Electron edition in TypeScript: what the port is compared with. It gets no more releases, and no workflow builds or tests it. It has its own `AGENTS.md`. A part is deleted once its Rust version passes the ported tests |
 
-`CHANGELOG.md` in the root is the changelog of both. No behavior of Knox in 2.x may be missing in 3.
+`CHANGELOG.md` has every version since 1.0.
 
 ## Knox
 
 - Memory, recipes and code search stay local lexical retrieval: SQLite FTS, BM25, trigrams, rule-based synonyms, graph walk. Never add embeddings, a vector database, or neural or LLM reranking.
 - The Department keeps the invariants in `docs/knox/department-contract.md`.
-- Files, databases, setting ids, command ids and secret names of 2.x keep working.
+- Files, databases, setting ids, command ids and secret names of 2.x keep working, and an installed 2.x updates itself to the newest version (`docs/packaging.md`, "Upgrade from 2.x").
 - New Knox code is Rust. JavaScript stays only in the extension host, which runs VS Code extensions.
 
 ## The editor

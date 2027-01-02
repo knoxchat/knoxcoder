@@ -153,17 +153,6 @@ fn a_charter_ships_for_every_role() {
     }
 }
 
-/// The files are copies until the TypeScript is gone.
-#[test]
-fn the_shipped_charters_are_those_of_2x() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../knoxcoder/extensions/knox/src/core/org/roles/builtin");
-    if dir.exists() {
-        for (name, text) in BUILTIN.iter().chain(preset_files(OrgPreset::Rust)).chain(preset_files(OrgPreset::Systems)) {
-            assert_eq!(fs::read_to_string(dir.join(name)).unwrap(), *text, "{name}");
-        }
-    }
-}
-
 /// Contract I-5: who may do what.
 #[test]
 fn the_shipped_charters_separate_the_duties() {

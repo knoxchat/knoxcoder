@@ -21,14 +21,14 @@ function run(program: string, args: string[], cwd = tree) {
 const clean = (...args: string[]) => run(process.env.TEST_BASH ?? 'bash', [join(tree, 'clean.sh'), ...args], root);
 const has = (path: string) => existsSync(join(tree, path));
 
-const builds = ['native/target/debug/app', 'knoxcoder/cli/target/debug/cli'];
-const packages = ['knoxcoder/node_modules/a/index.js', 'upstream/node_modules/b/index.js', 'folder/with space/node_modules/c/node_modules/d.js'];
+const builds = ['native/target/debug/app', 'tools/cli/target/debug/cli'];
+const packages = ['web/node_modules/a/index.js', 'upstream/node_modules/b/index.js', 'folder/with space/node_modules/c/node_modules/d.js'];
 const finished = ['native/target/KnoxCoder-darwin-arm64.dmg', 'native/target/latest-macos-arm64.json', 'native/target/SHA256SUMS'];
 const kept = ['src/target/target.rs', 'fixtures/node_modules/foo/package.json', 'upstream/test/node_modules/foo/package.json', '.claude/worktrees/a/native/target/debug/app', 'elsewhere/a.js'];
 
 beforeEach(() => {
 	rmSync(tree, { recursive: true, force: true });
-	for (const path of [...builds, ...packages, ...finished, ...kept, 'native/Cargo.toml', 'knoxcoder/cli/Cargo.toml', '.claude/worktrees/a/native/Cargo.toml']) {
+	for (const path of [...builds, ...packages, ...finished, ...kept, 'native/Cargo.toml', 'tools/cli/Cargo.toml', '.claude/worktrees/a/native/Cargo.toml']) {
 		file(path);
 	}
 	cpSync(join(import.meta.dir, '../../clean.sh'), join(tree, 'clean.sh'));

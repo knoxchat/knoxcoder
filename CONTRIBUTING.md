@@ -1,6 +1,6 @@
 # Contributing to KnoxCoder
 
-KnoxCoder 3 is a port of VS Code 1.151.0 to Rust and [GPUI](https://www.gpui.rs), based on [RSCode](https://github.com/rokartur/rscode), with the coding agent Knox built in. The editor is 1:1: the same keyboard, mouse, settings, extension API and tests. Knox lives in `native/knox`, and [its own guide](native/knox/PORTING.md) comes before a change there. KnoxCoder 2.x, the Electron edition, is in `knoxcoder/` with its own [guide](knoxcoder/AGENTS.md). The editor lives in `native/` (Rust) and `port/` (tools, ledger, notes, patches). Upstream VS Code is a plain checkout in `upstream/` and is never edited: the few changes the extension host needs are `port/patches/*.patch`, applied to a build copy, and the port's product settings are `port/product.json`.
+KnoxCoder 3 is a port of VS Code 1.151.0 to Rust and [GPUI](https://www.gpui.rs), based on [RSCode](https://github.com/rokartur/rscode), with the coding agent Knox built in. The editor is 1:1: the same keyboard, mouse, settings, extension API and tests. Knox lives in `native/knox`, and [its own guide](native/knox/README.md) comes before a change there. The editor lives in `native/` (Rust) and `port/` (tools, ledger, notes, patches). Upstream VS Code is a plain checkout in `upstream/` and is never edited: the few changes the extension host needs are `port/patches/*.patch`, applied to a build copy, and the port's product settings are `port/product.json`.
 
 ## Setup
 

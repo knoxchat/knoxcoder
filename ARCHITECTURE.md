@@ -2,7 +2,7 @@
 
 This file is the map of KnoxCoder 3: what is where, why, and which rules hold everywhere. Read it before the first change. It does not explain how each module works: the module's own `//!` header does that, and [docs/](docs/README.md) has one file per large area.
 
-The file names code as a path plus a symbol, never a line number: `app/src/main.rs::open_window` is the word `open_window` in `native/crates/app/src/main.rs`. A path starts at the repo root or at a crate of `native/crates`. The Electron edition, KnoxCoder 2.x, is in `knoxcoder/` with documents of its own. If a cited path or symbol is gone, `bun port/tools/ci/docs-check.ts` fails.
+The file names code as a path plus a symbol, never a line number: `app/src/main.rs::open_window` is the word `open_window` in `native/crates/app/src/main.rs`. A path starts at the repo root or at a crate of `native/crates`. If a cited path or symbol is gone, `bun port/tools/ci/docs-check.ts` fails.
 
 ## What the app is
 
@@ -148,7 +148,7 @@ All user data is under `~/.knoxcoder` (`--user-data-dir` changes it), in upstrea
 
 ## Knox
 
-Knox is a part of the editor and runs in the app process, on threads of its own (`native/knox/knox_host/src/lib.rs::runtime`). The table of its crates and the rules for a change are in [native/knox/PORTING.md](native/knox/PORTING.md).
+Knox is a part of the editor and runs in the app process, on threads of its own (`native/knox/knox_host/src/lib.rs::runtime`). The table of its crates and the rules for a change are in [native/knox/README.md](native/knox/README.md).
 
 - The window's side is `app/src/workbench/knox.rs` with the files in `app/src/workbench/knox`: the commands, the title bar's buttons, the pages, and the answers to what Knox asks of a window (`app/src/workbench/knox/editor.rs`). `native/knox/knox_host` holds the trait that a window implements and connects it with the core.
 - `native/knox/knox_core` takes the requests of the views and runs a turn of the chat. Below it are the agent, the Department, Memory Brain, the checkpoints, the tools, the configuration and the models, a crate each. None of them knows the editor.

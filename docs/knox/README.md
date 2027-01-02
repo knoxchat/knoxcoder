@@ -2,8 +2,6 @@
 
 Knox is the coding agent in KnoxCoder. It reads your project, changes files, runs commands and checks the result, with the model that you choose.
 
-This is about KnoxCoder 3. 2.3, which gets no more releases, has its [own documents](../../knoxcoder/extensions/knox/docs/README.md).
-
 | Read | For |
 |---|---|
 | [Privacy](privacy.md) | What Knox stores, where, for how long, and how to delete it |

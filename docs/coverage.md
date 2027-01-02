@@ -1,6 +1,6 @@
 # Coverage of VS Code
 
-How much of the editor of VS Code 1.151.0 this port covers, without Knox. `port/tools/ledger/readme-coverage.ts` and `port/tools/translation/readme-translation.ts` write the two blocks below; do not edit them by hand. What is left of Knox is in the ledgers of `native/knox/PORTING.md`.
+How much of the editor of VS Code 1.151.0 this port covers, without Knox. `port/tools/ledger/readme-coverage.ts` and `port/tools/translation/readme-translation.ts` write the two blocks below; do not edit them by hand. What Knox does not do yet is in its [known issues](knox/known-issues.md).
 
 ## Coverage
 

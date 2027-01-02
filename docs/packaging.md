@@ -4,7 +4,7 @@ How a build becomes the app a user downloads, and how an installed app replaces 
 
 ## Names and versions
 
-KnoxCoder 2.x is the Electron app in `knoxcoder/`. A package of this app has 2.x's names, ids and folders, so it replaces an installed 2.x. `port/product.json` has the names the app itself needs; `port/tools/package/identity.ts` has the rest, and `port/tools/package/identity.test.ts` compares both with 2.x's `product.json`. Do not change one of them: the installed app of every user would stay beside the new one.
+KnoxCoder 2.x was an Electron app. Its source is no longer in the repository (the tag `v2.3.6` has it), but it is still installed, and a package of this app has its names, ids and folders and replaces it. `port/product.json` has the names the app itself needs; `port/tools/package/identity.ts` has the rest, and `port/tools/package/identity.test.ts` compares both with those of 2.3.6 (`port/tools/package/knoxcoder-2.json`). Do not change one of them: the installed app of every user would stay beside the new one.
 
 | Package | Name | Installs to |
 |---|---|---|
@@ -28,7 +28,7 @@ The version is `knoxcoderVersion` of `port/product.json`, three numbers, with `-
 | `port/tools/package/identity.ts` | 2.x's names and ids that `port/product.json` leaves out, and the texts that packages show. |
 | `port/tools/package/app-files.ts` | The app folder, the same on every OS: `buildProduct`, `copyAppFiles`, `rebuildNativeModule`, `displayVersion`, `writeFeedEntries`. |
 | `port/tools/package/shipped-files.ts` | Which built-in extensions and packages ship. `port/tools/privacy/telemetry-source-check` reads the same list, so the check covers what ships. |
-| `build_dmg.sh` | macOS, on a Mac: the release build, then `port/tools/macos/package-app` with the disk image, then the checks of the image and of `SHA256SUMS`. It has the name and the options of 2.x's. |
+| `build_dmg.sh` | macOS, on a Mac: the release build, then `port/tools/macos/package-app` with the disk image, then the checks of the image and of `SHA256SUMS`. |
 | `port/tools/macos/package-app` | macOS: the bundle around the app folder, Info.plist, the icon, signing, notarization, the update zip, the one for 2.x, the feed entries, and `SHA256SUMS` with the sums of the image and the zips. |
 | `port/tools/macos/check-upgrade.sh` | macOS: whether the published 2.3.6 would accept the update for 2.x. `build_dmg.sh` runs it after a signed build. |
 | `port/tools/windows/package-windows`, `port/tools/windows/user-setup`, `port/tools/windows/code.iss` | Windows: the app folder and its `.zip`, then the user and the system setup (Inno Setup), the feed entries. |
@@ -131,7 +131,7 @@ The helper is the app's own executable: `app/src/main.rs` hands `app/src/update/
 
 ## Update feed
 
-An installed 2.x and this app read the same files from the releases of `updateUrl`, except on macOS. A release has every file name of 2.3.6 (`port/tools/release/prepare-release.test.ts`). `port/tools/package/app-files.ts::writeFeedEntries` writes the entries beside each package, and `port/tools/package/feed.test.ts` reads them with 2.x's own code (`src/vs/platform/update/common/githubReleaseUpdate.ts` in `knoxcoder/`).
+An installed 2.x and this app read the same files from the releases of `updateUrl`, except on macOS. A release has every file name of 2.3.6 (`port/tools/release/prepare-release.test.ts`). `port/tools/package/app-files.ts::writeFeedEntries` writes the entries beside each package, and `port/tools/package/feed.test.ts` checks them for the updater of an installed 2.x.
 
 | File | Release it is uploaded to | Read by |
 |---|---|---|

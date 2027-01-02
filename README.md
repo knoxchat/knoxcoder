@@ -33,14 +33,11 @@ Session share stays local; Knox does not upload transcripts. Knox itself emits n
 
 ## Repository
 
-KnoxCoder 3 is written in Rust. 2.x, built on Electron, is in [`knoxcoder/`](knoxcoder/README.md) and gets no more releases.
-
 | Folder | Holds |
 |---|---|
-| [`native/`](ARCHITECTURE.md) | KnoxCoder 3: the editor in `crates/`, based on [RSCode](https://github.com/rokartur/rscode), and Knox in [`knox/`](native/knox/PORTING.md) |
-| `extensions/` | Extensions that ship with KnoxCoder 3 |
+| [`native/`](ARCHITECTURE.md) | The editor in `crates/`, based on [RSCode](https://github.com/rokartur/rscode), and Knox in [`knox/`](native/knox/README.md), both in Rust |
+| `extensions/` | Extensions that ship with KnoxCoder |
 | [`docs/`](docs/README.md), `port/` | Documents and tools of the editor. [Coverage of VS Code](docs/coverage.md) |
-| `knoxcoder/` | KnoxCoder 2.x, built on Electron. Each part goes once its Rust version does the same |
 
 ## Documentation
 
@@ -51,7 +48,6 @@ KnoxCoder 3 is written in Rust. 2.x, built on Electron, is in [`knoxcoder/`](kno
 * [Memory and checkpoints](docs/knox/memory-and-checkpoints.md), [recipes](docs/knox/recipes.md), [Department](docs/knox/department.md)
 * [Upgrade from 2.x](docs/knox/upgrade.md) and [known issues](docs/knox/known-issues.md)
 * [Packages, release and update](docs/packaging.md)
-* [Documents of 2.3](knoxcoder/extensions/knox/docs/README.md)
 * [How to Contribute](https://github.com/knoxchat/knoxcoder)
 
 ## License
