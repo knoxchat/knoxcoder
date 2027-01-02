@@ -176,6 +176,7 @@ impl Agent {
             home: Some(home),
             context_length,
             memory: memory.then(Switches::default),
+            has_jev: false,
         };
         let mut name = "fake".to_string();
         let world = match model {
