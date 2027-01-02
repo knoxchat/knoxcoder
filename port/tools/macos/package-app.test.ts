@@ -24,7 +24,7 @@ for (const [name, text] of Object.entries({
 	plutil: `${last}; case "$*" in "-replace CFBundleIdentifier -string "*) printf %s "$4" > "$last" ;; *) exit 1 ;; esac`,
 	codesign: `${last}
 case "$*" in
-  *--verify*-R*) [ "$5" = "=identifier \\"$(cat "$last/Contents/signature")\\"" ] || exit 1 ;;
+  *--verify*" -R "*) [ "$5" = "=identifier \\"$(cat "$last/Contents/signature")\\"" ] || exit 1 ;;
   *--verify*) [ "$(cat "$last/Contents/signature")" = "$(cat "$last/Contents/Info.plist")" ] ;;
   *--sign*.app) [ -f "$(dirname "$last")/../knoxcoder.entitlements" ] || [ -f "$(dirname "$last")/knoxcoder.entitlements" ] || exit 1; cp "$last/Contents/Info.plist" "$last/Contents/signature" ;;
 esac`,
