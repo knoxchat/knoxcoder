@@ -36,6 +36,7 @@ A checkpoint is a copy of the files of a folder at one moment. Checkpoints do no
 Knox takes one:
 
 - before the first tool of a turn that changes files or runs programs;
+- after the reply, when files changed since the last checkpoint: the restore button below a reply goes back to this one (`knox_view/src/controller/checkpoints.rs`, `ensure_checkpoint`);
 - while you work: when files changed, at the latest after five minutes (`knox.checkpoints.auto.enabled`);
 - before it restores, switches or merges, so that you can go back;
 - when you ask: **Knox Checkpoints: Create Checkpoint**.
