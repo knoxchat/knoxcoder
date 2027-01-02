@@ -111,17 +111,17 @@ mod tests {
         assert_eq!(super::TEXTS.untranslated(), Vec::<&str>::new());
         assert_eq!(super::TEXTS.t("ide.showLog"), "Show Log");
         // The names of the commands and settings.
-        let names = Dictionary::new(
-            &[NAMES],
-            &[include_str!("../../../../extensions/builtin/knox/package.nls.zh-cn.json")],
-        );
+        let names = Dictionary::new(&[NAMES], &[include_str!("../../../../extensions/builtin/knox/package.nls.zh-cn.json")]);
         assert_eq!(names.untranslated(), Vec::<&str>::new());
 
         // A name or a description in the manifest itself has one language only.
         fn plain<'a>(value: &'a serde_json::Value, name: &str, found: &mut Vec<&'a str>) {
             match value {
                 serde_json::Value::String(text) => {
-                    let shown = matches!(name, "title" | "category" | "label") || name.to_lowercase().ends_with("description") || name.to_lowercase().ends_with("message") || matches!(name, "enumDescriptions" | "markdownEnumDescriptions" | "enumItemLabels");
+                    let shown = matches!(name, "title" | "category" | "label")
+                        || name.to_lowercase().ends_with("description")
+                        || name.to_lowercase().ends_with("message")
+                        || matches!(name, "enumDescriptions" | "markdownEnumDescriptions" | "enumItemLabels");
                     let key = text.strip_prefix('%').and_then(|text| text.strip_suffix('%'));
                     if shown && text != "Knox" && !key.is_some_and(|key| NAMES.contains(&format!("\"{key}\":"))) {
                         found.push(text);
