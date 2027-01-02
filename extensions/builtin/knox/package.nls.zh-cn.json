@@ -135,6 +135,8 @@
 	"config.knoxchat.agentProfile": "智能体循环配置。`default`：不限制工具回合数，用 LSP 校验。`systems`：不限制回合数，循环检测为 5，编辑后用 `make` 校验（内核/QEMU）。`rust`：不限制回合数，循环检测为 4，用 `cargo check --workspace --all-targets` 校验。`auto`：有 Kconfig+arch 或 QEMU 的 meson+target 时选 systems，根目录有 Cargo.toml 时选 rust。用“取消”停止运行。",
 	"config.knoxchat.jev.enabled": "启用判断层（System One 判断模型）：技能提示、段落/工具闸门、引用检查，以及 `auto` 配置的确认。使用你的 KnoxStudio 或 OpenRouter API 密钥（OAuth 会话或 yaml）。可以用 `jev.apiKey` 覆盖。KnoxStudio 调用 https://api.knoxos.com/v1/systemone ；OpenRouter 调用 https://openrouter.ai/api/v1/systemone 。用 `knoxchat.jev.model` 选择判断模型（TypeSafe Jev 或 Gemini Decision 1）。判断不可用时放行，改用现有的启发式规则。智能体始终使用你在聊天中选择的模型。会发送以下内容，并截短到有限长度、抹去已知的机密信息：你的消息和附带的图片、最近几轮对话的简短内容、技能的名称和说明、回答、回答所引用的文件或工具结果中最多三处内容、智能体重复操作时的工具参数和输出，以及缩短对话时的旧消息。YAML 中的 `jev.enabled` 优先于此设置。",
 	"config.knoxchat.jev.model": "判断层使用的判断模型。`jev` 是 Knox Chat（`jev-1.13.0`）或 OpenRouter（`typesafe/jev-1.14`）上的 TypeSafe Jev。`google/gemini-decision-1` 是 OpenRouter System One 上的 Google Gemini Decision 1（文本、图片、音频、视频和文档）。YAML 中的 `jev.model` 优先于此设置。",
+	"config.knoxchat.jev.model.jev.label": "Jev（TypeSafe）",
+	"config.knoxchat.jev.model.google/gemini-decision-1.label": "Gemini Decision 1",
 	"config.knoxchat.jev.model.jev": "Knox Chat 或 OpenRouter 上的 TypeSafe Jev",
 	"config.knoxchat.jev.model.google/gemini-decision-1": "OpenRouter System One 上的 Google Gemini Decision 1",
 	"config.knoxchat.jev.showStatusBar": "启用判断层时在状态栏显示指示器。Knox 设置中的开关（或 YAML 中的 `jev.enabled`）关闭时隐藏。单击指示器可打开判断日志。标签显示当前的判断模型（Jev 或 Gemini）。调用中可能包含你文件的文本，其中已知的机密信息已抹去：`#knoxchat.jev.enabled#` 列出了所发送的内容。每次调用都有严格的时间限制（检查回答和重复步骤时为 2 秒，其他为 8 秒）和熔断器（连续失败 3 次后，5 分钟内跳过判断）。",

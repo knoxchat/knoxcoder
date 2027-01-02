@@ -106,8 +106,8 @@
 						"google/gemini-decision-1"
 					],
 					"enumItemLabels": [
-						"Jev (TypeSafe)",
-						"Gemini Decision 1"
+						"%config.knoxchat.jev.model.jev.label%",
+						"%config.knoxchat.jev.model.google/gemini-decision-1.label%"
 					],
 					"enumDescriptions": [
 						"%config.knoxchat.jev.model.jev%",
@@ -1330,7 +1330,6 @@
 			},
 			{
 				"command": "knoxchat.focusEdit",
-				"title": "Edit code with natural language",
 				"mac": "cmd+i",
 				"key": "ctrl+i"
 			},

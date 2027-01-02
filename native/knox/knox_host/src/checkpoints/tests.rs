@@ -113,9 +113,15 @@ fn the_manifest_and_the_commands_fit() {
     let hidden: HashSet<String> = hidden.iter().map(|name| format!("knox.checkpoints.{name}")).collect();
     let expected: HashSet<&str> = ids.iter().copied().filter(|id| id.starts_with("knox.checkpoints.") && !hidden.contains(*id)).collect();
     assert_eq!(palette, expected);
-    assert!(entries.iter().all(|entry| entry["category"] == "Knox Checkpoints"));
-    let titles: HashSet<&str> = entries.iter().map(|entry| entry["title"].as_str().unwrap()).collect();
-    assert_eq!(titles.len(), entries.len());
+    for names in
+        [include_str!("../../../../../extensions/builtin/knox/package.nls.json"), include_str!("../../../../../extensions/builtin/knox/package.nls.zh-cn.json")]
+    {
+        let names: Value = serde_json::from_str(names).unwrap();
+        let shown =
+            |field: &str| -> HashSet<&str> { entries.iter().map(|entry| names[entry[field].as_str().unwrap().trim_matches('%')].as_str().unwrap()).collect() };
+        assert_eq!(shown("category").len(), 1);
+        assert_eq!(shown("title").len(), entries.len());
+    }
 
     let bindings = contributes["keybindings"].as_array().unwrap();
     for name in ["create", "undo", "redo", "list", "fileHistory"] {
