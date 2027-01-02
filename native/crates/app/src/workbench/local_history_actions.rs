@@ -25,6 +25,11 @@ pub const LOCAL_HISTORY_SCHEME: &str = "vscode-local-history";
 /// workingCopyHistoryTracker.ts `localHistoryRestore.source`.
 const RESTORE_SOURCE: &str = "localHistoryRestore.source";
 
+fn local_history_source() -> TimelineProvider {
+    let label = crate::nls::localize_key(Some("vs/workbench/contrib/localHistory/browser/localHistoryTimeline#localHistory"), "Local History").into_owned();
+    TimelineProvider { id: LOCAL_HISTORY_SOURCE.into(), label, schemes: vec!["*".into()] }
+}
+
 impl Workbench {
     pub(super) fn register_local_history_commands(&mut self) {
         self.commands.register("workbench.action.localHistory.restoreViaPicker", |workbench, _, window, cx| {
@@ -106,6 +111,13 @@ impl Workbench {
         self.update_local_history_timeline_registration();
     }
 
+    /// The display language changed: the source has another name.
+    pub(super) fn rename_local_history_timeline(&mut self) {
+        if self.timeline.model.sources().iter().any(|source| source.id == LOCAL_HISTORY_SOURCE) {
+            self.timeline.model.register(local_history_source());
+        }
+    }
+
     /// localHistoryTimeline.ts `updateTimelineRegistration`: the Local History source exists while
     /// `workbench.localHistory.enabled` is on.
     pub(super) fn update_local_history_timeline_registration(&mut self) {
@@ -113,11 +125,7 @@ impl Workbench {
         let enabled = self.setting("workbench.localHistory.enabled") == json!(true);
         if enabled && !registered {
             self.register_exclude_source_command(LOCAL_HISTORY_SOURCE);
-            self.timeline.model.register(TimelineProvider {
-                id: LOCAL_HISTORY_SOURCE.into(),
-                label: crate::nls::localize_key(Some("vs/workbench/contrib/localHistory/browser/localHistoryTimeline#localHistory"), "Local History").into_owned(),
-                schemes: vec!["*".into()],
-            });
+            self.timeline.model.register(local_history_source());
         } else if !enabled && registered && !self.timeline.model.unregister(LOCAL_HISTORY_SOURCE) {
             self.commands.unregister(&format!("timeline.toggleExcludeSource:{LOCAL_HISTORY_SOURCE}"));
         }

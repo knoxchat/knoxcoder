@@ -4,6 +4,7 @@
 #[cfg(test)]
 mod tests;
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher};
 use std::io;
@@ -232,15 +233,22 @@ pub fn all_files(history_home: &Path) -> Vec<Resource> {
     files
 }
 
-/// localHistory.ts `getLocalHistoryDateFormatter`. The display language is fixed until restart.
+/// localHistory.ts `getLocalHistoryDateFormatter`.
 fn date_formatter(language: &str) -> Option<DateTimeFormatter<YMDT>> {
     let locale = language.parse::<icu_locale_core::Locale>().ok()?;
     DateTimeFormatter::try_new(locale.into(), YMDT::long().with_time_precision(TimePrecision::Minute)).ok()
 }
 
 pub fn format_date(timestamp: i64) -> String {
-    static FORMATTER: LazyLock<Option<DateTimeFormatter<YMDT>>> = LazyLock::new(|| date_formatter(&exthost::language_packs::nls().language));
-    format_date_with(FORMATTER.as_ref(), timestamp)
+    // The formatter of the display language, which the user can change.
+    thread_local!(static FORMATTER: RefCell<Option<(&'static str, Option<DateTimeFormatter<YMDT>>)>> = const { RefCell::new(None) });
+    let language = crate::nls::language();
+    FORMATTER.with_borrow_mut(|known| {
+        if known.as_ref().is_none_or(|(known, _)| *known != language) {
+            *known = Some((language, date_formatter(language)));
+        }
+        format_date_with(known.as_ref().and_then(|(_, formatter)| formatter.as_ref()), timestamp)
+    })
 }
 
 fn format_date_with(formatter: Option<&DateTimeFormatter<YMDT>>, timestamp: i64) -> String {

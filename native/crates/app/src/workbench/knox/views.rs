@@ -148,7 +148,7 @@ impl ViewHost for WindowHost {
     }
 
     fn locale(&self) -> String {
-        crate::nls::language().to_owned()
+        exthost::language_packs::nls().user_locale.clone()
     }
 
     async fn execute_command(&self, id: &str, args: Vec<Value>) -> Result<Value> {

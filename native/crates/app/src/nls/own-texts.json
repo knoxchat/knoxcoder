@@ -74,6 +74,7 @@
 		"knox#/checkpoint-graph": "检查点图",
 		"knox#/history": "历史记录",
 		"knox#/config": "设置",
-		"knox#/department": "部门"
+		"knox#/department": "部门",
+		"knox#extensionsKeepLanguage": "部分扩展的文本要在扩展重启后才会以新语言显示。"
 	}
 }

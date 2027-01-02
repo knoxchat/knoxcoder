@@ -23,6 +23,7 @@ export function extensionsInvariant(file: string, symbol: string, english: strin
 		case 'cli_process.rs#is_vsix':
 			return matches(/^\.vsix$/, 'extension package suffix');
 		case 'extension_host_start.rs#exthost_entry':
+		case 'main.rs#own_extensions':
 		case 'main.rs#scan_system_extensions':
 			return matches(/^(?:CARGO_MANIFEST_DIR|VSCODE_GPUI_EXTENSIONS|\/\.\.\/\.\.\/\.\.\/(?:extensions\/builtin|out-exthost\/bootstrap-exthost\.js))$/, 'extension bootstrap path or environment key');
 		case 'extension_host_start.rs#spawn_extension_host':
@@ -159,9 +160,6 @@ export function extensionsInvariant(file: string, symbol: string, english: strin
 		case 'workbench/extensions_list_view.rs#install_count_small':
 		case 'workbench/localization.rs#install_count_label':
 			return matches(/^\{\}[MK]$/, 'compact install count per extensionsWidgets.ts and languagePacks.ts');
-		case 'workbench/localization.rs#relaunch':
-			if (english === '/bin/sh' || english === '-c' || english === 'while kill -0 "$0" 2>/dev/null; do sleep 0.1; done; cd "$1"; shift; exec "$@"') return 'restart command or shell argument';
-			return;
 		case 'workbench/status_entries.rs#extension_status_item':
 			if (english === 'node_modules/@vscode/codicons/src/icons/loading.svg') return 'status spinner asset path';
 			if (/^status-entry-(?:hover-)?\{\}$/.test(english)) return 'extension status element ID';

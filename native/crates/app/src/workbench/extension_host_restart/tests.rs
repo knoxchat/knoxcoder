@@ -120,6 +120,30 @@ fn a_failed_hosts_commands_go_with_it(cx: &mut TestAppContext) {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Another display language starts a new host by itself, but not under a command that an extension still runs.
+#[gpui::test]
+fn another_language_restarts_an_idle_host_and_offers_it_for_a_busy_one(cx: &mut TestAppContext) {
+    let (workbench, cx, host_opened, dir) = silent_host_window(cx, "language");
+    let (_, first) = restart_silent_host(&workbench, cx, &host_opened);
+    let renew = |cx: &mut gpui::VisualTestContext| {
+        workbench.update_in(cx, |workbench, window, cx| workbench.renew_extensions_for_language(window, cx));
+        cx.run_until_parked();
+        workbench.read_with(cx, |workbench, _| (workbench.extension_host_starts, workbench.notifications.model.items.len()))
+    };
+    assert_eq!(renew(cx), (2, 0));
+    let (_, second) = host_opened.recv_timeout(Duration::from_secs(10)).expect("a new host");
+
+    let answer = workbench.update_in(cx, |workbench, window, cx| {
+        let register = exthost::session::ForwardedRequest { req: 1, proxy: "MainThreadCommands", method: "$registerCommand".into(), args: vec![json!("ext.cmd")] };
+        drop(workbench.handle_host_request(register, window, cx));
+        workbench.execute_command("ext.cmd", Vec::new(), window, cx)
+    });
+    cx.run_until_parked();
+    assert_eq!(renew(cx), (2, 1), "the command goes on");
+    drop((answer, first, second));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// localProcessExtensionHost.ts `start` listens for the process's exit only once it spawned it: a host that never
 /// started fires no exit, so an extension development window stays open.
 #[gpui::test]

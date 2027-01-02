@@ -1,9 +1,9 @@
-//! Language packs (platform/languagePacks/node/languagePacks.ts) and the display language the window starts with
+//! Language packs (platform/languagePacks/node/languagePacks.ts) and the display language
 //! (base/node/nls.ts `resolveNLSConfiguration`). `languagepacks.json` in the user data folder maps each language
 //! to the installed extensions contributing `localizations` and their translation files by id.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{LazyLock, Mutex, RwLock};
 
 use md5::Digest;
 use serde_json::{Map, Value, json};
@@ -26,11 +26,24 @@ impl Nls {
     }
 }
 
-static NLS: OnceLock<Nls> = OnceLock::new();
+static ENGLISH: LazyLock<Nls> = LazyLock::new(|| Nls::english("en"));
+static NLS: RwLock<Option<&'static Nls>> = RwLock::new(None);
 
-/// Set once at startup: the display language changes only with a restart, as upstream.
+/// The display language, at startup and when the user chooses another one. A scan reads the manifests in this language, and an
+/// extension host starts with it.
 pub fn set_nls(nls: Nls) {
-    let _ = NLS.set(nls);
+    // Whoever reads the language keeps it for as long as they like. Each one is a few kilobytes and stays once.
+    static SEEN: Mutex<Vec<&'static Nls>> = Mutex::new(Vec::new());
+    let mut seen = SEEN.lock().unwrap();
+    let nls = match seen.iter().find(|known| ***known == nls) {
+        Some(known) => *known,
+        None => {
+            let nls: &'static Nls = Box::leak(Box::new(nls));
+            seen.push(nls);
+            nls
+        }
+    };
+    *NLS.write().unwrap() = Some(nls);
 }
 
 /// `MainThreadLocalization`: `$fetchBuiltInBundleUri` answers the translation file's URI or undefined,
@@ -52,7 +65,7 @@ pub fn serve_localization(method: &str, args: &[Value]) -> Result<Value, Value> 
 
 /// `platform.language` and the NLS configuration of this process.
 pub fn nls() -> &'static Nls {
-    NLS.get_or_init(|| Nls::english("en"))
+    NLS.read().unwrap().unwrap_or(&ENGLISH)
 }
 
 /// `LanguagePacksCache.languagePacksFilePath`.
@@ -73,17 +86,17 @@ pub fn update_language_packs(user_data: &Path, installed: &[ScannedExtension]) -
     Ok(packs)
 }
 
-/// The packs among the built-in extensions `names` (product.json `portBuiltInExtensions`), read from the app itself and never
-/// from languagepacks.json: the folder of the app can be another one at each start, as that of an AppImage. Their manifests
-/// are read as they are, because `scan_extension` needs the display language that this is for.
-pub fn built_in_language_packs<'a>(app_root: &Path, names: impl IntoIterator<Item = &'a str>) -> Map<String, Value> {
-    let read = |name: &str| {
-        let mut folders = ["extensions", ".build/builtInExtensions"].map(|folder| app_root.join(folder).join(name)).into_iter();
-        let location = folders.find(|folder| folder.join("package.json").is_file())?;
-        let manifest: Value = serde_json::from_slice(&std::fs::read(location.join("package.json")).ok()?).ok()?;
-        Some(ScannedExtension { id: name.to_owned(), location, description: manifest.into() })
+/// The packs that the app brings (`<extensions>/language-pack-*`), read from the app itself and never from languagepacks.json:
+/// the folder of the app can be another one at each start, as that of an AppImage. Their manifests are read as they are,
+/// because `scan_extension` needs the display language that this is for.
+pub fn built_in_language_packs(extensions: &Path) -> Map<String, Value> {
+    let read = |entry: std::io::Result<std::fs::DirEntry>| {
+        let entry = entry.ok()?;
+        let name = entry.file_name().into_string().ok().filter(|name| name.starts_with("language-pack-"))?;
+        let manifest: Value = serde_json::from_slice(&std::fs::read(entry.path().join("package.json")).ok()?).ok()?;
+        Some(ScannedExtension { id: name, location: entry.path(), description: manifest.into() })
     };
-    let packs: Vec<_> = names.into_iter().filter(|name| name.contains("language-pack")).filter_map(read).collect();
+    let packs: Vec<_> = std::fs::read_dir(extensions).into_iter().flatten().filter_map(read).collect();
     language_packs_from(&packs)
 }
 

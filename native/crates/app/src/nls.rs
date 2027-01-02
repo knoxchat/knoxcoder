@@ -3,11 +3,13 @@
 //! module and key. Command Palette items carry the `module#key` of the reference's call (port/tools/reference/ref-commands), and
 //! its `nlsKeys` give the keys of the menu bar's items and the views' titles; for a palette item without one, the index
 //! of src/vs `localize` calls (build.rs) maps the English message to its module and key. The pack's `vscode`
-//! translation file gives the text.
+//! translation file gives the text. Another language can take its place while the app runs (`load`, then `show`).
 
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::Path;
+#[cfg(not(test))]
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, OnceLock};
 
 use config::json::{self, ParseOptions, Segment};
@@ -17,27 +19,72 @@ use serde_json::Value;
 
 const INDEX: &str = include_str!(concat!(env!("OUT_DIR"), "/nls_index.tsv"));
 
-static TRANSLATIONS: OnceLock<HashMap<String, String>> = OnceLock::new();
-static CONTENTS: OnceLock<Value> = OnceLock::new();
-static LANGUAGE: OnceLock<String> = OnceLock::new();
+/// The texts of a language pack.
+struct Pack {
+    nls: Nls,
+    /// By module and key.
+    contents: Value,
+    /// By the English message.
+    translations: HashMap<String, String>,
+}
 
-/// platform.ts `language`: the display language, `en` before `set_language`.
+/// The packs that the app has read. A text borrows from its pack for as long as it likes, so a pack stays, and the way back to
+/// its language reads nothing. English needs none.
+static PACKS: [OnceLock<Pack>; 32] = [const { OnceLock::new() }; 32];
+
+/// The display language among `PACKS`, which has no place for `ENGLISH`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Texts(usize);
+
+const ENGLISH: Texts = Texts(usize::MAX);
+
+#[cfg(not(test))]
+static SHOWN: AtomicUsize = AtomicUsize::new(ENGLISH.0);
+
+/// What the editor shows now, for whoever keeps texts to see that they are of another language.
+pub fn texts() -> Texts {
+    #[cfg(not(test))]
+    return Texts(SHOWN.load(Ordering::Acquire));
+    #[cfg(test)]
+    Texts(test_pack::SHOWN.get())
+}
+
+fn shown() -> Option<&'static Pack> {
+    PACKS.get(texts().0)?.get()
+}
+
+/// The language that the editor shows, which is English without a pack for the user's locale.
 pub fn language() -> &'static str {
-    LANGUAGE.get().map_or("en", String::as_str)
+    shown().map_or("en", |pack| &pack.nls.language)
 }
 
-pub fn set_language(locale: &str) {
-    let _ = LANGUAGE.set(locale.to_owned());
-}
-
-/// The window's translations: the language pack's main translation file read through the index.
-pub fn init(nls: &Nls) {
+/// Reads the main translation file of the pack, 3 MB of JSON for Chinese, through the index.
+pub fn load(nls: &Nls) -> Texts {
+    if let Some(at) = PACKS.iter().position(|pack| pack.get().is_some_and(|pack| pack.nls == *nls)) {
+        return Texts(at);
+    }
     let main = nls.translations.get("vscode").and_then(Value::as_str);
-    let Some(text) = main.and_then(|path| std::fs::read_to_string(path).ok()) else { return };
-    let Ok(mut pack) = serde_json::from_str::<Value>(&with_own_name(&text)) else { return };
-    put_own_texts(&mut pack["contents"], language());
-    let _ = TRANSLATIONS.set(translations_from(INDEX, &pack["contents"]));
-    let _ = CONTENTS.set(pack["contents"].take());
+    let Some(text) = main.and_then(|path| std::fs::read_to_string(path).ok()) else { return ENGLISH };
+    let Ok(mut file) = serde_json::from_str::<Value>(&with_own_name(&text)) else { return ENGLISH };
+    let mut contents = file["contents"].take();
+    put_own_texts(&mut contents, &nls.language);
+    let mut pack = Pack { nls: nls.clone(), translations: translations_from(INDEX, &contents), contents };
+    for (at, place) in PACKS.iter().enumerate() {
+        match place.set(pack) {
+            Ok(()) => return Texts(at),
+            Err(back) => pack = back,
+        }
+    }
+    eprintln!("[localization] no room for another language before a restart");
+    ENGLISH
+}
+
+/// Whatever asks for a text from now on gets it in this language.
+pub fn show(texts: Texts) {
+    #[cfg(not(test))]
+    SHOWN.store(texts.0, Ordering::Release);
+    #[cfg(test)]
+    test_pack::SHOWN.set(texts.0);
 }
 
 /// The packs of the extension gallery translate VS Code and name it; KnoxCoder says its own name.
@@ -108,9 +155,9 @@ pub fn localize_key<'a>(key: Option<&str>, english: &'a str) -> Cow<'a, str> {
     if let (Some(key), Some(contents)) = (key, test_pack::CONTENTS.with_borrow(Clone::clone)) {
         return Cow::Owned(keyed(&contents, key, english).into_owned());
     }
-    match (key, CONTENTS.get()) {
+    match (key, shown()) {
         (None, _) => localize(english),
-        (Some(key), Some(contents)) => keyed(contents, key, english),
+        (Some(key), Some(pack)) => keyed(&pack.contents, key, english),
         (Some(_), None) => Cow::Borrowed(english),
     }
 }
@@ -206,8 +253,8 @@ pub fn localize_in<'a>(scope: &str, english: &'a str) -> Cow<'a, str> {
     if let Some(contents) = test_pack::CONTENTS.with_borrow(Clone::clone) {
         return Cow::Owned(scoped(&contents, scope, english).into_owned());
     }
-    match CONTENTS.get() {
-        Some(contents) => scoped(contents, scope, english),
+    match shown() {
+        Some(pack) => scoped(&pack.contents, scope, english),
         None => Cow::Borrowed(english),
     }
 }
@@ -229,7 +276,7 @@ fn keyed<'a>(contents: &'a Value, key: &str, english: &'a str) -> Cow<'a, str> {
 
 /// `localize`: the active language pack's text for an English workbench message.
 fn localize(english: &str) -> Cow<'_, str> {
-    match TRANSLATIONS.get().and_then(|translations| translations.get(english)) {
+    match shown().and_then(|pack| pack.translations.get(english)) {
         Some(translated) => Cow::Borrowed(translated),
         None => Cow::Borrowed(english),
     }
@@ -322,16 +369,17 @@ pub fn write_argv_locale(argv_file: &Path, locale: Option<&str>, options: impl F
     std::fs::write(argv_file, apply_edits(&content, &edits))
 }
 
-/// A language pack for tests: the window's pack is a process-wide `OnceLock`, set once at startup.
+/// A language pack for tests, which run side by side in one process, so each has the display language of its thread.
 #[cfg(test)]
 pub mod test_pack {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     use serde_json::Value;
 
     thread_local! {
-        pub(super) static CONTENTS: RefCell<Option<Rc<Value>>> = const { RefCell::new(None) };
+        pub(crate) static CONTENTS: RefCell<Option<Rc<Value>>> = const { RefCell::new(None) };
+        pub(super) static SHOWN: Cell<usize> = const { Cell::new(super::ENGLISH.0) };
     }
 
     /// Answers `localize_key` and `localize_in` from the pack's `contents` on this thread (gpui tests run on one)

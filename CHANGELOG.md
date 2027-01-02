@@ -5,7 +5,7 @@ All notable changes to KnoxCoder are documented in this file.
 
 ### Added
 
-- **KnoxCoder in Chinese.** The globe in the title bar now switches the whole editor between English and Chinese, not only Knox: menus, commands, settings and Knox change together after a restart, which it asks for first. The Chinese texts come with KnoxCoder. On a system in Chinese the editor starts in Chinese, as Knox already did; the globe or *Configure Display Language* changes that. *Toggle Chat Language* in the Command Palette still changes Knox alone.
+- **KnoxCoder in Chinese.** The globe in the title bar now switches the whole editor between English and Chinese, not only Knox: menus, commands, settings and Knox change together at once, in every window, without a restart. The Chinese texts are part of KnoxCoder, so there is nothing to download. Extensions restart in the background for their own texts, or ask first when that would close something of yours. On a system in Chinese the editor starts in Chinese, as Knox already did; the globe or *Configure Display Language* changes that. *Toggle Chat Language* in the Command Palette still changes Knox alone.
 - **Sign-in to GitHub for extensions** is back: an extension can ask for your GitHub account as in 2.x, after you allow it. *Accounts: Manage Accounts* in the Command Palette lists the accounts, the extensions that may use them, and those that wait for your answer. Version 3.0.0 left it out. Sign-ins that 2.x stored come along.
 - **Every text field of Knox has a menu** on a right click, with Undo, Redo, Cut, Copy, Paste and Select All. In 3.0.0 only the message field had one.
 - **Refactorings of JavaScript and TypeScript** (extract, inline, move to a file) are back: *Refactor...* and the quick fix keys offer *More Refactorings...*. The fast language server of version 3 has none, so the window then goes over to the one of 2.x until you reload it. It also does that when you changed a setting that only the one of 2.x reads, such as `typescript.suggest.completeFunctionCalls`.
@@ -29,7 +29,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **The question of a context provider**, such as *Project Memory*, names the provider and has a Back button.
 - **The Department.** A build from a PRD that you stop still sends the memo on how far it came. A folder in `docs/` that cannot be read no longer stops the check for stale documents. A seat that thinks says so.
 - **Checkpoints** that store only what changed are marked with Δ in the timeline again.
-- **A restart that the editor asks for**, after a change of the language or of a setting, asks for unsaved files first and opens your windows again, as Quit and the next start do. It waits until the old process is gone. In 3.0.0 the new process could hand over to the old one and end with it.
+- **A restart that the editor asks for**, after a change of a setting, asks for unsaved files first and opens your windows again, as Quit and the next start do. It waits until the old process is gone. In 3.0.0 the new process could hand over to the old one and end with it.
 - **Large diffs** no longer close the editor on a Mac. The comparison of two long texts with thousands of small differences ran out of stack in 3.0.0.
 
 ## [3.0.0] - 2027-01-01

@@ -292,9 +292,26 @@ impl Output {
         self.register_channel(channel);
     }
 
+    fn window_log_name() -> String {
+        crate::nls::localize_key(Some("vs/workbench/services/log/common/logConstants#window"), "Window").into_owned()
+    }
+
+    /// The display language changed: the Window log and the channels of `labels`, by their ids, have other names.
+    pub fn rename_channels(&mut self, labels: &[(&str, String)]) {
+        let window = Self::window_log_name();
+        if let Some(logger) = self.loggers.iter_mut().find(|logger| logger.id == WINDOW_LOG_ID) {
+            logger.name = Some(window.clone());
+        }
+        for (id, label) in labels.iter().map(|(id, label)| (*id, label)).chain([(WINDOW_LOG_ID, &window)]) {
+            if let Some(channel) = self.channels.iter_mut().find(|channel| channel.id == id) {
+                channel.label.clone_from(label);
+            }
+        }
+    }
+
     /// logService.ts: the Window log, `renderer.log` of the window's logs folder.
     pub fn register_window_log(&mut self, file: PathBuf) {
-        let logger = Logger { id: WINDOW_LOG_ID.into(), name: Some(crate::nls::localize_key(Some("vs/workbench/services/log/common/logConstants#window"), "Window").into_owned()), file, hidden: false, extension_id: None, log_level: None };
+        let logger = Logger { id: WINDOW_LOG_ID.into(), name: Some(Self::window_log_name()), file, hidden: false, extension_id: None, log_level: None };
         self.register_logger(logger);
     }
 

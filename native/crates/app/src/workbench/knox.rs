@@ -699,7 +699,7 @@ impl Workbench {
 
     /// The `knoxGuiLanguage` context key.
     pub(super) fn knox_language(&self) -> &'static str {
-        resolve_language(self.profile_storage.lock().unwrap().get(LANGUAGE_KEY), crate::nls::language())
+        resolve_language(self.profile_storage.lock().unwrap().get(LANGUAGE_KEY), &exthost::language_packs::nls().user_locale)
     }
 
     fn set_knox_language(&self, language: &str) {
@@ -843,7 +843,7 @@ impl Workbench {
         buttons.extend(side_bar.map(|toggle| (toggle.command, toggle.icon, toggle.title.to_owned(), toggle.on)));
         // `titlebarToggleWhen`
         if self.shows_layout_toggles() {
-            let language = &exthost::language_packs::nls().language;
+            let language = crate::nls::language();
             let title = crate::nls::localize_args(&format!("knox#{SWITCH_LANGUAGE}"), "Switch Display Language to {0}", &[next_language(language).1]);
             buttons.push((SWITCH_LANGUAGE, "globe", title, language != "en"));
             let dark = self.theme.settings_id == DARK_THEME;

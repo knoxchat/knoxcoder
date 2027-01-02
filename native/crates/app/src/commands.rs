@@ -141,7 +141,9 @@ impl Workbench {
         let (sender, receiver) = oneshot::channel();
         let id = id.to_owned();
         let start = self.extension_host_starts;
+        let run = self.extension_command_runs.clone();
         cx.spawn_in(window, async move |workbench, cx| {
+            let _run = run;
             // A dropped reply must not send this invocation to a replacement host.
             if let Ok(Err(error)) = activation.await {
                 let _ = sender.send(Err(error));

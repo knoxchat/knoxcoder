@@ -20,11 +20,19 @@ fn the_globe_goes_from_each_language_to_the_next() {
 }
 
 #[test]
-fn the_app_brings_the_pack_of_each_language_of_the_globe() {
-    let product: Value = serde_json::from_str(include_str!("../../../../../../port/product.json")).unwrap();
-    let extensions = product["portBuiltInExtensions"].as_array().unwrap();
-    let packs = extensions.iter().filter(|extension| extension["name"].as_str().unwrap().contains("language-pack"));
-    assert_eq!(packs.count(), LANGUAGES.len() - 1, "English needs none");
+fn the_app_brings_the_texts_of_each_language_of_the_globe() {
+    let user_data = PathBuf::from("/nonexistent/user-data");
+    for (locale, label) in LANGUAGES {
+        let language = crate::resolve_display_language(std::path::Path::new(env!("VSCODE_SRC")), &user_data, locale);
+        nls::show(nls::load(&language));
+        assert_eq!(nls::language(), locale);
+        // Once by its key and once by its English text.
+        let texts = [Some("vs/workbench/contrib/localization/common/localizationsActions#chooseLocale"), None].map(|key| localize_key(key, "Select Display Language").into_owned());
+        assert_eq!(texts.map(|text| text != "Select Display Language"), [locale != "en"; 2], "{label}");
+        assert_eq!(language.translations.contains_key("vscode.git"), locale != "en", "the texts of the extensions");
+        assert_eq!(nls::load(&language), nls::load(&language), "read once");
+    }
+    nls::show(nls::load(&crate::resolve_display_language(std::path::Path::new("/"), &user_data, "en")));
 }
 
 #[gpui::test]
@@ -88,16 +96,4 @@ fn quick_pick_items_describe_locale_current_and_installs() {
     assert_eq!((french.handle, french.description.as_deref(), french.buttons.len()), (4, Some("(fr)"), 1));
     assert_eq!(install_count_label(1_234_567.), "1.2M");
     assert_eq!(install_count_label(34_999.), "34K");
-}
-
-#[test]
-fn display_language_restart_preserves_the_language_name_when_reordered() {
-    let _pack = crate::nls::test_pack::set(json!({
-        "vs/workbench/services/localization/electron-browser/localeService": {
-            "restartDisplayLanguageMessage1": "{1} auswählen und {0} neu starten?"
-        }
-    }));
-    let (message, detail) = restart_dialog_text("Deutsch {0}");
-    assert_eq!(message, format!("Deutsch {{0}} auswählen und {} neu starten?", crate::product::name_long()));
-    assert_eq!(detail, format!("To change the display language to Deutsch {{0}}, {} needs to restart.", crate::product::name_long()));
 }

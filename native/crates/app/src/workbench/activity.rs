@@ -242,6 +242,11 @@ impl Workbench {
             .into_any_element()
     }
 
+    /// Whether an extension shows progress at a view or view container.
+    pub(super) fn has_activity_progress(&self) -> bool {
+        !self.activities.bars.is_empty()
+    }
+
     /// `showOnActivityBar` and `withCompositeProgress` for `$startProgress` at a view container or view location
     /// (Explorer, Source Control, Extensions, or an id): the badge, and the progress bar of the container or the view.
     pub(crate) fn start_activity_progress(&mut self, handle: u64, location: &Value, delay: Option<u64>, total: Option<f64>, window: &mut Window, cx: &mut Context<Self>) {

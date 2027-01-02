@@ -133,7 +133,7 @@ pub fn install(cx: &mut App) {
 
 /// menubar.ts `install`: the Dock menu's one item, New Window, opens an empty window.
 #[cfg(target_os = "macos")]
-fn dock_menu() -> Vec<MenuItem> {
+pub(super) fn dock_menu() -> Vec<MenuItem> {
     vec![MenuItem::action(native_label(&main_label("miNewWindow", "New &&Window")), RunMenuCommand { id: "workbench.action.newWindow".into() })]
 }
 

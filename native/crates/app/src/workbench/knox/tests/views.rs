@@ -233,44 +233,51 @@ fn the_views_follow_the_theme_and_the_language(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_globe_restarts_the_editor_and_knox_in_the_other_language(cx: &mut TestAppContext) {
-    use crate::workbench::relauncher::tests::STARTS;
+fn the_globe_switches_the_editor_and_knox_at_once(cx: &mut TestAppContext) {
     let (fixture, cx) = open("globe", cx);
     let argv = fixture.dir.join("argv.json");
-    let localization = json!({ "languageId": "zh-cn", "localizedLanguageName": "中文(简体)", "translations": [{ "id": "vscode", "path": "main.json" }] });
-    let pack = ScannedExtension { id: "a.zh".into(), location: fixture.dir.join("zh"), description: json!({ "isBuiltin": true, "contributes": { "localizations": [localization] } }).into() };
     fixture.workbench.update(cx, |workbench, cx| {
         workbench.output.argv_file = argv.clone();
-        workbench.extensions_viewlet.installed.push(pack);
         // The language is not only that of the chat.
         workbench.set_part_hidden(Part::AuxiliaryBar, true, cx);
     });
     fixture.settle(cx);
-    let press = |answer: usize, cx: &mut VisualTestContext| {
+    let press = |cx: &mut VisualTestContext| {
         let globe = cx.debug_bounds(SWITCH_LANGUAGE).expect("the globe is in the title bar");
         cx.simulate_click(globe.center(), gpui::Modifiers::default());
-        cx.run_until_parked();
-        fixture.workbench.update(cx, |workbench, cx| {
-            assert!(workbench.dialogs[0].dialog.message.contains("中文(简体)"), "{}", workbench.dialogs[0].dialog.message);
-            workbench.close_custom_dialog(answer, cx);
-        });
         fixture.settle(cx);
     };
-    let language = |cx: &mut VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.knox_language());
+    // The title of a command, which the window keeps, and one that it asks for when it draws; the language of Knox and of the next start.
+    let shown = |cx: &mut VisualTestContext| {
+        fixture.workbench.update_in(cx, |workbench, window, _| {
+            let save = workbench.quick_access.menu.iter().find(|item| item.id == "workbench.action.files.save").unwrap().title.clone();
+            let menus: Vec<String> = workbench.menubar(window).menus.into_iter().map(|(title, _)| title).collect();
+            (save, menus[0].clone(), workbench.knox_language(), crate::nls::user_locale(None, &workbench.output.argv_file))
+        })
+    };
+    let starts = |cx: &mut VisualTestContext| fixture.workbench.read_with(cx, |workbench, _| workbench.extension_host_starts);
 
-    press(1, cx);
-    assert_eq!((argv.exists(), language(cx), cx.did_quit()), (false, "en", false), "Cancel changes nothing");
-    press(0, cx);
-    // The app quits once Knox has stored its state, which it does on its own threads.
-    let deadline = std::time::Instant::now() + Duration::from_secs(30);
-    while !cx.did_quit() && std::time::Instant::now() < deadline {
-        cx.run_until_parked();
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    let locale = crate::nls::user_locale(None, &argv);
-    assert_eq!((locale.as_str(), language(cx), cx.did_quit()), ("zh-cn", "zh", true));
-    cx.quit();
-    assert_eq!(STARTS.get(), 1);
+    let (save, file, ..) = shown(cx);
+    let before = starts(cx);
+    press(cx);
+    let (chinese_save, chinese_file, language, locale) = shown(cx);
+    assert_eq!((chinese_save.as_str(), language, locale.as_str()), ("保存", "zh", "zh-cn"));
+    assert!(chinese_file.contains("文件"), "{chinese_file}");
+    assert_eq!(starts(cx), before + 1, "the extensions follow");
+
+    // A commit message that is begun would be lost with the extension host, which therefore asks.
+    fixture.workbench.update(cx, |workbench, _| {
+        let input = crate::scm::Input { value: "Fix the".into(), ..Default::default() };
+        workbench.scm.model.providers.push(crate::scm::Provider { input, ..Default::default() });
+    });
+    press(cx);
+    assert_eq!(shown(cx), (save, file, "en", "en".to_owned()));
+    fixture.workbench.read_with(cx, |workbench, _| {
+        let asked = workbench.notifications.model.items.iter().filter(|item| item.message.raw.starts_with("Extensions show")).count();
+        assert_eq!((asked, workbench.dialogs.len()), (1, 0));
+    });
+    assert_eq!(starts(cx), before + 1);
+    assert!(!cx.did_quit());
 }
 
 #[test]

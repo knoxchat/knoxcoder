@@ -189,7 +189,7 @@ impl Workbench {
     }
 
     /// accessibilityStatus.ts `onScreenReaderModeChange`: the prompt once per window with `auto`, and the status entry.
-    fn screen_reader_mode_changed(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn screen_reader_mode_changed(&mut self, cx: &mut Context<Self>) {
         let optimized = self.is_screen_reader_optimized();
         if optimized && self.setting(ACCESSIBILITY_SUPPORT.key) == json!("auto") && !self.accessibility.prompted {
             self.accessibility.prompted = true;

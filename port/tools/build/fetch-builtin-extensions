@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads product.json `builtInExtensions` (js-debug, js-debug-companion, vscode-js-profile-table) and
-# port/product.json `portBuiltInExtensions` (tombi, path-intellisense, MDX, the Chinese language pack) from Open VSX into <folder>, by default
+# port/product.json `portBuiltInExtensions` (tombi, path-intellisense, MDX) from Open VSX into <folder>, by default
 # .build/builtInExtensions of the VS Code tree (VSCODE_SRC), where the app scans them as upstream's dev build does.
 # A platform-specific extension (tombi) is downloaded for <target>, VS Code's target platform name, by default the
 # host's (darwin-arm64). All of them are MIT (port/notes.md).

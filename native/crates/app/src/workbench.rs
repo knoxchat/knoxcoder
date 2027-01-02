@@ -417,6 +417,8 @@ pub struct Workbench {
     pub commands: Commands,
     /// MainThreadCommands `_commandRegistrations`: the host's registration of each id it registered.
     pub(crate) extension_commands: HashMap<String, crate::commands::Registration>,
+    /// Each command that an extension runs, or has to be activated for, holds a clone until it is done.
+    pub(crate) extension_command_runs: std::rc::Rc<()>,
     /// Extension tests run: dialogs answer their default without showing (abstractFileDialogService.ts skipDialogs).
     pub skip_dialogs: bool,
     /// The extension stores of `extensions.stores`.
@@ -953,6 +955,7 @@ impl Workbench {
             host,
             commands: Commands::default(),
             extension_commands: HashMap::new(),
+            extension_command_runs: Default::default(),
             skip_dialogs: false,
             stores: exthost::stores::Stores::default(),
             host_colors: themes::host_color_scheme(cx),

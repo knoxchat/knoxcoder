@@ -66,20 +66,7 @@ impl Workbench {
     /// abstractExtensionService.ts `_doStopExtensionHostsWithVeto`: the `onWillStop` listeners veto, a veto asks to
     /// restart anyway; true when the host stopped.
     pub(crate) fn stop_extension_hosts(&mut self, reason: &str, window: &mut Window, cx: &mut Context<Self>) -> Task<bool> {
-        let mut vetoes = Vec::new();
-        // debugService.ts
-        if !self.debug.sessions.is_empty() {
-            vetoes.push(localize_key(Some("vs/workbench/contrib/debug/browser/debugService#active debug session"), "A debug session is still running that would terminate.").into_owned());
-        }
-        // mainThreadCustomEditors.ts `MainThreadCustomEditorModel` of an editable document.
-        for document in self.webview_panels.custom_editors.documents.iter().filter(|document| document.editable) {
-            let name = uri_parts(&document.resource).ok().and_then(|(_, path)| path.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_default();
-            vetoes.push(crate::nls::localize_args("vs/workbench/api/browser/mainThreadCustomEditors#vetoExtHostRestart", "An extension provided editor for '{0}' is still open that would close otherwise.", &[&name]));
-        }
-        // customTextEditorModel.ts
-        for panel in self.webview_panels.panels.iter().filter(|panel| panel.editor.is_some()) {
-            vetoes.push(crate::nls::localize_args("vs/workbench/contrib/customEditor/common/customTextEditorModel#vetoExtHostRestart", "An extension provided text editor for '{0}' is still open that would close otherwise.", &[&panel.title]));
-        }
+        let mut vetoes = self.extension_host_vetoes();
         // notebookEditorInput.ts: a dirty notebook vetoes unless it saves.
         let dirty: Vec<String> = self.host.notebooks.models.iter().filter(|model| model.dirty).map(|model| model.uri_string()).collect();
         let mut saves = Vec::new();
@@ -119,6 +106,68 @@ impl Workbench {
                 true
             }).unwrap_or(false)
         })
+    }
+
+    /// The vetoes that need no wait, as of an editor whose extension would end.
+    fn extension_host_vetoes(&self) -> Vec<String> {
+        let mut vetoes = Vec::new();
+        // debugService.ts
+        if !self.debug.sessions.is_empty() {
+            vetoes.push(localize_key(Some("vs/workbench/contrib/debug/browser/debugService#active debug session"), "A debug session is still running that would terminate.").into_owned());
+        }
+        // mainThreadCustomEditors.ts `MainThreadCustomEditorModel` of an editable document.
+        for document in self.webview_panels.custom_editors.documents.iter().filter(|document| document.editable) {
+            let name = uri_parts(&document.resource).ok().and_then(|(_, path)| path.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_default();
+            vetoes.push(crate::nls::localize_args("vs/workbench/api/browser/mainThreadCustomEditors#vetoExtHostRestart", "An extension provided editor for '{0}' is still open that would close otherwise.", &[&name]));
+        }
+        // customTextEditorModel.ts
+        for panel in self.webview_panels.panels.iter().filter(|panel| panel.editor.is_some()) {
+            vetoes.push(crate::nls::localize_args("vs/workbench/contrib/customEditor/common/customTextEditorModel#vetoExtHostRestart", "An extension provided text editor for '{0}' is still open that would close otherwise.", &[&panel.title]));
+        }
+        vetoes
+    }
+
+    /// The user would lose nothing with the extension host: no editor, view, notebook or terminal of an extension is open, no
+    /// commit message or comment is begun, and no debug session, test, command or other work of an extension runs.
+    fn can_renew_extension_host(&self) -> bool {
+        self.extension_host_vetoes().is_empty()
+            && self.webview_panels.panels.is_empty()
+            && self.host.notebooks.models.is_empty()
+            && !self.terminal_view.instances.iter().any(|terminal| terminal.launch.extension_pty)
+            && self.scm.model.providers.iter().all(|provider| provider.input.value.is_empty())
+            && self.comments.forms.is_empty()
+            && !self.testing.is_running()
+            && self.notifications.progress.is_empty()
+            && !self.has_activity_progress()
+            && std::rc::Rc::strong_count(&self.extension_command_runs) == 1
+            && self.extension_locks.is_idle()
+    }
+
+    /// The display language changed. An extension host keeps the language it started with, and many texts of extensions, as those
+    /// of the Source Control view, are made by their code. So a new host starts at once, or, if the user would lose something, when
+    /// they say so.
+    pub(super) fn renew_extensions_for_language(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.can_renew_extension_host() {
+            self.stop_extension_host(cx);
+            return self.start_extension_hosts(window, cx);
+        }
+        // The manifests, which have the names of commands, views and settings, are there without the host.
+        let installed = &self.extensions_viewlet.installed;
+        let in_language = |running: &ScannedExtension| installed.iter().find(|extension| extension.id == running.id && extension.location == running.location).unwrap_or(running).clone();
+        let mut running: Vec<ScannedExtension> = self.extensions.iter().map(in_language).collect();
+        self.proposed_api.update_enabled_api_proposals(&mut running);
+        self.set_contributions(running, cx);
+        let message = localize_key(Some("knox#extensionsKeepLanguage"), "Extensions show some texts in the new language only after they restart.");
+        let restart = localize_key(Some("vs/workbench/services/extensions/electron-browser/nativeExtensionService#restart"), "Restart Extension Host");
+        let reply = self.prompt_notification(Severity::Info, message, &[&restart]);
+        cx.spawn_in(window, async move |workbench, cx| {
+            if let Ok(Ok(choice)) = reply.await
+                && choice == 0
+            {
+                let _ = workbench.update_in(cx, |workbench, window, cx| workbench.execute_command("workbench.action.restartExtensionHost", Vec::new(), window, cx));
+            }
+        })
+        .detach();
     }
 
     /// `startExtensionHosts`: a new host with the window's extensions to run.
@@ -224,12 +273,17 @@ impl Workbench {
     }
 
     fn set_running_extensions_after_restart(&mut self, extensions: Vec<ScannedExtension>, cx: &mut Context<Self>) {
+        self.status_entries = crate::main_thread_status_bar::static_entries(&extensions);
+        self.add_judgments_entry();
+        self.set_contributions(extensions, cx);
+    }
+
+    /// The settings that the extensions add, then their other contributions.
+    fn set_contributions(&mut self, extensions: Vec<ScannedExtension>, cx: &mut Context<Self>) {
         let described: Vec<(&str, &Value)> = extensions.iter().map(|extension| (extension.id.as_str(), &*extension.description)).collect();
         let before = self.model_creation_options();
         let change = self.settings.lock().unwrap().set_registry(config::registry::Registry::with_extensions(&described));
         self.observe_relaunch_settings();
-        self.status_entries = crate::main_thread_status_bar::static_entries(&extensions);
-        self.add_judgments_entry();
         self.set_running_extensions(extensions, cx);
         self.configuration_changed(&change, before, cx);
     }

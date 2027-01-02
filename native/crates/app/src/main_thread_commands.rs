@@ -109,10 +109,22 @@ fn route(proxy: &str, method: &str) -> Option<(Path, Handler)> {
         ("MainThreadCommands", "$registerCommand") => (Forwarded, |workbench, request, _, _| {
             let id = arg(&request, 0).as_str().unwrap_or_default().to_owned();
             let handler_id = id.clone();
-            let registration = workbench.commands.register(id.clone(), move |workbench, args, _, _| {
+            let registration = workbench.commands.register(id.clone(), move |workbench, args, _, cx| {
                 let mut call_args = vec![json!(handler_id)];
                 call_args.extend(args);
-                Outcome::Pending(workbench.host.call("ExtHostCommands", "$executeContributedCommand", call_args))
+                let answer = workbench.host.call("ExtHostCommands", "$executeContributedCommand", call_args);
+                let run = workbench.extension_command_runs.clone();
+                let (sender, receiver) = oneshot::channel();
+                cx.spawn(async move |_, _| {
+                    let answer = answer.await;
+                    drop(run);
+                    // A host that is gone answers nothing, and neither does this.
+                    if let Ok(answer) = answer {
+                        let _ = sender.send(answer);
+                    }
+                })
+                .detach();
+                Outcome::Pending(receiver)
             });
             // DisposableMap.set disposes the registration it replaces.
             if let Some(replaced) = workbench.extension_commands.insert(id.clone(), registration) {

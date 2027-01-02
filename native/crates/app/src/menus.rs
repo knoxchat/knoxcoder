@@ -1011,13 +1011,24 @@ pub const TITLE_BAR_TOGGLES: [(&str, &str, f64, &str); 3] = [
 
 /// `MenuRegistry` with the workbench's items.
 pub fn workbench_menus() -> Vec<MenuItem> {
-    // A test pack belongs to its thread. Production selects the pack once, before the first window.
-    if cfg!(test) {
-        return build_workbench_menus(crate::product::is_stable());
+    let stable = crate::product::is_stable();
+    // A test pack belongs to its thread.
+    #[cfg(test)]
+    if crate::nls::test_pack::CONTENTS.with_borrow(Option::is_some) {
+        return build_workbench_menus(stable);
     }
-    static OSS: std::sync::LazyLock<Vec<MenuItem>> = std::sync::LazyLock::new(|| build_workbench_menus(false));
-    static STABLE: std::sync::LazyLock<Vec<MenuItem>> = std::sync::LazyLock::new(|| build_workbench_menus(true));
-    if crate::product::is_stable() { STABLE.clone() } else { OSS.clone() }
+    // Every window and every change of the extensions asks for them, in the display language of the moment.
+    static BUILT: std::sync::Mutex<Option<((crate::nls::Texts, bool), Vec<MenuItem>)>> = std::sync::Mutex::new(None);
+    let of = (crate::nls::texts(), stable);
+    let mut built = BUILT.lock().unwrap();
+    match &*built {
+        Some((built_of, items)) if *built_of == of => items.clone(),
+        _ => {
+            let items = build_workbench_menus(stable);
+            *built = Some((of, items.clone()));
+            items
+        }
+    }
 }
 
 fn build_workbench_menus(stable: bool) -> Vec<MenuItem> {

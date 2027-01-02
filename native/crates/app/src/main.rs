@@ -282,13 +282,9 @@ fn main() -> anyhow::Result<()> {
     // (argvHelper.ts), so the NLS resolves before they are built.
     let home = home_dir().unwrap_or_default();
     let locale = nls::user_locale(flag_value("--locale").as_deref(), &output::log_levels::argv_file(&home));
-    nls::set_language(&locale);
     perf::mark("code/willGenerateNls");
-    let resolved = exthost::language_packs::resolve_nls(&user_data, &locale, || {
-        let names = product::get("portBuiltInExtensions").as_array().into_iter().flatten().filter_map(|extension| extension["name"].as_str());
-        exthost::language_packs::built_in_language_packs(&app_root, names)
-    });
-    nls::init(&resolved);
+    let resolved = resolve_display_language(&app_root, &user_data, &locale);
+    nls::show(nls::load(&resolved));
     exthost::language_packs::set_nls(resolved);
     perf::mark("code/didGenerateNls");
     // argvHelper.ts `parseMainProcessArgv`: an invalid `--goto` ends the start.
@@ -1458,6 +1454,19 @@ fn apply_shell_env(_force_disable: bool, _user_data: &Path) -> Option<String> {
     None
 }
 
+/// The port's own extensions in a checkout. A package has them among the others.
+fn own_extensions() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../extensions/builtin"))
+}
+
+/// The language pack for `locale`: the user's, else the one that the app brings.
+pub(crate) fn resolve_display_language(app_root: &Path, user_data: &Path, locale: &str) -> exthost::language_packs::Nls {
+    let bundled = app_root.join("extensions");
+    exthost::language_packs::resolve_nls(user_data, locale, || {
+        exthost::language_packs::built_in_language_packs(if product::is_bundled(app_root) { &bundled } else { own_extensions() })
+    })
+}
+
 /// The built-in extensions: `VSCODE_GPUI_EXTENSIONS` (a checkout's set) or `<app root>/extensions`, then the dev
 /// system extensions and, run from a checkout, the port's own (extensions/builtin, which a package copies into `extensions`).
 pub(crate) fn scan_system_extensions(app_root: &Path) -> anyhow::Result<Vec<ScannedExtension>> {
@@ -1467,7 +1476,7 @@ pub(crate) fn scan_system_extensions(app_root: &Path) -> anyhow::Result<Vec<Scan
     let names = lists.into_iter().flatten().filter_map(|extension| extension["name"].as_str());
     extensions.extend(exthost::scan::scan_dev_system_extensions(app_root, names)?);
     if !product::is_bundled(app_root) {
-        extensions.extend(scan_builtin_extensions(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../extensions/builtin")))?);
+        extensions.extend(scan_builtin_extensions(own_extensions())?);
     }
     Ok(extensions)
 }
@@ -1495,7 +1504,7 @@ fn the_only_color_themes_are_knoxcoders_own() {
 #[test]
 fn a_checkout_run_scans_the_port_extensions() {
     let ids: Vec<String> = scan_system_extensions(Path::new(env!("VSCODE_SRC"))).unwrap().into_iter().map(|extension| extension.id).collect();
-    for port_extension in ["vscode.knox", "knoxcoder.knoxcoder-theme", "rscode.zed-support"] {
+    for port_extension in ["vscode.knox", "knoxcoder.knoxcoder-theme", "knoxcoder.language-pack-zh-cn", "rscode.zed-support"] {
         assert!(ids.iter().any(|id| id == port_extension), "{port_extension} in {ids:?}");
     }
 }

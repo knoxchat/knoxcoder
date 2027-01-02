@@ -40,6 +40,10 @@ pub enum OutputPick {
 /// The level toggles of the filter menu, with `LogLevelToString` and `LogLevelToLocalizedString`.
 const LEVEL_FILTERS: [(Level, &str, u8); 5] = [(Level::Trace, "trace", 1), (Level::Debug, "debug", 2), (Level::Info, "info", 3), (Level::Warning, "warn", 4), (Level::Error, "error", 5)];
 
+fn tasks_channel_label() -> String {
+    crate::nls::localize_key(Some("vs/workbench/contrib/tasks/browser/task.contribution#tasks"), "Tasks").into_owned()
+}
+
 impl Workbench {
     pub(super) fn register_output_actions(&mut self) {
         self.register_output_compound_actions();
@@ -107,8 +111,13 @@ impl Workbench {
         // outputServices.ts `outputLocation` under windowLogsPath; task.contribution.ts registers the Tasks channel in it.
         let output_location = file.parent().expect("a window logs folder").join(format!("output_{}", exthost::utc::logs_folder_name(std::time::SystemTime::now())));
         self.output.register_window_log(file);
-        self.output.register_channel(OutputChannel::new(TASKS_OUTPUT_CHANNEL_ID.into(), crate::nls::localize_key(Some("vs/workbench/contrib/tasks/browser/task.contribution#tasks"), "Tasks").into_owned(), output_location.join("tasks.log"), false));
+        self.output.register_channel(OutputChannel::new(TASKS_OUTPUT_CHANNEL_ID.into(), tasks_channel_label(), output_location.join("tasks.log"), false));
         self.sync_output_channel_commands();
+    }
+
+    /// The display language changed.
+    pub(super) fn rename_output_channels(&mut self) {
+        self.output.rename_channels(&[(TASKS_OUTPUT_CHANNEL_ID, tasks_channel_label())]);
     }
 
     /// `registerSwitchOutputAction`: a `workbench.action.output.show.<id>` command for every channel.

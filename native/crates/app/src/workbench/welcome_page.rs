@@ -356,6 +356,13 @@ impl Workbench {
         self.welcome.model = Some(model);
     }
 
+    /// The display language changed: the walkthroughs are read again, and their progress from the storage.
+    pub(super) fn renew_walkthroughs(&mut self, window: &Window) {
+        if self.welcome.model.take().is_some() {
+            self.ensure_walkthroughs(window);
+        }
+    }
+
     /// `onDidInstallExtensions` and the extension point's added and removed walkthroughs. A newly installed
     /// extension's walkthrough opens with `workbench.welcomePage.walkthroughs.openOnInstall`.
     fn track_walkthrough_extensions(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<String> {

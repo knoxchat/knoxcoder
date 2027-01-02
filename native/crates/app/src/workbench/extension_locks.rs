@@ -66,6 +66,11 @@ impl ExtensionLocks {
         }
     }
 
+    /// No extension holds a lock or waits for one.
+    pub(super) fn is_idle(&self) -> bool {
+        self.requests.is_empty()
+    }
+
     fn release(&mut self, call: &str, cx: &mut App) {
         if let Some(place) = self.requests.remove(call) {
             Self::remove(place, cx);

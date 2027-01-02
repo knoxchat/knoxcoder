@@ -26,8 +26,8 @@ test('every extension names its author by GitHub login', () => {
 	const root = join(import.meta.dir, '../../../extensions');
 	const manifests = globSync(['*/package.json', '{builtin,examples}/*/package.json'], { cwd: root });
 	expect(manifests).toContain('builtin/zed-support/package.json');
-	// KnoxCoder's own two have no single author.
-	const own = ['builtin/knox/package.json', 'builtin/knoxcoder-theme/package.json'];
+	// KnoxCoder's own three have no single author.
+	const own = ['builtin/knox/package.json', 'builtin/knoxcoder-theme/package.json', 'builtin/language-pack-zh-cn/package.json'];
 	const unsigned = manifests.filter(path => !own.includes(path)).filter(path => {
 		const { author } = JSON.parse(readFileSync(join(root, path), 'utf8'));
 		return !author?.name || author.url !== `https://github.com/${author.name}`;
