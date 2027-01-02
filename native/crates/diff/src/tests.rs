@@ -140,6 +140,19 @@ fn diffs_reconstruct_the_modified_text() {
     }
 }
 
+/// Each kept character is a snake of its own, all on one path. macOS gives the threads that compute diffs 512 KB of stack.
+#[test]
+fn a_path_of_thousands_of_snakes_fits_the_stack_of_a_worker_thread() {
+    let before: String = ('\u{4e00}'..).take(6000).collect();
+    let after: String = before.chars().flat_map(|c| [c, '-']).collect();
+    let diff = move || {
+        let (original, modified) = (split(&before), split(&after));
+        let diff = compute_diff(&original, &modified, DiffOptions::default());
+        assert_eq!(verify_lines_diff(&diff, &original, &modified, false), Validity::Valid);
+    };
+    std::thread::Builder::new().stack_size(512 * 1024).spawn(diff).unwrap().join().unwrap();
+}
+
 #[test]
 fn line_range_mapping_simple_and_empty_lines() {
     let mapping = line_range_mapping(

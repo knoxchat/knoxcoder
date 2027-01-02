@@ -27,6 +27,7 @@ All notable changes to KnoxCoder are documented in this file.
 - **The question of a context provider**, such as *Project Memory*, names the provider and has a Back button.
 - **The Department.** A build from a PRD that you stop still sends the memo on how far it came. A folder in `docs/` that cannot be read no longer stops the check for stale documents. A seat that thinks says so.
 - **Checkpoints** that store only what changed are marked with Δ in the timeline again.
+- **Large diffs** no longer close the editor on a Mac. The comparison of two long texts with thousands of small differences ran out of stack in 3.0.0.
 
 ## [3.0.0] - 2027-01-01
 
